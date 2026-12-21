@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v7 — Playwright(390×844) 전체 검증 + 스크린샷 26장.
+"""상상 쇼핑 모바일 웹앱(PWA) v8 — Playwright(390×844) 전체 검증 + 스크린샷 28장.
 
 검증 범위
   1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 5탭(쇼핑/🏛️ 백화점/🛒 장바구니/월급·지갑/주문내역)
   2) 데이터 불변식: 상품별 1~4개 몰 입점, 번개전자 20종(10종 50% 단독), 옷신사 의류 전용 15종(80% 단독),
-     백화점 100% 단독 19종(명품 브랜드관 4곳 + 명품 의류 8종 250~950만원), 배달비 정책, 12개월 테마/빅세일 쿠폰
-  3) 피드 79종 + 네이티브 AD 4종 + 카탈로그 메타 + 전체 실사 사진 102종 naturalWidth>0 & 720×720
+     백화점 100% 단독 26종(패션·럭셔리 하우스 4곳 + 고메 식품관 미식 브랜드 5곳 + 테크·오디오 브랜드 1곳),
+     전 브랜드 전문 카테고리 엄격 분리, 배달비 정책, 12개월 테마/빅세일 쿠폰
+  3) 피드 79종 + 네이티브 AD 4종 + 카탈로그 메타 + 전체 실사 사진 109종 naturalWidth>0 & 720×720
   4) 7개 플랫폼 전용 UI 전환(헤더 배너 · data-platform CSS 변수 · 홈/상품 · 🎁 이벤트/쿠폰 탭)
   5) ✨ 새 가상 브랜드 생성
   6) 월간 이벤트 페이지(12월 윈터 홀리데이 페스타 · 11월 블랙프라이데이 · 8월 일반월) · 빅세일 쿠폰 상향
   7) 이벤트 페이지에서만 쿠폰 발급 → 상품 상세 자동/선택 적용 · 미발급 시 이벤트 페이지 이동 CTA
   8) 단독판매 상세(타 몰 없음) · 번개전자 스펙/에너지/성능 배지 · 옷신사 단독판매
-  9) 백화점 VIP · 명품 브랜드관 4곳 별도 UI(시그니처 컬러·히스토리·전용 컬렉션) · 명품 배달비(10,000원/40만원 무료)
+  9) 백화점 VIP · 브랜드관 10곳 별도 UI(시그니처 컬러·히스토리·취급 카테고리·전용 컬렉션) · 명품 배달비(10,000원/40만원 무료)
  10) 플랫폼별 분리 장바구니(6개 서브탭 · 수량 조절 · 배지 · 백화점 제외) · 합산 결제 · 배달비 3천/4만·5천/10만
  11) 단일 결제 · 상상페이 · 주문/영수증 · 국내/해외 배송 지도 · 월급·지갑 · 잔액 부족 차단 · 새로고침 영속성
- 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v7
+ 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v8
 
 v7 추가 검증
  13) 포털(전체) ↔ 개별 쇼핑몰 독립 사이트 전환(← 상상 포털 · 몰 전용 상단바/내비 · 포털 칩 제거 · 테마 배경)
@@ -23,6 +24,14 @@ v7 추가 검증
  15) 몰별 독립 가상 판매량과 실시간 랭킹(5초 자동 갱신 · ↻ 지금 갱신 · 1위/2위/3위 · ▲▼ 순위 변동 · 모달 열림 시 갱신 유지)
  16) 가상 리뷰·별점 시스템(몰별로 다른 평균/분포/리뷰 3~6개 · 별점 선택 + 한줄 리뷰 작성 localStorage 저장)
  17) 백화점(dept) 카드·브랜드관·상세에 별점/리뷰 0건(완전 제외)
+
+v8 추가 검증
+ 18) 백화점 명품 하우스 vs 고메 브랜드 엄격 분리: 패션 하우스 4곳(가방·트렁크·트렌치코트·가죽 액세서리 /
+     트위드·캐시미어 코트·드레스·니치 향수·18K 주얼리 / 이탈리안 수트·벨벳 블레이저·드레스·가죽 잡화 /
+     패션·시계·향수)은 식품 0건, 고메 식품관 5개 브랜드(산도메니코·미야자키 프라임·탐라과원·라뒤엘·카스피아)는
+     식품만, 테크·오디오 브랜드(방앤올슨)는 하이엔드 오디오만 취급
+ 19) 오픈마켓·번개전자·광고의 모든 브랜드가 단일 카테고리 원칙 준수(포켓브루=식품, 클라우드핏=테크 등)
+ 20) 실시간 생성 엔진(GEN_BRANDS_BY_CAT): 카테고리별 전용 접미사 풀만 사용(식품 ~키친/팩토리/농원/로스터스 등)
 """
 import functools
 import http.server
@@ -199,6 +208,26 @@ def main():
             const luxHouses = {};
             IS.LUXURY_HOUSE_ORDER.forEach(h => { luxHouses[h] = lux.filter(x => x.house === h).length; });
             const luxClothes = ['lux7','lux8','lux9','lux10','lux11','lux12','lux13','lux14'].map(id => lux.find(x => x.id === id)).filter(Boolean);
+            const brandCats = {};
+            [...base, ...elec, ...IS.AD_UNITS].forEach(p => { (brandCats[p.brand] = brandCats[p.brand] || new Set()).add(p.category); });
+            const multiCatBrands = Object.entries(brandCats).filter(([, st]) => st.size > 1).map(([b, st]) => [b, [...st]]);
+            const brandCatMap = Object.fromEntries(Object.entries(brandCats).map(([b, st]) => [b, [...st]]));
+            const spotBrands = ['포켓브루','클라우드핏','노매드백','스트라이드웨어','아우라랩스','펄스메이커','키위랩스','바삭팩토리','그린빈','제로바이트','말차하우스','모던웍스','루미에어','코지룸','브릭스튜디오'];
+            const deptRules = {
+                fashionCount: lux.filter(p => IS.LUXURY_HOUSE_ORDER.includes(p.house)).length,
+                fashionFood: lux.filter(p => IS.LUXURY_HOUSE_ORDER.includes(p.house) && p.category !== '부티크').length,
+                fashionLineOk: lux.filter(p => IS.LUXURY_HOUSE_ORDER.includes(p.house)).every(p => p.line === 'boutique' && p.offers.length === 1 && p.offers[0].pid === 'dept'),
+                gourmetOnlyFood: IS.GOURMET_BRAND_ORDER.every(h => lux.filter(p => p.house === h).length >= 1 && lux.filter(p => p.house === h).every(p => p.line === 'gourmet' && p.category === '고메')),
+                techOnly: IS.TECH_BRAND_ORDER.every(h => lux.filter(p => p.house === h).length >= 1 && lux.filter(p => p.house === h).every(p => p.line === 'tech' && p.category === '테크·오디오')),
+                subcatAllowed: IS.LUXURY_BRAND_ORDER.every(h => lux.filter(p => p.house === h).every(p => IS.LUXURY_HOUSES[h].categories.includes(p.subcategory))),
+                counts: Object.fromEntries(IS.LUXURY_BRAND_ORDER.map(h => [h, lux.filter(p => p.house === h).length])),
+                labels: Object.fromEntries(IS.LUXURY_BRAND_ORDER.map(h => [h, IS.LUXURY_HOUSES[h].categoryLabel])),
+                zones: Object.fromEntries(IS.LUXURY_BRAND_ORDER.map(h => [h, IS.LUXURY_HOUSES[h].zone])),
+                sandomenico: lux.filter(p => p.house === 'sandomenico').map(p => [p.name, p.subcategory, p.photo]),
+                gourmetNames: IS.GOURMET_BRAND_ORDER.map(h => [IS.LUXURY_HOUSES[h].name, IS.LUXURY_HOUSES[h].en]),
+                techNames: IS.TECH_BRAND_ORDER.map(h => [IS.LUXURY_HOUSES[h].name, IS.LUXURY_HOUSES[h].en])
+            };
+            const genPools = Object.fromEntries(Object.keys(IS.GEN_BRANDS_BY_CAT).map(c => [c, IS.GEN_BRANDS_BY_CAT[c].suffixes]));
             const shipTests = ['coupbang','nava','12st','alibana','otsinsa','lightning','dept'].map(pid => {
                 const pol = IS.getShippingPolicy(pid);
                 return { pid, fee: pol.fee, threshold: pol.freeThreshold,
@@ -229,7 +258,9 @@ def main():
                 deptLeak: all.filter(p => p.offers.some(o => o.pid === 'dept')).length,
                 luxury: { count: lux.length, allDept: lux.every(x => x.offers.length === 1 && x.offers[0].pid === 'dept' && x.exclusivePlatform === 'dept'),
                           houses: luxHouses, clothesCount: luxClothes.length,
-                          clothesPrices: luxClothes.map(x => x.price), houseKeys: IS.LUXURY_HOUSE_ORDER },
+                          clothesPrices: luxClothes.map(x => x.price), houseKeys: IS.LUXURY_HOUSE_ORDER,
+                          brandOrder: IS.LUXURY_BRAND_ORDER },
+                multiCatBrands, brandCatMap, spotBrands, deptRules, genPools, totalBrands: Object.keys(brandCats).length,
                 shipTests, bigChecks,
                 themes: Object.keys(IS.MONTH_THEMES).map(Number),
                 themeNames: { 1: IS.getMonthTheme(1).name, 5: IS.getMonthTheme(5).name, 11: IS.getMonthTheme(11).name, 12: IS.getMonthTheme(12).name },
@@ -250,7 +281,37 @@ def main():
         check(inv['light']['excl'] == 10 and inv['light']['shared'] == 10, f"번개전자 20종 중 정확히 50%(10종) 단독판매")
         check(inv['light']['sharedOthersOk'] and inv['light']['photoOk'], '번개전자 나머지 10종은 쿠빵/초록장터/12번지/알리바나와 일부 겹침 · elec 사진 경로 일치')
         check(inv['light']['baseLeak'] == 0 and inv['deptLeak'] == 0, '일반 상품은 번개전자·백화점에서 판매하지 않음(가전 전용 · 백화점 100% 단독)')
-        check(inv['luxury']['count'] == 19 and inv['luxury']['allDept'], '백화점 럭셔리 19종 모두 백화점(dept) 100% 단독판매')
+        check(inv['luxury']['count'] == 26 and inv['luxury']['allDept'], '백화점 럭셔리 26종 모두 백화점(dept) 100% 단독판매')
+        # v8: 전 브랜드 전문 카테고리 엄격 분리
+        check(len(inv['multiCatBrands']) == 0, f"오픈마켓·번개전자·광고 모든 브랜드({inv['totalBrands']}개)가 단일 카테고리만 취급: 위반 {inv['multiCatBrands']}")
+        exp_spot = {'포켓브루': ['식품'], '클라우드핏': ['테크'], '노매드백': ['패션'], '스트라이드웨어': ['패션'], '아우라랩스': ['테크'], '펄스메이커': ['테크'], '키위랩스': ['테크'], '바삭팩토리': ['식품'], '그린빈': ['식품'], '제로바이트': ['식품'], '말차하우스': ['식품'], '모던웍스': ['리빙'], '루미에어': ['리빙'], '코지룸': ['리빙'], '브릭스튜디오': ['리빙']}
+        check(all(inv['brandCatMap'].get(b) == c for b, c in exp_spot.items()), f"브랜드별 단일 카테고리 확인(포켓브루=식품 · 클라우드핏=테크 · 노매드백/스트라이드웨어=패션 등): {[(b, inv['brandCatMap'].get(b)) for b in ['포켓브루','클라우드핏','노매드백','스트라이드웨어']]}")
+        dr = inv['deptRules']
+        check(dr['fashionCount'] == 18 and dr['fashionFood'] == 0 and dr['fashionLineOk'], f"패션·럭셔리 하우스 4곳 18종 모두 부티크 · 백화점 단독 · 식품 0건: {dr['fashionCount']}종/{dr['fashionFood']}건")
+        check(dr['gourmetOnlyFood'], '고메 식품관 미식 브랜드 5곳은 식품(고메)만 취급')
+        check(dr['techOnly'], '테크·오디오 브랜드(방앤올슨)는 하이엔드 오디오만 취급')
+        check(dr['subcatAllowed'], '모든 백화점 상품의 카테고리가 소속 브랜드의 취급 카테고리 목록 안에 있음')
+        check(dr['counts'] == {'belluton': 4, 'chanelia': 5, 'guccio': 4, 'hermiss': 5, 'sandomenico': 2, 'miyazakiprime': 1, 'tamraorchard': 2, 'laduel': 1, 'caspia': 1, 'bangolson': 1},
+              f"백화점 브랜드별 상품 수: {dr['counts']}")
+        check(dr['zones']['sandomenico'] == 'gourmet' and dr['zones']['bangolson'] == 'tech' and all(dr['zones'][h] == 'fashion' for h in ['belluton','chanelia','guccio','hermiss']),
+              f"브랜드 존 구분: {dr['zones']}")
+        check(dr['labels']['belluton'] == '가방 · 트렁크 · 트렌치코트 · 가죽 액세서리'
+              and dr['labels']['chanelia'] == '트위드 자켓 · 캐시미어 코트 · 드레스 · 니치 향수 · 18K 주얼리'
+              and dr['labels']['guccio'] == '이탈리안 수트 · 벨벳 블레이저 · 드레스 · 가죽 잡화'
+              and dr['labels']['hermiss'] == '패션(케이프 코트·실크 드레스·레더백) · 시계(투르비용 워치) · 향수',
+              '패션 하우스 4곳 취급 카테고리 라벨 확인')
+        check(dr['labels']['sandomenico'] == '이탈리안 올리브오일 · 화이트 트러플 오일 미식' and dr['labels']['bangolson'] == '하이엔드 오디오 · 진공관 사운드',
+              '산도메니코·방앤올슨 취급 카테고리 라벨 확인')
+        check(len(dr['sandomenico']) == 2 and any('시칠리아 엑스트라 버진 올리브오일' in x[0] and x[1] == '이탈리안 올리브오일' for x in dr['sandomenico'])
+              and any('화이트 트러플 오일 기프트' in x[0] and x[1] == '화이트 트러플 오일' for x in dr['sandomenico'])
+              and all(x[2].startswith('assets/products/') and x[2].endswith('.jpg') for x in dr['sandomenico']),
+              f"산도메니코: 이탈리안 올리브오일 + 화이트 트러플 오일 기프트 2종(신규 실사 사진): {dr['sandomenico']}")
+        check(['미야자키 프라임','MIYAZAKI PRIME'] in dr['gourmetNames'] and ['탐라과원','TAMRA ORCHARD'] in dr['gourmetNames']
+              and ['라뒤엘','LADUEL'] in dr['gourmetNames'] and ['카스피아','CASPIA'] in dr['gourmetNames'] and ['산도메니코','SAN DOMENICO'] in dr['gourmetNames'],
+              f"고메 미식 브랜드 5곳: {dr['gourmetNames']}")
+        check(['방앤올슨','BANG & OLSON'] in dr['techNames'], f"테크·오디오 브랜드: {dr['techNames']}")
+        check(inv['genPools'] == {'테크': ['랩스','테크','펄스'], '패션': ['웨어','테일러','아틀리에'], '식품': ['키친','팩토리','농원','로스터스'], '리빙': ['홈','리빙','우드']},
+              f"GEN_BRANDS_BY_CAT 카테고리별 전용 접미사 풀: {inv['genPools']}")
         check(len(inv['luxury']['houseKeys']) == 4 and all(v >= 4 for v in inv['luxury']['houses'].values()),
               f"명품 브랜드관 4곳 소속 상품: {inv['luxury']['houses']}")
         check(inv['luxury']['clothesCount'] == 8 and all(2500000 <= pr <= 9500000 for pr in inv['luxury']['clothesPrices']),
@@ -280,8 +341,8 @@ def main():
             const loaded = await Promise.all(photos.map(loadOne));
             return {count: photos.length, bad: loaded.filter(x => !x.ok || x.w !== 720 || x.h !== 720)};
         }""")
-        check(photo_check['count'] == 102 and len(photo_check['bad']) == 0,
-              f"전체 실사 사진 102종 로드 완료 · 모두 720×720 (실패 {len(photo_check['bad'])})")
+        check(photo_check['count'] == 109 and len(photo_check['bad']) == 0,
+              f"전체 실사 사진 109종 로드 완료 · 모두 720×720 (실패 {len(photo_check['bad'])})")
 
         # ------------------------------------------------------------
         print('\n[3] 상품 피드 79종 + 네이티브 AD 4종 + 카탈로그 메타')
@@ -403,7 +464,7 @@ def main():
                   f'{pid}: 플랫폼 내부 탭(홈/상품 · 🎁 이벤트/쿠폰) 존재')
             if pid == 'dept':
                 check(page.locator('[data-testid="boutique-screen"]').count() == 1 and page.locator('[data-testid="vip-card"]').count() == 1, 'dept: 메종 상상 백화점 VIP 카드 화면')
-                check(page.locator('[data-testid="luxury-house-card"]').count() == 4 and page.locator('[data-testid="luxury-card"]').count() == 19, 'dept: 명품 브랜드관 4곳 + 럭셔리 19종')
+                check(page.locator('[data-testid="luxury-house-card"]').count() == 10 and page.locator('[data-testid="luxury-card"]').count() == 26, 'dept: 브랜드관 10곳(패션 4·고메 5·테크 1) + 럭셔리 26종')
                 check(page.locator('[data-testid="luxury-card"] [data-testid="card-add-cart-btn"]').count() == 0, 'dept: 백화점 카드는 장바구니 담기 버튼 없음')
                 check(page.locator('[data-testid="luxury-card"] .lux-star').count() == 0 and page.locator('[data-testid="luxury-card"] [data-testid="card-rating"]').count() == 0
                       and all('★' not in t and '리뷰' not in t for t in page.locator('[data-testid="luxury-card"]').all_inner_texts()),
@@ -533,6 +594,23 @@ def main():
         saved_gen = read_saved(page)
         check(len(saved_gen['generated']) == 1 and saved_gen['generated'][0]['name'] == generated_title, '생성 상품 localStorage 저장')
         check(1 <= len(saved_gen['generated'][0]['offers']) <= 4, f'생성 상품도 1~4개 몰 오퍼 생성 ({len(saved_gen["generated"][0]["offers"])}개)')
+        gen_inv = page.evaluate("""() => {
+            const IS = window.IS;
+            const pools = Object.fromEntries(Object.keys(IS.GEN_BRANDS_BY_CAT).map(c => [c, IS.GEN_BRANDS_BY_CAT[c].suffixes]));
+            const bad = [];
+            for (let i = 0; i < 400; i++) {
+                const g = IS.generateImaginaryProduct([]);
+                if (!pools[g.category].some(sf => g.brand.endsWith(sf))) bad.push([g.name, g.category, g.brand]);
+            }
+            const saved = JSON.parse(localStorage.getItem('imaginary-shopping-v1')).generated[0];
+            return {bad, pools, savedCat: saved.category, savedBrand: saved.brand};
+        }""")
+        check(len(gen_inv['bad']) == 0, f"실시간 생성 400회 모두 카테고리 전용 브랜드 접미사만 사용(부조화 0건): {gen_inv['bad'][:3]}")
+        check(any(gen_inv['savedBrand'].endswith(sf) for sf in gen_inv['pools'][gen_inv['savedCat']]),
+              f"방금 생성된 '{gen_inv['savedBrand']}'({gen_inv['savedCat']})도 카테고리 전용 풀 사용: {gen_inv['pools'][gen_inv['savedCat']]}")
+        check(gen_inv['pools']['식품'] == ['키친','팩토리','농원','로스터스']
+              and all(x not in gen_inv['pools']['식품'] for x in ['랩스','테크','펄스','웨어','테일러','아틀리에','홈','리빙','우드']),
+              f"식품 생성 브랜드 풀에는 식품 전용 접미사만(테크/패션/리빙 접미사 미포함): {gen_inv['pools']['식품']}")
 
         # ------------------------------------------------------------
         print('\n[6] 월간 이벤트 테마 · 체험용 월 선택기 · 빅세일 쿠폰 상향')
@@ -668,26 +746,72 @@ def main():
         close_detail(page)
 
         # ------------------------------------------------------------
-        print('\n[9] 백화점 VIP · 명품 브랜드관 4곳 별도 UI · 명품 배달비')
+        print('\n[9] 백화점 VIP · 브랜드관 10곳 별도 UI · 브랜드별 취급 카테고리 · 명품 배달비')
         page.locator('[data-testid="nav-dept"]').click()
         page.wait_for_timeout(480)
         check(page.locator('[data-testid="boutique-screen"]').count() == 1 and page.locator('[data-testid="vip-card"]').count() == 1, '🏛️ 백화점 탭 → 메종 상상 백화점 즉시 진입')
         check(page.locator('[data-testid="vip-tier"]').inner_text() == 'CLASSIC' and page.inner_text('[data-testid="vip-spent-balance"]') == '0원', 'VIP 초기 등급 CLASSIC · 누적 실적 0원')
         house_cards = page.locator('[data-testid="luxury-house-card"]')
-        check(house_cards.count() == 4, '명품 브랜드관 4곳 카드 표시')
+        check(house_cards.count() == 10, '브랜드관 10곳 카드 표시 (패션 4 + 고메 5 + 테크·오디오 1)')
         house_texts = house_cards.all_inner_texts()
-        for nm in ['벨루통', 'BELLUTON', '샤넬리아', 'CHANELIA', '구치오', 'GUCCIO', '에르미스', 'HERMISS']:
+        for nm in ['벨루통', 'BELLUTON', '샤넬리아', 'CHANELIA', '구치오', 'GUCCIO', '에르미스', 'HERMISS',
+                   '산도메니코', 'SAN DOMENICO', '미야자키 프라임', 'MIYAZAKI PRIME', '탐라과원', 'TAMRA ORCHARD',
+                   '라뒤엘', 'LADUEL', '카스피아', 'CASPIA', '방앤올슨', 'BANG & OLSON']:
             check(any(nm in t for t in house_texts), f'브랜드관 카드 포함: {nm}')
-        check(page.locator('[data-testid="luxury-card"]').count() == 19, '백화점 럭셔리 컬렉션 19종 렌더링')
-        check(page.locator('[data-testid="lux-filter-chip"]').count() == 3, '백화점 필터 3종(전체/부티크/고메)')
+        check(page.locator('[data-testid="luxury-zone-boutique"] [data-testid="luxury-house-card"]').count() == 4
+              and page.locator('[data-testid="luxury-zone-gourmet"] [data-testid="luxury-house-card"]').count() == 5
+              and page.locator('[data-testid="luxury-zone-tech"] [data-testid="luxury-house-card"]').count() == 1,
+              '브랜드관 3개 존 분리: 패션·럭셔리 4 / 고메 식품관 5 / 테크·오디오 1')
+        check(page.locator('[data-testid="lux-house-cats"]').count() == 10
+              and all(t.strip() for t in page.locator('[data-testid="lux-house-cats"]').all_inner_texts()),
+              '브랜드관 카드 10곳 모두 취급 카테고리 표시')
+        check('가방 · 트렁크 · 트렌치코트 · 가죽 액세서리' in page.locator('[data-testid="luxury-house-card"][data-house="belluton"] [data-testid="lux-house-cats"]').inner_text()
+              and '트위드 자켓 · 캐시미어 코트 · 드레스 · 니치 향수 · 18K 주얼리' in page.locator('[data-testid="luxury-house-card"][data-house="chanelia"] [data-testid="lux-house-cats"]').inner_text()
+              and '패션(케이프 코트·실크 드레스·레더백) · 시계(투르비용 워치) · 향수' in page.locator('[data-testid="luxury-house-card"][data-house="hermiss"] [data-testid="lux-house-cats"]').inner_text()
+              and '이탈리안 올리브오일 · 화이트 트러플 오일 미식' in page.locator('[data-testid="luxury-house-card"][data-house="sandomenico"] [data-testid="lux-house-cats"]').inner_text(),
+              '브랜드별 취급 카테고리 문구 표시(벨루통·샤넬리아·에르미스·산도메니코)')
+        check(page.locator('[data-testid="luxury-card"]').count() == 26, '백화점 럭셔리 컬렉션 26종 렌더링')
+        check(page.locator('[data-testid="luxury-card"] [data-testid="lux-subcat"]').count() == 26, '백화점 상품 카드 26종 모두 취급 카테고리 칩 표시')
+        check(page.locator('[data-testid="lux-filter-chip"]').count() == 4 and [c.inner_text() for c in page.locator('[data-testid="lux-filter-chip"]').all()] == ['전체', '패션·럭셔리', '고메 식품관', '테크·오디오'],
+              '백화점 필터 4종(전체/패션·럭셔리/고메 식품관/테크·오디오)')
         check(page.locator('[data-testid="luxury-card"] [data-testid="card-add-cart-btn"]').count() == 0, '백화점 상품 카드에는 장바구니 버튼 없음')
+        fashion_subcats = page.locator('[data-testid="luxury-card"][data-zone="fashion"] [data-testid="lux-subcat"]').all_inner_texts()
+        allowed_fashion = ['가방','트렁크','트렌치코트','가죽 액세서리','트위드 자켓','캐시미어 코트','드레스','니치 향수','18K 주얼리','이탈리안 수트','벨벳 블레이저','가죽 잡화','케이프 코트','실크 드레스','레더백','투르비용 워치','향수']
+        check(len(fashion_subcats) == 18 and all(c in allowed_fashion for c in fashion_subcats) and not any('식품' in c or '올리브' in c or '와규' in c or '케이크' in c for c in fashion_subcats),
+              f'패션 하우스 18종 카테고리 칩 전부 패션·향수·시계·주얼리(식품 0건): {sorted(set(fashion_subcats))}')
+        check(page.locator('[data-testid="luxury-card"][data-line="gourmet"]').count() == 7
+              and all('고메' in t for t in page.locator('[data-testid="luxury-card"][data-line="gourmet"] .lux-line-badge').all_inner_texts()),
+              '고메 식품관 7종 모두 고메 식품관 라인 배지')
+        check(page.locator('[data-testid="luxury-card"][data-line="tech"]').count() == 1
+              and page.locator('[data-testid="luxury-card"][data-house="bangolson"]').count() == 1,
+              '테크·오디오(방앤올슨) 1종 분리')
         wait_toasts_clear(page)
         shot_dept = os.path.join(SHOTS, '07-department-boutique.png')
         page.screenshot(path=shot_dept)
         shots_to_verify.append(shot_dept)
 
-        house_info = page.evaluate("""() => Object.fromEntries(IS.LUXURY_HOUSE_ORDER.map(h => [h, {
+        # 백화점 카테고리 필터: 고메 7종 / 테크·오디오 1종 / 패션·럭셔리 18종만 노출
+        page.locator('[data-testid="lux-filter-chip"][data-line="gourmet"]').click()
+        page.wait_for_timeout(300)
+        check(page.locator('[data-testid="luxury-card"]').count() == 7
+              and all(x == 'gourmet' for x in page.locator('[data-testid="luxury-card"]').evaluate_all("els => els.map(e => e.dataset.line)")),
+              '고메 식품관 필터: 고메 7종만 노출')
+        page.locator('[data-testid="lux-filter-chip"][data-line="tech"]').click()
+        page.wait_for_timeout(300)
+        check(page.locator('[data-testid="luxury-card"]').count() == 1 and page.locator('[data-testid="luxury-card"][data-house="bangolson"]').count() == 1,
+              '테크·오디오 필터: 방앤올슨 1종만 노출')
+        page.locator('[data-testid="lux-filter-chip"][data-line="boutique"]').click()
+        page.wait_for_timeout(300)
+        check(page.locator('[data-testid="luxury-card"]').count() == 18
+              and all(x == 'boutique' for x in page.locator('[data-testid="luxury-card"]').evaluate_all("els => els.map(e => e.dataset.line)")),
+              '패션·럭셔리 필터: 패션 하우스 18종만 노출(식품 0건)')
+        page.locator('[data-testid="lux-filter-chip"][data-line="all"]').click()
+        page.wait_for_timeout(300)
+        check(page.locator('[data-testid="luxury-card"]').count() == 26, '전체 필터 복귀: 26종')
+
+        house_info = page.evaluate("""() => Object.fromEntries(IS.LUXURY_BRAND_ORDER.map(h => [h, {
             name: IS.LUXURY_HOUSES[h].name, en: IS.LUXURY_HOUSES[h].en, monogram: IS.LUXURY_HOUSES[h].monogram, color: IS.LUXURY_HOUSES[h].color,
+            zone: IS.LUXURY_HOUSES[h].zone, cats: IS.LUXURY_HOUSES[h].categoryLabel, allowed: IS.LUXURY_HOUSES[h].categories,
             count: IS.LUXURY_PRODUCTS.filter(p => p.house === h).length,
             clothes: IS.LUXURY_PRODUCTS.filter(p => p.house === h && ['lux7','lux8','lux9','lux10','lux11','lux12','lux13','lux14'].includes(p.id)).length
         }]))""")
@@ -696,15 +820,20 @@ def main():
             page.locator(f'[data-testid="luxury-house-card"][data-house="{hid}"]').click()
             page.wait_for_timeout(360)
             screen = page.locator(f'[data-testid="luxury-house-screen"][data-house="{hid}"]')
-            check(screen.count() == 1, f'{hid}: 별도 브랜드관 홈페이지 진입')
+            check(screen.count() == 1 and screen.get_attribute('data-zone') == 'fashion', f'{hid}: 패션 하우스 별도 브랜드관 홈페이지 진입')
             title = page.inner_text('[data-testid="house-title"]')
             check(hi['name'] in title and hi['en'] in title, f'{hid}: 브랜드관 타이틀 {hi["name"]} {hi["en"]}')
             check(page.inner_text('[data-testid="house-monogram"]').strip() == hi['monogram'], f'{hid}: 브랜드 모노그램 {hi["monogram"]}')
             check(len(page.inner_text('[data-testid="house-history"]')) > 30, f'{hid}: 브랜드 히스토리 표시')
+            check(page.locator('[data-testid="house-categories"]').count() == 1 and hi['cats'] in page.inner_text('[data-testid="house-categories"]'),
+                  f'{hid}: 브랜드관 화면에 취급 카테고리 표시 — {hi["cats"]}')
             hc = page.evaluate(f"getComputedStyle(document.querySelector('[data-testid=\"luxury-house-screen\"]')).getPropertyValue('--hc').trim()")
             check(hc.lower() == hi['color'].lower(), f'{hid}: 시그니처 컬러 --hc={hc}')
             check(page.locator('[data-testid="luxury-house-grid"] [data-testid="luxury-card"]').count() == hi['count'], f'{hid}: 전용 컬렉션 {hi["count"]}종')
             check(page.locator(f'[data-testid="luxury-house-grid"] [data-testid="luxury-card"][data-house="{hid}"]').count() == hi['count'], f'{hid}: 다른 하우스 상품 미노출')
+            house_subs = page.locator('[data-testid="luxury-house-grid"] [data-testid="lux-subcat"]').all_inner_texts()
+            check(len(house_subs) == hi['count'] and all(sub in hi['allowed'] for sub in house_subs),
+                  f'{hid}: 전용 컬렉션 카테고리 칩이 모두 브랜드 취급 카테고리 안에 있음 {house_subs}')
             h_ids = page.locator('[data-testid="luxury-house-grid"] [data-testid="luxury-card"]').evaluate_all("els => els.map(e => e.dataset.id)")
             check(any(i in h_ids for i in ['lux7','lux8','lux9','lux10','lux11','lux12','lux13','lux14']) and hi['clothes'] >= 1, f'{hid}: 명품 의류 라인업 포함')
             if hid == 'chanelia':
@@ -716,9 +845,44 @@ def main():
             page.wait_for_timeout(300)
             check(page.locator('[data-testid="boutique-screen"]').count() == 1, f'{hid}: 백화점 홈 복귀')
 
+        # 고메 식품관 브랜드관 · 테크·오디오 브랜드관 (v8)
+        for hid, shot_name in [('sandomenico', '27-dept-gourmet-sandomenico.png'), ('bangolson', '28-dept-audio-bangolson.png')]:
+            hi = house_info[hid]
+            page.locator(f'[data-testid="luxury-house-card"][data-house="{hid}"]').click()
+            page.wait_for_timeout(380)
+            screen = page.locator(f'[data-testid="luxury-house-screen"][data-house="{hid}"]')
+            check(screen.count() == 1 and screen.get_attribute('data-zone') == hi['zone'], f'{hid}: {hi["zone"]} 존 별도 브랜드관 홈페이지 진입')
+            title = page.inner_text('[data-testid="house-title"]')
+            check(hi['name'] in title and hi['en'] in title and page.inner_text('[data-testid="house-monogram"]').strip() == hi['monogram'], f'{hid}: 브랜드관 타이틀·모노그램 {hi["name"]} {hi["en"]}')
+            check(page.locator('[data-testid="house-categories"]').count() == 1 and hi['cats'] in page.inner_text('[data-testid="house-categories"]'),
+                  f'{hid}: 취급 카테고리 표시 — {hi["cats"]}')
+            subs = page.locator('[data-testid="luxury-house-grid"] [data-testid="lux-subcat"]').all_inner_texts()
+            check(page.locator('[data-testid="luxury-house-grid"] [data-testid="luxury-card"]').count() == hi['count'] and len(subs) == hi['count']
+                  and all(sub in hi['allowed'] for sub in subs), f'{hid}: 전용 컬렉션 {hi["count"]}종 · 카테고리 칩 {subs}')
+            if hid == 'sandomenico':
+                grid_txt = page.locator('[data-testid="luxury-house-grid"]').inner_text()
+                check('산도메니코 시칠리아 엑스트라 버진 올리브오일 500ml' in grid_txt and '산도메니코 화이트 트러플 오일 기프트 세트' in grid_txt,
+                      '산도메니코 브랜드관: 시칠리아 엑스트라 버진 올리브오일 + 화이트 트러플 오일 기프트 2종')
+                check(all('고메 식품관' in t for t in page.locator('[data-testid="luxury-house-grid"] .lux-line-badge').all_inner_texts()),
+                      '산도메니코 상품은 모두 고메 식품관(식품) 전용')
+            else:
+                check('방앤올슨 빈티지 진공관 오디오 세트' in page.locator('[data-testid="luxury-house-grid"]').inner_text()
+                      and all('테크·오디오' in t for t in page.locator('[data-testid="luxury-house-grid"] .lux-line-badge').all_inner_texts()),
+                      '방앤올슨 브랜드관: 하이엔드 오디오 전용')
+            wait_toasts_clear(page)
+            shot_z = os.path.join(SHOTS, shot_name)
+            page.screenshot(path=shot_z)
+            shots_to_verify.append(shot_z)
+            page.locator('[data-testid="house-back-btn"]').click()
+            page.wait_for_timeout(300)
+            check(page.locator('[data-testid="boutique-screen"]').count() == 1, f'{hid}: 백화점 홈 복귀')
+
         # 명품 의류 상세 (lux9 5,200,000원 · 무료배송)
         open_luxury_detail(page, 'lux9')
         check('트위드 자켓' in page.inner_text('.luxury-title') and 'CHANELIA' in page.inner_text('[data-testid="luxury-detail-house"]'), 'lux9 명품 트위드 자켓 · CHANELIA 하우스 태그')
+        check(page.inner_text('[data-testid="luxury-detail-subcat"]') == '트위드 자켓'
+              and '트위드 자켓 · 캐시미어 코트 · 드레스 · 니치 향수 · 18K 주얼리' in page.inner_text('[data-testid="luxury-detail-category"]'),
+              'lux9 상세: 상품 카테고리 칩 + 샤넬리아 취급 카테고리 표시')
         check(page.locator('[data-testid="detail-add-cart-btn"]').count() == 0 and page.locator('.luxury-sheet [data-testid="checkout-btn"]').count() == 0, '백화점 상세: 장바구니 담기 버튼 없음(VIP 즉시 결제만)')
         check(page.get_attribute('[data-testid="luxury-final-price"]', 'data-value') == '5200000' and page.inner_text('[data-testid="luxury-shipping"]').startswith('0원'), 'lux9 5,200,000원 · 40만원 이상 무료배송')
         page.locator('.luxury-header [data-action="close-detail"]').click()
@@ -751,7 +915,8 @@ def main():
         check(page.inner_text('[data-testid="header-balance"]') == f'{bal_before_vip - 208000:,}원', '헤더 잔액 208,000원 차감')
         saved = read_saved(page)
         vip_order = saved['orders'][0]
-        check(vip_order['platform'] == 'dept' and vip_order['platformName'] == '메종 상상 백화점' and vip_order['isLuxury'] and vip_order['house'] == 'chanelia', '백화점 주문 저장: dept · chanelia 하우스')
+        check(vip_order['platform'] == 'dept' and vip_order['platformName'] == '메종 상상 백화점' and vip_order['isLuxury'] and vip_order['house'] == 'laduel' and vip_order['subcategory'] == '파티세리 케이크' and vip_order['houseZone'] == 'gourmet',
+              '백화점 주문 저장: dept · laduel 고메 브랜드 · 파티세리 케이크')
         check(vip_order['shipping'] == 10000 and vip_order['final'] == 208000 and vip_order['basePrice'] == 198000, f'백화점 주문 스냅샷 배달비 10,000 · 최종 208,000: {vip_order["shipping"]}/{vip_order["final"]}')
         check(page.locator('[data-testid="vip-pay-track-btn"]').count() == 1, '백화점 주문 화이트글러브 배송 지도 버튼 제공')
         page.click('[data-testid="vip-pay-success"] [data-action="close-all"]')
@@ -1333,7 +1498,7 @@ def main():
         page.wait_for_timeout(340)
 
         # ------------------------------------------------------------
-        print('\n[14] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v7) · 스크린샷')
+        print('\n[14] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v8) · 스크린샷')
         page.wait_for_timeout(400)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -1346,12 +1511,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v7')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v8')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v7')) {
-                const c = await caches.open('is-cache-v7');
+            if (keys.includes('is-cache-v8')) {
+                const c = await caches.open('is-cache-v8');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -1363,7 +1528,7 @@ def main():
             }
             return {keys, photoCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
         }""")
-        check('is-cache-v7' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v7 교체: {sw_info["keys"]}')
+        check('is-cache-v8' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v8 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")
@@ -1373,7 +1538,7 @@ def main():
         for s in shots_to_verify:
             check(os.path.isfile(s) and os.path.getsize(s) > 20000, f'스크린샷 저장 확인: {os.path.relpath(s, ROOT)} ({os.path.getsize(s) if os.path.isfile(s) else 0} bytes)')
         pngs = sorted(f for f in os.listdir(SHOTS) if f.endswith('.png'))
-        check(len(pngs) == 26, f'screenshots/ 폴더에 26장 저장: {pngs}')
+        check(len(pngs) == 28, f'screenshots/ 폴더에 28장 저장: {pngs}')
 
         ctx.close()
         browser.close()

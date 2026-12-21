@@ -2163,3 +2163,14 @@ img { -webkit-user-drag: none; user-select: none; }
 .lux-meta { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
 .lux-vip-note { font-size: 8px; font-weight: 800; color: #948b77; white-space: nowrap; }
 .luxury-meta-line { margin-top: 4px; font-size: 10.5px; font-weight: 700; color: #a99f88; letter-spacing: .1px; }
+
+/* v8: 브랜드별 취급 카테고리 표시 · 고메/테크 브랜드관 */
+.lhc-info .lhc-cats { font-size: 7.5px; font-weight: 800; opacity: .95; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lux-cat-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 5px; }
+.lux-subcat { font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: rgba(212, 175, 55, .16); border: 1px solid rgba(212, 175, 55, .45); color: #e6cd8a; white-space: nowrap; }
+.lux-cat-house { font-size: 7.5px; font-weight: 700; color: #8f8878; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.house-cats { margin-top: 8px; font-size: 9.5px; font-weight: 700; color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid var(--hca); border-radius: 10px; padding: 6px 9px; line-height: 1.45; }
+.house-cats b { color: var(--hca); margin-right: 4px; font-size: 8.5px; letter-spacing: .3px; }
+.luxury-cat-line { margin-top: 3px; font-size: 9.5px; font-weight: 700; color: #c8a253; }
+.lux-zone-gourmet, .lux-zone-tech { margin-top: 12px; }
+.lux-zone-gourmet .lux-houses-head h2, .lux-zone-tech .lux-houses-head h2 { font-size: 14px; }

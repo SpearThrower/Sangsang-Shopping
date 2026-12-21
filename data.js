@@ -249,7 +249,7 @@
     { id: 'p5', photo: 'assets/products/p5.jpg', brand: '옷신사', name: '옷신사 프리미엄 헤비 후드', category: '패션', msrp: 229000, street: 159000, shape: 'hoodie', palette: ['#10b981', '#a7f3d0'], tagline: '480g 헤비웨이트 · 프리미엄 면 100%', tags: ['프리미엄', '오버핏'], badge: 'MD추천', rating: 4.8, reviews: 3102, anchor: 4, platforms: ['otsinsa', 'coupbang', 'nava'] },
     { id: 'p6', photo: 'assets/products/p6.jpg', brand: '옷신사', name: '옷신사 셀비지 데님 트러커 자켓', category: '패션', msrp: 419000, street: 289000, shape: 'jacket', palette: ['#3b82f6', '#bfdbfe'], tagline: '13oz 셀비지 데님 · 빈티지 워싱', tags: ['프리미엄', '데님'], badge: '시즌오프', rating: 4.7, reviews: 745, anchor: 0, platforms: ['otsinsa', 'coupbang', 'nava'] },
     { id: 'p7', photo: 'assets/products/p7.jpg', brand: '솔라클럽', name: '솔라클럽 캔버스 스니커즈', category: '패션', msrp: 99000, street: 59000, shape: 'sneaker', palette: ['#ef4444', '#fecaca'], tagline: '쿠션 인솔 · 4계절 데일리', tags: ['무료배송', '발편한'], badge: '베스트', rating: 4.8, reviews: 1888, anchor: 1 },
-    { id: 'p8', photo: 'assets/products/p8.jpg', brand: '포켓브루', name: '포켓브루 미니 크로스백', category: '패션', msrp: 69000, street: 42000, shape: 'bag', palette: ['#f59e0b', '#fde68a'], tagline: '데일리 나일론 · 3포켓', tags: ['무료배송', '경량'], badge: '신상', rating: 4.7, reviews: 512, anchor: 2 },
+    { id: 'p8', photo: 'assets/products/p8.jpg', brand: '노매드백', name: '노매드백 미니 크로스백', category: '패션', msrp: 69000, street: 42000, shape: 'bag', palette: ['#f59e0b', '#fde68a'], tagline: '데일리 나일론 · 3포켓', tags: ['무료배송', '경량'], badge: '신상', rating: 4.7, reviews: 512, anchor: 2 },
     // 식품
     { id: 'p9', photo: 'assets/products/p9.jpg', brand: '바삭팩토리', name: '바삭팩토리 프로틴칩', category: '식품', msrp: 32000, street: 21900, shape: 'chips', palette: ['#f97316', '#fde68a'], tagline: '12봉 박스 세트 · 1봉당 단백질 15g', tags: ['무료배송', '12봉'], badge: '베스트', rating: 4.9, reviews: 4210, anchor: 3, platforms: ['coupbang', 'nava', '12st'] },
     { id: 'p10', photo: 'assets/products/p10.jpg', brand: '그린빈', name: '그린빈 콜드브루 원액 12병', category: '식품', msrp: 39000, street: 24900, shape: 'bottle', palette: ['#92400e', '#e7c9a5'], tagline: '100% 아라비카 · 무가당', tags: ['무료배송', '12병'], badge: '인기', rating: 4.8, reviews: 1530, anchor: 4 },
@@ -374,7 +374,7 @@
   const AD_SPECS = [
     { id: 'ad1', photo: 'assets/products/ad1.jpg', brand: '스파클바이트', name: '스파클바이트 제로탄산 24캔', category: '식품', msrp: 26400, street: 18900, shape: 'can', palette: ['#0ea5e9', '#bae6fd'], tagline: '제로 슈거 · 24캔 박스', tags: ['무료배송', '24캔'], badge: '오늘의 특가', rating: 4.5, reviews: 326, anchor: 4, sponsor: 'coupbang', isAd: true },
     { id: 'ad2', photo: 'assets/products/ad2.jpg', brand: '루미에어', name: '루미에어 미니 가습기', category: '리빙', msrp: 45000, street: 29900, shape: 'humidifier', palette: ['#06b6d4', '#cffafe'], tagline: '무소음 · 500ml 대용량', tags: ['무료배송', '무소음'], badge: '체험 특가', rating: 4.6, reviews: 214, anchor: 0, sponsor: 'nava', isAd: true },
-    { id: 'ad3', photo: 'assets/products/ad3.jpg', brand: '클라우드핏', name: '클라우드핏 데일리 러닝화', category: '패션', msrp: 109000, street: 69000, shape: 'sneaker', palette: ['#f43f5e', '#fecdd3'], tagline: '가벼운 쿠셔닝 · 240g', tags: ['무료배송', '러닝화'], badge: '신상 광고', rating: 4.7, reviews: 188, anchor: 1, sponsor: '12st', isAd: true },
+    { id: 'ad3', photo: 'assets/products/ad3.jpg', brand: '스트라이드웨어', name: '스트라이드웨어 데일리 러닝화', category: '패션', msrp: 109000, street: 69000, shape: 'sneaker', palette: ['#f43f5e', '#fecdd3'], tagline: '가벼운 쿠셔닝 · 240g', tags: ['무료배송', '러닝화'], badge: '신상 광고', rating: 4.7, reviews: 188, anchor: 1, sponsor: '12st', isAd: true },
     { id: 'ad4', photo: 'assets/products/ad4.jpg', brand: '포켓브루', name: '포켓브루 캡슐커피 30개입', category: '식품', msrp: 24000, street: 14900, shape: 'capsule', palette: ['#7c3aed', '#ddd6fe'], tagline: '3가지 블렌드 · 30캡슐', tags: ['무료배송', '30개입'], badge: '광고 특가', rating: 4.5, reviews: 142, anchor: 2, sponsor: 'alibana', isAd: true }
   ];
   const AD_UNITS = AD_SPECS.map(hydrateProduct);
@@ -393,65 +393,155 @@
       perks: ['상시 12% VIP 우대', '전담 퍼스널 쇼퍼 배지 · 최우선 단독 배송'] }
   ];
 
-  /* ---------- 가상 패러디 명품 하우스 4곳 (실제 브랜드와 무관한 가상 메종) ---------- */
+  /* ---------- 가상 브랜드관: 패션·럭셔리 하우스 4곳 + 고메 미식 브랜드 5곳 + 테크·오디오 브랜드 1곳 ----------
+     각 브랜드는 모사한 현실 브랜드의 전문 카테고리만 엄격하게 취급합니다(패션 하우스 식품 0건 · 고메 브랜드는 식품만). */
   const LUXURY_HOUSES = {
+    /* ===== 패션·럭셔리 하우스 4곳 ===== */
     belluton: {
       id: 'belluton', name: '벨루통', en: 'BELLUTON', monogram: 'B', founded: '1892', origin: '파리',
       color: '#4c1d95', accent: '#d4af37', soft: '#f5f3ff', dark: '#2e1065',
-      motif: '모노그램 캔버스', tagline: '파리 모노그램 메종',
-      signature: '모노그램 트렌치 코트 & 토트백',
-      history: '1892년 파리 생토노레 거리의 작은 트렁크 공방에서 시작된 가상 메종. 반복되는 B 모노그램 캔버스와 금장 하드웨어로 사랑받으며, 오늘날에는 오뜨꾸뛰르 코트와 여행용 토트백의 대명사가 되었습니다.'
+      motif: '모노그램 캔버스', tagline: '파리 모노그램 메종', zone: 'fashion', line: 'boutique',
+      categories: ['가방', '트렁크', '트렌치코트', '가죽 액세서리'],
+      categoryLabel: '가방 · 트렁크 · 트렌치코트 · 가죽 액세서리',
+      signature: '모노그램 하드 트렁크 & 트렌치 코트',
+      history: '1892년 파리 생토노레 거리의 작은 트렁크 공방에서 시작된 가상 메종. 반복되는 B 모노그램 캔버스와 금장 하드웨어로 사랑받으며, 오늘날에는 하드 트렁크, 트렌치 코트, 가죽 액세서리의 대명사가 되었습니다.'
     },
     chanelia: {
       id: 'chanelia', name: '샤넬리아', en: 'CHANELIA', monogram: 'C', founded: '1913', origin: '파리',
       color: '#111827', accent: '#d9c7a3', soft: '#faf7f0', dark: '#000000',
-      motif: '트위드 & 퀼팅', tagline: '트위드와 퀼팅의 메종',
-      signature: '트위드 자켓 & 퀼팅 체인백',
-      history: '1913년 파리 캉봉 거리에서 시작된 가상 꾸튀르 하우스. 몸판을 자유롭게 움직이게 만든 트위드 자켓과 다이아몬드 퀼팅 패턴으로 100년 넘게 여성복의 문법을 바꿔 왔습니다. 블랙과 크림의 대비, 체인 장식이 시그니처입니다.'
+      motif: '트위드 & 퀼팅', tagline: '트위드와 퀼팅의 메종', zone: 'fashion', line: 'boutique',
+      categories: ['트위드 자켓', '캐시미어 코트', '드레스', '니치 향수', '18K 주얼리'],
+      categoryLabel: '트위드 자켓 · 캐시미어 코트 · 드레스 · 니치 향수 · 18K 주얼리',
+      signature: '트위드 자켓 & 18K 퀼팅 주얼리',
+      history: '1913년 파리 캉봉 거리에서 시작된 가상 꾸튀르 하우스. 몸판을 자유롭게 움직이게 만든 트위드 자켓과 다이아몬드 퀼팅 패턴으로 100년 넘게 여성복의 문법을 바꿔 왔습니다. 블랙과 크림의 대비, 퀼팅 18K 주얼리와 니치 향수가 시그니처입니다.'
     },
     guccio: {
       id: 'guccio', name: '구치오', en: 'GUCCIO', monogram: 'G', founded: '1921', origin: '피렌체',
       color: '#14532d', accent: '#b91c1c', soft: '#f0fdf4', dark: '#052e16',
-      motif: '이탈리안 헤리티지', tagline: '피렌체 헤리티지 하우스',
+      motif: '이탈리안 헤리티지', tagline: '피렌체 헤리티지 하우스', zone: 'fashion', line: 'boutique',
+      categories: ['이탈리안 수트', '벨벳 블레이저', '드레스', '가죽 잡화'],
+      categoryLabel: '이탈리안 수트 · 벨벳 블레이저 · 드레스 · 가죽 잡화',
       signature: '캐시미어 수트 & 벨벳 블레이저',
-      history: '1921년 피렌체의 가죽 공방에서 출발한 가상 이탈리아 메종. 에메랄드 그린과 버건디 컬러, 승마 안장에서 영감을 받은 금장 디테일이 상징입니다. 테일러링 수트와 벨벳 블레이저로 이탈리안 장인 정신을 이어 갑니다.'
+      history: '1921년 피렌체의 가죽 공방에서 출발한 가상 이탈리아 메종. 에메랄드 그린과 버건디 컬러, 승마 안장에서 영감을 받은 금장 디테일이 상징입니다. 테일러링 수트와 벨벳 블레이저, 드레스, 가죽 잡화로 이탈리안 장인 정신을 이어 갑니다.'
     },
     hermiss: {
       id: 'hermiss', name: '에르미스', en: 'HERMISS', monogram: 'H', founded: '1837', origin: '파리',
       color: '#f97316', accent: '#7c2d12', soft: '#fff7ed', dark: '#9a3412',
-      motif: '새들 & 오렌지', tagline: '새들과 오렌지의 메종',
+      motif: '새들 & 오렌지', tagline: '새들과 오렌지의 메종', zone: 'fashion', line: 'boutique',
+      categories: ['케이프 코트', '실크 드레스', '레더백', '투르비용 워치', '향수'],
+      categoryLabel: '패션(케이프 코트·실크 드레스·레더백) · 시계(투르비용 워치) · 향수',
       signature: '케이프 코트 & 실크 드레스',
-      history: '1837년 파리에서 마구 공방으로 출발한 가상 메종. 시그니처 오렌지 컬러 박스와 안장 바느질에서 영감을 받은 H 모티프가 상징입니다. 케이프 코트, 실크 드레스, 고메 셀렉션까지 장인 정신을 담은 오브제를 선보입니다.'
+      history: '1837년 파리에서 마구 공방으로 출발한 가상 메종. 시그니처 오렌지 컬러 박스와 안장 바느질에서 영감을 받은 H 모티프가 상징입니다. 케이프 코트, 실크 드레스, 레더백, 투르비용 워치, 향수까지 장인 정신을 담은 오브제를 선보입니다.'
+    },
+    /* ===== 고메 식품관 전용 미식 브랜드 5곳 ===== */
+    sandomenico: {
+      id: 'sandomenico', name: '산도메니코', en: 'SAN DOMENICO', monogram: 'S', founded: '1968', origin: '시칠리아',
+      color: '#166534', accent: '#e6c56b', soft: '#f0fdf4', dark: '#14532d',
+      motif: '시칠리아 올리브 과수원', tagline: '시칠리아 프리미엄 미식 하우스', zone: 'gourmet', line: 'gourmet',
+      categories: ['이탈리안 올리브오일', '화이트 트러플 오일'],
+      categoryLabel: '이탈리안 올리브오일 · 화이트 트러플 오일 미식',
+      signature: '시칠리아 엑스트라 버진 올리브오일 & 화이트 트러플 오일',
+      history: '1968년 시칠리아 남서부의 올리브 과수원에서 시작된 가상 미식 하우스. 지중해 햇살을 머금은 콜드프레스 엑스트라 버진 올리브오일과 화이트 트러플 오일만을 고메 식품관에서 선보입니다.'
+    },
+    miyazakiprime: {
+      id: 'miyazakiprime', name: '미야자키 프라임', en: 'MIYAZAKI PRIME', monogram: 'M', founded: '2016', origin: '미야자키',
+      color: '#7f1d1d', accent: '#e8c17a', soft: '#fef2f2', dark: '#450a0a',
+      motif: 'A5 와규 마블링', tagline: '미야자키 A5 와규 전문', zone: 'gourmet', line: 'gourmet',
+      categories: ['A5 와규'],
+      categoryLabel: 'A5 미야자키 와규 · 프리미엄 정육',
+      signature: 'A5 미야자키 와규 마블링 로스 세트',
+      history: '미야자키의 지정 목장에서 키운 A5 등급 와규만을 취급하는 가상 정육 브랜드. 섬세한 마블링과 당일 손질한 로스·스테이크 부위를 프리미엄 보냉배송으로 선보입니다.'
+    },
+    tamraorchard: {
+      id: 'tamraorchard', name: '탐라과원', en: 'TAMRA ORCHARD', monogram: 'T', founded: '1998', origin: '제주 서귀포',
+      color: '#c2410c', accent: '#f7d78a', soft: '#fffbeb', dark: '#78350f',
+      motif: '제주 탐라 과수원', tagline: '제주 탐라 과수원 직송', zone: 'gourmet', line: 'gourmet',
+      categories: ['제주 애플망고', '제주 과일'],
+      categoryLabel: '제주 서귀포 애플망고 · 제주 프리미엄 과일',
+      signature: '제주 서귀포 프리미엄 애플망고 VIP 기프트',
+      history: '1998년 제주 서귀포에서 시작된 가상 과수원 브랜드. 당도 선별 애플망고와 제주 한라봉·감귤만을 산지직송 선물 상자로 보내 드립니다.'
+    },
+    laduel: {
+      id: 'laduel', name: '라뒤엘', en: 'LADUEL', monogram: 'L', founded: '1994', origin: '파리',
+      color: '#3f1d2e', accent: '#e8c17a', soft: '#fdf6f0', dark: '#2a1220',
+      motif: '블랙 트러플 가나슈', tagline: '파리지앵 파티세리', zone: 'gourmet', line: 'gourmet',
+      categories: ['파티세리 케이크'],
+      categoryLabel: '프렌치 파티세리 · 블랙 트러플 가나슈 케이크',
+      signature: '블랙 트러플 가나슈 케이크',
+      history: '1994년 파리 마레 지구에 문을 연 가상 파티세리. 발로나 초콜릿과 블랙 트러플로 만든 가나슈 케이크 한 가지에만 집중해 당일 제조·냉장 배송합니다.'
+    },
+    caspia: {
+      id: 'caspia', name: '카스피아', en: 'CASPIA', monogram: 'C', founded: '1991', origin: '파리',
+      color: '#1e293b', accent: '#d7dee7', soft: '#f8fafc', dark: '#0f172a',
+      motif: '임페리얼 오세트라 캐비어', tagline: '캐비어 하우스', zone: 'gourmet', line: 'gourmet',
+      categories: ['캐비어'],
+      categoryLabel: '임페리얼 캐비어 · 블리니 기프트',
+      signature: '임페리얼 오세트라 캐비어 & 블리니',
+      history: '1991년 파리에서 시작된 가상 캐비어 하우스. 0호 임페리얼 오세트라 캐비어와 블리니, 자개 스푼을 한정 수입 기프트 세트로 선보입니다.'
+    },
+    /* ===== 테크·오디오 전문 브랜드 1곳 ===== */
+    bangolson: {
+      id: 'bangolson', name: '방앤올슨', en: 'BANG & OLSON', monogram: 'B', founded: '1925', origin: '스트루어',
+      color: '#0c4a6e', accent: '#f59e0b', soft: '#f0f9ff', dark: '#082f49',
+      motif: '진공관 & 월넛 사운드', tagline: '하이엔드 오디오 아틀리에', zone: 'tech', line: 'tech',
+      categories: ['하이엔드 오디오'],
+      categoryLabel: '하이엔드 오디오 · 진공관 사운드',
+      signature: '빈티지 진공관 오디오 세트',
+      history: '1925년 덴마크 스트루어에서 시작된 가상 하이엔드 오디오 아틀리에. 진공관 앰프와 월넛 스피커로 음악 본연의 질감을 재현하며, 백화점 테크·오디오 전문관에서만 선보입니다.'
     }
   };
   const LUXURY_HOUSE_ORDER = ['belluton', 'chanelia', 'guccio', 'hermiss'];
+  const GOURMET_BRAND_ORDER = ['sandomenico', 'miyazakiprime', 'tamraorchard', 'laduel', 'caspia'];
+  const TECH_BRAND_ORDER = ['bangolson'];
+  const LUXURY_BRAND_ORDER = [...LUXURY_HOUSE_ORDER, ...GOURMET_BRAND_ORDER, ...TECH_BRAND_ORDER];
+  const LUXURY_ZONES = {
+    boutique: { label: '패션·럭셔리', title: '🏛️ 패션·럭셔리 하우스', sub: '4개 가상 패러디 메종' },
+    gourmet: { label: '고메 식품관', title: '🍽️ 고메 식품관 브랜드', sub: '5개 가상 미식 브랜드' },
+    tech: { label: '테크·오디오', title: '🎧 테크·오디오 브랜드', sub: '하이엔드 오디오 전문' }
+  };
 
   const LUXURY_SPECS = [
-    // 부티크(명품) — 하우스별 가상 명품 14종 (기존 6종 + 명품 의류 8종 lux7~lux14)
-    { id: 'lux1', photo: 'assets/products/lux1.jpg', house: 'belluton', brand: '벨루통', name: '벨루통 모노그램 악어가죽 토트백', line: 'boutique', price: 18500000, tagline: '모노그램 캔버스 · 핸드메이드 악어가죽', tags: ['전용 기프트 포장', '한정판'], badge: 'ICON', rating: 4.9, reviews: 128 },
-    { id: 'lux2', photo: 'assets/products/lux2.jpg', house: 'guccio', brand: '구치오', name: '구치오 투르비용 기계식 시계', line: 'boutique', price: 34000000, tagline: '스위스 투르비용 · 18K 로즈골드 · 그린 다이얼', tags: ['한정판', 'VIP 전용'], badge: 'ICON', rating: 4.9, reviews: 96 },
-    { id: 'lux3', photo: 'assets/products/lux3.jpg', house: 'belluton', brand: '벨루통', name: '벨루통 니치 오드퍼퓸 100ml', line: 'boutique', price: 480000, tagline: '블랙 트러플 · 우디 앰버 · B 모노그램 캡', tags: ['전용 포장', '100ml'], badge: 'BEST', rating: 4.8, reviews: 412 },
-    { id: 'lux4', photo: 'assets/products/lux4.jpg', house: 'chanelia', brand: '샤넬리아', name: '샤넬리아 이탈리아 캐시미어 롱코트', line: 'boutique', price: 4200000, tagline: '100% 캐시미어 · C 엠블럼 벨트', tags: ['전용 포장', '시즌 한정'], badge: 'NEW', rating: 4.8, reviews: 214 },
-    { id: 'lux5', photo: 'assets/products/lux5.jpg', house: 'guccio', brand: '구치오', name: '구치오 진공관 오디오 세트', line: 'boutique', price: 12800000, tagline: '진공관 앰프 · 월넛 스피커 · G 엠블럼', tags: ['발렛 배송', '한정 생산'], badge: 'ICON', rating: 4.9, reviews: 73 },
-    { id: 'lux6', photo: 'assets/products/lux6.jpg', house: 'hermiss', brand: '에르미스', name: '에르미스 18K 다이아몬드 테니스 브레이슬릿', line: 'boutique', price: 8900000, tagline: '18K 화이트골드 · 52개 다이아 · H 참', tags: ['전용 포장', '평생 케어'], badge: 'BEST', rating: 4.9, reviews: 161 },
-    { id: 'lux7', photo: 'assets/products/lux7.jpg', house: 'belluton', brand: '벨루통', name: '벨루통 오뜨꾸뛰르 모노그램 트렌치 코트', line: 'boutique', price: 4900000, tagline: '오뜨꾸뛰르 실루엣 · B 모노그램 자수', tags: ['오뜨꾸뛰르', '한정 제작'], badge: 'COUTURE', rating: 4.9, reviews: 84 },
-    { id: 'lux8', photo: 'assets/products/lux8.jpg', house: 'belluton', brand: '벨루통', name: '벨루통 캐시미어 더블 코트', line: 'boutique', price: 6800000, tagline: '몽골 캐시미어 100% · 금장 B 엠블럼', tags: ['오뜨꾸뛰르', '캐시미어'], badge: 'ICON', rating: 4.9, reviews: 67 },
-    { id: 'lux9', photo: 'assets/products/lux9.jpg', house: 'chanelia', brand: '샤넬리아', name: '샤넬리아 오뜨꾸뛰르 트위드 자켓', line: 'boutique', price: 5200000, tagline: '핸드우븐 트위드 · C 엠블럼 버튼', tags: ['오뜨꾸뛰르', '트위드'], badge: 'COUTURE', rating: 4.9, reviews: 102 },
-    { id: 'lux10', photo: 'assets/products/lux10.jpg', house: 'chanelia', brand: '샤넬리아', name: '샤넬리아 실크 미디 드레스', line: 'boutique', price: 3800000, tagline: '100% 실크 · 퀼팅 C 벨트', tags: ['오뜨꾸뛰르', '실크'], badge: 'NEW', rating: 4.8, reviews: 76 },
-    { id: 'lux11', photo: 'assets/products/lux11.jpg', house: 'guccio', brand: '구치오', name: '구치오 이탈리안 캐시미어 수트', line: 'boutique', price: 5900000, tagline: '피렌체 테일러링 · G 자수 엠블럼', tags: ['오뜨꾸뛰르', '수트'], badge: 'ICON', rating: 4.9, reviews: 91 },
-    { id: 'lux12', photo: 'assets/products/lux12.jpg', house: 'guccio', brand: '구치오', name: '구치오 실크 벨벳 블레이저', line: 'boutique', price: 4200000, tagline: '버건디 실크 벨벳 · 금장 G 버튼', tags: ['오뜨꾸뛰르', '벨벳'], badge: 'BEST', rating: 4.8, reviews: 58 },
-    { id: 'lux13', photo: 'assets/products/lux13.jpg', house: 'hermiss', brand: '에르미스', name: '에르미스 오뜨꾸뛰르 케이프 코트', line: 'boutique', price: 9500000, tagline: '코냑 오렌지 울 · 안장 바느질 H 엠블럼', tags: ['오뜨꾸뛰르', '한정 제작'], badge: 'COUTURE', rating: 4.9, reviews: 43 },
-    { id: 'lux14', photo: 'assets/products/lux14.jpg', house: 'hermiss', brand: '에르미스', name: '에르미스 실크 시프트 드레스', line: 'boutique', price: 3500000, tagline: '오렌지 H 모노그램 실크 · 미디 기장', tags: ['오뜨꾸뛰르', '실크'], badge: 'NEW', rating: 4.8, reviews: 64 },
-    // 고메(식품관) 5종 — 각 하우스의 고메 셀렉션
-    { id: 'lux_food1', photo: 'assets/products/lux_food1.jpg', house: 'hermiss', brand: '에르미스 고메', name: 'A5 미야자키 와규 마블링 로스 세트 1.2kg', line: 'gourmet', price: 520000, tagline: 'A5 등급 · 미야자키 와규 1.2kg · H 셰프 시그니처', tags: ['프리미엄 보냉배송', '당일 손질'], badge: 'GOURMET', rating: 4.9, reviews: 388 },
-    { id: 'lux_food2', photo: 'assets/products/lux_food2.jpg', house: 'hermiss', brand: '에르미스 고메', name: '제주 서귀포 프리미엄 애플망고 VIP 기프트 6과', line: 'gourmet', price: 280000, tagline: '당도 18브릭스 · 6과 선물상자 · H 리본', tags: ['프리미엄 보냉배송', '산지직송'], badge: 'GOURMET', rating: 4.8, reviews: 522 },
-    { id: 'lux_food3', photo: 'assets/products/lux_food3.jpg', house: 'chanelia', brand: '샤넬리아 파티세리', name: '샤넬리아 블랙 트러플 가나슈 케이크', line: 'gourmet', price: 198000, tagline: '발로나 초콜릿 · 블랙 트러플 5% · C 엠블럼', tags: ['냉장 배송', '당일 제조'], badge: 'BEST', rating: 4.9, reviews: 645 },
-    { id: 'lux_food4', photo: 'assets/products/lux_food4.jpg', house: 'guccio', brand: '구치오 고메', name: '임페리얼 오세트라 캐비어 & 블리니 기프트', line: 'gourmet', price: 650000, tagline: '0호 캐비어 30g · 블리니 12개 · G 엠블럼', tags: ['프리미엄 보냉배송', '한정 수입'], badge: 'ICON', rating: 4.8, reviews: 119 },
-    { id: 'lux_food5', photo: 'assets/products/lux_food5.jpg', house: 'hermiss', brand: '에르미스 고메', name: '영동 프리미엄 황금 샤인머스캣 & 멜론 바스켓', line: 'gourmet', price: 190000, tagline: '당도 선별 샤인머스캣 · 머스크멜론 · H 리본', tags: ['프리미엄 보냉배송', '선물 바스켓'], badge: 'GOURMET', rating: 4.8, reviews: 301 }
+    /* ===== 벨루통 BELLUTON (← 루이비통 모사): 가방 · 트렁크 · 트렌치코트 · 가죽 액세서리 ===== */
+    { id: 'lux1', photo: 'assets/products/lux1.jpg', house: 'belluton', brand: '벨루통', name: '벨루통 모노그램 악어가죽 토트백', subcategory: '가방', line: 'boutique', price: 18500000, tagline: '모노그램 캔버스 · 핸드메이드 악어가죽', tags: ['전용 기프트 포장', '한정판'], badge: 'ICON', rating: 4.9, reviews: 128 },
+    { id: 'lux7', photo: 'assets/products/lux7.jpg', house: 'belluton', brand: '벨루통', name: '벨루통 오뜨꾸뛰르 모노그램 트렌치 코트', subcategory: '트렌치코트', line: 'boutique', price: 4900000, tagline: '오뜨꾸뛰르 실루엣 · B 모노그램 자수', tags: ['오뜨꾸뛰르', '한정 제작'], badge: 'COUTURE', rating: 4.9, reviews: 84 },
+    { id: 'lux8', photo: 'assets/products/lux8.jpg', house: 'belluton', brand: '벨루통', name: '벨루통 모노그램 하드 트렁크 55', subcategory: '트렁크', line: 'boutique', price: 6800000, tagline: '모노그램 캔버스 · 황동 잠금장치 · 캐리어 트렁크', tags: ['트래블', '한정 제작'], badge: 'ICON', rating: 4.9, reviews: 67 },
+    { id: 'lux3', photo: 'assets/products/lux3.jpg', house: 'belluton', brand: '벨루통', name: '벨루통 모노그램 레더 벨트', subcategory: '가죽 액세서리', line: 'boutique', price: 480000, tagline: '모노그램 캔버스 · 골드 버클 · 이탈리안 레더', tags: ['전용 포장', '가죽 액세서리'], badge: 'BEST', rating: 4.8, reviews: 412 },
+
+    /* ===== 샤넬리아 CHANELIA (← 샤넬 모사): 트위드 자켓 · 캐시미어 코트 · 드레스 · 니치 향수 · 18K 주얼리 ===== */
+    { id: 'lux9', photo: 'assets/products/lux9.jpg', house: 'chanelia', brand: '샤넬리아', name: '샤넬리아 오뜨꾸뛰르 트위드 자켓', subcategory: '트위드 자켓', line: 'boutique', price: 5200000, tagline: '핸드우븐 트위드 · C 엠블럼 버튼', tags: ['오뜨꾸뛰르', '트위드'], badge: 'COUTURE', rating: 4.9, reviews: 102 },
+    { id: 'lux4', photo: 'assets/products/lux4.jpg', house: 'chanelia', brand: '샤넬리아', name: '샤넬리아 이탈리아 캐시미어 롱코트', subcategory: '캐시미어 코트', line: 'boutique', price: 4200000, tagline: '100% 캐시미어 · C 엠블럼 벨트', tags: ['전용 포장', '시즌 한정'], badge: 'NEW', rating: 4.8, reviews: 214 },
+    { id: 'lux10', photo: 'assets/products/lux10.jpg', house: 'chanelia', brand: '샤넬리아', name: '샤넬리아 실크 미디 드레스', subcategory: '드레스', line: 'boutique', price: 3800000, tagline: '100% 실크 · 퀼팅 C 벨트', tags: ['오뜨꾸뛰르', '실크'], badge: 'NEW', rating: 4.8, reviews: 76 },
+    { id: 'lux15', photo: 'assets/products/lux15.jpg', house: 'chanelia', brand: '샤넬리아', name: '샤넬리아 니치 오드퍼퓸 100ml', subcategory: '니치 향수', line: 'boutique', price: 520000, tagline: '블랙 트러플 · 아이리스 · C 엠블럼 캡', tags: ['전용 포장', '100ml'], badge: 'NEW', rating: 4.8, reviews: 154 },
+    { id: 'lux6', photo: 'assets/products/lux6.jpg', house: 'chanelia', brand: '샤넬리아', name: '샤넬리아 18K 퀼팅 다이아 브레이슬릿', subcategory: '18K 주얼리', line: 'boutique', price: 8900000, tagline: '18K 화이트골드 · 52개 다이아 · 퀼팅 체인', tags: ['전용 포장', '평생 케어'], badge: 'BEST', rating: 4.9, reviews: 161 },
+
+    /* ===== 구치오 GUCCIO (← 구찌 모사): 이탈리안 수트 · 벨벳 블레이저 · 드레스 · 가죽 잡화 ===== */
+    { id: 'lux11', photo: 'assets/products/lux11.jpg', house: 'guccio', brand: '구치오', name: '구치오 이탈리안 캐시미어 수트', subcategory: '이탈리안 수트', line: 'boutique', price: 5900000, tagline: '피렌체 테일러링 · G 자수 엠블럼', tags: ['오뜨꾸뛰르', '수트'], badge: 'ICON', rating: 4.9, reviews: 91 },
+    { id: 'lux12', photo: 'assets/products/lux12.jpg', house: 'guccio', brand: '구치오', name: '구치오 실크 벨벳 블레이저', subcategory: '벨벳 블레이저', line: 'boutique', price: 4200000, tagline: '버건디 실크 벨벳 · 금장 G 버튼', tags: ['오뜨꾸뛰르', '벨벳'], badge: 'BEST', rating: 4.8, reviews: 58 },
+    { id: 'lux16', photo: 'assets/products/lux16.jpg', house: 'guccio', brand: '구치오', name: '구치오 이탈리안 실크 드레스', subcategory: '드레스', line: 'boutique', price: 4100000, tagline: '에메랄드 실크 · 승마 안장 금장 디테일', tags: ['오뜨꾸뛰르', '실크'], badge: 'NEW', rating: 4.8, reviews: 72 },
+    { id: 'lux17', photo: 'assets/products/lux17.jpg', house: 'guccio', brand: '구치오', name: '구치오 홀스빗 레더 로퍼', subcategory: '가죽 잡화', line: 'boutique', price: 1290000, tagline: '이탈리안 송아지 가죽 · 골드 홀스빗', tags: ['수제화', '가죽 잡화'], badge: 'BEST', rating: 4.8, reviews: 113 },
+
+    /* ===== 에르미스 HERMISS (← 에르메스 모사): 패션(케이프 코트·실크 드레스·레더백) · 시계(투르비용 워치) · 향수 ===== */
+    { id: 'lux13', photo: 'assets/products/lux13.jpg', house: 'hermiss', brand: '에르미스', name: '에르미스 오뜨꾸뛰르 케이프 코트', subcategory: '케이프 코트', line: 'boutique', price: 9500000, tagline: '코냑 오렌지 울 · 안장 바느질 H 엠블럼', tags: ['오뜨꾸뛰르', '한정 제작'], badge: 'COUTURE', rating: 4.9, reviews: 43 },
+    { id: 'lux14', photo: 'assets/products/lux14.jpg', house: 'hermiss', brand: '에르미스', name: '에르미스 실크 시프트 드레스', subcategory: '실크 드레스', line: 'boutique', price: 3500000, tagline: '오렌지 H 모노그램 실크 · 미디 기장', tags: ['오뜨꾸뛰르', '실크'], badge: 'NEW', rating: 4.8, reviews: 64 },
+    { id: 'lux18', photo: 'assets/products/lux18.jpg', house: 'hermiss', brand: '에르미스', name: '에르미스 H 레더 토트백', subcategory: '레더백', line: 'boutique', price: 12800000, tagline: '코냑 오렌지 토고 레더 · 안장 바느질 H 잠금', tags: ['한정판', '전용 기프트 포장'], badge: 'ICON', rating: 4.9, reviews: 87 },
+    { id: 'lux2', photo: 'assets/products/lux2.jpg', house: 'hermiss', brand: '에르미스', name: '에르미스 투르비용 기계식 워치', subcategory: '투르비용 워치', line: 'boutique', price: 34000000, tagline: '스위스 투르비용 · 18K 로즈골드 · 오렌지 다이얼', tags: ['한정판', 'VIP 전용'], badge: 'ICON', rating: 4.9, reviews: 96 },
+    { id: 'lux19', photo: 'assets/products/lux19.jpg', house: 'hermiss', brand: '에르미스', name: '에르미스 오렌지 에르블랑 오드퍼퓸 100ml', subcategory: '향수', line: 'boutique', price: 620000, tagline: '오렌지 블로섬 · 앰버 우디 · H 모노그램 캡', tags: ['전용 포장', '100ml'], badge: 'NEW', rating: 4.8, reviews: 136 },
+
+    /* ===== 방앤올슨 BANG & OLSON (← 뱅앤올룹슨 모사): 테크·오디오 전문관 — 하이엔드 오디오 ===== */
+    { id: 'lux5', photo: 'assets/products/lux5.jpg', house: 'bangolson', brand: '방앤올슨', name: '방앤올슨 빈티지 진공관 오디오 세트', subcategory: '하이엔드 오디오', line: 'tech', price: 12800000, tagline: '진공관 앰프 · 월넛 스피커 · B&O 사운드', tags: ['발렛 배송', '한정 생산'], badge: 'ICON', rating: 4.9, reviews: 73 },
+
+    /* ===== 고메 식품관 (gourmet) 전용 미식 브랜드 5곳 — 식품만 취급 ===== */
+    { id: 'lux_food6', photo: 'assets/products/lux_food6.jpg', house: 'sandomenico', brand: '산도메니코', name: '산도메니코 시칠리아 엑스트라 버진 올리브오일 500ml', subcategory: '이탈리안 올리브오일', line: 'gourmet', price: 89000, tagline: '시칠리아 100% 콜드프레스 · 그린 올리브 · S 엠블럼', tags: ['프리미엄 직수입', '500ml'], badge: 'GOURMET', rating: 4.9, reviews: 214 },
+    { id: 'lux_food7', photo: 'assets/products/lux_food7.jpg', house: 'sandomenico', brand: '산도메니코', name: '산도메니코 화이트 트러플 오일 기프트 세트', subcategory: '화이트 트러플 오일', line: 'gourmet', price: 168000, tagline: '화이트 트러플 5% · 엑스트라 버진 올리브오일 250ml · 선물 상자', tags: ['기프트박스', '한정 수입'], badge: 'BEST', rating: 4.9, reviews: 168 },
+    { id: 'lux_food1', photo: 'assets/products/lux_food1.jpg', house: 'miyazakiprime', brand: '미야자키 프라임', name: 'A5 미야자키 와규 마블링 로스 세트 1.2kg', subcategory: 'A5 와규', line: 'gourmet', price: 520000, tagline: 'A5 등급 · 미야자키 와규 1.2kg · M 셰프 시그니처', tags: ['프리미엄 보냉배송', '당일 손질'], badge: 'GOURMET', rating: 4.9, reviews: 388 },
+    { id: 'lux_food2', photo: 'assets/products/lux_food2.jpg', house: 'tamraorchard', brand: '탐라과원', name: '제주 서귀포 프리미엄 애플망고 VIP 기프트 6과', subcategory: '제주 애플망고', line: 'gourmet', price: 280000, tagline: '당도 18브릭스 · 6과 선물상자 · T 리본', tags: ['프리미엄 보냉배송', '산지직송'], badge: 'GOURMET', rating: 4.8, reviews: 522 },
+    { id: 'lux_food5', photo: 'assets/products/lux_food5.jpg', house: 'tamraorchard', brand: '탐라과원', name: '탐라과원 제주 한라봉 & 감귤 VIP 바스켓', subcategory: '제주 과일', line: 'gourmet', price: 190000, tagline: '제주 한라봉·노지 감귤 선별 · T 리본 바스켓', tags: ['프리미엄 보냉배송', '선물 바스켓'], badge: 'GOURMET', rating: 4.8, reviews: 301 },
+    { id: 'lux_food3', photo: 'assets/products/lux_food3.jpg', house: 'laduel', brand: '라뒤엘', name: '라뒤엘 블랙 트러플 가나슈 케이크', subcategory: '파티세리 케이크', line: 'gourmet', price: 198000, tagline: '발로나 초콜릿 · 블랙 트러플 5% · L 엠블럼', tags: ['냉장 배송', '당일 제조'], badge: 'BEST', rating: 4.9, reviews: 645 },
+    { id: 'lux_food4', photo: 'assets/products/lux_food4.jpg', house: 'caspia', brand: '카스피아', name: '카스피아 임페리얼 오세트라 캐비어 & 블리니 기프트', subcategory: '캐비어', line: 'gourmet', price: 650000, tagline: '0호 캐비어 30g · 블리니 12개 · C 엠블럼', tags: ['프리미엄 보냉배송', '한정 수입'], badge: 'ICON', rating: 4.8, reviews: 119 }
   ];
 
   function hydrateLuxury(s) {
-    const lineLabel = s.line === 'gourmet' ? '고메 식품관' : '부티크';
+    const lineLabel = s.line === 'gourmet' ? '고메 식품관' : s.line === 'tech' ? '테크·오디오' : '패션 하우스';
     const house = LUXURY_HOUSES[s.house] || LUXURY_HOUSES.belluton;
     return {
       ...s,
@@ -462,8 +552,9 @@
       houseEn: house.en,
       houseColor: house.color,
       houseAccent: house.accent,
+      houseZone: house.zone || 'fashion',
       lineLabel,
-      category: s.line === 'gourmet' ? '고메' : '부티크',
+      category: s.line === 'gourmet' ? '고메' : s.line === 'tech' ? '테크·오디오' : '부티크',
       msrp: s.price,
       street: s.price,
       /* 백화점 상품은 몰별 가격비교·쿠폰 없이 단일 백화점 오퍼 + VIP 등급 우대만 적용 (100% 백화점 단독) */
@@ -528,8 +619,15 @@
   const JOBS_WITH_PAY = JOBS.map((j) => ({ ...j, payroll: calcPayroll(j.preTax, !!j.taxFree) }));
 
   /* ---------- 가상 브랜드 · 신상 생성 엔진 ---------- */
-  const GEN_PREFIX = ['네오', '루미', '아우라', '모던', '노르딕', '바삭', '포켓', '클라우드', '벨벳', '키위', '코지', '제로', '마일드', '브릭', '솔라', '펄스', '하이브', '말차', '그린', '벨로', '오로라', '몬드'];
-  const GEN_SUFFIX = ['랩스', '웍스', '팩토리', '홈', '스튜디오', '키친', '모먼트', '클럽', '메이커', '리빙', '하우스', '브루', '데이', '룸'];
+  /* 카테고리별 전용 브랜드 접두사·접미사 풀 — 한 브랜드가 서로 무관한 카테고리를 팔지 않도록
+     카테고리마다 다른 풀만 조합합니다. (예: 식품 → ~키친/~팩토리/~농원/~로스터스, 테크 → ~랩스/~테크/~펄스,
+     패션 → ~웨어/~테일러/~아틀리에, 리빙 → ~홈/~리빙/~우드) */
+  const GEN_BRANDS_BY_CAT = {
+    '테크': { prefixes: ['네오', '아우라', '키위', '하이브', '오로라', '몬드', '벨로', '네온'], suffixes: ['랩스', '테크', '펄스'] },
+    '패션': { prefixes: ['벨벳', '솔라', '노르딕', '몬드', '벨로', '오로라', '스트라이드', '밀라노'], suffixes: ['웨어', '테일러', '아틀리에'] },
+    '식품': { prefixes: ['마일드', '바삭', '그린', '제로', '말차', '햇살', '포켓', '들꽃'], suffixes: ['키친', '팩토리', '농원', '로스터스'] },
+    '리빙': { prefixes: ['모던', '노르딕', '코지', '브릭', '루미', '시더', '아로마', '네오'], suffixes: ['홈', '리빙', '우드'] }
+  };
 
   /* GEN_ITEMS: 가상 신상 생성 템플릿 50종 — 모두 기본 카탈로그 p1~p50 실사 사진과 1:1 매칭.
      shape는 SVG 일러스트 시절 저장된 기존 생성 상품을 실사 사진으로 마이그레이션할 때의 매칭 키로만 남겨 둔다. */
@@ -638,10 +736,11 @@
     const categories = Object.keys(GEN_ITEMS);
     const category = pick(categories, rand);
     const tpl = pick(GEN_ITEMS[category], rand);
-    // 브랜드명 조합 (기존 브랜드와 겹치지 않게 최대 20회 시도)
+    /* 카테고리 전용 접두사·접미사 풀에서만 브랜드명 조합 (기존 브랜드와 겹치지 않게 최대 40회 시도) */
+    const catBrands = GEN_BRANDS_BY_CAT[category] || GEN_BRANDS_BY_CAT['리빙'];
     let brand = '';
-    for (let i = 0; i < 25; i++) {
-      brand = `${pick(GEN_PREFIX, rand)}${pick(GEN_SUFFIX, rand)}`;
+    for (let i = 0; i < 40; i++) {
+      brand = `${pick(catBrands.prefixes, rand)}${pick(catBrands.suffixes, rand)}`;
       if (!existingBrands.includes(brand)) break;
     }
     const street = r100(randInt(tpl.min, tpl.max, rand));
@@ -672,9 +771,10 @@
     MONTH_THEMES, EVENT_QUICK_MONTHS, currentMonthNumber, getMonthTheme, getPlatformCoupons,
     resolvePlatforms, buildOffers,
     BASE_PRODUCTS, ELEC_PRODUCTS, ELEC_SPECS, AD_UNITS, CATALOG_META,
-    LUXURY_HOUSES, LUXURY_HOUSE_ORDER, LUXURY_PRODUCTS, LUXURY_SPECS, VIP_TIERS,
+    LUXURY_HOUSES, LUXURY_HOUSE_ORDER, GOURMET_BRAND_ORDER, TECH_BRAND_ORDER, LUXURY_BRAND_ORDER, LUXURY_ZONES,
+    LUXURY_PRODUCTS, LUXURY_SPECS, VIP_TIERS,
     JOBS: JOBS_WITH_PAY, calcPayroll,
-    GEN_ITEMS, DEFAULT_PHOTO, isRealPhoto, resolveProductPhoto,
+    GEN_ITEMS, GEN_BRANDS_BY_CAT, DEFAULT_PHOTO, isRealPhoto, resolveProductPhoto,
     generateImaginaryProduct
   };
 })();

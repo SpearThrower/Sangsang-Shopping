@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-21T12:00:11",
+  "ran_at": "2026-12-21T12:19:27",
   "viewport": "390x844 @2x",
-  "checks_passed": 546,
+  "checks_passed": 610,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -14,14 +14,14 @@
   },
   "sw_cache": {
     "keys": [
-      "is-cache-v7"
+      "is-cache-v8"
     ],
-    "photoCount": 102,
-    "total": 119,
+    "photoCount": 109,
+    "total": 126,
     "hasDelivery": true,
     "hasLeaflet": true,
     "hasElec": 20,
-    "hasLux": 19,
+    "hasLux": 26,
     "hasOts": 9,
     "controlled": true
   },
@@ -36,6 +36,8 @@
     "screenshots/13-lightning-detail.png",
     "screenshots/07-department-boutique.png",
     "screenshots/15-luxury-house-chanelia.png",
+    "screenshots/27-dept-gourmet-sandomenico.png",
+    "screenshots/28-dept-audio-bangolson.png",
     "screenshots/08-department-vip-checkout.png",
     "screenshots/16-cart-platforms.png",
     "screenshots/17-cart-checkout.png",

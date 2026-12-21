@@ -9,7 +9,7 @@
   const {
     PLATFORMS, PLATFORM_ORDER, PLATFORM_ALL_ORDER, num, won,
     platformLogoSvg, BASE_PRODUCTS, ELEC_PRODUCTS, AD_UNITS, JOBS, generateImaginaryProduct,
-    LUXURY_PRODUCTS, LUXURY_HOUSES, LUXURY_HOUSE_ORDER, VIP_TIERS, resolveProductPhoto, isRealPhoto,
+    LUXURY_PRODUCTS, LUXURY_HOUSES, LUXURY_HOUSE_ORDER, GOURMET_BRAND_ORDER, TECH_BRAND_ORDER, LUXURY_BRAND_ORDER, LUXURY_ZONES, VIP_TIERS, resolveProductPhoto, isRealPhoto,
     MONTH_THEMES, EVENT_QUICK_MONTHS, currentMonthNumber, getMonthTheme, getPlatformCoupons,
     shippingFor, getShippingPolicy
   } = IS;
@@ -745,7 +745,7 @@
       otsinsa: ['LOOKBOOK', 'OUTER', 'KNIT', 'ONLY 단독'],
       alibana: ['✈️ 해외직구', '🔥 초특가', '🏆 랭킹', '🎁 이벤트'],
       lightning: ['⚡ 스펙랩', 'PC·노트북', 'TV·가전', '랭킹'],
-      dept: ['부티크', '고메', '명품 브랜드관', 'VIP 살롱']
+      dept: ['패션 하우스', '고메 식품관', '테크·오디오', 'VIP 살롱']
     };
     const items = navs[pid] || [];
     let search = '';
@@ -2545,6 +2545,24 @@
   /* ============================================================
      메종 상상 백화점 (BOUTIQUE · GOURMET · VIP SALON)
      ============================================================ */
+  function luxBrandSectionHtml(zoneKey, houseOrder) {
+    const z = LUXURY_ZONES[zoneKey];
+    return `<section class="lux-houses lux-zone-${zoneKey}" data-testid="luxury-zone-${zoneKey}">
+      <div class="section-head lux-houses-head"><h2>${z.title}</h2><span class="live-dot">${z.sub}</span></div>
+      <div class="lux-house-grid">
+        ${houseOrder.map((hid) => {
+          const h = LUXURY_HOUSES[hid];
+          const count = LUXURY_PRODUCTS.filter((x) => x.house === hid).length;
+          return `<button class="luxury-house-card" data-action="open-luxury-house" data-house="${hid}" data-zone="${h.zone}" data-testid="luxury-house-card" style="--hc:${h.color};--hca:${h.accent};--hcs:${h.soft};--hcd:${h.dark}">
+            <span class="lhc-monogram">${h.monogram}</span>
+            <span class="lhc-info"><b>${h.name} <em>${h.en}</em></b><small>${h.tagline} · ${h.motif}</small><span class="lhc-cats" data-testid="lux-house-cats">${h.categoryLabel}</span><span>${h.signature} · ${count}개 아이템</span></span>
+            <span class="lhc-arrow">→</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </section>`;
+  }
+
   function renderBoutique() {
     if (state.platformTab === 'event') {
       mainEl.innerHTML = `<div class="mall-site mall-site-dept" data-testid="mall-site" data-platform="dept">${mallNavHtml('dept')}${platformBannerHtml('dept')}${platformTabsHtml('dept')}${renderEventPageHtml('dept')}</div>`;
@@ -2586,30 +2604,21 @@
           </div>
           <button class="vip-fund-btn" data-action="vip-fund" data-testid="vip-fund-btn">＋ 상상페이 1,000만원 가상 충전</button>
         </section>
-        <section class="lux-houses" data-testid="luxury-houses">
-          <div class="section-head lux-houses-head"><h2>🏛️ 명품 브랜드관</h2><span class="live-dot">4개 가상 패러디 메종</span></div>
-          <div class="lux-house-grid">
-            ${LUXURY_HOUSE_ORDER.map((hid) => {
-              const h = LUXURY_HOUSES[hid];
-              const count = LUXURY_PRODUCTS.filter((x) => x.house === hid).length;
-              return `<button class="luxury-house-card" data-action="open-luxury-house" data-house="${hid}" data-testid="luxury-house-card" style="--hc:${h.color};--hca:${h.accent};--hcs:${h.soft};--hcd:${h.dark}">
-                <span class="lhc-monogram">${h.monogram}</span>
-                <span class="lhc-info"><b>${h.name} <em>${h.en}</em></b><small>${h.tagline} · ${h.motif}</small><span>${h.signature} · ${count}개 아이템</span></span>
-                <span class="lhc-arrow">→</span>
-              </button>`;
-            }).join('')}
-          </div>
-        </section>
+        <div data-testid="luxury-houses">
+          ${luxBrandSectionHtml('boutique', LUXURY_HOUSE_ORDER)}
+          ${luxBrandSectionHtml('gourmet', GOURMET_BRAND_ORDER)}
+          ${luxBrandSectionHtml('tech', TECH_BRAND_ORDER)}
+        </div>
         <div class="boutique-filter-row">
           <div class="cat-chips lux-filter">
-            ${[['all', '전체'], ['boutique', '부티크(명품)'], ['gourmet', '고메(식품관)']].map(([k, l]) => `<button class="cat-chip lux-chip ${filter === k ? 'active' : ''}" data-action="lux-filter" data-line="${k}" data-testid="lux-filter-chip">${l}</button>`).join('')}
+            ${[['all', '전체'], ['boutique', '패션·럭셔리'], ['gourmet', '고메 식품관'], ['tech', '테크·오디오']].map(([k, l]) => `<button class="cat-chip lux-chip ${filter === k ? 'active' : ''}" data-action="lux-filter" data-line="${k}" data-testid="lux-filter-chip">${l}</button>`).join('')}
           </div>
           <span class="lux-count" data-testid="lux-count">${items.length}개 아이템</span>
         </div>
         <div class="product-grid lux-grid" data-testid="lux-grid">
           ${items.map(luxuryCardHtml).join('')}
         </div>
-        <p class="feed-footer-note lux-note">메종 상상 백화점은 가상의 럭셔리 백화점 시뮬레이션입니다.<br>모든 상품은 백화점 100% 단독 판매 · 배달비 10,000원 (400,000원 이상 무료배송) · 쿠폰 대신 VIP 등급 우대가 적용됩니다.</p>
+        <p class="feed-footer-note lux-note">메종 상상 백화점은 가상의 럭셔리 백화점 시뮬레이션입니다.<br>패션·럭셔리 4개 하우스 · 고메 식품관 5개 미식 브랜드 · 테크·오디오 1개 브랜드가 각자의 전문 카테고리만 엄격하게 취급합니다.<br>모든 상품은 백화점 100% 단독 판매 · 배달비 10,000원 (400,000원 이상 무료배송) · 쿠폰 대신 VIP 등급 우대가 적용됩니다.</p>
       </section>
     </div>`;
   }
@@ -2622,21 +2631,22 @@
       ${mallNavHtml('dept')}
       ${platformBannerHtml('dept')}
       ${platformTabsHtml('dept')}
-      <section class="house-screen house-${hid}" data-testid="luxury-house-screen" data-house="${hid}" style="--hc:${h.color};--hca:${h.accent};--hcs:${h.soft};--hcd:${h.dark}">
+      <section class="house-screen house-${hid}" data-testid="luxury-house-screen" data-house="${hid}" data-zone="${h.zone}" style="--hc:${h.color};--hca:${h.accent};--hcs:${h.soft};--hcd:${h.dark}">
         <header class="house-hero">
           <button class="house-back-btn" data-action="close-luxury-house" data-testid="house-back-btn">← 백화점 홈</button>
           <div class="house-emblem" data-testid="house-monogram">${h.monogram}</div>
-          <div class="house-eyebrow">MAISON ${h.en} · ${h.origin} · ${h.founded}</div>
+          <div class="house-eyebrow">${h.zone === 'gourmet' ? 'GOURMET' : h.zone === 'tech' ? 'TECH ATELIER' : 'MAISON'} ${h.en} · ${h.origin} · ${h.founded}</div>
           <h1 class="house-title" data-testid="house-title">${h.name} <em>${h.en}</em></h1>
           <p class="house-tagline" data-testid="house-tagline">${h.tagline} — ${h.motif}</p>
           <p class="house-history" data-testid="house-history">${h.history}</p>
+          <div class="house-cats" data-testid="house-categories" data-zone="${h.zone}"><b>취급 카테고리</b> ${h.categoryLabel}</div>
           <div class="house-meta-row"><span>시그니처 ${h.signature}</span><span>컬렉션 ${products.length}종</span><span>100% 백화점 단독</span></div>
         </header>
         <div class="house-collection-head"><h2>${h.name} 전용 컬렉션</h2><span data-testid="house-product-count">${products.length}개 아이템</span></div>
         <div class="product-grid lux-grid house-grid" data-testid="luxury-house-grid">
           ${products.map(luxuryCardHtml).join('')}
         </div>
-        <p class="feed-footer-note lux-note">이 화면은 가상 패러디 명품 하우스 '${h.en}'의 브랜드관입니다.<br>실제 브랜드·로고와 무관하며 모든 상품·가격은 가상 데이터입니다.</p>
+        <p class="feed-footer-note lux-note">이 화면은 가상 브랜드 '${h.en}'의 전용 브랜드관입니다. 취급 카테고리: ${h.categoryLabel}.<br>실제 브랜드·로고와 무관하며 모든 상품·가격은 가상 데이터입니다.</p>
       </section>
     </div>`;
   }
@@ -2645,10 +2655,10 @@
     const vip = vipTierInfo(state.vipSpent);
     const finalPrice = vipPrice(p.price, vip.cur.rate);
     const house = LUXURY_HOUSES[p.house] || LUXURY_HOUSES.belluton;
-    return `<article class="product-card lux-card ${p.line}" data-action="open-luxury" data-id="${p.id}" data-testid="luxury-card" data-line="${p.line}" data-house="${p.house}">
+    return `<article class="product-card lux-card ${p.line}" data-action="open-luxury" data-id="${p.id}" data-testid="luxury-card" data-line="${p.line}" data-house="${p.house}" data-zone="${house.zone}" data-subcategory="${p.subcategory}">
       <div class="card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
-        <span class="lux-line-badge">${p.line === 'gourmet' ? '고메 식품관' : '부티크'}</span>
+        <span class="lux-line-badge">${p.line === 'gourmet' ? '고메 식품관' : p.line === 'tech' ? '테크·오디오' : '패션 하우스'}</span>
         <span class="lux-house-emblem" style="background:${house.color};color:${house.accent};border-color:${house.accent}">${house.monogram}</span>
         <span class="lux-ribbon">🎁</span>
       </div>
@@ -2656,6 +2666,7 @@
         <div class="card-brand lux-brand"><i style="background:${house.accent}"></i>${p.brand} <span class="lux-house-en">${house.en}</span></div>
         <h3 class="card-title">${p.name}</h3>
         <p class="card-tagline">${p.tagline}</p>
+        <div class="lux-cat-row"><span class="lux-subcat" data-testid="lux-subcat">${p.subcategory}</span><span class="lux-cat-house">${house.categoryLabel}</span></div>
         <div class="lux-price-row">
           ${vip.cur.rate > 0 ? `<span class="lux-orig">${won(p.price)}</span>` : ''}
           <span class="lux-price" data-testid="lux-price">${won(finalPrice)}</span>
@@ -2706,14 +2717,15 @@
           <div class="luxury-hero">
             <img src="${p.imgWide || p.img}" alt="${p.name}">
             <span class="luxury-house-tag" data-testid="luxury-detail-house" style="background:${house.color};color:${house.accent};border-color:${house.accent}">${house.monogram} · ${house.en}</span>
-            <span class="luxury-ribbon-badge">🎁 ${p.line === 'gourmet' ? '프리미엄 보냉 배송' : '전용 기프트 포장'}</span>
-            <span class="luxury-line-tag">${p.line === 'gourmet' ? 'GOURMET 고메 식품관' : 'BOUTIQUE 부티크'}</span>
+            <span class="luxury-ribbon-badge">🎁 ${p.line === 'gourmet' ? '프리미엄 보냉 배송' : p.line === 'tech' ? '발렛 배송' : '전용 기프트 포장'}</span>
+            <span class="luxury-line-tag">${p.line === 'gourmet' ? 'GOURMET 고메 식품관' : p.line === 'tech' ? 'TECH 테크·오디오' : 'BOUTIQUE 패션 하우스'}</span>
           </div>
           <div class="luxury-head">
             <div class="luxury-brand">${house.name} ${house.en} · ${p.brand}</div>
             <h1 class="luxury-title">${p.name}</h1>
             <p class="luxury-tagline">${p.tagline}</p>
-            <div class="luxury-meta-line">VIP 살롱 한정 · 100% 백화점 단독</div>
+            <div class="luxury-meta-line">VIP 살롱 한정 · 100% 백화점 단독 · <span data-testid="luxury-detail-subcat">${p.subcategory}</span></div>
+            <div class="luxury-cat-line" data-testid="luxury-detail-category">${house.name} 취급 카테고리 · ${house.categoryLabel}</div>
           </div>
           <section class="luxury-vip-card" data-testid="luxury-vip-card" data-tier="${vip.cur.id}" style="--tc:${vip.cur.color}">
             <div class="lvc-top"><span>MY VIP BENEFIT</span><span class="vip-tier-badge" data-testid="luxury-vip-tier">${vip.cur.name}</span></div>
@@ -2900,6 +2912,9 @@
       freeThreshold: shipInfo.freeThreshold,
       house: p.house,
       houseName: p.houseName,
+      houseEn: p.houseEn,
+      houseZone: p.houseZone,
+      subcategory: p.subcategory,
       discounts: vipDisc,
       discountLines: vipDisc > 0 ? [{ id: 'vip', kind: 'vip', label: `VIP ${vip.cur.name} ${vip.cur.rate}% 우대`, amount: vipDisc }] : [],
       final: totalDue,
