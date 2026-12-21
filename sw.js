@@ -1,7 +1,7 @@
 /* 상상 쇼핑 — 오프라인 앱 셸 캐시 서비스 워커 */
+/* v10: 합법 광고 4종(AdSense·AdMob 체험) — 인피드/검색 스폰서, 하단 Adaptive 배너, 보상형 3곳, 전면 광고 180초 쿨타임 */
 /* v9: 라뒤엘 블랙 트러플 가나슈 케이크(lux_food3.jpg) 새 실사 사진 교체 */
-/* v8: 전 브랜드 전문 카테고리 엄격 분리(백화점 패션 하우스·고메 식품관·테크 오디오 브랜드관, 오픈마켓 1브랜드 1카테고리, 생성 엔진 카테고리별 브랜드 풀) */
-const CACHE_NAME = 'is-cache-v9';
+const CACHE_NAME = 'is-cache-v10';
 const ASSETS = [
   './',
   './index.html',

@@ -1,20 +1,20 @@
 {
-  "ran_at": "2026-12-21T12:31:20",
+  "ran_at": "2026-12-21T12:50:31",
   "viewport": "390x844 @2x",
-  "checks_passed": 610,
+  "checks_passed": 667,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
   "failed_requests": [],
   "external_hosts": {
     "router.project-osrm.org": 7,
-    "c.tile.openstreetmap.org": 4,
-    "a.tile.openstreetmap.org": 4,
-    "b.tile.openstreetmap.org": 4
+    "c.tile.openstreetmap.org": 8,
+    "a.tile.openstreetmap.org": 9,
+    "b.tile.openstreetmap.org": 9
   },
   "sw_cache": {
     "keys": [
-      "is-cache-v9"
+      "is-cache-v10"
     ],
     "photoCount": 109,
     "total": 126,
@@ -53,7 +53,15 @@
     "screenshots/25-lightning-tech.png",
     "screenshots/21-product-reviews.png",
     "screenshots/22-dept-no-reviews.png",
-    "screenshots/26-dept-detail-clean.png"
+    "screenshots/26-dept-detail-clean.png",
+    "screenshots/29-feed-ad-banner.png",
+    "screenshots/30-search-sponsor.png",
+    "screenshots/36-bottom-banner-cart-safe.png",
+    "screenshots/31-reward-player.png",
+    "screenshots/32-secret-coupon-unlocked.png",
+    "screenshots/33-wallet-bonus.png",
+    "screenshots/34-delivery-20x-unlocked.png",
+    "screenshots/35-interstitial-ad.png"
   ],
   "failures": []
 }

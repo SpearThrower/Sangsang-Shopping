@@ -53,6 +53,7 @@
     cart: {},
     cartPlatform: 'coupbang',
     userReviews: {},
+    walletHistory: [],
     // ephemeral UI state
     detail: null,
     pay: null,
@@ -61,6 +62,9 @@
     tracking: null,
     jobModal: null,
     adInfo: null,
+    search: null,
+    reward: null,
+    speedUnlocked: false,
     couponStates: {},
     popCouponIds: new Set(),
     finding: false,
@@ -121,6 +125,7 @@
       const cp = saved.cartPlatform;
       state.cartPlatform = ([...PLATFORM_ORDER, 'lightning'].includes(cp)) ? cp : 'coupbang';
       state.userReviews = saved.userReviews && typeof saved.userReviews === 'object' && !Array.isArray(saved.userReviews) ? saved.userReviews : {};
+      state.walletHistory = Array.isArray(saved.walletHistory) ? saved.walletHistory.slice(0, 60) : [];
       let migrated = false;
       if (Array.isArray(saved.generated)) {
         /* 기존 저장 생성 상품(photo 없음 · data:image/svg…)도 GEN_ITEMS 매칭으로 실사 사진 경로에 자동 마이그레이션 */
@@ -172,6 +177,7 @@
         cart: state.cart,
         cartPlatform: state.cartPlatform,
         userReviews: state.userReviews,
+        walletHistory: state.walletHistory,
         generated: state.generated.map((g) => {
           const copy = { ...g };
           delete copy.img;
@@ -186,6 +192,13 @@
   }
 
   /* ---------- helpers ---------- */
+  function escHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function recordWalletHistory(type, label, amount) {
+    state.walletHistory.unshift({ type, label, amount, at: Date.now(), balanceAfter: state.balance });
+    if (state.walletHistory.length > 60) state.walletHistory.length = 60;
+  }
   function allProducts() { return [...state.generated, ...BASE_PRODUCTS, ...ELEC_PRODUCTS]; }
   function findProduct(id) {
     return state.generated.find((p) => p.id === id)
@@ -229,6 +242,15 @@
       if (d <= 0) continue;
       subtotal -= d;
       lines.push({ id: coupon.id, kind: coupon.kind, label: coupon.label, amount: d });
+    }
+    /* v10: 보상형 광고로 해금한 비밀 15% 추가 가상 쿠폰 (해금 전에는 일반 구매·기존 쿠폰 그대로 이용) */
+    if (cs && cs.secretUnlocked && subtotal > 0) {
+      let sd = Math.floor(subtotal * 15 / 100 / 10) * 10;
+      sd = Math.min(sd, subtotal);
+      if (sd > 0) {
+        subtotal -= sd;
+        lines.push({ id: 'secret15', kind: 'secret', label: '🎬 비밀 15% 추가 쿠폰', amount: sd });
+      }
     }
     const discounts = offer.price - subtotal;
     /* 배달비는 쿠폰 적용 전 상품 금액(offer.price) 기준으로 플랫폼 정책을 적용합니다. */
@@ -748,15 +770,16 @@
       dept: ['패션 하우스', '고메 식품관', '테크·오디오', 'VIP 살롱']
     };
     const items = navs[pid] || [];
+    const searchVal = state.search && state.search.pid === pid ? escHtml(state.search.query) : '';
     let search = '';
     if (pid === 'nava') {
-      search = `<div class="nava-search mall-searchbar" data-testid="nava-search" role="search"><span class="ns-ico">🔎</span><input class="ns-input" type="text" placeholder="초록장터에서 검색하면 다 나와요" aria-label="초록장터 검색" readonly><span class="ns-btn">검색</span></div>`;
+      search = `<div class="nava-search mall-searchbar" data-testid="nava-search" data-search-pid="${pid}" role="search"><span class="ns-ico">🔎</span><input class="ns-input" type="text" value="${searchVal}" placeholder="초록장터에서 검색하면 다 나와요" aria-label="초록장터 검색"><button type="button" class="ns-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">검색</button></div>`;
     } else if (pid === 'alibana') {
-      search = `<div class="ali-searchbar mall-searchbar" data-testid="mall-search" role="search"><span>✈️</span><input type="text" placeholder="전 세계 직구 특가 검색" aria-label="알리바나 검색" readonly><span class="ms-btn">검색</span></div>`;
+      search = `<div class="ali-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>✈️</span><input type="text" value="${searchVal}" placeholder="전 세계 직구 특가 검색" aria-label="알리바나 검색"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">검색</button></div>`;
     } else if (pid === 'lightning') {
-      search = `<div class="tech-searchbar mall-searchbar" data-testid="mall-search" role="search"><span>⚡</span><input type="text" placeholder="번개전자 스펙으로 검색" aria-label="번개전자 검색" readonly><span class="ms-btn">검색</span></div>`;
+      search = `<div class="tech-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>⚡</span><input type="text" value="${searchVal}" placeholder="번개전자 스펙으로 검색" aria-label="번개전자 검색"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">검색</button></div>`;
     } else if (pid === 'coupbang') {
-      search = `<div class="rocket-searchbar mall-searchbar" data-testid="mall-search" role="search"><span>🚀</span><input type="text" placeholder="로켓배송 상품 검색" aria-label="쿠빵 검색" readonly><span class="ms-btn">검색</span></div>`;
+      search = `<div class="rocket-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>🚀</span><input type="text" value="${searchVal}" placeholder="로켓배송 상품 검색" aria-label="쿠빵 검색"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">검색</button></div>`;
     }
     return `<nav class="mall-nav mall-nav-${pid}" data-testid="mall-nav" data-platform="${pid}" aria-label="${p.name} 내비게이션">
       ${search}
@@ -798,7 +821,9 @@
       <div id="job-layer" class="layer job-layer"></div>
       <div id="pay-layer" class="layer pay-layer"></div>
       <div id="track-layer" class="layer track-layer"></div>
-      <div id="ad-layer" class="layer ad-layer"></div>`;
+      <div id="ad-layer" class="layer ad-layer"></div>
+      <div id="reward-layer" class="layer reward-layer"></div>
+      <div id="interstitial-layer" class="layer interstitial-layer"></div>`;
   }
 
   function showLayer(id, html) {
@@ -911,12 +936,14 @@
       state.platformTab = 'home';
       state.luxuryHouse = null;
       state.category = '전체';
+      state.search = null;
     } else if (tab === 'shop') {
       state.tab = 'shop';
       state.activePlatform = 'all';
       state.platformTab = 'home';
       state.luxuryHouse = null;
       state.category = '전체';
+      state.search = null;
     } else {
       state.tab = tab;
     }
@@ -1299,9 +1326,50 @@
     const visible = pool.filter((x) => activeCat === '전체' || x.category === activeCat);
     let content = '';
     if (state.platformTab === 'event') content = renderEventPageHtml(pid);
+    else if (state.search && state.search.pid === pid) content = renderSearchPage(pid, state.search.query);
     else content = renderMallHomeHtml(pid, pool, cats, activeCat, visible);
     mainEl.innerHTML = `<div class="mall-site mall-site-${pid}" data-testid="mall-site" data-platform="${pid}">${mallNavHtml(pid)}${platformTabsHtml(pid)}${content}</div>`;
     updateDealTimers();
+  }
+
+  function doSearch(pid, query) {
+    const q = String(query || '').trim();
+    if (!q) { toast('검색어를 입력해 주세요.', 'info'); return; }
+    if (!PLATFORMS[pid]) return;
+    state.search = { pid, query: q };
+    state.platformTab = 'home';
+    state.luxuryHouse = null;
+    state.category = '전체';
+    renderMain();
+    mainEl.scrollTop = 0;
+  }
+
+  function clearSearch() {
+    state.search = null;
+    renderMain();
+    mainEl.scrollTop = 0;
+  }
+
+  function renderSearchPage(pid, query) {
+    const pool = mallProductPool(pid);
+    const q = String(query || '').trim();
+    const qLower = q.toLowerCase();
+    const matched = pool.filter((p) => [p.name, p.brand, p.tagline, p.category]
+      .some((v) => String(v || '').toLowerCase().includes(qLower)));
+    const sponsor = AD_UNITS.find((a) => a.sponsor === pid) || AD_UNITS[0];
+    return `<section class="search-results-screen" data-testid="search-results-screen" data-platform="${pid}" data-query="${escHtml(q)}">
+      <div class="search-head">
+        <button type="button" class="search-back-btn" data-action="clear-search" data-testid="clear-search-btn">← ${PLATFORMS[pid].name} 홈으로</button>
+        <h2 class="search-title">🔎 '<b>${escHtml(q)}</b>' 검색 결과 <span data-testid="search-result-count">${matched.length}개 상품</span></h2>
+        <p class="search-ad-policy" data-testid="search-ad-policy">검색 결과에는 최상단 스폰서 1칸만 노출되며 추가 인피드 광고는 없습니다.</p>
+      </div>
+      <div class="product-grid search-result-grid" data-testid="search-result-grid">
+        ${adCardHtml(sponsor, { context: 'search' })}
+        ${matched.map((p) => productCardHtml(p, pid)).join('')}
+      </div>
+      ${matched.length ? '' : `<div class="search-empty" data-testid="search-empty">🔍 '${escHtml(q)}'에 맞는 상품이 없어요. 다른 검색어를 입력해 보세요.</div>`}
+      <p class="feed-footer-note">${PLATFORMS[pid].name} 검색 결과 ${matched.length}개 · 스폰서 1칸은 가상 광고입니다.</p>
+    </section>`;
   }
 
   function buildFeedItems(products) {
@@ -1311,7 +1379,7 @@
     products.forEach((p) => {
       items.push({ type: 'product', product: p });
       sinceAd++;
-      const adEvery = adIdx === 0 ? 3 : 4; // 첫 광고는 3칸 뒤, 이후 4칸마다 (광고 유닛 4종까지만)
+      const adEvery = 4; // AdSense 콘텐츠 비율: 상품 4개마다 최대 1개 (광고 유닛 4종까지만 · 백화점 고급관 제외)
       if (sinceAd >= adEvery && adIdx < AD_UNITS.length) {
         items.push({ type: 'ad', product: AD_UNITS[adIdx % AD_UNITS.length] });
         adIdx++;
@@ -1360,26 +1428,29 @@
     </article>`;
   }
 
-  function adCardHtml(p) {
+  function adCardHtml(p, opts = {}) {
     const best = productDisplayBest(p);
     const rate = Math.max(0, Math.round((1 - best.final / p.msrp) * 100));
     const sponsor = PLATFORMS[p.sponsor];
-    return `<article class="product-card ad-card" data-action="open-product" data-id="${p.id}" data-testid="ad-card" data-ad="true">
+    const isSearch = opts.context === 'search';
+    /* v10: 카드 전체·여백 클릭 금지 — 제목 버튼과 CTA 버튼만 클릭 가능 */
+    return `<article class="product-card ad-card" data-testid="${isSearch ? 'search-sponsor-card' : 'ad-card'}" data-ad="true" data-ad-slot="${isSearch ? 'search-top-sponsor' : 'in-feed'}" data-id="${p.id}">
       <div class="card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <div class="ad-top">
           <span class="ad-badge" data-testid="ad-badge">AD</span>
-          <button class="ad-info-btn" data-action="ad-info" data-id="${p.id}" data-testid="ad-info-btn" aria-label="광고 정보">ⓘ</button>
+          <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${p.id}" data-testid="ad-info-btn" aria-label="AdChoices 광고 정보">ⓘ</button>
         </div>
         <span class="card-badge sponsor-badge">${sponsor.name} 광고</span>
       </div>
       <div class="card-body">
         <div class="card-brand"><i style="background:${sponsor.color}"></i>${p.brand}<span class="sponsored-note">Sponsored</span></div>
-        <h3 class="card-title">${p.name}</h3>
+        <h3 class="card-title ad-title"><button type="button" class="ad-title-btn" data-action="open-product" data-id="${p.id}" data-testid="ad-title-btn">${p.name}</button></h3>
         <p class="card-tagline">${p.tagline}</p>
         <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(best.final)}~</span></div>
         <div class="card-subrow"><span class="msrp">정가 ${won(p.msrp)}</span><span class="compare-pill">${sponsor.name} 광고</span></div>
         <div class="card-meta"><span class="star">★ ${p.rating}</span><span>(${num(p.reviews)})</span></div>
+        <button type="button" class="ad-cta-btn" data-action="open-product" data-id="${p.id}" data-testid="ad-cta-btn">상품 보기 →</button>
       </div>
     </article>`;
   }
@@ -1523,7 +1594,7 @@
             <div class="detail-rating" id="detail-rating" data-testid="detail-rating">${ratingLine} · ${isExclusive ? '단독판매 상품' : `${product.offers.length}개 몰 실시간 비교`}</div>
             <div class="msrp-line"><span>정가 <s>${won(product.msrp)}</s></span><span class="msrp-save" id="msrp-save">최대 ${bestRate}% 할인 · ${won(Math.max(0, product.msrp - best.final))} 절약</span></div>
           </div>
-          ${d.isAd ? `<div class="ad-disclosure"><span class="ad-badge">AD</span><span><b>${PLATFORMS[product.sponsor]?.name || '가상'} 광고 상품</b> · 상품 피드와 같은 카드 톤을 유지하되 좌상단 'AD' 배지와 정보 아이콘으로 광고임을 명시합니다. 가상의 광고이며 실제 판매·배송은 없습니다.</span></div>` : ''}
+          ${d.isAd ? `<div class="ad-disclosure"><span class="ad-badge">AD</span><button type="button" class="ad-info-btn" data-action="ad-info" data-id="${product.id}" aria-label="AdChoices 광고 정보">ⓘ</button><span><b>${PLATFORMS[product.sponsor]?.name || '가상'} 광고 상품</b> · 상품 피드와 같은 카드 톤을 유지하되 좌상단 'AD' 배지와 정보 아이콘으로 광고임을 명시합니다. 가상의 광고이며 실제 판매·배송은 없습니다.</span></div>` : ''}
           ${isExclusive ? `<div class="exclusive-banner" data-testid="exclusive-banner">⚡ <b>${platform.name} 단독판매</b> — 이 상품은 ${platform.name}에서만 구매할 수 있어요. 다른 몰 가격비교는 없습니다.</div>` : ''}
           ${hasSpecs ? `<section class="tech-detail-panel" data-testid="tech-detail-panel">
             <div class="tdp-head"><span class="tdp-tag">SPEC</span><span class="tech-energy-badge" data-testid="detail-energy-badge">${product.energy}</span><span class="tech-perf-chip" data-testid="detail-perf-badge">${product.perf}</span></div>
@@ -1540,6 +1611,7 @@
           <section class="mall-panel" id="mall-panel" data-testid="mall-panel">
             <div class="mall-head" id="mall-head"></div>
             <div id="coupon-find"></div>
+            <div id="secret-coupon-box"></div>
             <div class="coupon-label"><span>${state.eventMonth}월 플랫폼 쿠폰 · 카드 할인</span><span>발급받은 쿠폰만 적용됩니다</span></div>
             <div class="coupon-list" id="coupon-list"></div>
           </section>
@@ -1649,6 +1721,19 @@
     return html;
   }
 
+  function secretCouponHtml(product, offer, cs) {
+    if (cs && cs.secretUnlocked) {
+      return `<div class="secret-coupon unlocked" data-testid="secret-coupon-unlocked">🎬 <b>비밀 15% 추가 쿠폰 적용 중</b> · 보상형 광고 시청 완료 혜택이 이 몰 최종가에 자동 적용됩니다.</div>`;
+    }
+    return `<div class="secret-coupon-cta" data-testid="secret-coupon-cta">
+      <div class="sc-cta-info">
+        <strong>🎬 비밀 15% 추가 쿠폰</strong>
+        <small>가상 보상형 광고 5초 시청 완료 시 이 상품에 즉시 적용 · 일반 구매·기존 쿠폰은 광고 없이 그대로 이용 가능</small>
+      </div>
+      <button type="button" class="reward-btn" data-action="reward-secret" data-id="${product.id}" data-testid="reward-coupon-btn">🎬 5초 광고 보고 비밀 15% 추가 쿠폰 해금</button>
+    </div>`;
+  }
+
   function bottomSummaryHtml(product, offer, pr, bump) {
     const savings = Math.max(0, product.msrp - pr.subtotal);
     const rate = Math.max(0, Math.round((1 - pr.subtotal / product.msrp) * 100));
@@ -1705,6 +1790,8 @@
         : `💡 쿠폰은 각 플랫폼 이벤트 페이지에서 발급 · ${shipNote}`;
     }
     document.getElementById('coupon-find').innerHTML = couponIssueHtml(product, offer);
+    const scBox = document.getElementById('secret-coupon-box');
+    if (scBox) scBox.innerHTML = secretCouponHtml(product, offer, getCState(product.id, offer));
     document.getElementById('coupon-list').innerHTML = couponListHtml(product, offer);
 
     const bump = oldFinal !== null && oldFinal !== pr.final;
@@ -1998,6 +2085,20 @@
                ${p.items.map((it) => `<div class="payslip-item" data-testid="deduction-item"><span class="pi-label">${it.label}<span>${it.rate}</span></span><span class="pi-amt">-${won(it.amount)}</span></div>`).join('')}`}
           <div class="payslip-total"><span>실수령액 (세후 월급)</span><strong>${won(p.net)}</strong></div>
         </div>
+
+        <section class="reward-bonus-card" data-testid="reward-bonus-card">
+          <div class="rbc-head"><span class="rbc-kicker">🎬 보상형 동영상 광고 (가상)</span><span class="rbc-pill">자발적 선택</span></div>
+          <strong class="rbc-title">야근 보너스 +500,000원</strong>
+          <p class="rbc-desc">5초 광고 시청 완료 시 상상페이 잔액에 즉시 적립되고 입출금 내역에 기록됩니다. 중단하면 보상이 없습니다.</p>
+          <button type="button" class="reward-btn wallet-reward-btn" data-action="reward-wallet-bonus" data-testid="reward-bonus-btn">🎬 5초 광고 보고 야근 보너스 +500,000원 받기</button>
+        </section>
+
+        <section class="wallet-ledger" data-testid="wallet-ledger">
+          <div class="tab-title-row" style="margin-top:16px"><h2>상상페이 입출금 내역</h2><span>${state.walletHistory.length}건</span></div>
+          ${state.walletHistory.length
+            ? state.walletHistory.slice(0, 12).map((h) => `<div class="ledger-item" data-testid="wallet-history-item" data-type="${h.type}"><span class="li-icon">${h.type === 'bonus' ? '🎬' : h.type === 'salary' ? '💸' : '💳'}</span><span class="li-body"><strong>${escHtml(h.label)}</strong><small>${fmtDate(h.at)} · 잔액 ${won(h.balanceAfter)}</small></span><span class="li-amount ${h.amount >= 0 ? 'plus' : 'minus'}">${h.amount >= 0 ? '+' : '-'}${won(Math.abs(h.amount))}</span></div>`).join('')
+            : '<div class="ledger-empty" data-testid="wallet-history-empty">아직 상상페이 입출금 내역이 없어요.</div>'}
+        </section>
         <p class="wallet-tip">※ 위 세금·4대보험은 실제 요율을 참고한 가상 간이 계산이며, 실제 급여·세무와 다를 수 있습니다. '다음 달 월급 받기'를 누르면 월차가 넘어가고 이번 달 사용액이 초기화돼요.</p>
         <button class="reset-link ${state.resetArmed ? 'armed' : ''}" data-action="reset-all" data-testid="reset-btn">${state.resetArmed ? '한 번 더 누르면 모든 가상 데이터가 초기화돼요' : '가상 데이터 초기화'}</button>
       </section>`;
@@ -2011,6 +2112,7 @@
     state.balance = job.payroll.net;
     state.monthlyIncome = job.payroll.net;
     state.spentThisMonth = 0;
+    recordWalletHistory('salary', '💸 첫 월급 입금', job.payroll.net);
     persist();
   }
 
@@ -2027,6 +2129,7 @@
     state.balance += net;
     state.monthlyIncome = net;
     state.spentThisMonth = 0;
+    recordWalletHistory('salary', `💸 ${state.month}개월차 월급 입금`, net);
     persist();
     renderHeader();
     renderNav();
@@ -3223,7 +3326,7 @@
             </div>
             <div class="track-controls">
               <div class="speed-group" role="group" aria-label="배속 조절">
-                ${[1, 5, 20].map((s) => `<button class="speed-btn ${d.speed === s ? 'active' : ''}" data-action="track-speed" data-speed="${s}" data-testid="track-speed-${s}">${s}x</button>`).join('')}
+                ${speedButtonsInnerHtml(d)}
               </div>
               <button class="track-next-btn" data-action="track-next" data-testid="track-next-btn">다음 구간 →</button>
             </div>
@@ -3278,17 +3381,48 @@
     persist();
     tickTracking();
   }
+  function speedButtonsInnerHtml(d) {
+    const speeds = (DELIVERY && DELIVERY.SPEEDS) || [1, 5, 20];
+    const free = (DELIVERY && DELIVERY.FREE_SPEEDS) || [1, 5];
+    const paidSpeed = (DELIVERY && DELIVERY.REWARDED_SPEED) || 20;
+    let html = free.map((s) => `<button type="button" class="speed-btn ${d.speed === s ? 'active' : ''}" data-action="track-speed" data-speed="${s}" data-testid="track-speed-${s}">${s}x</button>`).join('');
+    if (speeds.includes(paidSpeed)) {
+      if (state.speedUnlocked) {
+        html += `<button type="button" class="speed-btn speed-unlocked ${d.speed === paidSpeed ? 'active' : ''}" data-action="track-speed" data-speed="${paidSpeed}" data-locked="false" data-testid="track-speed-${paidSpeed}">${paidSpeed}x</button>`;
+      } else {
+        html += `<button type="button" class="speed-btn speed-locked" data-action="unlock-speed-ad" data-speed="${paidSpeed}" data-locked="true" data-testid="track-speed-${paidSpeed}">🔒 ${paidSpeed}x (광고 해금)</button>`;
+      }
+    }
+    return html;
+  }
+
+  function refreshSpeedGroup() {
+    const tr = state.tracking;
+    if (!tr) return;
+    const order = state.orders.find((o) => o.id === tr.orderId);
+    if (!order) return;
+    const d = ensureDelivery(order);
+    const group = document.querySelector('.speed-group');
+    if (group) group.innerHTML = speedButtonsInnerHtml(d);
+  }
+
   function trackSetSpeed(speed) {
     const tr = state.tracking;
     if (!tr || !tr.route) return;
     const order = state.orders.find((o) => o.id === tr.orderId);
     if (!order) return;
+    const want = Number(speed);
+    const paidSpeed = (DELIVERY && DELIVERY.REWARDED_SPEED) || 20;
+    if (want === paidSpeed && !state.speedUnlocked) {
+      openRewardForSpeed20();
+      return;
+    }
     const d = ensureDelivery(order);
     advanceDelivery(order);
-    d.speed = [1, 5, 20].includes(Number(speed)) ? Number(speed) : 1;
+    d.speed = [1, 5, 20].includes(want) ? want : 1;
     d.at = Date.now();
     persist();
-    document.querySelectorAll('.speed-btn').forEach((btn) => btn.classList.toggle('active', Number(btn.dataset.speed) === d.speed));
+    refreshSpeedGroup();
     tickTracking();
   }
   function changeDestination(destId) {
@@ -3302,6 +3436,232 @@
   }
 
   /* ============================================================
+     v10: 합법 광고 4종 (AdSense · AdMob 체험 시뮬레이터)
+     - 인피드/검색 스폰서 네이티브 · 하단 Adaptive 배너 · 보상형 3곳 · 전면(180초 쿨타임)
+     ============================================================ */
+  const REWARD_DURATION_MS = 5000;
+  const INTERSTITIAL_COOLDOWN_MS = 180000;
+  const INTERSTITIAL_SESSION_KEY = 'imaginary-shopping-interstitial-at';
+  const BOTTOM_AD_SESSION_KEY = 'imaginary-shopping-bottom-ad-closed';
+  let rewardTimer = null;
+  let rewardRunId = 0;
+  let pendingInterstitialOrderId = null;
+
+  /* ---------- 하단 고정 Adaptive 배너 (탭바 위 52px · 세션 닫기 유지) ---------- */
+  function bottomAdClosed() {
+    try { return sessionStorage.getItem(BOTTOM_AD_SESSION_KEY) === '1'; } catch (err) { return false; }
+  }
+
+  function renderBottomAd() {
+    const slot = document.getElementById('bottom-ad-slot');
+    if (!slot) return;
+    if (bottomAdClosed()) {
+      slot.innerHTML = '';
+      slot.classList.remove('active');
+      if (app) app.classList.remove('has-bottom-ad');
+      return;
+    }
+    const ad = AD_UNITS[0];
+    const best = productDisplayBest(ad);
+    slot.innerHTML = `<div class="bottom-ad-banner" data-testid="bottom-ad-banner" role="complementary" aria-label="하단 배너 광고">
+      <span class="ba-thumb" aria-hidden="true">🥤</span>
+      <div class="ba-body">
+        <div class="ba-top">
+          <span class="ad-badge" data-testid="bottom-ad-badge">AD</span>
+          <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${ad.id}" data-testid="bottom-ad-info" aria-label="AdChoices 광고 정보">ⓘ</button>
+          <span class="ba-sponsored">AdChoices · 상상 쇼핑 추천 광고</span>
+        </div>
+        <button type="button" class="ba-title-btn" data-action="open-product" data-id="${ad.id}" data-testid="bottom-ad-cta">${ad.name} · ${won(best.final)}~</button>
+      </div>
+      <button type="button" class="ba-close" data-action="close-bottom-ad" data-testid="bottom-ad-close" aria-label="배너 광고 닫기">×</button>
+    </div>`;
+    slot.classList.add('active');
+    if (app) app.classList.add('has-bottom-ad');
+  }
+
+  function closeBottomAd() {
+    try { sessionStorage.setItem(BOTTOM_AD_SESSION_KEY, '1'); } catch (err) { /* noop */ }
+    const slot = document.getElementById('bottom-ad-slot');
+    if (slot) { slot.innerHTML = ''; slot.classList.remove('active'); }
+    if (app) app.classList.remove('has-bottom-ad');
+    toast('하단 광고를 이 세션 동안 숨겼어요.', 'info');
+  }
+
+  /* ---------- 보상형 동영상 광고 플레이어 (5초 카운트다운 · 진행바 · 중단 시 보상 없음) ---------- */
+  function clearRewardTimer() {
+    if (rewardTimer) { clearInterval(rewardTimer); rewardTimer = null; }
+  }
+
+  function openReward(reward) {
+    clearRewardTimer();
+    state.reward = { ...reward, runId: ++rewardRunId, endsAt: Date.now() + REWARD_DURATION_MS };
+    renderRewardPlayer();
+  }
+
+  function openRewardForSecret() {
+    const d = state.detail;
+    if (!d) return;
+    const product = findProduct(d.productId);
+    if (!product) return;
+    openReward({
+      kind: 'secret15', productId: product.id, pid: d.pid, title: product.name,
+      sponsor: `${PLATFORMS[d.pid].name} · 가상 리워드 광고`, rewardLabel: '비밀 15% 추가 쿠폰 즉시 적용'
+    });
+  }
+
+  function openRewardForWalletBonus() {
+    openReward({
+      kind: 'wallet-bonus', title: '야근 보너스 +500,000원', sponsor: '상상페이 · 가상 리워드 광고',
+      rewardLabel: '상상페이 +500,000원 즉시 적립'
+    });
+  }
+
+  function openRewardForSpeed20() {
+    openReward({
+      kind: 'speed20', title: '배송 속도 20배속 해금', sponsor: '상상 배송 지도 · 가상 리워드 광고',
+      rewardLabel: '20배속 주행 잠금 해금'
+    });
+  }
+
+  function renderRewardPlayer() {
+    const rw = state.reward;
+    if (!rw) { hideLayer('reward-layer'); return; }
+    const ad = AD_UNITS.find((x) => x.sponsor === rw.pid) || AD_UNITS[0];
+    const html = `
+      <div class="modal-backdrop" data-action="reward-cancel"></div>
+      <section class="reward-modal" data-testid="reward-player-modal" data-kind="${rw.kind}" data-duration-ms="${REWARD_DURATION_MS}" role="dialog" aria-modal="true" aria-label="보상형 동영상 광고 (가상)">
+        <div class="reward-top">
+          <span class="ad-badge" data-testid="reward-ad-badge">AD</span>
+          <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${ad.id}" data-testid="reward-ad-info" aria-label="AdChoices 광고 정보">ⓘ</button>
+          <span class="reward-sponsored">보상형 동영상 광고 (가상)</span>
+          <span class="reward-timer" data-testid="reward-countdown">5</span>
+        </div>
+        <div class="reward-video" data-testid="reward-video">
+          <span class="reward-video-art">🎬</span>
+          <strong>${rw.title}</strong>
+          <span>${rw.sponsor}</span>
+        </div>
+        <div class="reward-progress"><i data-testid="reward-progress-bar" style="width:0%"></i></div>
+        <p class="reward-notice" data-testid="reward-notice">시청 완료 시 앱 내 가상 혜택만 지급 · 자발적 선택 · 중단 시 보상 없음</p>
+        <div class="reward-reward-line" data-testid="reward-reward-line">🎁 ${rw.rewardLabel}</div>
+        <button type="button" class="reward-cancel-btn" data-action="reward-cancel" data-testid="reward-cancel-btn">중단하고 닫기</button>
+      </section>`;
+    showLayer('reward-layer', html);
+    startRewardTimer();
+  }
+
+  function startRewardTimer() {
+    clearRewardTimer();
+    const rw = state.reward;
+    if (!rw) return;
+    const tick = () => {
+      if (!state.reward || state.reward.runId !== rw.runId) { clearRewardTimer(); return; }
+      const remain = Math.max(0, rw.endsAt - Date.now());
+      const pct = Math.min(100, ((REWARD_DURATION_MS - remain) / REWARD_DURATION_MS) * 100);
+      const cd = document.querySelector('[data-testid="reward-countdown"]');
+      if (cd) cd.textContent = String(Math.ceil(remain / 1000));
+      const bar = document.querySelector('[data-testid="reward-progress-bar"]');
+      if (bar) bar.style.width = `${pct.toFixed(1)}%`;
+      if (remain <= 0) completeReward(rw.runId);
+    };
+    tick();
+    rewardTimer = setInterval(tick, 80);
+  }
+
+  function cancelReward() {
+    const had = !!state.reward;
+    clearRewardTimer();
+    state.reward = null;
+    hideLayer('reward-layer');
+    if (had) toast('광고를 중단해 보상을 받지 못했어요.', 'info');
+  }
+
+  function completeReward(runId) {
+    const rw = state.reward;
+    if (!rw || rw.runId !== runId) return;
+    clearRewardTimer();
+    state.reward = null;
+    hideLayer('reward-layer');
+    applyReward(rw);
+  }
+
+  function applyReward(rw) {
+    if (rw.kind === 'secret15') {
+      const product = findProduct(rw.productId);
+      if (!product) return;
+      for (const offer of product.offers) getCState(product.id, offer).secretUnlocked = true;
+      if (state.detail && state.detail.productId === product.id) updateDetailAll({});
+      burstConfetti(14);
+      toast(`🎬 비밀 15% 추가 쿠폰 해금! ${product.name} 최종가에 즉시 적용됐어요`, 'success');
+      return;
+    }
+    if (rw.kind === 'wallet-bonus') {
+      state.balance += 500000;
+      recordWalletHistory('bonus', '🎬 광고 시청 야근 보너스', 500000);
+      persist();
+      renderHeader();
+      renderNav();
+      refreshMainKeepScroll();
+      burstConfetti(20);
+      toast('🎬 보상 완료! 상상페이에 야근 보너스 +500,000원이 적립됐어요', 'success');
+      return;
+    }
+    if (rw.kind === 'speed20') {
+      state.speedUnlocked = true;
+      if (state.tracking) {
+        refreshSpeedGroup();
+        trackSetSpeed(20);
+      }
+      toast('🔓 보상 완료! 배송 20배속이 해금되어 20x 주행을 시작합니다', 'success');
+    }
+  }
+
+  /* ---------- 전면 광고 (세션/180초 쿨타임당 최대 1회 · 우측 상단 큰 닫기 버튼) ---------- */
+  function interstitialLastShownAt() {
+    try { return Number(sessionStorage.getItem(INTERSTITIAL_SESSION_KEY)) || 0; } catch (err) { return 0; }
+  }
+
+  function maybeShowInterstitial(orderId) {
+    const now = Date.now();
+    if (now - interstitialLastShownAt() < INTERSTITIAL_COOLDOWN_MS) {
+      openTracking(orderId);
+      return;
+    }
+    try { sessionStorage.setItem(INTERSTITIAL_SESSION_KEY, String(now)); } catch (err) { /* noop */ }
+    pendingInterstitialOrderId = orderId;
+    renderInterstitial(orderId, now);
+  }
+
+  function renderInterstitial(orderId, shownAt) {
+    const ad = AD_UNITS[1];
+    const html = `
+      <div class="interstitial-ad-backdrop"></div>
+      <section class="interstitial-ad" data-testid="interstitial-ad-modal" data-order-id="${orderId}" data-cooldown-ms="${INTERSTITIAL_COOLDOWN_MS}" data-shown-at="${shownAt}" role="dialog" aria-modal="true" aria-label="전면 광고 (가상)">
+        <div class="interstitial-top">
+          <span class="ad-badge" data-testid="interstitial-ad-badge">AD</span>
+          <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${ad.id}" data-testid="interstitial-ad-info" aria-label="AdChoices 광고 정보">ⓘ</button>
+          <span class="interstitial-label">전면 광고 · 가상 시뮬레이션</span>
+          <button type="button" class="interstitial-close-btn" data-action="close-interstitial" data-testid="interstitial-close" aria-label="광고 닫고 배송 지도로 이동">닫기 (X)</button>
+        </div>
+        <div class="interstitial-creative">
+          <div class="ic-emoji">💧</div>
+          <strong>${ad.name}</strong>
+          <p>${ad.tagline}</p>
+          <div class="ic-price">${won(ad.street)}~</div>
+          <small>닫기 버튼을 누르면 주문한 상품의 배송 지도로 이동합니다. · 실제 광고·결제 아님</small>
+        </div>
+      </section>`;
+    showLayer('interstitial-layer', html);
+  }
+
+  function closeInterstitial() {
+    const orderId = pendingInterstitialOrderId;
+    pendingInterstitialOrderId = null;
+    hideLayer('interstitial-layer');
+    if (orderId) openTracking(orderId);
+  }
+
+  /* ============================================================
      AD INFO
      ============================================================ */
   function openAdInfo(id) {
@@ -3311,11 +3671,14 @@
       <div class="sheet-backdrop" data-action="close-ad-info"></div>
       <div class="ad-info-modal" data-testid="ad-info-modal" role="dialog" aria-modal="true">
         <div class="ad-info-head"><span class="ad-badge">AD</span><h3>네이티브 광고 안내</h3></div>
-        <p><b>${p ? p.name : '광고 상품'}</b>은(는) 상상 쇼핑의 가상 네이티브 광고입니다. 일반 상품 카드와 같은 톤·레이아웃을 따르되, 좌상단에 <b>'AD' 배지와 정보 아이콘(ⓘ)</b>을 항상 표시합니다.</p>
+        <p><b>${p ? p.name : '광고 상품'}</b>은(는) 상상 쇼핑의 가상 광고입니다. 모든 광고 슬롯 상단에 <b>15px 이상 'AD' 배지</b>와 <b>AdChoices(ⓘ) 정보 버튼</b>을 표시하며, ⓘ를 누르면 이 광고·법적 안내가 열립니다.</p>
         <ul>
-          <li>표시광고법·AdMob 네이티브 광고 정책을 참고한 상업화 모델 시연용 카드입니다.</li>
-          <li>광고주·브랜드·상품·가격은 모두 가상이며 실제 판매·배송은 없습니다.</li>
-          <li>결제 시에도 일반 상품과 동일하게 '가상 시뮬레이션'으로 처리됩니다.</li>
+          <li><b>표시광고법 · AdSense · AdMob 정책</b>을 참고한 체험용 광고 시뮬레이션입니다. 실제 광고주·광고 수익·외부 광고 요청은 없습니다.</li>
+          <li><b>인피드/스폰서</b>: 상품 4~5개마다 최대 1개(백화점 고급관 제외), 검색 결과에는 최상단 스폰서 1칸만 배치합니다. 카드 전체·빈 여백은 클릭되지 않고 <b>제목과 CTA 버튼만</b> 클릭 가능합니다.</li>
+          <li><b>하단 배너</b>: 탭바 위 50~56px 영역에 고정하고 본문·결제 버튼과 16px 이상 안전 간격을 둡니다. ×를 누르면 세션 동안 다시 표시하지 않습니다.</li>
+          <li><b>보상형 광고</b>: 5초 가상 시청 완료 시 앱 내 가상 혜택만 지급합니다. 자발적 선택이며 '중단하고 닫기'를 누르면 보상이 없고, 일반 구매·기존 쿠폰은 광고 없이 이용할 수 있습니다.</li>
+          <li><b>전면 광고</b>: 상상페이 결제 완료 후 배송 추적 전환 시 180초 쿨타임당 최대 1회만 표시하며, 우측 상단에 크고 선명한 '닫기 (X)' 버튼을 제공합니다.</li>
+          <li>광고주·브랜드·상품·가격은 모두 가상이며 실제 판매·배송·계약은 없습니다.</li>
         </ul>
         <button class="primary-btn" data-action="close-ad-info" data-testid="ad-info-close">확인</button>
       </div>`;
@@ -3381,6 +3744,7 @@
     state.platformTab = 'event';
     state.luxuryHouse = null;
     state.category = '전체';
+    state.search = null;
     renderHeader();
     renderNav();
     renderMain();
@@ -3409,6 +3773,7 @@
         state.platformTab = 'home';
         state.luxuryHouse = null;
         state.category = '전체';
+        state.search = null;
         renderHeader();
         renderNav();
         renderMain();
@@ -3420,6 +3785,7 @@
         state.platformTab = 'home';
         state.luxuryHouse = null;
         state.category = '전체';
+        state.search = null;
         renderHeader();
         renderNav();
         renderMain();
@@ -3445,10 +3811,20 @@
       case 'platform-tab': {
         state.platformTab = target.dataset.ptab === 'event' ? 'event' : 'home';
         state.luxuryHouse = null;
+        state.search = null;
         renderMain();
         mainEl.scrollTop = 0;
         break;
       }
+      case 'do-search': {
+        const wrap = target.closest('.mall-searchbar');
+        const input = wrap ? wrap.querySelector('input') : null;
+        doSearch(target.dataset.pid, input ? input.value : '');
+        break;
+      }
+      case 'clear-search':
+        clearSearch();
+        break;
       case 'select-event-month':
         setEventMonth(target.dataset.month);
         break;
@@ -3479,6 +3855,24 @@
         break;
       case 'close-ad-info':
         closeAdInfo();
+        break;
+      case 'close-bottom-ad':
+        closeBottomAd();
+        break;
+      case 'reward-secret':
+        openRewardForSecret();
+        break;
+      case 'reward-wallet-bonus':
+        openRewardForWalletBonus();
+        break;
+      case 'unlock-speed-ad':
+        openRewardForSpeed20();
+        break;
+      case 'reward-cancel':
+        cancelReward();
+        break;
+      case 'close-interstitial':
+        closeInterstitial();
         break;
       case 'close-detail':
         closeDetail();
@@ -3526,7 +3920,8 @@
         hideLayer('pay-layer');
         hideLayer('detail-layer');
         switchTab('orders');
-        openTracking(oid);
+        /* v10: 결제 완료 후 배송 추적 전환 시 180초 쿨타임당 최대 1회 전면 광고 */
+        maybeShowInterstitial(oid);
         break;
       }
       case 'close-all': {
@@ -3672,6 +4067,7 @@
 
     loadState();
     initLayers();
+    renderBottomAd();
     renderApp();
 
     if (!state.onboarded || !currentJob()) {
@@ -3690,6 +4086,16 @@
       if (dest) { changeDestination(dest.value); return; }
       const evm = e.target && e.target.closest ? e.target.closest('[data-action="change-event-month"]') : null;
       if (evm) { setEventMonth(evm.value); return; }
+    });
+
+    app.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const input = e.target && e.target.closest ? e.target.closest('.mall-searchbar input') : null;
+      if (!input) return;
+      e.preventDefault();
+      const wrap = input.closest('.mall-searchbar');
+      const pid = wrap && wrap.dataset.searchPid;
+      if (pid) doSearch(pid, input.value);
     });
 
     mainEl.addEventListener('scroll', () => { lastMainScrollAt = Date.now(); }, { passive: true });

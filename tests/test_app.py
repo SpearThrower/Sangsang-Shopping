@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v8 — Playwright(390×844) 전체 검증 + 스크린샷 28장.
+"""상상 쇼핑 모바일 웹앱(PWA) v10 — Playwright(390×844) 전체 검증 + 스크린샷 36장.
 
 검증 범위
   1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 5탭(쇼핑/🏛️ 백화점/🛒 장바구니/월급·지갑/주문내역)
@@ -15,7 +15,7 @@
   9) 백화점 VIP · 브랜드관 10곳 별도 UI(시그니처 컬러·히스토리·취급 카테고리·전용 컬렉션) · 명품 배달비(10,000원/40만원 무료)
  10) 플랫폼별 분리 장바구니(6개 서브탭 · 수량 조절 · 배지 · 백화점 제외) · 합산 결제 · 배달비 3천/4만·5천/10만
  11) 단일 결제 · 상상페이 · 주문/영수증 · 국내/해외 배송 지도 · 월급·지갑 · 잔액 부족 차단 · 새로고침 영속성
- 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v9
+ 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v10
 
 v7 추가 검증
  13) 포털(전체) ↔ 개별 쇼핑몰 독립 사이트 전환(← 상상 포털 · 몰 전용 상단바/내비 · 포털 칩 제거 · 테마 배경)
@@ -32,6 +32,13 @@ v8 추가 검증
      식품만, 테크·오디오 브랜드(방앤올슨)는 하이엔드 오디오만 취급
  19) 오픈마켓·번개전자·광고의 모든 브랜드가 단일 카테고리 원칙 준수(포켓브루=식품, 클라우드핏=테크 등)
  20) 실시간 생성 엔진(GEN_BRANDS_BY_CAT): 카테고리별 전용 접미사 풀만 사용(식품 ~키친/팩토리/농원/로스터스 등)
+
+v10 추가 검증 (합법 광고 4종 · AdSense·AdMob 체험)
+ 21) 인피드 광고: 상품 4개마다 최대 1개 · 15px+ AD 배지 · AdChoices(ⓘ) · 카드 전체/여백 비클릭(제목·CTA만 클릭)
+ 22) 검색 결과: 최상단 스폰서 1칸만 노출 · 추가 인피드 광고 없음
+ 23) 하단 Adaptive 배너: 탭바 위 50~56px · 본문/결제 버튼과 16px+ 안전 간격 · × 닫기 세션 유지
+ 24) 보상형 플레이어 모달(5초 카운트다운·진행바·사전 고지·중단하고 닫기) → 상세 비밀 15% 쿠폰 · 월급·지갑 +500,000원·내역 · 20배속 해금
+ 25) 전면 광고: 결제 후 배송 추적 전환 시 180초 쿨타임당 최대 1회 · 우측 상단 큰 닫기 (X) 버튼
 """
 import functools
 import http.server
@@ -353,7 +360,7 @@ def main():
         check(page.locator('[data-testid="ad-info-btn"]').count() == 4, '광고 카드 정보 아이콘(ⓘ) 4개')
         seq = page.evaluate("Array.from(document.querySelectorAll('.product-grid > *')).map(n => n.dataset.testid === 'ad-card' ? 'AD' : 'P')")
         ad_idx = [i for i, x in enumerate(seq) if x == 'AD']
-        check(ad_idx[0] == 3 and len(ad_idx) == 4 and all(ad_idx[i] - ad_idx[i-1] - 1 == 4 for i in range(1, len(ad_idx))), f'광고 배치: 첫 광고 3칸 뒤, 이후 4칸마다 {ad_idx}')
+        check(ad_idx[0] == 4 and len(ad_idx) == 4 and all(ad_idx[i] - ad_idx[i-1] - 1 == 4 for i in range(1, len(ad_idx))), f'광고 배치: 상품 4개마다 최대 1개(첫 광고 4칸 뒤) {ad_idx}')
         check(sum(1 for x in seq if x == 'P') == 79, '피드 상품 카드 수 79개')
         check(page.locator('[data-testid="exclusive-badge"]').count() == 22, '전체 피드 단독판매 배지 22개 (번개전자 10 + 옷신사 12)')
         excl_texts = page.locator('[data-testid="exclusive-badge"]').all_inner_texts()
@@ -1067,6 +1074,11 @@ def main():
               f'p9 주문 스냅샷: 기본 22,900 + 배송 3,000 = 25,900 · 할인 0: {p9_order}')
         wait_toasts_clear(page)
         page.click('[data-testid="pay-track-btn"]')
+        page.wait_for_selector('#interstitial-layer.active [data-testid="interstitial-ad-modal"]', timeout=5000)
+        check(page.get_attribute('[data-testid="interstitial-ad-modal"]', 'data-cooldown-ms') == '180000', 'v10: 결제 완료 후 배송 추적 전환 → 전면 광고 1회 표시 (180초 쿨타임)')
+        check('닫기 (X)' in page.inner_text('[data-testid="interstitial-close"]'), 'v10: 전면 광고 우측 상단 닫기 (X) 버튼')
+        page.click('[data-testid="interstitial-close"]')
+        layer_closed(page, 'interstitial-layer')
         page.wait_for_selector('#track-layer.active [data-testid="track-sheet"]:not([data-loading])', timeout=30000)
         page.wait_for_timeout(850)
         check(page.locator('#track-map.leaflet-container').count() == 1 and page.get_attribute('[data-testid="track-sheet"]', 'data-route-type') == 'domestic', 'p9 주문 실시간 배송 지도: 국내 배송 루트')
@@ -1141,6 +1153,8 @@ def main():
         check(page.inner_text('[data-testid="success-amount"]') == '92,100원' and read_saved(page)['balance'] == bal_before_p3 - 92100, 'p3 결제 완료·잔액 차감')
         wait_toasts_clear(page)
         page.click('[data-testid="pay-track-btn"]')
+        page.wait_for_timeout(180)
+        check(page.locator('#interstitial-layer.active').count() == 0, 'v10: 180초 쿨타임 중에는 전면 광고 없이 바로 배송 지도로 이동')
         page.wait_for_selector('#track-layer.active [data-testid="track-sheet"]:not([data-loading])', timeout=30000)
         page.wait_for_timeout(850)
         check(page.get_attribute('[data-testid="track-sheet"]', 'data-route-type') == 'overseas' and '해외 직배송' in page.inner_text('[data-testid="track-type"]'), 'p3 알리바나 주문: 해외 직배송 루트')
@@ -1498,7 +1512,332 @@ def main():
         page.wait_for_timeout(340)
 
         # ------------------------------------------------------------
-        print('\n[14] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v9) · 스크린샷')
+        print('\n[13-1] v10: 합법 광고 4종 (AdSense·AdMob 체험) — 인피드/검색 스폰서/하단 배너/보상형 3곳/전면 광고')
+        wait_toasts_clear(page)
+        page.wait_for_timeout(200)
+        feed_ad = page.evaluate("""() => {
+            const cards = Array.from(document.querySelectorAll('.product-grid > *'));
+            const seq = cards.map(n => n.dataset.testid === 'ad-card' ? 'AD' : 'P');
+            const adIdx = seq.map((x, i) => x === 'AD' ? i : -1).filter(i => i >= 0);
+            const adCard = document.querySelector('[data-testid="ad-card"]');
+            const badge = adCard.querySelector('[data-testid="ad-badge"]');
+            const info = adCard.querySelector('[data-testid="ad-info-btn"]');
+            const bs = getComputedStyle(badge);
+            return {
+                adIdx, adCount: adIdx.length,
+                badgeText: badge.textContent.trim(), badgeFont: parseFloat(bs.fontSize),
+                badgeH: badge.getBoundingClientRect().height,
+                infoW: info.getBoundingClientRect().width, infoH: info.getBoundingClientRect().height,
+                cardAction: adCard.getAttribute('data-action'),
+                cursor: getComputedStyle(adCard).cursor,
+                titleAction: adCard.querySelector('.ad-title-btn') ? adCard.querySelector('.ad-title-btn').dataset.action : null,
+                ctaAction: adCard.querySelector('[data-testid="ad-cta-btn"]') ? adCard.querySelector('[data-testid="ad-cta-btn"]').dataset.action : null,
+                mediaAction: adCard.querySelector('.card-media').getAttribute('data-action'),
+                bodyAction: adCard.querySelector('.card-body').getAttribute('data-action'),
+                adId: adCard.dataset.id,
+            };
+        }""")
+        check(feed_ad['adCount'] == 4 and feed_ad['adIdx'][0] == 4 and all(feed_ad['adIdx'][i] - feed_ad['adIdx'][i-1] - 1 == 4 for i in range(1, 4)),
+              f"인피드 광고는 상품 4개마다 최대 1개: {feed_ad['adIdx']}")
+        check(feed_ad['badgeText'] == 'AD' and feed_ad['badgeFont'] >= 15 and feed_ad['badgeH'] >= 15,
+              f"인피드 광고 AD 배지 최소 15px: font={feed_ad['badgeFont']}px height={feed_ad['badgeH']}px")
+        check(feed_ad['infoW'] >= 22 and feed_ad['infoH'] >= 22, f"AdChoices(ⓘ) 버튼 표시: {feed_ad['infoW']}x{feed_ad['infoH']}")
+        check(feed_ad['cardAction'] is None and feed_ad['mediaAction'] is None and feed_ad['bodyAction'] is None and feed_ad['cursor'] == 'default',
+              '광고 카드 전체·이미지·여백은 클릭 불가(cursor default, data-action 없음)')
+        check(feed_ad['titleAction'] == 'open-product' and feed_ad['ctaAction'] == 'open-product', '광고 카드 제목·CTA 버튼만 클릭 가능')
+
+        ad_card = page.locator('[data-testid="ad-card"]').first
+        ad_card.scroll_into_view_if_needed()
+        page.wait_for_timeout(180)
+        ad_card.locator('.card-tagline').click()
+        page.wait_for_timeout(260)
+        check(page.locator('#detail-layer.active').count() == 0, '광고 카드 빈 여백(태그라인) 클릭 → 상세 열리지 않음(오인 클릭 방지)')
+        ad_card.locator('.card-media img').click()
+        page.wait_for_timeout(260)
+        check(page.locator('#detail-layer.active').count() == 0, '광고 카드 이미지 클릭 → 상세 열리지 않음')
+        wait_toasts_clear(page)
+        shot29 = os.path.join(SHOTS, '29-feed-ad-banner.png')
+        page.screenshot(path=shot29)
+        shots_to_verify.append(shot29)
+        ad_card.locator('[data-testid="ad-cta-btn"]').click()
+        page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000)
+        page.wait_for_timeout(320)
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-product-id') == feed_ad['adId'], f"광고 CTA 클릭 → 광고 상품({feed_ad['adId']}) 상세 열림")
+        check(page.locator('.detail-hero-ad .ad-badge').count() == 1 and page.locator('.ad-disclosure .ad-badge').count() == 1, '광고 상품 상세에 AD 배지·광고 고지 표시')
+        close_detail(page)
+
+        # --- 검색 결과: 최상단 스폰서 1칸만 노출 ---
+        open_platform(page, 'nava')
+        wait_toasts_clear(page)
+        page.fill('[data-testid="nava-search"] input', '헤드폰')
+        page.press('[data-testid="nava-search"] input', 'Enter')
+        page.wait_for_selector('[data-testid="search-results-screen"]', timeout=4000)
+        page.wait_for_timeout(320)
+        search_info = page.evaluate("""() => {
+            const grid = document.querySelector('[data-testid="search-result-grid"]');
+            const kids = Array.from(grid.children);
+            const first = kids[0];
+            const badge = first.querySelector('[data-testid="ad-badge"]');
+            const info = first.querySelector('[data-testid="ad-info-btn"]');
+            return {
+                total: kids.length, firstTestid: first.dataset.testid, firstSlot: first.dataset.adSlot,
+                sponsorCount: grid.querySelectorAll('[data-ad="true"]').length,
+                feedAdCount: grid.querySelectorAll('[data-testid="ad-card"]').length,
+                productCount: grid.querySelectorAll('[data-testid="product-card"]').length,
+                badgeFont: parseFloat(getComputedStyle(badge).fontSize), badgeText: badge.textContent.trim(),
+                infoOk: info.getBoundingClientRect().width >= 22,
+                titleBtn: !!first.querySelector('.ad-title-btn'), ctaBtn: !!first.querySelector('[data-testid="ad-cta-btn"]'),
+                firstAction: first.getAttribute('data-action'),
+                headline: document.querySelector('.search-title').textContent.replace(/\s+/g, ' ').trim(),
+                policy: document.querySelector('[data-testid="search-ad-policy"]').textContent.trim(),
+            };
+        }""")
+        check(search_info['sponsorCount'] == 1 and search_info['firstTestid'] == 'search-sponsor-card' and search_info['firstSlot'] == 'search-top-sponsor',
+              f"검색 결과 최상단 스폰서 1칸에만 노출: {search_info['firstTestid']} / {search_info['firstSlot']}")
+        check(search_info['feedAdCount'] == 0 and search_info['productCount'] >= 1, f"검색 결과에 추가 인피드 광고 없음 · 상품 {search_info['productCount']}개")
+        check(search_info['badgeText'] == 'AD' and search_info['badgeFont'] >= 15 and search_info['infoOk'] and search_info['titleBtn'] and search_info['ctaBtn'],
+              '검색 스폰서: 15px+ AD 배지 · AdChoices(ⓘ) · 제목/CTA만 클릭')
+        check(search_info['firstAction'] is None and '최상단 스폰서 1칸만' in search_info['policy'], f"스폰서 카드 전체 비클릭 · 안내문: {search_info['policy']}")
+        wait_toasts_clear(page)
+        shot30 = os.path.join(SHOTS, '30-search-sponsor.png')
+        page.screenshot(path=shot30)
+        shots_to_verify.append(shot30)
+        page.click('[data-testid="clear-search-btn"]')
+        page.wait_for_selector('[data-testid="platform-home"]', timeout=4000)
+        page.wait_for_timeout(220)
+
+        # --- 하단 Adaptive 배너: 탭바 위 52px · 안전 간격 16px+ · × 세션 유지 ---
+        page.locator('[data-testid="nav-cart"]').click()
+        page.wait_for_selector('[data-testid="cart-screen"]', timeout=5000)
+        page.wait_for_timeout(320)
+        banner_info = page.evaluate("""() => {
+            const banner = document.querySelector('[data-testid="bottom-ad-banner"]');
+            const nav = document.getElementById('bottom-nav');
+            const br = banner.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+            const badge = banner.querySelector('[data-testid="bottom-ad-badge"]');
+            const info = banner.querySelector('[data-testid="bottom-ad-info"]');
+            const close = banner.querySelector('[data-testid="bottom-ad-close"]');
+            const main = document.getElementById('main');
+            return {
+                h: br.height, gapToNav: Math.round(nr.top - br.bottom),
+                badgeText: badge.textContent.trim(), badgeFont: parseFloat(getComputedStyle(badge).fontSize),
+                infoOk: !!info && info.getBoundingClientRect().width >= 22, closeText: close.textContent.trim(),
+                mainPadBottom: parseFloat(getComputedStyle(main).paddingBottom),
+            };
+        }""")
+        check(50 <= banner_info['h'] <= 56, f"하단 배너 높이 50~56px: {banner_info['h']}px")
+        check(abs(banner_info['gapToNav']) <= 1, f"하단 배너가 5탭 네비게이션 바로 위에 고정: gap={banner_info['gapToNav']}px")
+        check(banner_info['badgeText'] == 'AD' and banner_info['badgeFont'] >= 15 and banner_info['infoOk'] and banner_info['closeText'] == '×',
+              '하단 배너 상단 AD 배지(15px+) · AdChoices(ⓘ) · × 닫기 버튼')
+        check(banner_info['mainPadBottom'] >= 16, f"본문 하단 padding-bottom ≥ 16px: {banner_info['mainPadBottom']}px")
+        page.locator('[data-testid="cart-platform-tab"][data-pid-test="lightning"]').click()
+        page.wait_for_timeout(300)
+        page.evaluate("document.getElementById('main').scrollTop = document.getElementById('main').scrollHeight")
+        page.wait_for_timeout(260)
+        gap_info = page.evaluate("""() => {
+            const btn = document.querySelector('[data-testid="cart-checkout-btn"]');
+            const banner = document.querySelector('[data-testid="bottom-ad-banner"]');
+            const b = btn.getBoundingClientRect(), a = banner.getBoundingClientRect();
+            return { gap: Math.round(a.top - b.bottom), btnBottom: Math.round(b.bottom), bannerTop: Math.round(a.top) };
+        }""")
+        check(gap_info['gap'] >= 16, f"결제 버튼과 하단 배너 사이 안전 간격 ≥ 16px: {gap_info['gap']}px (btn {gap_info['btnBottom']} / banner {gap_info['bannerTop']})")
+        wait_toasts_clear(page)
+        shot36 = os.path.join(SHOTS, '36-bottom-banner-cart-safe.png')
+        page.screenshot(path=shot36)
+        shots_to_verify.append(shot36)
+        page.click('[data-testid="bottom-ad-close"]')
+        page.wait_for_timeout(260)
+        check(page.locator('[data-testid="bottom-ad-banner"]').count() == 0, '× 닫기 → 하단 배너 숨김')
+        check(page.evaluate("sessionStorage.getItem('imaginary-shopping-bottom-ad-closed')") == '1', '하단 배너 닫힘 상태 sessionStorage 저장')
+        page.locator('[data-testid="nav-shop"]').click(); page.wait_for_timeout(240)
+        page.locator('[data-testid="nav-cart"]').click(); page.wait_for_timeout(240)
+        check(page.locator('[data-testid="bottom-ad-banner"]').count() == 0, '세션 동안(탭 이동 후에도) 하단 배너 재노출 없음')
+
+        # --- 보상형 1) 상세/가격비교: 비밀 15% 추가 쿠폰 ---
+        page.locator('[data-testid="nav-shop"]').click(); page.wait_for_timeout(300)
+        open_product_detail(page, 'p1')
+        reward_btn_txt = page.inner_text('[data-testid="reward-coupon-btn"]').strip()
+        check(reward_btn_txt == '🎬 5초 광고 보고 비밀 15% 추가 쿠폰 해금', f"상세 보상형 버튼 문구: {reward_btn_txt}")
+        price_before = int(page.get_attribute('[data-testid="final-price"]', 'data-value'))
+        check(page.locator('[data-testid="checkout-btn"]').count() == 1 and page.locator('[data-testid="detail-add-cart-btn"]').count() == 1,
+              '해금 전에도 일반 구매·기존 쿠폰 정상 이용 가능')
+        page.click('[data-testid="reward-coupon-btn"]')
+        page.wait_for_selector('#reward-layer.active [data-testid="reward-player-modal"]', timeout=4000)
+        page.wait_for_timeout(1100)
+        reward_info = page.evaluate("""() => {
+            const modal = document.querySelector('[data-testid="reward-player-modal"]');
+            const badge = modal.querySelector('[data-testid="reward-ad-badge"]');
+            const info = modal.querySelector('[data-testid="reward-ad-info"]');
+            const cd = modal.querySelector('[data-testid="reward-countdown"]');
+            const bar = modal.querySelector('[data-testid="reward-progress-bar"]');
+            const notice = modal.querySelector('[data-testid="reward-notice"]');
+            const cancel = modal.querySelector('[data-testid="reward-cancel-btn"]');
+            return {
+                kind: modal.dataset.kind, badgeText: badge.textContent.trim(), badgeFont: parseFloat(getComputedStyle(badge).fontSize),
+                infoOk: info.getBoundingClientRect().width >= 22, countdown: cd.textContent.trim(),
+                barWidth: parseFloat(bar.style.width), notice: notice.textContent.trim(), cancelText: cancel.textContent.trim(),
+            };
+        }""")
+        check(reward_info['kind'] == 'secret15' and reward_info['badgeText'] == 'AD' and reward_info['badgeFont'] >= 15 and reward_info['infoOk'],
+              '보상형 플레이어 상단 AD 배지(15px+) · AdChoices(ⓘ)')
+        check(reward_info['notice'] == '시청 완료 시 앱 내 가상 혜택만 지급 · 자발적 선택 · 중단 시 보상 없음', f"사전 고지 문구: {reward_info['notice']}")
+        check(reward_info['countdown'] in ('3', '4', '5') and 0 < reward_info['barWidth'] < 100, f"5초 카운트다운·진행바: {reward_info['countdown']}초 / {reward_info['barWidth']}%")
+        check(reward_info['cancelText'] == '중단하고 닫기', '명확한 중단하고 닫기 버튼')
+        wait_toasts_clear(page)
+        shot31 = os.path.join(SHOTS, '31-reward-player.png')
+        page.screenshot(path=shot31)
+        shots_to_verify.append(shot31)
+        page.click('[data-testid="reward-cancel-btn"]')
+        layer_closed(page, 'reward-layer')
+        page.wait_for_timeout(260)
+        check(page.locator('[data-testid="reward-coupon-btn"]').count() == 1 and int(page.get_attribute('[data-testid="final-price"]', 'data-value')) == price_before,
+              '광고 중단 시 보상 없음 · 가격 변동 없음')
+        page.click('[data-testid="reward-coupon-btn"]')
+        page.wait_for_selector('#reward-layer.active [data-testid="reward-player-modal"]', timeout=4000)
+        page.wait_for_timeout(5250)
+        page.wait_for_selector('[data-testid="secret-coupon-unlocked"]', timeout=3000)
+        page.wait_for_timeout(240)
+        price_after = int(page.get_attribute('[data-testid="final-price"]', 'data-value'))
+        ratio = (price_before - price_after) / price_before
+        check(price_after < price_before and abs(ratio - 0.15) < 0.012 and '15%' in page.inner_text('[data-testid="secret-coupon-unlocked"]'),
+              f"5초 시청 완료 → 비밀 15% 추가 쿠폰 즉시 적용: {price_before:,} → {price_after:,}원 ({ratio * 100:.1f}% 추가 할인)")
+        page.evaluate("""() => {
+            const sc = document.getElementById('detail-scroll');
+            const el = document.querySelector('[data-testid="secret-coupon-unlocked"]');
+            if (sc && el) sc.scrollTop += Math.round(el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 80);
+        }""")
+        page.wait_for_timeout(320)
+        wait_toasts_clear(page)
+        shot32 = os.path.join(SHOTS, '32-secret-coupon-unlocked.png')
+        page.screenshot(path=shot32)
+        shots_to_verify.append(shot32)
+        close_detail(page)
+
+        # --- 보상형 2) 월급·지갑: 야근 보너스 +500,000원 적립·내역 ---
+        page.locator('[data-testid="nav-wallet"]').click()
+        page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
+        page.wait_for_timeout(360)
+        bal_before_bonus = read_saved(page)['balance']
+        bonus_btn_txt = page.inner_text('[data-testid="reward-bonus-btn"]').strip()
+        check(bonus_btn_txt == '🎬 5초 광고 보고 야근 보너스 +500,000원 받기', f"지갑 보상형 버튼 문구: {bonus_btn_txt}")
+        page.click('[data-testid="reward-bonus-btn"]')
+        page.wait_for_selector('#reward-layer.active [data-testid="reward-player-modal"][data-kind="wallet-bonus"]', timeout=4000)
+        page.wait_for_timeout(300)
+        check(page.inner_text('[data-testid="reward-notice"]') == '시청 완료 시 앱 내 가상 혜택만 지급 · 자발적 선택 · 중단 시 보상 없음', '지갑 보상형에도 사전 고지 문구 표시')
+        page.wait_for_timeout(5100)
+        page.wait_for_selector('[data-testid="wallet-history-item"][data-type="bonus"]', timeout=3000)
+        page.wait_for_timeout(260)
+        bal_after_bonus = read_saved(page)['balance']
+        check(bal_after_bonus == bal_before_bonus + 500000, f"월급·지갑 보상형 완료 → 상상페이 잔액 즉시 +500,000원 ({bal_before_bonus:,} → {bal_after_bonus:,})")
+        check(page.inner_text('[data-testid="wallet-balance"]') == f'{bal_after_bonus:,}원' and page.inner_text('[data-testid="header-balance"]') == f'{bal_after_bonus:,}원',
+              '지갑 카드·헤더 잔액 즉시 갱신')
+        bonus_hist = page.locator('[data-testid="wallet-history-item"][data-type="bonus"]').first.inner_text()
+        check('야근 보너스' in bonus_hist and '+500,000원' in bonus_hist, f"상상페이 입출금 내역에 야근 보너스 +500,000원 기록: {bonus_hist.replace(chr(10), ' ')}")
+        saved_hist = read_saved(page).get('walletHistory', [])
+        check(any(h.get('type') == 'bonus' and h.get('amount') == 500000 for h in saved_hist), '보너스 내역 localStorage 저장')
+        page.evaluate("""() => {
+            const m = document.getElementById('main');
+            const el = document.querySelector('[data-testid="wallet-history-item"][data-type="bonus"]');
+            if (m && el) m.scrollTop += Math.round(el.getBoundingClientRect().top - m.getBoundingClientRect().top - 210);
+        }""")
+        page.wait_for_timeout(280)
+        wait_toasts_clear(page)
+        shot33 = os.path.join(SHOTS, '33-wallet-bonus.png')
+        page.screenshot(path=shot33)
+        shots_to_verify.append(shot33)
+
+        # --- 보상형 3) 배송 지도: 20배속 기본 잠금 → 광고 해금 ---
+        page.locator('[data-testid="nav-orders"]').click()
+        page.wait_for_selector('[data-testid="order-card"]', timeout=5000)
+        page.wait_for_timeout(360)
+        page.locator('[data-testid="track-btn"]').first.click()
+        page.wait_for_selector('#track-layer.active [data-testid="track-sheet"]:not([data-loading])', timeout=30000)
+        page.wait_for_timeout(850)
+        speed_info = page.evaluate("""() => {
+            const b1 = document.querySelector('[data-testid="track-speed-1"]');
+            const b5 = document.querySelector('[data-testid="track-speed-5"]');
+            const b20 = document.querySelector('[data-testid="track-speed-20"]');
+            return { b1: b1.textContent.trim(), b5: b5.textContent.trim(), b20: b20.textContent.trim(),
+                     b1action: b1.dataset.action, b5action: b5.dataset.action,
+                     b20action: b20.dataset.action, b20locked: b20.dataset.locked };
+        }""")
+        check(speed_info['b1'] == '1x' and speed_info['b5'] == '5x' and speed_info['b1action'] == 'track-speed' and speed_info['b5action'] == 'track-speed', '1x·5x는 광고 없이 무료 이용 가능')
+        check(speed_info['b20'] == '🔒 20x (광고 해금)' and speed_info['b20action'] == 'unlock-speed-ad' and speed_info['b20locked'] == 'true',
+              f"20배속 버튼 기본 잠금 상태: {speed_info['b20']}")
+        page.click('[data-testid="track-speed-5"]')
+        page.wait_for_timeout(240)
+        check(page.locator('#reward-layer.active').count() == 0 and read_saved(page)['orders'][0]['delivery']['speed'] == 5,
+              '5x 클릭 → 광고 없이 바로 5배속 주행')
+        page.click('[data-testid="track-speed-20"]')
+        page.wait_for_selector('#reward-layer.active [data-testid="reward-player-modal"][data-kind="speed20"]', timeout=4000)
+        page.wait_for_timeout(240)
+        check(page.inner_text('[data-testid="reward-notice"]') == '시청 완료 시 앱 내 가상 혜택만 지급 · 자발적 선택 · 중단 시 보상 없음', '20배속 해금에도 사전 고지 문구 표시')
+        page.click('[data-testid="reward-cancel-btn"]')
+        layer_closed(page, 'reward-layer')
+        page.wait_for_timeout(240)
+        check(page.get_attribute('[data-testid="track-speed-20"]', 'data-locked') == 'true' and read_saved(page)['orders'][0]['delivery']['speed'] == 5,
+              '광고 중단 시 20배속 잠금 유지·보상 없음')
+        page.click('[data-testid="track-speed-20"]')
+        page.wait_for_selector('#reward-layer.active [data-testid="reward-player-modal"]', timeout=4000)
+        page.wait_for_timeout(5250)
+        page.wait_for_selector('#track-layer.active [data-testid="track-speed-20"][data-locked="false"]', timeout=3000)
+        page.wait_for_timeout(300)
+        check(page.inner_text('[data-testid="track-speed-20"]').strip() == '20x' and page.get_attribute('[data-testid="track-speed-20"]', 'data-action') == 'track-speed',
+              '5초 완료 → 20배속 잠금 해금(20x 버튼)')
+        check(read_saved(page)['orders'][0]['delivery']['speed'] == 20, '20배속 주행 활성화(주문 배속 20 저장)')
+        wait_toasts_clear(page)
+        shot34 = os.path.join(SHOTS, '34-delivery-20x-unlocked.png')
+        page.screenshot(path=shot34)
+        shots_to_verify.append(shot34)
+        page.click('.track-header [data-action="close-track"]')
+        layer_closed(page, 'track-layer')
+        page.wait_for_timeout(360)
+
+        # --- 전면 광고: 180초 쿨타임 만료 후 재표시·우측 상단 큰 닫기 (X) ---
+        page.evaluate("sessionStorage.setItem('imaginary-shopping-interstitial-at', String(Date.now() - 181000))")
+        page.locator('[data-testid="nav-shop"]').click(); page.wait_for_timeout(300)
+        open_product_detail(page, 'p9')
+        page.locator('[data-testid="offer-row"][data-pid-test="nava"]').click()
+        page.wait_for_timeout(240)
+        page.click('[data-testid="checkout-btn"]')
+        page.wait_for_selector('#pay-layer.active [data-testid="pay-sheet"]', timeout=5000)
+        page.wait_for_timeout(380)
+        page.click('[data-testid="pay-confirm-btn"]')
+        page.wait_for_selector('[data-testid="pay-success"]', timeout=5000)
+        page.wait_for_timeout(380)
+        page.click('[data-testid="pay-track-btn"]')
+        page.wait_for_selector('#interstitial-layer.active [data-testid="interstitial-ad-modal"]', timeout=5000)
+        page.wait_for_timeout(280)
+        inter_info = page.evaluate("""() => {
+            const modal = document.querySelector('[data-testid="interstitial-ad-modal"]');
+            const close = modal.querySelector('[data-testid="interstitial-close"]');
+            const badge = modal.querySelector('[data-testid="interstitial-ad-badge"]');
+            const info = modal.querySelector('[data-testid="interstitial-ad-info"]');
+            const phone = document.getElementById('app');
+            const cr = close.getBoundingClientRect(), pr = phone.getBoundingClientRect();
+            return { cooldown: modal.dataset.cooldownMs, badgeText: badge.textContent.trim(), badgeFont: parseFloat(getComputedStyle(badge).fontSize),
+                     infoOk: info.getBoundingClientRect().width >= 22, closeText: close.textContent.trim(),
+                     closeW: cr.width, closeH: cr.height,
+                     closeTopRight: (pr.right - cr.right) < 70 && (cr.top - pr.top) < 90 };
+        }""")
+        check(inter_info['cooldown'] == '180000', '전면 광고 쿨타임 180초(180000ms) 설정')
+        check('닫기' in inter_info['closeText'] and '(X)' in inter_info['closeText'] and inter_info['closeW'] >= 90 and inter_info['closeH'] >= 40 and inter_info['closeTopRight'],
+              f"크고 선명한 닫기 (X) 버튼이 우측 상단에 배치: {inter_info['closeText']} {inter_info['closeW']:.0f}x{inter_info['closeH']:.0f}px")
+        check(inter_info['badgeText'] == 'AD' and inter_info['badgeFont'] >= 15 and inter_info['infoOk'], '전면 광고 상단 AD 배지(15px+) · AdChoices(ⓘ)')
+        wait_toasts_clear(page)
+        shot35 = os.path.join(SHOTS, '35-interstitial-ad.png')
+        page.screenshot(path=shot35)
+        shots_to_verify.append(shot35)
+        page.click('[data-testid="interstitial-close"]')
+        layer_closed(page, 'interstitial-layer')
+        page.wait_for_selector('#track-layer.active [data-testid="track-sheet"]:not([data-loading])', timeout=30000)
+        check(page.locator('#track-layer.active').count() == 1, '전면 광고 닫기 → 배송 지도로 이동')
+        page.click('.track-header [data-action="close-track"]')
+        layer_closed(page, 'track-layer')
+        page.wait_for_timeout(360)
+
+        # ------------------------------------------------------------
+        print('\n[15] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v10) · 스크린샷')
         page.wait_for_timeout(400)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -1511,12 +1850,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v9')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v10')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v9')) {
-                const c = await caches.open('is-cache-v9');
+            if (keys.includes('is-cache-v10')) {
+                const c = await caches.open('is-cache-v10');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -1528,7 +1867,7 @@ def main():
             }
             return {keys, photoCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
         }""")
-        check('is-cache-v9' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v9 교체: {sw_info["keys"]}')
+        check('is-cache-v10' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v10 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")
@@ -1538,7 +1877,7 @@ def main():
         for s in shots_to_verify:
             check(os.path.isfile(s) and os.path.getsize(s) > 20000, f'스크린샷 저장 확인: {os.path.relpath(s, ROOT)} ({os.path.getsize(s) if os.path.isfile(s) else 0} bytes)')
         pngs = sorted(f for f in os.listdir(SHOTS) if f.endswith('.png'))
-        check(len(pngs) == 28, f'screenshots/ 폴더에 28장 저장: {pngs}')
+        check(len(pngs) == 36, f'screenshots/ 폴더에 36장 저장: {pngs}')
 
         ctx.close()
         browser.close()

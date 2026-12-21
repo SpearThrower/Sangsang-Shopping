@@ -513,11 +513,17 @@
     return out;
   }
 
+  /* 배송 배속 옵션: 1x·5x 무료 / 20x는 보상형 광고 해금 후 이용 (v10) */
+  const SPEEDS = [1, 5, 20];
+  const FREE_SPEEDS = [1, 5];
+  const REWARDED_SPEED = 20;
+
   window.DELIVERY = {
     DESTINATIONS, getDestination,
     DOM_CITIES, CATEGORY_ORIGINS, OVERSEAS, OVERSEAS_KEYS, ICN,
     LUX_BOUTIQUE, LUX_ATELIER,
     OSRM_BASE,
+    SPEEDS, FREE_SPEEDS, REWARDED_SPEED,
     hashStr, haversineKm, simplifyCoords, greatCircleSegments,
     buildRoute, locate, splitLeg, pickDomesticCity, pickOverseasCity,
     listPrecomputeLegs

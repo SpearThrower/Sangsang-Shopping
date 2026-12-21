@@ -450,28 +450,30 @@ img { -webkit-user-drag: none; user-select: none; }
   place-items: center;
   background: #111827;
   color: #fff;
-  font-size: 9.5px;
+  font-size: 15px;
   font-weight: 900;
-  letter-spacing: .55px;
-  padding: 3px 6px;
-  border-radius: 5px;
-  line-height: 1.1;
+  letter-spacing: .35px;
+  padding: 2px 7px;
+  min-height: 20px;
+  border-radius: 6px;
+  line-height: 1.05;
   box-shadow: 0 2px 5px rgba(15, 23, 42, .25);
 }
 .ad-info-btn {
-  width: 19px;
-  height: 19px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 1px solid rgba(17, 24, 39, .22);
   background: rgba(255, 255, 255, .92);
   color: #374151;
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 800;
   line-height: 1;
   display: grid;
   place-items: center;
   padding: 0;
   cursor: pointer;
+  flex: 0 0 auto;
 }
 .ad-card .sponsor-badge {
   left: auto;
@@ -1021,7 +1023,9 @@ img { -webkit-user-drag: none; user-select: none; }
    ============================================================ */
 .modal-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .44); backdrop-filter: blur(2px); opacity: 0; transition: opacity .25s; }
 .layer.active .modal-backdrop { opacity: 1; }
-.ad-layer { z-index: 70; }
+.ad-layer { z-index: 90; }
+.reward-layer { z-index: 80; }
+.interstitial-layer { z-index: 85; }
 .ad-info-modal {
   position: absolute;
   left: 50%;
@@ -2174,3 +2178,125 @@ img { -webkit-user-drag: none; user-select: none; }
 .luxury-cat-line { margin-top: 3px; font-size: 9.5px; font-weight: 700; color: #c8a253; }
 .lux-zone-gourmet, .lux-zone-tech { margin-top: 12px; }
 .lux-zone-gourmet .lux-houses-head h2, .lux-zone-tech .lux-houses-head h2 { font-size: 14px; }
+
+/* ============================================================
+   v10: 합법 광고 4종 (AdSense · AdMob 체험)
+   ============================================================ */
+/* 인피드/스폰서 광고 카드 — 카드 전체·여백 클릭 금지, 제목·CTA만 클릭 */
+.ad-card { cursor: default; }
+.ad-card:active { transform: none; }
+.ad-title-btn {
+  display: block; width: 100%; margin: 0; padding: 0; border: none; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer; letter-spacing: inherit; line-height: inherit;
+}
+.ad-title-btn:focus-visible, .ad-cta-btn:focus-visible, .reward-btn:focus-visible, .interstitial-close-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.ad-cta-btn {
+  display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 7px; padding: 7px 8px;
+  border: 1px solid rgba(180, 83, 9, .35); border-radius: 10px; background: #fff7ed; color: #9a3412;
+  font-size: 11px; font-weight: 900; letter-spacing: -.15px; cursor: pointer;
+}
+.ad-cta-btn:active { transform: scale(.98); }
+
+/* 검색 결과 (최상단 스폰서 1칸만 노출) */
+.search-results-screen { padding: 10px 0 0; }
+.search-head { padding: 0 16px 10px; }
+.search-back-btn { border: none; background: #fff; color: #374151; font-size: 10.5px; font-weight: 800; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(17, 24, 39, .1); cursor: pointer; }
+.search-title { margin: 9px 0 3px; font-size: 16px; font-weight: 900; letter-spacing: -.45px; line-height: 1.3; }
+.search-title span { font-size: 10.5px; font-weight: 700; color: var(--muted); margin-left: 4px; }
+.search-ad-policy { margin: 0; font-size: 9.5px; font-weight: 700; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 5px 8px; line-height: 1.4; }
+.search-empty { margin: 0 16px 12px; padding: 18px 12px; text-align: center; font-size: 11.5px; font-weight: 700; color: var(--muted); background: #fff; border-radius: 14px; border: 1px dashed #d1d5db; }
+.mall-searchbar .ns-btn, .mall-searchbar .ms-btn { border: none; cursor: pointer; font-family: inherit; }
+
+/* 하단 고정 Adaptive 배너 (탭바 위 52px · 닫기 세션 유지) */
+.bottom-ad-slot { flex: 0 0 auto; z-index: 19; }
+.bottom-ad-slot:not(.active) { display: none; }
+.phone:has(.layer.active) .bottom-ad-slot { visibility: hidden; pointer-events: none; }
+.bottom-ad-banner {
+  position: relative; height: 52px; display: flex; align-items: center; gap: 8px;
+  padding: 4px 40px 4px 10px; background: #fffdf7; border-top: 1px solid rgba(180, 83, 9, .2);
+  box-shadow: 0 -4px 12px rgba(15, 23, 42, .05);
+}
+.ba-thumb { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #e0f2fe, #bae6fd); display: grid; place-items: center; font-size: 20px; flex: 0 0 auto; }
+.ba-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+.ba-top { display: flex; align-items: center; gap: 4px; height: 21px; line-height: 1; }
+.ba-sponsored { font-size: 8.5px; font-weight: 700; color: #92400e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ba-title-btn { border: none; background: none; padding: 0; margin: 0; text-align: left; font-size: 10.5px; font-weight: 800; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; line-height: 1.3; }
+.ba-close { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(17, 24, 39, .14); background: #fff; font-size: 19px; font-weight: 800; color: #374151; display: grid; place-items: center; cursor: pointer; line-height: 1; padding: 0; }
+.phone.has-bottom-ad .scroll-area { padding-bottom: 16px; }
+.phone.has-bottom-ad .detail-bottom { padding-bottom: calc(26px + env(safe-area-inset-bottom)); }
+.phone.has-bottom-ad .pay-body { padding-bottom: calc(34px + env(safe-area-inset-bottom)); }
+
+/* 비밀 15% 추가 쿠폰 (보상형 광고 해금) */
+.secret-coupon-cta { margin-top: 9px; padding: 9px 10px; border-radius: 13px; background: linear-gradient(135deg, #fff7ed, #fffbeb); border: 1px dashed #f59e0b; }
+.sc-cta-info { display: flex; flex-direction: column; gap: 2px; margin-bottom: 7px; }
+.sc-cta-info strong { font-size: 11.5px; font-weight: 900; color: #9a3412; letter-spacing: -.2px; }
+.sc-cta-info small { font-size: 9px; font-weight: 600; color: #92400e; line-height: 1.4; }
+.reward-btn {
+  width: 100%; padding: 10px 10px; border: none; border-radius: 11px; cursor: pointer;
+  background: linear-gradient(115deg, #7c3aed, #db2777); color: #fff; font-size: 11.5px; font-weight: 900;
+  letter-spacing: -.2px; box-shadow: 0 5px 14px rgba(124, 58, 237, .28); line-height: 1.3;
+}
+.reward-btn:active { transform: scale(.985); }
+.secret-coupon.unlocked { margin-top: 9px; padding: 9px 11px; border-radius: 13px; background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; font-size: 10px; font-weight: 700; line-height: 1.45; }
+.secret-coupon.unlocked b { font-weight: 900; }
+
+/* 월급·지갑: 야근 보너스 보상형 광고 카드 + 입출금 내역 */
+.reward-bonus-card { margin-top: 16px; padding: 12px 13px; border-radius: 18px; background: linear-gradient(135deg, #1e1b4b, #4c1d95 62%, #be185d 125%); color: #fff; box-shadow: 0 10px 22px rgba(76, 29, 149, .22); }
+.rbc-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.rbc-kicker { font-size: 9px; font-weight: 800; color: #ddd6fe; letter-spacing: .1px; }
+.rbc-pill { font-size: 8px; font-weight: 800; color: #4c1d95; background: #ede9fe; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.rbc-title { display: block; margin-top: 4px; font-size: 16px; font-weight: 900; letter-spacing: -.4px; }
+.rbc-desc { margin: 4px 0 9px; font-size: 9.5px; font-weight: 600; color: #e9d5ff; line-height: 1.5; }
+.wallet-reward-btn { background: linear-gradient(115deg, #f59e0b, #ff3d71); box-shadow: 0 5px 14px rgba(0, 0, 0, .22); }
+.wallet-ledger { margin-top: 2px; }
+.ledger-item { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid rgba(17, 24, 39, .055); border-radius: 13px; padding: 8px 10px; margin-top: 6px; }
+.li-icon { width: 28px; height: 28px; border-radius: 9px; background: #f5f3ff; display: grid; place-items: center; font-size: 14px; flex: 0 0 auto; }
+.li-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.li-body strong { font-size: 10.5px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li-body small { font-size: 8.5px; font-weight: 600; color: var(--muted2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li-amount { font-size: 11.5px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.li-amount.plus { color: #059669; }
+.li-amount.minus { color: #e11d48; }
+.ledger-empty { margin-top: 6px; padding: 12px; text-align: center; font-size: 10.5px; font-weight: 600; color: var(--muted2); background: #fff; border-radius: 13px; border: 1px dashed #e5e7eb; }
+
+/* 보상형 동영상 광고 플레이어 모달 */
+.reward-modal {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -46%) scale(.96);
+  width: calc(100% - 28px); max-width: 420px; background: #fff; border-radius: 22px; padding: 14px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .38); opacity: 0; transition: opacity .22s, transform .22s;
+}
+.layer.active .reward-modal { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.reward-top { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.reward-sponsored { font-size: 9.5px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reward-timer { margin-left: auto; min-width: 40px; text-align: center; font-size: 16px; font-weight: 900; color: #e11d48; background: #fff1f2; border-radius: 999px; padding: 2px 10px; font-variant-numeric: tabular-nums; }
+.reward-video { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; background: linear-gradient(135deg, #1c1a3a, #46247f 55%, #ff3d71); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; text-align: center; padding: 12px; }
+.reward-video::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .16) 50%, transparent 70%); background-size: 200% 100%; animation: shimmer 2.4s linear infinite; pointer-events: none; }
+.reward-video-art { font-size: 34px; line-height: 1; }
+.reward-video strong { font-size: 14px; font-weight: 900; letter-spacing: -.3px; position: relative; z-index: 1; }
+.reward-video span:last-child { font-size: 9.5px; font-weight: 600; opacity: .85; position: relative; z-index: 1; }
+.reward-progress { height: 8px; border-radius: 99px; background: #e5e7eb; overflow: hidden; margin-top: 10px; }
+.reward-progress i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ff3d71, #ffb020); transition: width .1s linear; }
+.reward-notice { margin: 8px 0 0; font-size: 10.5px; font-weight: 700; color: #374151; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px 9px; text-align: center; line-height: 1.45; }
+.reward-reward-line { margin-top: 6px; font-size: 11px; font-weight: 800; color: #b45309; text-align: center; }
+.reward-cancel-btn { width: 100%; margin-top: 10px; padding: 11px; border-radius: 13px; border: 1.5px solid #d1d5db; background: #fff; color: #374151; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+.reward-cancel-btn:active { transform: scale(.985); }
+
+/* 전면 광고 (180초 쿨타임 · 우측 상단 큰 닫기 버튼) */
+.interstitial-ad-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .86); backdrop-filter: blur(4px); }
+.interstitial-ad { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 76px 20px 24px; color: #fff; }
+.interstitial-top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 6px; }
+.interstitial-label { font-size: 9.5px; font-weight: 700; color: #e5e7eb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.interstitial-close-btn { margin-left: auto; flex: 0 0 auto; min-width: 96px; height: 46px; padding: 0 14px; border-radius: 14px; border: 2px solid #fff; background: #fff; color: #111827; font-size: 15px; font-weight: 900; letter-spacing: -.2px; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .38); display: inline-flex; align-items: center; justify-content: center; }
+.interstitial-close-btn:active { transform: scale(.97); }
+.interstitial-creative { width: 100%; max-width: 340px; background: #fff; color: #111827; border-radius: 22px; padding: 24px 20px 20px; text-align: center; box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+.ic-emoji { font-size: 56px; line-height: 1; margin-bottom: 6px; }
+.interstitial-creative strong { display: block; font-size: 20px; font-weight: 900; letter-spacing: -.5px; }
+.interstitial-creative p { margin: 6px 0 0; font-size: 12px; color: #6b7280; font-weight: 600; }
+.ic-price { margin-top: 10px; font-size: 24px; font-weight: 900; color: #e11d48; }
+.interstitial-creative small { display: block; margin-top: 14px; font-size: 10px; color: #9ca3af; line-height: 1.45; }
+
+/* 배송 지도 20배속 잠금 버튼 */
+.speed-btn.speed-locked { color: #b45309; background: #fff7ed; border: 1px dashed #f59e0b; font-size: 9.5px; padding: 6px 8px; white-space: nowrap; }
+.speed-btn.speed-unlocked { color: #b45309; }
+.speed-btn.speed-unlocked.active { background: linear-gradient(115deg, #b45309, #f59e0b); color: #fff; }
+
