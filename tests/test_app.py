@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v13 — Playwright(390×844) 전체 검증 + 스크린샷 45장.
+"""상상 쇼핑 모바일 웹앱(PWA) v14 — Playwright(390×844) 전체 검증 + 스크린샷 49장.
 
 검증 범위
   1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 5탭(쇼핑/🏛️ 백화점/🛒 장바구니/월급·지갑/주문내역)
-  2) 데이터 불변식: 상품별 1~4개 몰 입점, 번개전자 20종(10종 50% 단독), 옷신사 의류 전용 15종(80% 단독),
+  2) 데이터 불변식: 상품별 1~4개 몰 입점, 번개전자 30종(15종 50% 단독), 옷신사 의류 전용 15종(80% 단독),
      백화점 100% 단독 26종(패션·럭셔리 하우스 4곳 + 고메 식품관 미식 브랜드 5곳 + 테크·오디오 브랜드 1곳),
      전 브랜드 전문 카테고리 엄격 분리, 배달비 정책, 12개월 테마/빅세일 쿠폰
-  3) 피드 79종 + 네이티브 AD 4종 + 카탈로그 메타 + 전체 실사 사진 109종 naturalWidth>0 & 720×720
+  3) 피드 129종 + 네이티브 AD 4종 + 카탈로그 메타 + 전체 실사 사진 159종 naturalWidth>0 & 720×720
   4) 7개 플랫폼 전용 UI 전환(헤더 배너 · data-platform CSS 변수 · 홈/상품 · 🎁 이벤트/쿠폰 탭)
   5) ✨ 새 가상 브랜드 생성
   6) 월간 이벤트 페이지(12월 윈터 홀리데이 페스타 · 11월 블랙프라이데이 · 8월 일반월) · 빅세일 쿠폰 상향
@@ -15,7 +15,7 @@
   9) 백화점 VIP · 브랜드관 10곳 별도 UI(시그니처 컬러·히스토리·취급 카테고리·전용 컬렉션) · 명품 배달비(10,000원/40만원 무료)
  10) 플랫폼별 분리 장바구니(6개 서브탭 · 수량 조절 · 배지 · 백화점 제외) · 합산 결제 · 배달비 3천/4만·5천/10만
  11) 단일 결제 · 상상페이 · 주문/영수증 · 국내/해외 배송 지도 · 월급·지갑 · 잔액 부족 차단 · 새로고침 영속성
- 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v13
+ 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v14
 
 v7 추가 검증
  13) 포털(전체) ↔ 개별 쇼핑몰 독립 사이트 전환(← 상상 포털 · 몰 전용 상단바/내비 · 포털 칩 제거 · 테마 배경)
@@ -63,6 +63,13 @@ v13 추가 검증 (가격비교 → 쇼핑몰 상품 판매 페이지 · 몰 전
  38) 판매 페이지 내 몰 전용 추가 쿠폰(3만원 이상 5% 최대 5,000원 / 3만원 미만 1,000원) 다운로드 → 즉시 적용 · 기존 조합과 중복
  39) 판매 페이지 리뷰·별점·작성 폼 + 상품 설명 이미지(naturalWidth 700) 표시 · 단독판매/몰 사이트 진입은 판매 페이지 바로 열림
  40) 일반 79 + 광고 4 + 백화점 26 + 실시간 생성 + 레거시 customProducts 전수 detailImg 확정·로드 에러 0 · 캔버스 동적 상세 렌더러 보장 · is-cache-v13
+
+v14 추가 검증 (기존 5개 카테고리 균등 +50종 신상품 · AI 실사 사진 50장 · 카테고리별 상세 설명 이미지 50장)
+ 41) 기존 카테고리 체계(테크·패션·식품·리빙·가전) 그대로 유지 — 각 카테고리에 정확히 +10종씩 균등 추가(총 129종)
+ 42) 신규 가상 브랜드 50개 전부 기존 브랜드와 중복 없음 · 1브랜드 = 1카테고리 원칙(신상품 50종 = 신규 브랜드 50개)
+ 43) 일반 쇼핑몰 신상품 40종 중 4종(10%) 한 몰 단독판매(쿠빵 p53 · 알리바나 p70 · 12번지 p78 · 초록장터 p85) · 번개전자 신상품 5종 단독/5종 공유 → 30종 중 15종(50%) 단독
+ 44) 신상품 AI 실사 사진 50장(720×720 JPEG) + 카테고리별 상세 설명 이미지 50장(700px 폭) 전부 존재·로드 · 전 상품 detailImg 100% 매칭
+ 45) 신상품 판매 페이지·리뷰·쿠폰·실시간 랭킹 연동 · 서비스 워커 is-cache-v14
 """
 import functools
 import http.server
@@ -307,7 +314,7 @@ def main():
                 bigFlags: { m8: IS.getMonthTheme(8).bigSale, m11: IS.getMonthTheme(11).bigSale, m12: IS.getMonthTheme(12).bigSale, m5: IS.getMonthTheme(5).bigSale }
             };
         }""")
-        check(inv['baseCount'] == 59 and inv['elecCount'] == 20 and inv['total'] == 79, f"상품 총 79종(기본 59 + 번개전자 20): {inv['baseCount']}+{inv['elecCount']}")
+        check(inv['baseCount'] == 99 and inv['elecCount'] == 30 and inv['total'] == 129, f"상품 총 129종(기본 99 + 번개전자 30): {inv['baseCount']}+{inv['elecCount']}")
         check(all(1 <= k <= 4 for k in [int(x) for x in inv['dist']]) and set(int(x) for x in inv['dist']) == {1, 2, 3, 4},
               f"상품별 입점 몰 수 1~4개 분포: {inv['dist']}")
         check(inv['signatureCount'] >= 8, f"상품마다 입점 플랫폼 조합이 제각각 (고유 조합 {inv['signatureCount']}가지)")
@@ -316,10 +323,10 @@ def main():
         check(inv['ots']['minStreet'] >= 150000 and inv['ots']['maxStreet'] <= 850000, f"옷신사 가격대 15만~85만원: {inv['ots']['minStreet']:,}~{inv['ots']['maxStreet']:,}원")
         check(all(any(k in n for k in ['코트', '자켓', '후드', '패딩', '가디건', '트라우저', '블레이저', '니트', '수트', '드레스', '스커트', '슬랙스']) for n in inv['ots']['names']),
               '옷신사 15종 모두 의류 품목(코트·블레이저·니트·수트·드레스 등)')
-        check(inv['light']['count'] == 20 and inv['light']['allCategory'] and inv['light']['ids'] == [f'elec{i}' for i in range(1, 21)],
-              '번개전자 전용 전자기기·가전 20종(elec1~elec20)')
-        check(inv['light']['excl'] == 10 and inv['light']['shared'] == 10, f"번개전자 20종 중 정확히 50%(10종) 단독판매")
-        check(inv['light']['sharedOthersOk'] and inv['light']['photoOk'], '번개전자 나머지 10종은 쿠빵/초록장터/12번지/알리바나와 일부 겹침 · elec 사진 경로 일치')
+        check(inv['light']['count'] == 30 and inv['light']['allCategory'] and inv['light']['ids'] == [f'elec{i}' for i in range(1, 31)],
+              '번개전자 전용 전자기기·가전 30종(elec1~elec30)')
+        check(inv['light']['excl'] == 15 and inv['light']['shared'] == 15, f"번개전자 30종 중 정확히 50%(15종) 단독판매")
+        check(inv['light']['sharedOthersOk'] and inv['light']['photoOk'], '번개전자 나머지 15종은 쿠빵/초록장터/12번지/알리바나와 일부 겹침 · elec 사진 경로 일치')
         check(inv['light']['baseLeak'] == 0 and inv['deptLeak'] == 0, '일반 상품은 번개전자·백화점에서 판매하지 않음(가전 전용 · 백화점 100% 단독)')
         check(inv['luxury']['count'] == 26 and inv['luxury']['allDept'], '백화점 럭셔리 26종 모두 백화점(dept) 100% 단독판매')
         # v8: 전 브랜드 전문 카테고리 엄격 분리
@@ -403,27 +410,27 @@ def main():
             const loaded = await Promise.all(photos.map(loadOne));
             return {count: photos.length, bad: loaded.filter(x => !x.ok || x.w !== 720 || x.h !== 720)};
         }""")
-        check(photo_check['count'] == 109 and len(photo_check['bad']) == 0,
-              f"전체 실사 사진 109종 로드 완료 · 모두 720×720 (실패 {len(photo_check['bad'])})")
+        check(photo_check['count'] == 159 and len(photo_check['bad']) == 0,
+              f"전체 실사 사진 159종 로드 완료 · 모두 720×720 (실패 {len(photo_check['bad'])})")
 
         # ------------------------------------------------------------
-        print('\n[3] 상품 피드 79종 + 네이티브 AD 4종 + 카탈로그 메타')
+        print('\n[3] 상품 피드 129종 + 네이티브 AD 4종 + 카탈로그 메타')
         wait_toasts_clear(page)
-        check(page.locator('[data-testid="product-card"]').count() == 79, '전체 피드 상품 카드 79종 렌더링')
+        check(page.locator('[data-testid="product-card"]').count() == 129, '전체 피드 상품 카드 129종 렌더링')
         check(page.locator('[data-testid="ad-card"]').count() == 4, '네이티브 광고 카드 4종 삽입')
         check(page.locator('[data-testid="ad-badge"]').count() == 4 and all(t.strip() == 'AD' for t in page.locator('[data-testid="ad-badge"]').all_inner_texts()), '광고 카드 좌상단 AD 배지 4개')
         check(page.locator('[data-testid="ad-info-btn"]').count() == 4, '광고 카드 정보 아이콘(ⓘ) 4개')
         seq = page.evaluate("Array.from(document.querySelectorAll('.product-grid > *')).map(n => n.dataset.testid === 'ad-card' ? 'AD' : 'P')")
         ad_idx = [i for i, x in enumerate(seq) if x == 'AD']
         check(ad_idx[0] == 4 and len(ad_idx) == 4 and all(ad_idx[i] - ad_idx[i-1] - 1 == 4 for i in range(1, len(ad_idx))), f'광고 배치: 상품 4개마다 최대 1개(첫 광고 4칸 뒤) {ad_idx}')
-        check(sum(1 for x in seq if x == 'P') == 79, '피드 상품 카드 수 79개')
-        check(page.locator('[data-testid="exclusive-badge"]').count() == 22, '전체 피드 단독판매 배지 22개 (번개전자 10 + 옷신사 12)')
+        check(sum(1 for x in seq if x == 'P') == 129, '피드 상품 카드 수 129개')
+        check(page.locator('[data-testid="exclusive-badge"]').count() == 31, '전체 피드 단독판매 배지 31개 (번개전자 15 + 옷신사 12 + 일반 몰 단독 4)')
         excl_texts = page.locator('[data-testid="exclusive-badge"]').all_inner_texts()
-        check(sum('번개전자 단독판매' in t for t in excl_texts) == 10 and sum(t.strip() == '단독판매' for t in excl_texts) == 12, f'단독판매 배지 구성: 번개전자 10 · 옷신사 12')
-        check(page.locator('.tech-card').count() == 20 and page.locator('[data-testid="tech-energy-badge"]').count() == 20 and page.locator('[data-testid="tech-spec-row"]').count() == 20,
-              '번개전자 20종 카드에 에너지 등급 배지·스펙 태그·성능 배지 표시')
+        check(sum('번개전자 단독판매' in t for t in excl_texts) == 15 and sum(t.strip() == '단독판매' for t in excl_texts) == 16, f'단독판매 배지 구성: 번개전자 15 · 옷신사 12 + 일반 몰 단독 4')
+        check(page.locator('.tech-card').count() == 30 and page.locator('[data-testid="tech-energy-badge"]').count() == 30 and page.locator('[data-testid="tech-spec-row"]').count() == 30,
+              '번개전자 30종 카드에 에너지 등급 배지·스펙 태그·성능 배지 표시')
         meta_txt = page.inner_text('[data-testid="catalog-meta"]')
-        check('2026년 12월 4주차 카탈로그' in meta_txt and '79종 실사 카탈로그' in meta_txt and '2026-12-21 업데이트' in meta_txt, f'카탈로그 메타 표시: {meta_txt!r}')
+        check('2026년 12월 4주차 카탈로그' in meta_txt and '129종 실사 카탈로그' in meta_txt and '2026-12-21 업데이트' in meta_txt, f'카탈로그 메타 표시: {meta_txt!r}')
         meta_overflow = page.evaluate("() => { const w = document.querySelector('[data-testid=\"catalog-meta\"] .catalog-week'); const n = document.querySelector('[data-testid=\"catalog-meta\"] .catalog-note'); return Math.max(w.scrollWidth - w.clientWidth, n.scrollWidth - n.clientWidth); }")
         check(meta_overflow <= 1, f'카탈로그 문구 잘림 없음 (overflow={meta_overflow}px)')
         cat_labels = page.locator('[data-testid="cat-chip"]').all_inner_texts()
@@ -441,16 +448,16 @@ def main():
             const card = i.closest('.product-card');
             return {id: card.dataset.id, complete: i.complete, nw: i.naturalWidth, nh: i.naturalHeight, src: i.getAttribute('src'), fit: getComputedStyle(i).objectFit};
         })""")
-        check(len(img_stats) == 83, f'피드 상품 79 + 광고 4 = 이미지 83개 (실제 {len(img_stats)}개)')
-        check(all(s['complete'] and s['nw'] == 720 and s['nh'] == 720 for s in img_stats), f'83개 이미지 모두 naturalWidth>0 · 720×720 (min={min(s["nw"] for s in img_stats)})')
+        check(len(img_stats) == 133, f'피드 상품 129 + 광고 4 = 이미지 133개 (실제 {len(img_stats)}개)')
+        check(all(s['complete'] and s['nw'] == 720 and s['nh'] == 720 for s in img_stats), f'133개 이미지 모두 naturalWidth>0 · 720×720 (min={min(s["nw"] for s in img_stats)})')
         expected_img_ids = [f'p{i}' for i in range(1, 51)] + [f'p{i}' for i in range(51, 51)]  # placeholder
         ids = sorted(s['id'] for s in img_stats if not s['id'].startswith('ad'))
-        check(len(ids) == 79 and all(i.startswith('p') or i.startswith('ots') or i.startswith('elec') for i in ids), '피드 상품 ID 구성(p·ots·elec) 확인')
+        check(len(ids) == 129 and all(i.startswith('p') or i.startswith('ots') or i.startswith('elec') for i in ids), '피드 상품 ID 구성(p·ots·elec) 확인')
         check(all(s['src'] == f'assets/products/{s["id"]}.jpg' for s in img_stats), '모든 카드 이미지가 assets/products/{id}.jpg 실사 경로')
         check(all(s['fit'] == 'cover' for s in img_stats), '카드 썸네일 object-fit: cover')
         all_img_srcs = page.evaluate("Array.from(document.querySelectorAll('img')).map(i => i.getAttribute('src') || '')")
         bad_imgs = sum(1 for s in all_img_srcs if not (s.startswith('assets/products/') and s.endswith('.jpg')))
-        check(bad_imgs == 0 and len(all_img_srcs) == 83, f'모든 <img> {len(all_img_srcs)}개가 로컬 실사 .jpg (비정상 {bad_imgs})')
+        check(bad_imgs == 0 and len(all_img_srcs) == 133, f'모든 <img> {len(all_img_srcs)}개가 로컬 실사 .jpg (비정상 {bad_imgs})')
 
         # 스크린샷: 피드(AD 포함) + 카탈로그
         wait_toasts_clear(page)
@@ -601,15 +608,15 @@ def main():
                     check('글로벌 직구' in banner.inner_text(), 'alibana: 글로벌 직구 특가 배너')
                 elif pid == 'lightning':
                     check('번개전자' in page.inner_text('[data-testid="platform-title"]'), 'lightning: 번개전자 전용 홈')
-                    check(cards == 20, 'lightning: 전자기기·가전 20종만 취급')
+                    check(cards == 30, 'lightning: 전자기기·가전 30종만 취급')
                     cats = page.locator('[data-testid="product-list"] .cat-mini').all_inner_texts()
-                    check(all(c == '가전' for c in cats) and len(cats) == 20, 'lightning: 모든 상품 카테고리 가전')
-                    check(page.locator('.spec-card.tech-card').count() == 20 and page.locator('[data-testid="tech-energy-badge"]').count() == 20 and page.locator('[data-testid="tech-perf-badge"]').count() == 20 and page.locator('[data-testid="perf-bar"]').count() == 20,
+                    check(all(c == '가전' for c in cats) and len(cats) == 30, 'lightning: 모든 상품 카테고리 가전')
+                    check(page.locator('.spec-card.tech-card').count() == 30 and page.locator('[data-testid="tech-energy-badge"]').count() == 30 and page.locator('[data-testid="tech-perf-badge"]').count() == 30 and page.locator('[data-testid="perf-bar"]').count() == 30,
                           'lightning: 1열 스펙 비교 카드(성능 점수 바 · 에너지/성능 배지)')
-                    check(page.locator('[data-testid="perf-bar"] i').count() == 20, 'lightning: 카드마다 성능 점수 바')
-                    check(page.locator('[data-testid="exclusive-badge"]').count() == 10, 'lightning: ⚡ 번개전자 단독 10종 배지')
+                    check(page.locator('[data-testid="perf-bar"] i').count() == 30, 'lightning: 카드마다 성능 점수 바')
+                    check(page.locator('[data-testid="exclusive-badge"]').count() == 15, 'lightning: ⚡ 번개전자 단독 15종(50%) 배지')
                     spec_counts = page.locator('.spec-card .tech-spec-row .tech-spec-chip').evaluate_all("els => els.map(e => e.parentElement.children.length)")
-                    check(len(spec_counts) == 60 and all(c == 3 for c in spec_counts), 'lightning: 카드마다 주요 스펙 칩 3개')
+                    check(len(spec_counts) == 90 and all(c == 3 for c in spec_counts), 'lightning: 카드마다 주요 스펙 칩 3개')
                     check('⚡' in banner.inner_text() and '번개전자' in banner.inner_text(), 'lightning: 번개 심볼·블루 테마 배너')
                     wait_toasts_clear(page)
                     shot_lh = os.path.join(SHOTS, '11-lightning-home.png')
@@ -635,15 +642,15 @@ def main():
         page.wait_for_timeout(340)
         check(page.locator('#app-header .brand-title').inner_text() == '상상 쇼핑' and page.locator('[data-testid="mall-header"]').count() == 0 and page.locator('.platform-chip').count() == 8,
               '← 상상 포털 복귀: 포털 상단바·플랫폼 칩 8개 복원 · 몰 헤더 사라짐')
-        check(page.locator('[data-testid="product-card"]').count() == 79 and page.locator('[data-testid="platform-banner"]').count() == 0, '전체 피드 복귀: 79종 · 플랫폼 배너 없음')
+        check(page.locator('[data-testid="product-card"]').count() == 129 and page.locator('[data-testid="platform-banner"]').count() == 0, '전체 피드 복귀: 129종 · 플랫폼 배너 없음')
 
         # ------------------------------------------------------------
         print('\n[5] ✨ 새 가상 브랜드·신상 생성')
         wait_toasts_clear(page)
         page.click('[data-testid="generate-btn"]')
         page.wait_for_timeout(420)
-        check(page.locator('[data-testid="product-card"]').count() == 80, '생성 클릭 시 가상 상품 79 → 80종')
-        check(page.inner_text('[data-testid="feed-count"]').startswith('80개 상품'), '피드 카운터 80개 상품 갱신')
+        check(page.locator('[data-testid="product-card"]').count() == 130, '생성 클릭 시 가상 상품 129 → 130종')
+        check(page.inner_text('[data-testid="feed-count"]').startswith('130개 상품'), '피드 카운터 130개 상품 갱신')
         toast_texts = page.locator('#toast-root .toast').all_inner_texts()
         check(any('새 가상 브랜드' in t and '탄생' in t for t in toast_texts), '새 가상 브랜드 탄생 토스트')
         first_card = page.locator('[data-testid="product-card"]').first
@@ -1381,7 +1388,7 @@ def main():
         page.wait_for_selector('[data-testid="product-grid"]', timeout=6000)
         page.wait_for_timeout(550)
         check(page.locator('#job-layer.active').count() == 0, '새로고침 후 온보딩 모달 재등장 없음')
-        check(page.locator('[data-testid="product-card"]').count() == 80, '새로고침 후 생성 상품 포함 80종 유지')
+        check(page.locator('[data-testid="product-card"]').count() == 130, '새로고침 후 생성 상품 포함 130종 유지')
         check(page.locator('[data-testid="nav-cart"] .nav-badge').inner_text() == '1' and page.locator('[data-testid="nav-orders"] .nav-badge').inner_text() == '5', '새로고침 후 장바구니 배지 1 · 주문내역 배지 5 유지')
         saved = read_saved(page)
         check(len(saved['orders']) == 5 and len(saved['generated']) == 1 and saved['month'] == 2 and saved['eventMonth'] == 11 and len(saved['claimedCoupons']) == 6,
@@ -1653,11 +1660,19 @@ def main():
         # --- 가상 리뷰 & 별점 (오픈마켓 + 번개전자) ---
         open_platform(page, 'coupbang')
         wait_toasts_clear(page)
-        cb_first = page.locator('[data-testid="product-list"] [data-testid="product-card"]').first
-        cb_id = cb_first.get_attribute('data-id')
-        cb_first.locator('.card-title').click()
-        page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000)
-        page.wait_for_timeout(420)
+        # v14: 신상품이 쿠빵 실시간 1위로 올라올 수 있으므로, 상위 카드 중 포토리뷰가 있는 상품을 골라 검증
+        cb_candidates = page.locator('[data-testid="product-list"] [data-testid="product-card"]').evaluate_all("els => els.slice(0, 10).map(e => e.dataset.id)")
+        cb_id = None
+        for cid in cb_candidates:
+            page.locator(f'[data-testid="product-list"] [data-testid="product-card"][data-id="{cid}"] .card-title').first.click()
+            page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000)
+            page.wait_for_timeout(420)
+            if page.locator('[data-testid="review-photo-badge"]').count() >= 1:
+                cb_id = cid
+                break
+            close_detail(page)
+            page.wait_for_timeout(220)
+        check(cb_id is not None, f'쿠빵 상위 카드 중 포토리뷰 포함 상품 확인: {cb_id}')
         check(page.locator('[data-testid="review-section"]').count() == 1 and page.get_attribute('[data-testid="review-section"]', 'data-pid') == 'coupbang',
               f'쿠빵 상품 상세({cb_id}): 리뷰·별점 섹션 표시')
         avg_cb = page.inner_text('[data-testid="review-avg"] strong')
@@ -2126,11 +2141,11 @@ def main():
                 genPhotos: Array.from(new Set(genPhotos)).map(ph => ({ photo: ph, detailImg: IS.detailImgForPhoto ? IS.detailImgForPhoto(ph) : '' }))
             };
         }""")
-        check(desc_info['total'] == 109, f"전 상품 109종(일반 79 + 광고 4 + 백화점 26) 데이터 확인: {desc_info['total']}")
+        check(desc_info['total'] == 159, f"전 상품 159종(일반 129 + 광고 4 + 백화점 26) 데이터 확인: {desc_info['total']}")
         bad_detail = [x for x in desc_info['items'] if x['detailImg'] != f"assets/details/{os.path.splitext(os.path.basename(x['photo']))[0]}.jpg"]
         check(len(bad_detail) == 0, f"모든 상품 detailImg가 assets/details/{{stem}}.jpg 규칙과 일치 (불일치 {len(bad_detail)})")
         missing_detail = [x['id'] for x in desc_info['items'] if not os.path.isfile(os.path.join(ROOT, x['detailImg']))]
-        check(len(missing_detail) == 0, f"assets/details/ 이미지 파일 109장 존재 (누락 {missing_detail[:5]})")
+        check(len(missing_detail) == 0, f"assets/details/ 이미지 파일 159장 존재 (누락 {missing_detail[:5]})")
         from PIL import Image as _PILImage
         dims_bad = []
         sizes_kb = []
@@ -2141,16 +2156,16 @@ def main():
             sizes_kb.append(os.path.getsize(fp) / 1024)
             if w != 700 or not (1500 <= h <= 2250):
                 dims_bad.append((x['id'], w, h))
-        check(len(dims_bad) == 0, f"상세 이미지 109장 모두 700px 폭 세로형(1500~2250px) (이탈 {dims_bad[:5]})")
-        check(sum(sizes_kb) < 25 * 1024 and max(sizes_kb) < 600, f"상세 이미지 총 용량 {sum(sizes_kb)/1024:.1f}MB · 최대 {max(sizes_kb):.0f}KB (경량 JPEG)")
+        check(len(dims_bad) == 0, f"상세 이미지 159장 모두 700px 폭 세로형(1500~2250px) (이탈 {dims_bad[:5]})")
+        check(sum(sizes_kb) < 30 * 1024 and max(sizes_kb) < 600, f"상세 이미지 총 용량 {sum(sizes_kb)/1024:.1f}MB · 최대 {max(sizes_kb):.0f}KB (경량 JPEG)")
         gen_missing = [g for g in desc_info['genPhotos'] if not os.path.isfile(os.path.join(ROOT, g['detailImg']))]
         check(len(gen_missing) == 0 and len(desc_info['genPhotos']) >= 40, f"GEN_ITEMS 실시간 생성 템플릿 {len(desc_info['genPhotos'])}종의 photo → detailImg 매칭 파일 존재")
         cat_counts = {}
         for x in desc_info['items']:
             key = x['line'] if x['lux'] else x['cat']
             cat_counts[key] = cat_counts.get(key, 0) + 1
-        check(cat_counts == {'테크': 13, '패션': 23, '식품': 14, '리빙': 13, '가전': 20, 'boutique': 18, 'tech': 1, 'gourmet': 7},
-              f"카테고리 분포(합 109): {cat_counts}")
+        check(cat_counts == {'테크': 23, '패션': 33, '식품': 24, '리빙': 23, '가전': 30, 'boutique': 18, 'tech': 1, 'gourmet': 7},
+              f"카테고리 분포(합 159): {cat_counts}")
 
         def desc_ui_state():
             return page.evaluate("""() => {
@@ -2374,9 +2389,9 @@ def main():
             const genTpl = Object.values(IS.GEN_ITEMS).flat().map((t) => ({ photo: t.photo, src: IS.resolveDetailInfo({ category: '리빙', photo: t.photo }).src, ok: IS.hasDetailAsset(t.photo) }));
             return { items, genTpl, totalCatalog: all.length, genSample: { id: gen.id, detailImg: gen.detailImg || '', photo: gen.photo } };
         }""")
-        check(detail_all['totalCatalog'] == 109, f"카탈로그 전 상품 109종(일반 79 + 광고 4 + 백화점 26) 확인: {detail_all['totalCatalog']}")
+        check(detail_all['totalCatalog'] == 159, f"카탈로그 전 상품 159종(일반 129 + 광고 4 + 백화점 26) 확인: {detail_all['totalCatalog']}")
         bad_src = [x for x in detail_all['items'] if not re.match(r'^assets/details/[a-z0-9_]+\.jpg$', x['src']) or x['dynamic']]
-        check(len(detail_all['items']) >= 111 and len(bad_src) == 0, f"일반·광고·백화점·실시간 생성·저장 생성 전부 detailImg 확정(동적 폴백 0): {len(detail_all['items'])}종")
+        check(len(detail_all['items']) >= 161 and len(bad_src) == 0, f"일반·광고·백화점·실시간 생성·저장 생성 전부 detailImg 확정(동적 폴백 0): {len(detail_all['items'])}종")
         uniq_srcs = sorted(set(x['src'] for x in detail_all['items']))
         missing_files = [s for s in uniq_srcs if not os.path.isfile(os.path.join(ROOT, s))]
         check(len(missing_files) == 0, f"전 상품 detailImg {len(uniq_srcs)}개 파일 디스크 존재(누락 {missing_files[:5]})")
@@ -2394,7 +2409,7 @@ def main():
             })));
             return { count: urls.length, bad };
         }""")
-        check(load_res['count'] == 109 and len(load_res['bad']) == 0, f"전 상품 109종 detailImg 브라우저 로드 성공·로드 에러 0건 (실패 {len(load_res['bad'])})")
+        check(load_res['count'] == 159 and len(load_res['bad']) == 0, f"전 상품 159종 detailImg 브라우저 로드 성공·로드 에러 0건 (실패 {len(load_res['bad'])})")
         # 매칭 불가한 임의 동적 상품: 카테고리 폴백 + 캔버스 상세 이미지 즉시 생성
         dyn = page.evaluate("""async () => {
             const probe = { id: 'custom-probe', brand: '커스텀브랜드', name: '커스텀 임의 상품', category: '리빙', tagline: '가벼운 데일리 소품 · 접이식', tags: ['무료배송', '신제품'], specs: ['접이식', '경량'], msrp: 39000, street: 29000, palette: ['#0ea5e9', '#bae6fd'], offers: [{ pid: 'coupbang', price: 29000 }], photo: '' };
@@ -2422,7 +2437,157 @@ def main():
         check(custom_check['found'] and custom_check['src'] == 'assets/details/p8.jpg' and custom_check['legacyKeyRemoved'], f"레거시 customProducts → generated 마이그레이션·detailImg 확정: {custom_check}")
 
         # ------------------------------------------------------------
-        print('\n[15] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v13) · 스크린샷')
+        print('\n[14d] v14: 기존 5개 카테고리 균등 +50종 신상품 · 신규 브랜드 · AI 실사 50장 · 상세 이미지 50장')
+        v14 = page.evaluate("""() => {
+            const base = IS.BASE_PRODUCTS, elec = IS.ELEC_PRODUCTS, ad = IS.AD_UNITS, lux = IS.LUXURY_PRODUCTS;
+            const newBaseIds = Array.from({length: 40}, (_, i) => 'p' + (51 + i));
+            const newElecIds = Array.from({length: 10}, (_, i) => 'elec' + (21 + i));
+            const newIds = [...newBaseIds, ...newElecIds];
+            const newSet = new Set(newIds);
+            const all = [...base, ...elec];
+            const oldProducts = [...all.filter(p => !newSet.has(p.id)), ...ad, ...lux];
+            const oldBrands = new Set(oldProducts.map(p => p.brand));
+            const newProducts = newIds.map(id => all.find(p => p.id === id)).filter(Boolean);
+            const newBrands = newProducts.map(p => p.brand);
+            const brandCountsAll = {};
+            [...all, ...ad].forEach(p => { brandCountsAll[p.brand] = (brandCountsAll[p.brand] || 0) + 1; });
+            const brandCats = {};
+            [...all, ...ad].forEach(p => { (brandCats[p.brand] = brandCats[p.brand] || new Set()).add(p.category); });
+            const added = {};
+            newProducts.forEach(p => { added[p.category] = (added[p.category] || 0) + 1; });
+            const cats = Array.from(new Set(all.map(p => p.category))).sort();
+            const newByCat = {};
+            newProducts.forEach(p => { (newByCat[p.category] = newByCat[p.category] || []).push(p.id); });
+            return {
+                newCount: newProducts.length, missing: newIds.filter(id => !all.some(p => p.id === id)),
+                added, cats, newBrands, newBrandUnique: new Set(newBrands).size,
+                newBrandOldCollision: newBrands.filter(b => oldBrands.has(b)),
+                newBrandReuse: newBrands.filter(b => brandCountsAll[b] !== 1),
+                newBrandMultiCat: newBrands.filter(b => brandCats[b] && brandCats[b].size > 1),
+                photoBad: newProducts.filter(p => p.photo !== `assets/products/${p.id}.jpg`).map(p => p.id),
+                detailBad: newProducts.filter(p => p.detailImg !== `assets/details/${p.id}.jpg`).map(p => p.id),
+                newGeneralExcl: newProducts.filter(p => p.offers.length === 1 && p.exclusivePlatform !== 'lightning').map(p => [p.id, p.exclusivePlatform]),
+                newGeneralCount: newProducts.filter(p => p.category !== '가전').length,
+                newElecExcl: newProducts.filter(p => p.category === '가전' && p.exclusivePlatform === 'lightning').map(p => p.id),
+                newElecShared: newProducts.filter(p => p.category === '가전' && !p.exclusivePlatform).map(p => p.id),
+                newElecSharedOk: newProducts.filter(p => p.category === '가전' && !p.exclusivePlatform).every(p => p.offers.length >= 2 && p.offers.some(o => o.pid === 'lightning') && p.offers.filter(o => o.pid !== 'lightning').every(o => ['coupbang', 'nava', '12st', 'alibana'].includes(o.pid))),
+                newByCat, ids: newIds
+            };
+        }""")
+        check(v14['newCount'] == 50 and len(v14['missing']) == 0, f"v14 신상품 50종(p51~p90 · elec21~elec30) 존재 확인 (누락 {v14['missing'][:5]})")
+        check(v14['added'] == {'테크': 10, '패션': 10, '식품': 10, '리빙': 10, '가전': 10},
+              f"기존 카테고리 체계 유지 — 테크·패션·식품·리빙·가전 각 정확히 +10종 균등 추가: {v14['added']}")
+        check(v14['cats'] == sorted(['테크', '패션', '식품', '리빙', '가전']), f"카테고리 체계는 기존 그대로(신규 카테고리 0): {v14['cats']}")
+        check(v14['newBrandUnique'] == 50 and len(v14['newBrandOldCollision']) == 0 and len(v14['newBrandReuse']) == 0 and len(v14['newBrandMultiCat']) == 0,
+              f"신규 가상 브랜드 50개 전부 새 이름(기존 충돌 {v14['newBrandOldCollision'][:3]}) · 1브랜드=1상품=1카테고리 (재사용 {v14['newBrandReuse'][:3]} · 다카테고리 {v14['newBrandMultiCat'][:3]})")
+        gen_excl = sorted((x[0], x[1]) for x in v14['newGeneralExcl'])
+        check(gen_excl == sorted([('p53', 'coupbang'), ('p70', 'alibana'), ('p78', '12st'), ('p85', 'nava')]) and v14['newGeneralCount'] == 40,
+              f"일반 쇼핑몰 신상품 40종 중 4종(10%)만 한 몰 단독판매(쿠빵·알리바나·12번지·초록장터 각 1종): {gen_excl}")
+        check(len(v14['newElecExcl']) == 5 and len(v14['newElecShared']) == 5 and v14['newElecSharedOk'],
+              f"번개전자 신상품 10종 중 5종 단독·5종 공유(공유 상품은 번개전자 포함 2~4몰) → 기존 포함 30종 중 15종(50%) 단독: excl={v14['newElecExcl']}")
+        check(len(v14['photoBad']) == 0 and len(v14['detailBad']) == 0,
+              f"신상품 50종 대표 사진(assets/products/{{id}}.jpg) · detailImg(assets/details/{{id}}.jpg) 100% 규칙 일치 (사진 불일치 {len(v14['photoBad'])} · 상세 불일치 {len(v14['detailBad'])})")
+        from PIL import Image as _PILI
+        new_photo_bad = [pid for pid in v14['ids'] if not os.path.isfile(os.path.join(ROOT, 'assets', 'products', f'{pid}.jpg'))]
+        new_detail_bad = []
+        for pid in v14['ids']:
+            fp = os.path.join(ROOT, 'assets', 'details', f'{pid}.jpg')
+            if not os.path.isfile(fp):
+                new_detail_bad.append((pid, 'missing'))
+                continue
+            with _PILI.open(fp) as im:
+                w, h = im.size
+            if w != 700 or not (1500 <= h <= 2250):
+                new_detail_bad.append((pid, w, h))
+        check(len(new_photo_bad) == 0 and len(new_detail_bad) == 0,
+              f"신상품 AI 실사 사진 50장 · 카테고리별 상세 설명 이미지 50장 디스크 존재(상세 전부 700px 폭 세로형): 사진 누락 {new_photo_bad[:3]} · 상세 이상 {new_detail_bad[:3]}")
+        new_load = page.evaluate("""async () => {
+            const ids = [...Array(40)].map((_, i) => 'p' + (51 + i)).concat([...Array(10)].map((_, i) => 'elec' + (21 + i)));
+            const badP = [], badD = [];
+            await Promise.all(ids.map((id) => new Promise((res) => {
+                const ip = new Image();
+                ip.onload = () => { if (!(ip.naturalWidth === 720 && ip.naturalHeight === 720)) badP.push([id, ip.naturalWidth, ip.naturalHeight]); res(); };
+                ip.onerror = () => { badP.push([id, 'error']); res(); };
+                ip.src = `assets/products/${id}.jpg`;
+            })));
+            await Promise.all(ids.map((id) => new Promise((res) => {
+                const id2 = new Image();
+                id2.onload = () => { if (!(id2.naturalWidth === 700 && id2.naturalHeight >= 1500)) badD.push([id, id2.naturalWidth, id2.naturalHeight]); res(); };
+                id2.onerror = () => { badD.push([id, 'error']); res(); };
+                id2.src = `assets/details/${id}.jpg`;
+            })));
+            return { photoOk: ids.length - badP.length, detailOk: ids.length - badD.length, badP, badD };
+        }""")
+        check(new_load['photoOk'] == 50 and new_load['detailOk'] == 50,
+              f"신상품 실사 사진 50장(720×720) · 상세 설명 이미지 50장(700px 폭) 브라우저 로드 성공: 사진 {new_load['photoOk']}/50, 상세 {new_load['detailOk']}/50 (불량 {new_load['badP'][:2]}{new_load['badD'][:2]})")
+
+        # 카테고리 필터별 신상품 +10종 노출 확인
+        page.locator('[data-testid="nav-shop"]').click(); page.wait_for_timeout(320)
+        open_platform(page, 'all')
+        for cname, exp_ids in [('테크', [f'p{i}' for i in range(51, 61)]), ('패션', [f'p{i}' for i in range(61, 71)]),
+                                ('식품', [f'p{i}' for i in range(71, 81)]), ('리빙', [f'p{i}' for i in range(81, 91)]),
+                                ('가전', [f'elec{i}' for i in range(21, 31)])]:
+            page.locator(f'[data-testid="cat-chip"][data-cat="{cname}"]').click()
+            page.wait_for_timeout(280)
+            ids_in_cat = page.evaluate("Array.from(document.querySelectorAll('[data-testid=\"product-grid\"] [data-testid=\"product-card\"]')).map(c => c.dataset.id)")
+            got_new = [x for x in exp_ids if x in ids_in_cat]
+            check(len(got_new) == 10, f"카테고리 '{cname}' 필터에 v14 신상품 10종 모두 노출 ({len(got_new)}/10)")
+        # 신상품 피드 스크린샷 (테크 필터 · p51~p60)
+        page.locator('[data-testid="cat-chip"][data-cat="테크"]').click()
+        page.wait_for_timeout(320)
+        page.evaluate("""() => {
+            const m = document.getElementById('main');
+            const card = document.querySelector('[data-testid="product-grid"] [data-testid="product-card"][data-id="p51"]');
+            if (m && card) m.scrollTop = Math.max(0, card.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 8);
+        }""")
+        page.wait_for_function("[...document.querySelectorAll('[data-testid=\"product-grid\"] [data-id] .card-media img')].every(i => i.complete && i.naturalWidth > 0)", timeout=15000)
+        page.wait_for_timeout(320)
+        wait_toasts_clear(page)
+        shot_nf = os.path.join(SHOTS, '46-v14-new-products-feed.png')
+        page.screenshot(path=shot_nf)
+        shots_to_verify.append(shot_nf)
+        check(page.locator('[data-testid="product-grid"] [data-testid="product-card"][data-id="p51"]').count() == 1 and page.locator('[data-testid="product-grid"] [data-testid="product-card"][data-id="p60"]').count() == 1,
+              '테크 신상품 피드 카드(p51~p60) 렌더링 확인')
+        page.locator('[data-testid="cat-chip"][data-cat="전체"]').click()
+        page.wait_for_timeout(300)
+
+        # 카테고리별 신상품 판매 페이지·리뷰·상세 설명 이미지 (5개 카테고리)
+        open_product_detail(page, 'p61')
+        st = check_desc('p61', '47-v14-new-fashion-detail.png')
+        check(page.locator('#detail-layer.active [data-testid="review-section"]').count() == 1 and page.locator('#detail-layer.active [data-testid="mall-coupon-item"]').count() == 1,
+              '신상품 패션(p61) 판매 페이지: 리뷰·별점 섹션 + 몰 전용 추가 쿠폰 표시')
+        close_detail(page)
+        open_product_detail(page, 'p71')
+        check_desc('p71', '48-v14-new-food-detail.png')
+        close_detail(page)
+        open_product_detail(page, 'p81')
+        check_desc('p81')
+        close_detail(page)
+        open_product_detail(page, 'p51')
+        check_desc('p51')
+        close_detail(page)
+        open_product_detail(page, 'elec21')
+        st = check_desc('elec21', '49-v14-new-lightning-detail.png')
+        check(page.locator('#detail-layer.active [data-testid="review-section"]').count() == 1 and page.locator('#detail-layer.active [data-testid="mall-coupon-item"]').count() == 1,
+              '신상품 가전(elec21) 번개전자 판매 페이지: 리뷰·별점 + 몰 전용 추가 쿠폰 표시')
+        check('번개전자' in page.get_attribute('[data-testid="detail-sheet"]', 'data-view') or page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'mall',
+              '번개전자 단독 신상품(elec21)은 판매 페이지(mall 뷰)로 바로 진입')
+        close_detail(page)
+
+        # 신상품 실시간 랭킹·쿠폰 연동(신상품도 몰별 판매량/순위 배지 존재)
+        page.locator('[data-testid="nav-shop"]').click(); page.wait_for_timeout(280)
+        open_platform(page, 'lightning')
+        l_new = page.evaluate("""() => {
+            const map = (JSON.parse(localStorage.getItem('imaginary-shopping-v1') || '{}'));
+            const cards = Array.from(document.querySelectorAll('[data-testid="product-list"] [data-testid="product-card"]'));
+            const newIds = Array.from({length: 10}, (_, i) => 'elec' + (21 + i));
+            return cards.filter(c => newIds.includes(c.dataset.id)).map(c => ({ id: c.dataset.id, sales: Number(c.dataset.sales), rank: (c.querySelector('[data-testid="rank-badge"]') || {}).textContent || '' }));
+        }""")
+        check(len(l_new) == 10 and all(x['sales'] > 0 and x['rank'].endswith('위') for x in l_new),
+              f"번개전자 신상품 10종 실시간 판매량·랭킹 배지 연동: {[(x['id'], x['sales'], x['rank']) for x in l_new[:3]]}")
+        # ------------------------------------------------------------
+        # ------------------------------------------------------------
+        print('\n[15] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v14) · 스크린샷')
         page.wait_for_timeout(400)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -2435,12 +2600,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v13')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v14')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v13')) {
-                const c = await caches.open('is-cache-v13');
+            if (keys.includes('is-cache-v14')) {
+                const c = await caches.open('is-cache-v14');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -2453,7 +2618,7 @@ def main():
             }
             return {keys, photoCount, detailCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
         }""")
-        check('is-cache-v13' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v13 교체: {sw_info["keys"]}')
+        check('is-cache-v14' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v14 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")
@@ -2464,7 +2629,7 @@ def main():
         for s in shots_to_verify:
             check(os.path.isfile(s) and os.path.getsize(s) > 20000, f'스크린샷 저장 확인: {os.path.relpath(s, ROOT)} ({os.path.getsize(s) if os.path.isfile(s) else 0} bytes)')
         pngs = sorted(f for f in os.listdir(SHOTS) if f.endswith('.png'))
-        check(len(pngs) == 45, f'screenshots/ 폴더에 45장 저장: {pngs}')
+        check(len(pngs) == 49, f'screenshots/ 폴더에 49장 저장: {pngs}')
 
         ctx.close()
         browser.close()
