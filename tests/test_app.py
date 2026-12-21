@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v14 — Playwright(390×844) 전체 검증 + 스크린샷 49장.
+"""상상 쇼핑 모바일 웹앱(PWA) v15 — Playwright(390×844) 전체 검증 + 스크린샷 54장.
 
 검증 범위
   1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 5탭(쇼핑/🏛️ 백화점/🛒 장바구니/월급·지갑/주문내역)
@@ -70,6 +70,12 @@ v14 추가 검증 (기존 5개 카테고리 균등 +50종 신상품 · AI 실사
  43) 일반 쇼핑몰 신상품 40종 중 4종(10%) 한 몰 단독판매(쿠빵 p53 · 알리바나 p70 · 12번지 p78 · 초록장터 p85) · 번개전자 신상품 5종 단독/5종 공유 → 30종 중 15종(50%) 단독
  44) 신상품 AI 실사 사진 50장(720×720 JPEG) + 카테고리별 상세 설명 이미지 50장(700px 폭) 전부 존재·로드 · 전 상품 detailImg 100% 매칭
  45) 신상품 판매 페이지·리뷰·쿠폰·실시간 랭킹 연동 · 서비스 워커 is-cache-v14
+
+v15 추가 검증 (메인 판매량 실시간 재정렬 · 정렬 컨트롤 · 하루 단위 리뷰 수 증가와 일일 갱신 기록)
+ 46) 메인 포털 피드 기본 판매량 내림차순 정렬 · 실시간 판매량 증가(↻ 지금 갱신·5초 자동 타이머)에 따라 배열 순서 변동 · ▲ 상승/급상승 배지
+ 47) 앱 새로고침 시 저장된 판매량을 복원하고 경과 틱만큼 따라잡아 판매량·배열 변동 체감
+ 48) 정렬 컨트롤: 판매량·리뷰 수·가격 × 내림차순/오름차순 6가지 조합 메인 피드 + 개별 쇼핑몰(쿠빵) 모두 정확 · 선택 상태 localStorage 저장
+ 49) 하루 단위 리뷰 수 증가(+1일 시뮬레이션) · 날짜별 일일 리뷰 갱신 기록(날짜·+총 N건 증가·상위 증가 상품 TOP 3) localStorage 저장/모달 열람 · 날짜 경과 백필 · 서비스 워커 is-cache-v15
 """
 import functools
 import http.server
@@ -78,7 +84,7 @@ import os
 import re
 import sys
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from playwright.sync_api import sync_playwright
 
@@ -653,12 +659,13 @@ def main():
         check(page.inner_text('[data-testid="feed-count"]').startswith('130개 상품'), '피드 카운터 130개 상품 갱신')
         toast_texts = page.locator('#toast-root .toast').all_inner_texts()
         check(any('새 가상 브랜드' in t and '탄생' in t for t in toast_texts), '새 가상 브랜드 탄생 토스트')
-        first_card = page.locator('[data-testid="product-card"]').first
-        generated_id = first_card.get_attribute('data-id')
-        generated_title = first_card.locator('.card-title').inner_text()
-        check(generated_id.startswith('gen-') and first_card.locator('.card-badge').inner_text() == 'NEW', f'새 상품이 피드 최상단 NEW 배지로 추가 (id={generated_id})')
-        page.wait_for_function("() => { const i = document.querySelector('[data-testid=\"product-card\"] .card-media img'); return i && i.complete && i.naturalWidth > 0; }", timeout=8000)
-        gen_img = page.evaluate("() => { const i = document.querySelector('[data-testid=\"product-card\"] .card-media img'); return {src: i.getAttribute('src'), nw: i.naturalWidth}; }")
+        # v15: 메인 피드는 기본 판매량 내림차순 정렬이므로 생성 상품은 NEW 배지와 함께 판매량 위치에 배치됩니다.
+        gen_card = page.locator('[data-testid="product-grid"] [data-testid="product-card"][data-id^="gen-"]').first
+        generated_id = gen_card.get_attribute('data-id')
+        generated_title = gen_card.locator('.card-title').inner_text()
+        check(generated_id.startswith('gen-') and gen_card.locator('.card-badge').inner_text() == 'NEW', f'새 상품이 피드에 NEW 배지로 추가 (id={generated_id})')
+        page.wait_for_function("() => { const i = document.querySelector('[data-testid=\"product-card\"][data-id^=\"gen-\"] .card-media img'); return i && i.complete && i.naturalWidth > 0; }", timeout=8000)
+        gen_img = page.evaluate("() => { const i = document.querySelector('[data-testid=\"product-card\"][data-id^=\"gen-\"] .card-media img'); return {src: i.getAttribute('src'), nw: i.naturalWidth}; }")
         check(gen_img['src'].startswith('assets/products/') and gen_img['src'].endswith('.jpg') and gen_img['nw'] > 0, f'생성 상품 실사 .jpg 이미지 로드: {gen_img}')
         saved_gen = read_saved(page)
         check(len(saved_gen['generated']) == 1 and saved_gen['generated'][0]['name'] == generated_title, '생성 상품 localStorage 저장')
@@ -2586,8 +2593,240 @@ def main():
         check(len(l_new) == 10 and all(x['sales'] > 0 and x['rank'].endswith('위') for x in l_new),
               f"번개전자 신상품 10종 실시간 판매량·랭킹 배지 연동: {[(x['id'], x['sales'], x['rank']) for x in l_new[:3]]}")
         # ------------------------------------------------------------
+        print('\n[14] v15: 메인 실시간 판매량 재정렬 · 정렬 컨트롤(6조합) · 하루 단위 리뷰 갱신 기록')
+        page.wait_for_timeout(300)
+        open_platform(page, 'all')
+        wait_toasts_clear(page)
+        check(page.locator('[data-testid="product-grid"] [data-testid="product-card"]:not([data-ad])').count() >= 129,
+              '메인 포털 피드 상품 카드 복귀(신상품 포함 130종)')
+        check(page.locator('[data-testid="sort-controls"]').count() == 1 and page.get_attribute('[data-testid="sort-controls"]', 'data-sort-key') == 'sales'
+              and page.get_attribute('[data-testid="sort-controls"]', 'data-sort-dir') == 'desc',
+              '메인 피드 상단 정렬 컨트롤 표시 · 기본값 판매량 내림차순')
+        check('active' in (page.get_attribute('[data-testid="sort-key-sales"]', 'class') or '') and 'active' in (page.get_attribute('[data-testid="sort-dir-desc"]', 'class') or ''),
+              '기본 활성 버튼: 판매량순 · 내림차순(높은순)')
+        check(page.locator('[data-testid="portal-ranking-bar"]').count() == 1 and page.locator('[data-testid="portal-refresh-ranking-btn"]').count() == 1,
+              '메인 피드 실시간 판매량 바 · ↻ 지금 갱신 버튼 표시')
+
+        def main_grid_snapshot():
+            return page.evaluate("""() => Array.from(document.querySelectorAll('[data-testid="product-grid"] [data-testid="product-card"]:not([data-ad])')).map(c => ({
+                id: c.dataset.id,
+                sales: Number(c.dataset.sales),
+                reviews: Number(c.dataset.reviews),
+                price: Number(c.dataset.price),
+                rank: Number(c.dataset.rank),
+                rise: (c.querySelector('[data-testid="rise-badge"]') || {}).textContent || '',
+                hot: ((c.querySelector('[data-testid="hot-badge"]') || {}).textContent || ''),
+                salesText: (c.querySelector('[data-testid="sales-count"]') || {}).textContent || '',
+            }))""")
+
+        def mall_grid_snapshot():
+            return page.evaluate("""() => Array.from(document.querySelectorAll('[data-testid="product-list"] [data-testid="product-card"]')).map(c => ({
+                id: c.dataset.id,
+                sales: Number(c.dataset.sales),
+                reviews: Number(c.dataset.reviews),
+                price: Number(c.dataset.price),
+            }))""")
+
+        snap0 = main_grid_snapshot()
+        check(len(snap0) >= 129 and all(x['sales'] > 0 for x in snap0), f'메인 카드 판매량 데이터({len(snap0)}종) 모두 존재')
+        check(all(a['sales'] >= b['sales'] for a, b in zip(snap0, snap0[1:])), f'메인 피드 초기 배열 = 판매량 내림차순 ({snap0[0]["sales"]:,} → {snap0[-1]["sales"]:,})')
+        check(snap0[0]['rank'] == 1 and snap0[-1]['rank'] == len(snap0), f'메인 카드 판매량 순위 배지 1위~{len(snap0)}위')
+        check(all('판매' in x['salesText'] for x in snap0[:10]), f'메인 카드 판매량 표기: {snap0[0]["salesText"]}')
+        hot_count = page.locator('[data-testid="product-grid"] [data-testid="hot-badge"]').count()
+        check(hot_count >= 1 and all('▲' in t for t in page.locator('[data-testid="product-grid"] [data-testid="hot-badge"]').all_inner_texts()[:5]),
+              f'인기 급상승 ▲ 배지 표시 ({hot_count}개)')
+
+        # ↻ 지금 갱신: 판매량 증가 + 메인 배열 순서 변동 + ▲ 순위 상승 배지
+        before = snap0
+        main_changed = False
+        rise_seen = False
+        for attempt in range(10):
+            page.locator('[data-testid="portal-refresh-ranking-btn"]').click()
+            page.wait_for_timeout(190)
+            now = main_grid_snapshot()
+            if [x['id'] for x in now] != [x['id'] for x in before]:
+                main_changed = True
+            if any(x['rise'].strip().startswith('▲') for x in now):
+                rise_seen = True
+            before = now
+            if main_changed and rise_seen:
+                break
+        after_refresh = before
+        check(main_changed, f'↻ 지금 갱신 → 메인 피드 배열 순서 실시간 변경 (시도 {attempt + 1}회)')
+        check(rise_seen, '↻ 지금 갱신 → ▲ 순위 상승 배지 표시')
+        check(sum(x['sales'] for x in after_refresh) > sum(x['sales'] for x in snap0), '↻ 지금 갱신 → 모든 메인 상품 판매량 합계 증가')
+        check(all(a['sales'] >= b['sales'] for a, b in zip(after_refresh, after_refresh[1:])), '갱신 후 메인 피드도 판매량 내림차순 유지')
+
+        # 5초 자동 타이머
+        upd1 = page.inner_text('[data-testid="portal-ranking-updated"]')
+        sum1 = sum(x['sales'] for x in main_grid_snapshot())
+        page.wait_for_timeout(5600)
+        upd2 = page.inner_text('[data-testid="portal-ranking-updated"]')
+        snap_timer = main_grid_snapshot()
+        sum2 = sum(x['sales'] for x in snap_timer)
+        check(upd2 != upd1 and sum2 > sum1, f'5초 자동 타이머: 메인 판매량 갱신 {upd1} → {upd2}, 합계 {sum1:,} → {sum2:,}')
+        check(all(a['sales'] >= b['sales'] for a, b in zip(snap_timer, snap_timer[1:])), '5초 자동 갱신 후에도 판매량 내림차순 배열 유지')
+
+        # 새로고침: 저장된 판매량 복원 + 경과 틱 따라잡기
+        page.wait_for_timeout(1100)
+        sum_before_reload = sum(x['sales'] for x in main_grid_snapshot())
+        page.reload(wait_until='load')
+        page.wait_for_selector('[data-testid="product-grid"] [data-testid="product-card"]', timeout=8000)
+        page.wait_for_timeout(700)
+        snap_reload = main_grid_snapshot()
+        sum_after_reload = sum(x['sales'] for x in snap_reload)
+        check(len(snap_reload) >= 129 and sum_after_reload > sum_before_reload,
+              f'새로고침 시 경과 틱 따라잡기: 판매량 합계 {sum_before_reload:,} → {sum_after_reload:,}')
+        check(all(a['sales'] >= b['sales'] for a, b in zip(snap_reload, snap_reload[1:])), '새로고침 후에도 메인 피드 판매량 내림차순 정렬 유지')
+
+        # 정렬 6가지 조합 — 메인 피드
+        for key, field, label in [('sales', 'sales', '판매량'), ('reviews', 'reviews', '리뷰 수'), ('price', 'price', '가격')]:
+            page.locator(f'[data-testid="sort-key-{key}"]').click()
+            page.wait_for_timeout(130)
+            for direction in ['desc', 'asc']:
+                page.locator(f'[data-testid="sort-dir-{direction}"]').click()
+                page.wait_for_timeout(180)
+                arr = main_grid_snapshot()
+                ok = all((a[field] >= b[field]) if direction == 'desc' else (a[field] <= b[field]) for a, b in zip(arr, arr[1:]))
+                dlabel = '내림차순' if direction == 'desc' else '오름차순'
+                check(ok and len(arr) >= 129, f'메인 정렬 {label} {dlabel}: {arr[0][field]:,} → {arr[-1][field]:,} ({len(arr)}종)')
+                check(page.get_attribute('[data-testid="sort-controls"]', 'data-sort-key') == key and page.get_attribute('[data-testid="sort-controls"]', 'data-sort-dir') == direction
+                      and 'active' in (page.get_attribute(f'[data-testid="sort-key-{key}"]', 'class') or '')
+                      and 'active' in (page.get_attribute(f'[data-testid="sort-dir-{direction}"]', 'class') or ''),
+                      f'메인 정렬 버튼 활성 상태 반영: {label} · {dlabel}')
+        saved_sort = read_saved(page)
+        check(saved_sort.get('sortKey') == 'price' and saved_sort.get('sortDir') == 'asc', f'정렬 선택 localStorage 저장: {saved_sort.get("sortKey")}/{saved_sort.get("sortDir")}')
+
+        # 메인 스크린샷 51(판매량 내림차순) · 52(가격 오름차순)
+        page.locator('[data-testid="sort-key-price"]').click(); page.wait_for_timeout(120)
+        page.locator('[data-testid="sort-dir-asc"]').click(); page.wait_for_timeout(250)
+        wait_toasts_clear(page)
+        page.evaluate("document.getElementById('main').scrollTop = 230")
+        page.wait_for_timeout(120)
+        page.evaluate("document.getElementById('main').scrollTop = 230")
+        page.wait_for_timeout(60)
+        shot_main_price = os.path.join(SHOTS, '52-v15-main-sort-price-asc.png')
+        page.screenshot(path=shot_main_price)
+        shots_to_verify.append(shot_main_price)
+        page.locator('[data-testid="sort-key-sales"]').click(); page.wait_for_timeout(120)
+        page.locator('[data-testid="sort-dir-desc"]').click(); page.wait_for_timeout(250)
+        wait_toasts_clear(page)
+        page.evaluate("document.getElementById('main').scrollTop = 230")
+        page.wait_for_timeout(120)
+        page.evaluate("document.getElementById('main').scrollTop = 230")
+        page.wait_for_timeout(60)
+        shot_main_sales = os.path.join(SHOTS, '51-v15-main-sort-sales.png')
+        page.screenshot(path=shot_main_sales)
+        shots_to_verify.append(shot_main_sales)
+        check(page.locator('[data-testid="product-grid"] [data-testid="sales-count"]').count() >= 129 and page.locator('[data-testid="product-grid"] [data-testid="hot-badge"]').count() >= 1,
+              '메인 스크린샷: 판매량·▲ 급상승 배지·정렬 컨트롤 렌더링 확인')
+
+        # 정렬 6가지 조합 — 개별 쇼핑몰(쿠빵)
+        open_platform(page, 'coupbang')
+        wait_toasts_clear(page)
+        check(page.locator('[data-testid="platform-home"] [data-testid="sort-controls"]').count() == 1
+              and page.get_attribute('[data-testid="sort-controls"]', 'data-sort-key') == 'sales',
+              '개별 쇼핑몰(쿠빵) 홈에도 정렬 컨트롤 표시')
+        for key, field, label in [('sales', 'sales', '판매량'), ('reviews', 'reviews', '리뷰 수'), ('price', 'price', '가격')]:
+            page.locator(f'[data-testid="sort-key-{key}"]').click()
+            page.wait_for_timeout(130)
+            for direction in ['desc', 'asc']:
+                page.locator(f'[data-testid="sort-dir-{direction}"]').click()
+                page.wait_for_timeout(170)
+                arr = mall_grid_snapshot()
+                ok = all((a[field] >= b[field]) if direction == 'desc' else (a[field] <= b[field]) for a, b in zip(arr, arr[1:]))
+                dlabel = '내림차순' if direction == 'desc' else '오름차순'
+                check(ok and len(arr) > 20, f'쿠빵 정렬 {label} {dlabel}: {arr[0][field]:,} → {arr[-1][field]:,} ({len(arr)}종)')
+        page.locator('[data-testid="sort-key-reviews"]').click(); page.wait_for_timeout(120)
+        page.locator('[data-testid="sort-dir-asc"]').click(); page.wait_for_timeout(220)
+        page.evaluate("document.getElementById('main').scrollTop = 0")
+        wait_toasts_clear(page)
+        page.wait_for_timeout(400)
+        shot_mall_sort = os.path.join(SHOTS, '53-v15-mall-sort-reviews-asc.png')
+        page.screenshot(path=shot_mall_sort)
+        shots_to_verify.append(shot_mall_sort)
+        check(all(a['reviews'] <= b['reviews'] for a, b in zip(mall_grid_snapshot(), mall_grid_snapshot()[1:])), '쿠빵 리뷰 수 오름차순 스크린샷 상태 확인')
+
+        # 하루 단위 리뷰 수 증가 · 일일 리뷰 갱신 기록
+        open_platform(page, 'all')
+        page.locator('[data-testid="sort-key-sales"]').click(); page.wait_for_timeout(100)
+        page.locator('[data-testid="sort-dir-desc"]').click(); page.wait_for_timeout(220)
+        wait_toasts_clear(page)
+        rev_sum_before = sum(x['reviews'] for x in main_grid_snapshot())
+        page.locator('[data-testid="review-log-btn"]').click()
+        page.wait_for_selector('#reviewlog-layer.active [data-testid="review-log-modal"]', timeout=4000)
+        page.wait_for_timeout(450)
+        check(page.locator('#reviewlog-layer.active [data-testid="review-log-modal"]').count() == 1, '일일 리뷰 갱신 기록 모달 열림')
+        entries0 = page.locator('[data-testid="review-log-entry"]').count()
+        check(entries0 >= 1, f'일일 리뷰 갱신 기록 항목 표시 ({entries0}일)')
+        dates0 = page.locator('[data-testid="review-log-date"]').all_inner_texts()
+        totals0 = page.locator('[data-testid="review-log-total"]').all_inner_texts()
+        check(all(re.match(r'^\d{4}-\d{2}-\d{2}$', d.strip()) for d in dates0), f'날짜별 리뷰 갱신 기록 날짜 형식: {dates0[:3]}')
+        check(all(('+총' in t and '건 증가' in t) for t in totals0), f'날짜별 +총 N건 증가 표시: {totals0[:2]}')
+        check(page.locator('[data-testid="review-log-entry"]').first.locator('[data-testid="review-log-top-item"]').count() == 3,
+              '최신 갱신 기록 상위 증가 상품 TOP 3 표시')
+        top_first_txt = page.locator('[data-testid="review-log-entry"]').first.locator('[data-testid="review-log-top-item"]').first.inner_text()
+        check('1위' in top_first_txt and '건' in top_first_txt, f'TOP 3 항목 내용: {top_first_txt!r}')
+        saved_log0 = read_saved(page)
+        check(isinstance(saved_log0.get('reviewLogs'), list) and len(saved_log0['reviewLogs']) == entries0 and len(saved_log0.get('reviewExtra', {})) > 0,
+              f'일일 리뷰 갱신 기록·상품별 증가량 localStorage 저장 (로그 {len(saved_log0.get("reviewLogs", []))}건 · 증가 키 {len(saved_log0.get("reviewExtra", {}))}개)')
+
+        # +1일 시뮬레이션 → 리뷰 수 증가 + 새 날짜 기록
+        page.locator('[data-testid="simulate-next-day-btn"]').click()
+        page.wait_for_timeout(650)
+        entries1 = page.locator('[data-testid="review-log-entry"]').count()
+        dates1 = [d.strip() for d in page.locator('[data-testid="review-log-date"]').all_inner_texts()]
+        prev_date = dates0[0].strip()
+        expected_next = (datetime.strptime(prev_date, '%Y-%m-%d') + timedelta(days=1)).strftime('%Y-%m-%d')
+        check(entries1 == entries0 + 1 and dates1[0] == expected_next, f'+1일 시뮬레이션 → 새 날짜 기록 추가 {prev_date} → {dates1[0]} ({entries1}일)')
+        new_total_txt = page.locator('[data-testid="review-log-entry"]').first.locator('[data-testid="review-log-total"]').inner_text()
+        new_total = int(re.sub(r'[^0-9]', '', new_total_txt))
+        check(new_total > 0, f'+1일 시뮬레이션 새 기록 +총 {new_total}건 증가')
+        check(page.locator('[data-testid="review-log-entry"]').first.locator('[data-testid="review-log-top-item"]').count() == 3 and page.locator('[data-testid="review-log-entry"]').first.locator('[data-testid="review-log-sim-tag"]').count() == 1,
+              '+1일 시뮬레이션 기록: 상위 증가 상품 TOP 3 + 시뮬레이션 태그')
+        rev_sum_after = sum(x['reviews'] for x in main_grid_snapshot())
+        check(rev_sum_after > rev_sum_before, f'하루 단위 리뷰 수 증가: 상품 리뷰 수 합계 {rev_sum_before:,} → {rev_sum_after:,}')
+        saved_log1 = read_saved(page)
+        check(len(saved_log1.get('reviewLogs', [])) == entries1 and saved_log1.get('reviewDay') == expected_next
+              and sum(saved_log1.get('reviewExtra', {}).values()) > sum(saved_log0.get('reviewExtra', {}).values()),
+              '시뮬레이션 후 일일 리뷰 기록·증가량 localStorage 저장 증가')
+        wait_toasts_clear(page)
+        page.wait_for_timeout(350)
+        shot_review_log = os.path.join(SHOTS, '54-v15-review-daily-log.png')
+        page.screenshot(path=shot_review_log)
+        shots_to_verify.append(shot_review_log)
+        page.locator('[data-testid="review-log-close"]').click()
+        layer_closed(page, 'reviewlog-layer')
+        page.wait_for_timeout(350)
+        check(page.locator('#reviewlog-layer.active').count() == 0, '일일 리뷰 갱신 기록 모달 닫기 확인')
+
+        # 날짜가 바뀌어 앱을 다시 열었을 때 지난 일수만큼 리뷰 증가 + 날짜별 기록 백필
+        today_obj = datetime.now().date()
+        today_str = today_obj.isoformat()
+        yesterday_str = (today_obj - timedelta(days=1)).isoformat()
+        two_ago_str = (today_obj - timedelta(days=2)).isoformat()
+        page.evaluate("""(d0) => {
+            const key = 'imaginary-shopping-v1';
+            const saved = JSON.parse(localStorage.getItem(key) || '{}');
+            saved.reviewDay = d0;
+            saved.reviewLogs = [];
+            saved.reviewExtra = {};
+            localStorage.setItem(key, JSON.stringify(saved));
+        }""", two_ago_str)
+        page.reload(wait_until='load')
+        page.wait_for_selector('[data-testid="product-grid"] [data-testid="product-card"]', timeout=8000)
+        page.wait_for_timeout(700)
+        saved_backfill = read_saved(page)
+        logs_bf = saved_backfill.get('reviewLogs', [])
+        check(len(logs_bf) == 2 and [x['date'] for x in logs_bf] == [today_str, yesterday_str],
+              f'날짜 경과 백필: 2일 전 기준일 → {yesterday_str}, {today_str} 기록 생성 ({[x["date"] for x in logs_bf]})')
+        check(all(x.get('totalAdded', 0) > 0 and len(x.get('top', [])) == 3 for x in logs_bf) and saved_backfill.get('reviewDay') == today_str,
+              '백필된 날짜별 기록 모두 +총 N건 증가·TOP 3 포함 · 기준일 오늘로 갱신')
+        check(len(saved_backfill.get('reviewExtra', {})) > 0 and sum(saved_backfill['reviewExtra'].values()) > 0,
+              '지난 일수만큼 상품별 리뷰 수 증가량 누적 저장')
+
         # ------------------------------------------------------------
-        print('\n[15] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v14) · 스크린샷')
+        print('\n[15] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v15) · 스크린샷')
         page.wait_for_timeout(400)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -2600,12 +2839,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v14')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v15')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v14')) {
-                const c = await caches.open('is-cache-v14');
+            if (keys.includes('is-cache-v15')) {
+                const c = await caches.open('is-cache-v15');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -2618,7 +2857,7 @@ def main():
             }
             return {keys, photoCount, detailCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
         }""")
-        check('is-cache-v14' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v14 교체: {sw_info["keys"]}')
+        check('is-cache-v15' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v15 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")
@@ -2629,7 +2868,7 @@ def main():
         for s in shots_to_verify:
             check(os.path.isfile(s) and os.path.getsize(s) > 20000, f'스크린샷 저장 확인: {os.path.relpath(s, ROOT)} ({os.path.getsize(s) if os.path.isfile(s) else 0} bytes)')
         pngs = sorted(f for f in os.listdir(SHOTS) if f.endswith('.png'))
-        check(len(pngs) == 49, f'screenshots/ 폴더에 49장 저장: {pngs}')
+        check(len(pngs) == 54, f'screenshots/ 폴더에 54장 저장: {pngs}')
 
         ctx.close()
         browser.close()

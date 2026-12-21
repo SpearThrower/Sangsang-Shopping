@@ -74,7 +74,14 @@
     paying: false,
     newProductId: null,
     resetArmed: false,
-    reviewDraftRating: 5
+    reviewDraftRating: 5,
+    /* v15: 정렬(판매량·리뷰 수·가격 × 내림/오름차순) · 하루 단위 리뷰 갱신 기록 */
+    sortKey: 'sales',
+    sortDir: 'desc',
+    reviewExtra: {},
+    reviewLogs: [],
+    reviewDay: null,
+    reviewLogOpen: false
   };
 
   let app, mainEl, headerEl, navEl, overlayRoot, toastRoot;
@@ -130,6 +137,17 @@
       state.cartPlatform = ([...PLATFORM_ORDER, 'lightning'].includes(cp)) ? cp : 'coupbang';
       state.userReviews = saved.userReviews && typeof saved.userReviews === 'object' && !Array.isArray(saved.userReviews) ? saved.userReviews : {};
       state.walletHistory = Array.isArray(saved.walletHistory) ? saved.walletHistory.slice(0, 60) : [];
+      state.sortKey = ['sales', 'reviews', 'price'].includes(saved.sortKey) ? saved.sortKey : 'sales';
+      state.sortDir = (saved.sortDir === 'asc' || saved.sortDir === 'desc') ? saved.sortDir : 'desc';
+      state.reviewExtra = saved.reviewExtra && typeof saved.reviewExtra === 'object' && !Array.isArray(saved.reviewExtra) ? saved.reviewExtra : {};
+      state.reviewLogs = Array.isArray(saved.reviewLogs) ? saved.reviewLogs.slice(0, 90) : [];
+      state.reviewDay = (typeof saved.reviewDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(saved.reviewDay)) ? saved.reviewDay : null;
+      /* v15: 실시간 판매량 상태와 포털 순위를 저장값에서 복원(새로고침 시 경과 틱만큼 이어서 증가) */
+      if (saved.sales && typeof saved.sales === 'object') {
+        if (saved.sales.malls && typeof saved.sales.malls === 'object' && !Array.isArray(saved.sales.malls)) salesState.malls = saved.sales.malls;
+        salesState.updatedAt = Number(saved.sales.updatedAt) || 0;
+        if (saved.sales.portalRanks && typeof saved.sales.portalRanks === 'object' && !Array.isArray(saved.sales.portalRanks)) salesState.portalRanks = saved.sales.portalRanks;
+      }
       let migrated = false;
       /* v13: 기존 저장 생성 상품(generated) + 레거시 customProducts 키까지 합쳐 마이그레이션하고,
          상세 설명 이미지(detailImg)를 전수 재확정합니다(깨진 경로/누락 0건 보장). */
@@ -198,6 +216,16 @@
         cartPlatform: state.cartPlatform,
         userReviews: state.userReviews,
         walletHistory: state.walletHistory,
+        sortKey: state.sortKey,
+        sortDir: state.sortDir,
+        reviewExtra: state.reviewExtra,
+        reviewLogs: state.reviewLogs,
+        reviewDay: state.reviewDay,
+        sales: {
+          malls: salesState.malls,
+          updatedAt: salesState.updatedAt,
+          portalRanks: salesState.portalRanks || {}
+        },
         generated: state.generated.map((g) => {
           const copy = { ...g };
           delete copy.img;
@@ -663,7 +691,7 @@
     lightning: { list: 'tech-list', label: '1열 스펙 비교 테크 카드' }
   };
   const SALES_MALL_MULT = { coupbang: 1.5, nava: 1.25, '12st': 0.95, otsinsa: 0.55, alibana: 1.9, lightning: 0.75 };
-  const salesState = { malls: {}, updatedAt: 0 };
+  const salesState = { malls: {}, updatedAt: 0, portalRanks: {}, portalMeta: {} };
   let lastMainScrollAt = 0;
   let pendingRankRefreshTimer = null;
   let dealEndsAt = Date.now() + 5 * 60 * 1000 + 23 * 1000;
@@ -699,12 +727,24 @@
   }
   function ensureSalesForMall(pid) {
     if (!RANKED_MALLS.includes(pid)) return null;
-    if (!salesState.malls[pid]) salesState.malls[pid] = {};
+    if (!salesState.malls[pid] || typeof salesState.malls[pid] !== 'object') salesState.malls[pid] = {};
     const map = salesState.malls[pid];
     const pool = mallProductPool(pid);
     const fresh = [];
     for (const p of pool) {
-      if (map[p.id]) continue;
+      const existing = map[p.id];
+      if (existing && typeof existing === 'object' && Number.isFinite(Number(existing.salesCount))) {
+        /* 저장된 판매량 상태 복원(새로고침 후에도 누적 판매량·직전 순위 변동 유지) */
+        existing.salesCount = Number(existing.salesCount) || 0;
+        existing.opening = Number(existing.opening) || existing.salesCount;
+        existing.momentum = Number.isFinite(Number(existing.momentum)) ? Number(existing.momentum) : 1;
+        existing.baseDelta = Math.max(1, Number(existing.baseDelta) || Math.max(6, Math.round(existing.salesCount * 0.01)));
+        existing.recentDelta = Math.max(0, Number(existing.recentDelta) || 0);
+        existing.rank = Number(existing.rank) || 0;
+        existing.rankDelta = Number(existing.rankDelta) || 0;
+        existing.initialized = true;
+        continue;
+      }
       const r = seeder(hashStr(`${pid}|${p.id}|sales-v1`));
       const mult = SALES_MALL_MULT[pid] || 1;
       const base = Math.round((2800 + r() * 8600) * mult);
@@ -716,35 +756,85 @@
       fresh.push(p.id);
     }
     if (fresh.length) {
-      const ids = Object.keys(map);
+      const poolIds = new Set(pool.map((p) => p.id));
+      const ids = Object.keys(map).filter((id) => poolIds.has(id));
       const bySales = [...ids].sort((a, b) => map[b].salesCount - map[a].salesCount || (a < b ? -1 : 1));
       const byOpen = [...ids].sort((a, b) => map[b].opening - map[a].opening || (a < b ? -1 : 1));
       const openRank = {};
       byOpen.forEach((id, i) => { openRank[id] = i + 1; });
       bySales.forEach((id, i) => {
         const e = map[id];
+        if (!e) return;
         const nr = i + 1;
         if (!e.initialized) {
           e.rank = nr;
           e.rankDelta = openRank[id] - nr;
           e.initialized = true;
-        } else if (fresh.includes(id)) {
-          e.rank = nr;
-          e.rankDelta = openRank[id] - nr;
         }
       });
     }
     return map;
   }
+  /* v15: 포털(전체) 메인 피드용 통합 판매량·순위 메타 — 몰별 판매량 합산 + 직전 대비 순위 변동/급상승 표시 */
+  function rebuildPortalMeta(prevRanks = null) {
+    const prev = prevRanks || salesState.portalRanks || {};
+    const items = allProducts().map((p) => {
+      let sales = 0;
+      let recent = 0;
+      for (const o of p.offers) {
+        if (!RANKED_MALLS.includes(o.pid)) continue;
+        const e = salesState.malls[o.pid] && salesState.malls[o.pid][p.id];
+        if (e) {
+          sales += Number(e.salesCount) || 0;
+          recent += Number(e.recentDelta) || 0;
+        }
+      }
+      return { id: p.id, sales, recent };
+    });
+    items.sort((a, b) => b.sales - a.sales || (a.id < b.id ? -1 : 1));
+    const newRanks = {};
+    const meta = {};
+    const avgRecent = items.length ? items.reduce((s, x) => s + x.recent, 0) / items.length : 0;
+    items.forEach((it, i) => {
+      const nr = i + 1;
+      newRanks[it.id] = nr;
+      const pr = Number(prev[it.id]) || 0;
+      const rankDelta = pr ? pr - nr : 0;
+      meta[it.id] = {
+        sales: it.sales,
+        recentDelta: it.recent,
+        rank: nr,
+        rankDelta,
+        hot: rankDelta > 0 || (avgRecent > 0 && it.recent >= avgRecent * 1.15)
+      };
+    });
+    salesState.portalRanks = newRanks;
+    salesState.portalMeta = meta;
+  }
   function initSalesState() {
     for (const pid of RANKED_MALLS) ensureSalesForMall(pid);
-    salesState.updatedAt = Date.now();
+    if (!salesState.portalRanks || typeof salesState.portalRanks !== 'object') salesState.portalRanks = {};
+    const prevPortal = { ...salesState.portalRanks };
+    const now = Date.now();
+    const prevUpdated = Number(salesState.updatedAt) || 0;
+    let ticks = 1;
+    if (prevUpdated > 0) {
+      const elapsed = Math.max(0, now - prevUpdated);
+      ticks = Math.floor(elapsed / SALES_TICK_MS);
+      /* 앱을 다시 열었을 때 0.5초 이상 지났으면 최소 1틱을 따라잡아 판매량 변동이 체감되도록 */
+      if (elapsed >= 500 && ticks < 1) ticks = 1;
+      ticks = Math.min(ticks, 240);
+    }
+    for (let i = 0; i < ticks; i++) applyOneSalesTick(false);
+    rebuildPortalMeta(prevPortal);
+    salesState.updatedAt = now;
+    persist();
   }
   function getSalesInfo(pid, productId) {
     const map = ensureSalesForMall(pid);
     return map ? (map[productId] || null) : null;
   }
-  function tickSalesRanking(manual = false) {
+  function applyOneSalesTick(manual = false) {
     const r = Math.random;
     for (const pid of RANKED_MALLS) {
       const map = ensureSalesForMall(pid);
@@ -768,18 +858,16 @@
         e.rank = nr;
       });
     }
-    salesState.updatedAt = Date.now();
-    refreshMallRankingDom(manual);
   }
-  function sortByMallRank(pid, products) {
-    const map = ensureSalesForMall(pid);
-    return [...products].sort((a, b) => {
-      const ea = map ? map[a.id] : null;
-      const eb = map ? map[b.id] : null;
-      const ra = ea ? ea.rank : 9999;
-      const rb = eb ? eb.rank : 9999;
-      return ra - rb || (a.id < b.id ? -1 : 1);
-    });
+  function tickSalesRanking(manual = false, opts = {}) {
+    const prevPortal = { ...(salesState.portalRanks || {}) };
+    applyOneSalesTick(manual);
+    rebuildPortalMeta(prevPortal);
+    salesState.updatedAt = Date.now();
+    if (!opts.silent) {
+      persist();
+      refreshMallRankingDom(manual);
+    }
   }
   function fmtSalesCount(n) {
     const v = Math.max(0, Number(n) || 0);
@@ -793,17 +881,127 @@
     const deltaTxt = ri.rankDelta > 0 ? `▲${ri.rankDelta}` : ri.rankDelta < 0 ? `▼${Math.abs(ri.rankDelta)}` : '–';
     return `<span class="rank-wrap"><span class="rank-badge ${cls}" data-testid="rank-badge">${ri.rank}위</span><span class="rank-delta ${deltaCls}" data-testid="rank-delta" data-delta="${ri.rankDelta}">${deltaTxt}</span></span>`;
   }
+  /* ---------- v15: 정렬 컨트롤(판매량 · 리뷰 수 · 가격 × 내림/오름차순) ---------- */
+  function compareSortEntries(a, b, key = state.sortKey, dir = state.sortDir) {
+    let diff = 0;
+    if (key === 'reviews') diff = (a.reviews || 0) - (b.reviews || 0);
+    else if (key === 'price') diff = (a.price || 0) - (b.price || 0);
+    else diff = (a.sales || 0) - (b.sales || 0);
+    if (dir === 'desc') diff = -diff;
+    if (diff !== 0) return diff;
+    const tie = (b.sales || 0) - (a.sales || 0);
+    if (tie !== 0) return tie;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  }
+  function portalReviewCount(product) {
+    let count = 0;
+    for (const offer of product.offers) {
+      if (!REVIEW_MALLS.includes(offer.pid)) continue;
+      const rs = getMallReviewSummary(offer.pid, product);
+      if (rs) count += rs.count;
+    }
+    return count;
+  }
+  function portalProductMetrics(product) {
+    const pm = (salesState.portalMeta && salesState.portalMeta[product.id]) || null;
+    let sales = 0;
+    let recentDelta = 0;
+    for (const offer of product.offers) {
+      if (!RANKED_MALLS.includes(offer.pid)) continue;
+      const e = salesState.malls[offer.pid] && salesState.malls[offer.pid][product.id];
+      if (e) {
+        sales += Number(e.salesCount) || 0;
+        recentDelta += Number(e.recentDelta) || 0;
+      }
+    }
+    const best = productDisplayBest(product);
+    return {
+      id: product.id,
+      sales,
+      recentDelta,
+      reviews: portalReviewCount(product),
+      price: best ? best.final : product.msrp,
+      rank: pm ? pm.rank : 9999,
+      rankDelta: pm ? pm.rankDelta : 0,
+      hot: pm ? !!pm.hot : false
+    };
+  }
+  function portalEnrichedEntries(products) {
+    const entries = products.map((p) => {
+      const m = portalProductMetrics(p);
+      return { id: p.id, metrics: m, product: p };
+    });
+    entries.sort((a, b) => compareSortEntries(a.metrics, b.metrics));
+    return entries;
+  }
+  function portalFeedInnerHtml(visible) {
+    const enriched = portalEnrichedEntries(visible);
+    return buildFeedItems(enriched).map((it) => it.type === 'ad' ? adCardHtml(it.product) : productCardHtml(it.product, null, it.metrics)).join('');
+  }
+  function sortMallProducts(pid, products) {
+    const entries = products.map((p) => {
+      const ri = getSalesInfo(pid, p.id);
+      const rt = mallRatingInfo(pid, p);
+      const offer = getOffer(p, pid);
+      const pr = offer ? calcOfferPricing(offer, getCState(p.id, offer), p) : null;
+      return {
+        id: p.id,
+        product: p,
+        sales: ri ? ri.salesCount : 0,
+        recentDelta: ri ? ri.recentDelta : 0,
+        reviews: rt ? rt.count : 0,
+        price: pr ? pr.final : p.msrp
+      };
+    });
+    entries.sort((a, b) => compareSortEntries(a, b));
+    return entries.map((e) => e.product);
+  }
+  function sortControlsHtml() {
+    const k = state.sortKey;
+    const d = state.sortDir;
+    const keyBtn = (key, label) => `<button type="button" class="sort-chip ${k === key ? 'active' : ''}" data-action="set-sort-key" data-sort-key="${key}" data-testid="sort-key-${key}" aria-pressed="${k === key}">${label}</button>`;
+    return `<div class="sort-shell" data-testid="sort-shell">
+      <div class="sort-controls" data-testid="sort-controls" data-sort-key="${k}" data-sort-dir="${d}" role="group" aria-label="상품 정렬">
+        <div class="sort-group sort-key-group" role="group" aria-label="정렬 기준">
+          <span class="sort-label">정렬</span>
+          ${keyBtn('sales', '🔥 판매량순')}
+          ${keyBtn('reviews', '⭐ 리뷰 수순')}
+          ${keyBtn('price', '💰 가격순')}
+        </div>
+        <div class="sort-group sort-dir-group" role="group" aria-label="정렬 방향">
+          <button type="button" class="sort-dir ${d === 'desc' ? 'active' : ''}" data-action="set-sort-dir" data-sort-dir="desc" data-testid="sort-dir-desc" aria-pressed="${d === 'desc'}">↓ 높은순</button>
+          <button type="button" class="sort-dir ${d === 'asc' ? 'active' : ''}" data-action="set-sort-dir" data-sort-dir="asc" data-testid="sort-dir-asc" aria-pressed="${d === 'asc'}">↑ 낮은순</button>
+        </div>
+      </div>
+      <button type="button" class="review-log-btn" data-action="open-review-log" data-testid="review-log-btn">📈 일일 리뷰 갱신 기록</button>
+    </div>`;
+  }
   function activeOverlayOpen() {
-    return !!(state.detail || state.pay || state.vipPay || state.cartPay || state.tracking || state.jobModal || state.adInfo);
+    return !!(state.detail || state.pay || state.vipPay || state.cartPay || state.tracking || state.jobModal || state.adInfo || state.reviewLogOpen);
   }
   function refreshMallRankingDom(force = false) {
+    if (state.tab !== 'shop' || state.platformTab !== 'home') return;
     const pid = state.activePlatform;
-    if (state.tab !== 'shop' || !RANKED_MALLS.includes(pid) || state.platformTab !== 'home') return;
+    const isPortal = pid === 'all';
+    if (!isPortal && !RANKED_MALLS.includes(pid)) return;
     if (activeOverlayOpen()) return;
     if (!force && Date.now() - lastMainScrollAt < 1100) {
       if (!pendingRankRefreshTimer) {
         pendingRankRefreshTimer = setTimeout(() => { pendingRankRefreshTimer = null; refreshMallRankingDom(false); }, 1300);
       }
+      return;
+    }
+    if (isPortal) {
+      /* v15: 메인 포털 피드도 판매량 틱마다 현재 정렬 기준에 맞춰 실시간 재배열 */
+      const grid = mainEl.querySelector('[data-testid="product-grid"]');
+      if (!grid) return;
+      const visible = allProducts().filter((x) => state.category === '전체' || x.category === state.category);
+      grid.innerHTML = portalFeedInnerHtml(visible);
+      grid.classList.remove('ranking-refresh');
+      void grid.offsetWidth;
+      grid.classList.add('ranking-refresh');
+      const upd = mainEl.querySelector('[data-testid="portal-ranking-updated"]');
+      if (upd) upd.textContent = `${formatClock(salesState.updatedAt)} 갱신`;
       return;
     }
     const listEl = mainEl.querySelector('[data-testid="product-list"]');
@@ -812,7 +1010,7 @@
     const cats = ['전체', ...Array.from(new Set(pool.map((x) => x.category)))];
     const activeCat = cats.includes(state.category) ? state.category : '전체';
     const visible = pool.filter((x) => activeCat === '전체' || x.category === activeCat);
-    listEl.innerHTML = sortByMallRank(pid, visible).map((x) => mallCardHtml(pid, x)).join('');
+    listEl.innerHTML = sortMallProducts(pid, visible).map((x) => mallCardHtml(pid, x)).join('');
     listEl.classList.remove('ranking-refresh');
     void listEl.offsetWidth;
     listEl.classList.add('ranking-refresh');
@@ -935,16 +1133,18 @@
     const scale = 0.32 + rand() * 0.68;
     const baseCount = Math.max(18, Math.round((Number(product.reviews) || 120) * scale));
     const mine = (state.userReviews && state.userReviews[`${pid}|${product.id}`]) || [];
+    const extraCount = Math.max(0, Number(state.reviewExtra && state.reviewExtra[`${pid}|${product.id}`]) || 0);
     const totalMineSum = mine.reduce((s, r) => s + (Number(r.rating) || 5), 0);
-    const totalCount = baseCount + mine.length;
-    const avg = Math.round(((avg0 * baseCount + totalMineSum) / totalCount) * 10) / 10;
+    const effectiveBase = baseCount + extraCount;
+    const totalCount = effectiveBase + mine.length;
+    const avg = Math.round(((avg0 * effectiveBase + totalMineSum) / totalCount) * 10) / 10;
     let p5 = Math.max(46, Math.min(88, Math.round(50 + (avg0 - 4.0) * 48 + (rand() * 5 - 2.5))));
     let p4 = Math.max(6, Math.round((100 - p5) * 0.60));
     let p3 = Math.max(1, Math.round((100 - p5 - p4) * 0.62));
     let p2 = Math.max(0, Math.round((100 - p5 - p4 - p3) * 0.58));
     let p1 = Math.max(0, 100 - p5 - p4 - p3 - p2);
     if (mine.length) {
-      const counts = [p1, p2, p3, p4, p5].map((pc) => Math.round(pc * baseCount / 100));
+      const counts = [p1, p2, p3, p4, p5].map((pc) => Math.round(pc * effectiveBase / 100));
       mine.forEach((rv) => { const st = Math.max(1, Math.min(5, Number(rv.rating) || 5)); counts[st - 1] += 1; });
       const sum = counts.reduce((a, b) => a + b, 0) || 1;
       const pcts = counts.map((c) => Math.round(c / sum * 100));
@@ -953,7 +1153,7 @@
     }
     const mallName = PLATFORMS[pid] ? PLATFORMS[pid].name : '';
     return {
-      pid, avg, count: totalCount, baseCount,
+      pid, avg, count: totalCount, baseCount, extraCount,
       dist: [
         { star: 5, pct: p5 }, { star: 4, pct: p4 }, { star: 3, pct: p3 }, { star: 2, pct: p2 }, { star: 1, pct: p1 }
       ],
@@ -967,6 +1167,68 @@
   function mallRatingInfo(pid, product) {
     const rs = getMallReviewSummary(pid, product);
     return rs ? { avg: rs.avg, count: rs.count } : null;
+  }
+  /* ---------- v15: 하루 단위 리뷰 수 증가 · 일일 리뷰 갱신 기록(localStorage) ---------- */
+  function dateStrOf(d = new Date()) {
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function dateStrAddDays(dateStr, n) {
+    const parts = String(dateStr).split('-').map(Number);
+    const dt = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+    dt.setDate(dt.getDate() + n);
+    return dateStrOf(dt);
+  }
+  function reviewDailyDelta(pid, product, dateStr) {
+    const r = seeder(hashStr(`${pid}|${product.id}|review-daily-v1|${dateStr}`));
+    const info = getSalesInfo(pid, product.id);
+    const pop = info ? Math.max(0.6, Math.min(2.4, info.salesCount / 9000)) : 1;
+    let d = Math.floor(r() * r() * 5 * pop);
+    if (r() < 0.10) d += 1 + Math.floor(r() * 3);
+    return Math.max(0, Math.min(12, d));
+  }
+  function applyReviewDay(dateStr, simulated = false) {
+    const addedByProduct = new Map();
+    let totalAdded = 0;
+    for (const pid of REVIEW_MALLS) {
+      const pool = mallProductPool(pid);
+      for (const product of pool) {
+        const d = reviewDailyDelta(pid, product, dateStr);
+        if (d <= 0) continue;
+        const key = `${pid}|${product.id}`;
+        state.reviewExtra[key] = (Number(state.reviewExtra[key]) || 0) + d;
+        totalAdded += d;
+        const cur = addedByProduct.get(product.id) || { productId: product.id, name: product.name, added: 0 };
+        cur.added += d;
+        addedByProduct.set(product.id, cur);
+      }
+    }
+    const top = [...addedByProduct.values()]
+      .sort((a, b) => b.added - a.added || (a.name < b.name ? -1 : 1))
+      .slice(0, 3);
+    const entry = {
+      date: dateStr, totalAdded, top,
+      productCount: addedByProduct.size, simulated: !!simulated, at: Date.now()
+    };
+    state.reviewLogs = [entry, ...(state.reviewLogs || [])]
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+      .slice(0, 90);
+    state.reviewDay = dateStr;
+    return entry;
+  }
+  function advanceReviewDaysTo(todayStr) {
+    if (!state.reviewDay) {
+      applyReviewDay(todayStr, false);
+      return 1;
+    }
+    let cursor = state.reviewDay;
+    let addedDays = 0;
+    while (cursor < todayStr && addedDays < 366) {
+      cursor = dateStrAddDays(cursor, 1);
+      applyReviewDay(cursor, false);
+      addedDays++;
+    }
+    return addedDays;
   }
   function reviewStarsHtml(rating) {
     const r = Math.round(Number(rating) || 0);
@@ -1140,7 +1402,8 @@
       <div id="track-layer" class="layer track-layer"></div>
       <div id="ad-layer" class="layer ad-layer"></div>
       <div id="reward-layer" class="layer reward-layer"></div>
-      <div id="interstitial-layer" class="layer interstitial-layer"></div>`;
+      <div id="interstitial-layer" class="layer interstitial-layer"></div>
+      <div id="reviewlog-layer" class="layer reviewlog-layer"></div>`;
   }
 
   function showLayer(id, html) {
@@ -1467,7 +1730,7 @@
     const { displayPrice, rate, anchorP } = card;
     const ri = card.ri;
     const rt = card.rating;
-    return `<article class="product-card rocket-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="coupbang" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-layout="rocket-line">
+    return `<article class="product-card rocket-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="coupbang" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="rocket-line">
       <div class="rocket-thumb">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <span class="card-badge">${p.badge}</span>
@@ -1486,7 +1749,7 @@
     const { displayPrice, rate, anchorP } = card;
     const ri = card.ri;
     const rt = card.rating;
-    return `<article class="product-card store-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="nava" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-layout="store-card">
+    return `<article class="product-card store-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="nava" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="store-card">
       <div class="store-media card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <span class="card-badge">${p.badge}</span>
@@ -1508,7 +1771,7 @@
     const { displayPrice, rate, anchorP } = card;
     const ri = card.ri;
     const rt = card.rating;
-    return `<article class="product-card timedeal-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="12st" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-layout="timedeal-card">
+    return `<article class="product-card timedeal-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="12st" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="timedeal-card">
       <div class="card-media timedeal-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <span class="card-badge">${p.badge}</span>
@@ -1529,7 +1792,7 @@
     const { displayPrice, anchorP, ri } = card;
     const rt = card.rating;
     const excl = p.exclusivePlatform === 'otsinsa';
-    return `<article class="product-card lookbook-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="otsinsa" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-layout="lookbook-card">
+    return `<article class="product-card lookbook-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="otsinsa" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="lookbook-card">
       <div class="lookbook-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         ${rankBadgeHtml(ri)}
@@ -1549,7 +1812,7 @@
   function alibanaCardHtml(p, card) {
     const { displayPrice, rate, ri } = card;
     const rt = card.rating;
-    return `<article class="product-card ali-tile" data-action="open-product" data-id="${p.id}" data-ctx-pid="alibana" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-layout="ali-tile">
+    return `<article class="product-card ali-tile" data-action="open-product" data-id="${p.id}" data-ctx-pid="alibana" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="ali-tile">
       <div class="ali-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <span class="ali-overseas" data-testid="ali-overseas-badge">✈️ 해외직구</span>
@@ -1571,7 +1834,7 @@
     const perfNum = parseFloat(String(p.perf || '').replace(/[^0-9.]/g, '')) || 9.0;
     const perfPct = Math.max(10, Math.min(100, Math.round(perfNum * 10)));
     const excl = p.exclusivePlatform === 'lightning';
-    return `<article class="product-card tech-card spec-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="lightning" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-layout="tech-card">
+    return `<article class="product-card tech-card spec-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="lightning" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="tech-card">
       <div class="spec-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         ${rankBadgeHtml(ri)}
@@ -1613,7 +1876,7 @@
     const p = PLATFORMS[pid];
     const exclusiveCount = visible.filter((x) => x.exclusivePlatform === pid).length;
     const layout = MALL_LAYOUTS[pid] || { list: 'mall-list', label: '기본 상품 목록' };
-    const ranked = sortByMallRank(pid, visible);
+    const ranked = sortMallProducts(pid, visible);
     const totalSales = ranked.reduce((s, x) => { const e = getSalesInfo(pid, x.id); return s + (e ? e.salesCount : 0); }, 0);
     return `<section class="platform-home platform-home-${pid}" data-testid="platform-home" data-layout="${layout.list}">
       ${platformBannerHtml(pid)}
@@ -1629,6 +1892,7 @@
       <div class="cat-chips platform-cat-chips">
         ${cats.map((c) => `<button class="cat-chip ${activeCat === c ? 'active' : ''}" data-action="select-category" data-cat="${c}" data-testid="cat-chip">${c}</button>`).join('')}
       </div>
+      ${sortControlsHtml()}
       <div class="platform-metrics-row">
         <span class="pm-chip">${pid === 'lightning' ? `⚡ 단독판매 ${exclusiveCount}종` : `🏷 취급 상품 ${pool.length}종`}</span>
         <span class="pm-chip">${pid === 'lightning' ? '🔵 클린 테크 UI · 에너지/성능 배지' : `🎨 ${p.en} 전용 테마`}</span>
@@ -1696,12 +1960,12 @@
     </section>`;
   }
 
-  function buildFeedItems(products) {
+  function buildFeedItems(enriched) {
     const items = [];
     let adIdx = 0;
     let sinceAd = 0;
-    products.forEach((p) => {
-      items.push({ type: 'product', product: p });
+    enriched.forEach((e) => {
+      items.push({ type: 'product', product: e.product, metrics: e.metrics });
       sinceAd++;
       const adEvery = 4; // AdSense 콘텐츠 비율: 상품 4개마다 최대 1개 (광고 유닛 4종까지만 · 백화점 고급관 제외)
       if (sinceAd >= adEvery && adIdx < AD_UNITS.length) {
@@ -1710,13 +1974,13 @@
         sinceAd = 0;
       }
     });
-    if (!items.some((it) => it.type === 'ad') && products.length > 0) {
+    if (!items.some((it) => it.type === 'ad') && enriched.length > 0) {
       items.push({ type: 'ad', product: AD_UNITS[0] });
     }
     return items;
   }
 
-  function productCardHtml(p, contextPid = null) {
+  function productCardHtml(p, contextPid = null, preMetrics = null) {
     const offerCtx = contextPid ? getOffer(p, contextPid) : null;
     const best = offerCtx
       ? calcOfferPricing(offerCtx, getCState(p.id, offerCtx), p)
@@ -1730,7 +1994,12 @@
     const isLightningProduct = p.category === '가전' && Array.isArray(p.specs);
     const showRange = !offerCtx && p.offers.length > 1;
     const cartPid = offerCtx ? offerCtx.pid : p.offers[0].pid;
-    return `<article class="product-card ${isNew ? 'is-new' : ''} ${isLightningProduct ? 'tech-card' : ''} ${exclusive ? 'is-exclusive' : ''}" data-action="open-product" data-id="${p.id}" ${contextPid ? `data-ctx-pid="${contextPid}"` : ''} data-testid="product-card" data-exclusive="${exclusive || ''}">
+    const pm = preMetrics || portalProductMetrics(p);
+    const liveRank = pm.rank && pm.rank < 9999 ? pm.rank : null;
+    const rankCls = liveRank && liveRank <= 3 ? `rank-top rank-${liveRank}` : 'rank-normal';
+    const deltaCls = pm.rankDelta > 0 ? 'up' : pm.rankDelta < 0 ? 'down' : 'same';
+    const deltaTxt = pm.rankDelta > 0 ? `▲${pm.rankDelta}` : pm.rankDelta < 0 ? `▼${Math.abs(pm.rankDelta)}` : '–';
+    return `<article class="product-card ${isNew ? 'is-new' : ''} ${isLightningProduct ? 'tech-card' : ''} ${exclusive ? 'is-exclusive' : ''}" data-action="open-product" data-id="${p.id}" ${contextPid ? `data-ctx-pid="${contextPid}"` : ''} data-testid="product-card" data-exclusive="${exclusive || ''}" data-sales="${pm.sales}" data-reviews="${pm.reviews}" data-price="${pm.price}" data-rank="${liveRank || ''}">
       <div class="card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <span class="card-badge">${p.badge}</span>
@@ -1747,7 +2016,14 @@
         <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}${showRange ? '~' : ''}</span></div>
         <div class="card-subrow"><span class="msrp">정가 ${won(p.msrp)}</span><span class="compare-pill ${exclusive ? 'exclusive-pill' : ''}">${exclusive ? `⚡ ${PLATFORMS[exclusive].name} 단독판매` : `${p.offers.length}개 몰 비교`}</span></div>
         ${isLightningProduct ? `<div class="tech-spec-row" data-testid="tech-spec-row">${p.specs.slice(0, 2).map((s) => `<span class="tech-spec-chip">${s}</span>`).join('')}<span class="tech-perf-chip" data-testid="tech-perf-badge">${p.perf}</span></div>` : ''}
-        <div class="card-meta"><span class="star">★ ${p.rating}</span><span>(${num(p.reviews)})</span></div>
+        <div class="card-meta"><span class="star">★ ${p.rating}</span><span data-testid="portal-review-count">리뷰 ${num(pm.reviews)}</span></div>
+        <div class="sales-meta portal-sales-meta" data-testid="portal-sales-meta">
+          <span class="sales-count" data-testid="sales-count">${fmtSalesCount(pm.sales)}</span>
+          <span class="sales-delta" data-testid="sales-delta">+${num(pm.recentDelta)}</span>
+          <span class="rank-delta ${deltaCls}" data-testid="rise-badge" data-delta="${pm.rankDelta}">${deltaTxt}</span>
+          ${pm.hot ? '<span class="hot-badge" data-testid="hot-badge">▲ 급상승</span>' : ''}
+          ${liveRank ? `<span class="rank-badge ${rankCls}" data-testid="rank-badge">${liveRank}위</span>` : ''}
+        </div>
       </div>
     </article>`;
   }
@@ -1795,9 +2071,13 @@
     const net = state.monthlyIncome || (job ? job.payroll.net : 0);
     const ratio = net > 0 ? Math.round((state.spentThisMonth / net) * 100) : 0;
     let visible = allProducts().filter((p) => state.category === '전체' || p.category === state.category);
-    const feedItems = buildFeedItems(visible);
+    /* v15: 기본 판매량 내림차순을 포함해 선택한 정렬 기준·방향으로 즉시 정렬 */
+    const enriched = portalEnrichedEntries(visible);
+    const feedItems = buildFeedItems(enriched);
+    const gridInnerHtml = feedItems.map((it) => it.type === 'ad' ? adCardHtml(it.product) : productCardHtml(it.product, null, it.metrics)).join('');
     const activePlatform = null;
     const totalOffers = visible.reduce((s, p) => s + p.offers.length, 0);
+    const portalUpdated = salesState.updatedAt ? formatClock(salesState.updatedAt) : formatClock(Date.now());
 
     mainEl.innerHTML = `
       ${platformStripHtml()}
@@ -1843,10 +2123,16 @@
         <div class="cat-chips">
           ${CATEGORIES.map((c) => `<button class="cat-chip ${state.category === c ? 'active' : ''}" data-action="select-category" data-cat="${c}" data-testid="cat-chip">${c}</button>`).join('')}
         </div>
+        ${sortControlsHtml()}
+        <div class="ranking-bar portal-ranking-bar" data-testid="portal-ranking-bar" data-platform="all">
+          <span class="rb-live" data-testid="live-ranking-indicator"><i class="rb-pulse"></i>🔥 실시간 판매량 반영 중</span>
+          <span class="rb-updated" data-testid="portal-ranking-updated">${portalUpdated} 갱신</span>
+          <button type="button" class="rb-refresh" data-action="refresh-ranking" data-testid="portal-refresh-ranking-btn">↻ 지금 갱신</button>
+        </div>
       </div>
 
       <div class="product-grid" data-testid="product-grid">
-        ${feedItems.map((it) => it.type === 'ad' ? adCardHtml(it.product) : productCardHtml(it.product)).join('')}
+        ${gridInnerHtml}
       </div>
       <p class="feed-footer-note">${visible.length}개 가상 브랜드 상품 · 7개 가상 플랫폼 입점 · ${feedItems.filter((i) => i.type === 'ad').length}개 네이티브 광고(AD)<br>${CATALOG_META.note} · 모든 가격·할인·재고는 재미를 위한 가상 데이터입니다.</p>`;
   }
@@ -4312,6 +4598,69 @@
   }
 
   /* ============================================================
+     v15: 일일 리뷰 갱신 기록 모달 · +1일 시뮬레이션
+     ============================================================ */
+  function openReviewLog() {
+    state.reviewLogOpen = true;
+    renderReviewLogModal();
+  }
+  function closeReviewLog() {
+    state.reviewLogOpen = false;
+    hideLayer('reviewlog-layer');
+    refreshMallRankingDom(true);
+  }
+  function renderReviewLogModal() {
+    const logs = Array.isArray(state.reviewLogs) ? state.reviewLogs : [];
+    const totalAll = logs.reduce((s, e) => s + (Number(e.totalAdded) || 0), 0);
+    const entries = logs.map((entry) => {
+      const top = Array.isArray(entry.top) ? entry.top : [];
+      return `<article class="rl-entry ${entry.simulated ? 'simulated' : ''}" data-testid="review-log-entry" data-date="${escHtml(entry.date)}" data-total="${Number(entry.totalAdded) || 0}">
+        <div class="rl-entry-head">
+          <strong class="rl-date" data-testid="review-log-date">${escHtml(entry.date)}</strong>
+          <span class="rl-total" data-testid="review-log-total">+총 ${num(entry.totalAdded || 0)}건 증가</span>
+          ${entry.simulated ? '<em class="rl-sim-tag" data-testid="review-log-sim-tag">+1일 시뮬레이션</em>' : ''}
+        </div>
+        <div class="rl-top" data-testid="review-log-top">
+          ${top.length ? top.map((t, i) => `<span class="rl-top-item" data-testid="review-log-top-item"><b>${i + 1}위</b> ${escHtml(t.name)} <em>+${num(t.added || 0)}건</em></span>`).join('') : '<span class="rl-top-empty">증가 상품 없음</span>'}
+        </div>
+        <small class="rl-foot">리뷰가 늘어난 상품 ${Number(entry.productCount) || 0}종 · 총 ${num(entry.totalAdded || 0)}건 증가</small>
+      </article>`;
+    }).join('');
+    const html = `
+      <div class="sheet-backdrop" data-action="close-review-log"></div>
+      <div class="reviewlog-sheet" data-testid="review-log-modal" role="dialog" aria-modal="true" aria-label="일일 리뷰 갱신 기록">
+        <div class="rl-head">
+          <div class="rl-title-wrap"><span class="rl-eyebrow">DAILY REVIEW LOG</span><h3>📈 일일 리뷰 갱신 기록</h3></div>
+          <button type="button" class="rl-close" data-action="close-review-log" data-testid="review-log-close" aria-label="닫기">✕</button>
+        </div>
+        <div class="rl-summary" data-testid="review-log-summary">
+          <span>기록 <b>${logs.length}일</b></span><span>누적 <b>+${num(totalAll)}건</b></span><span>기준일 <b data-testid="review-log-day">${escHtml(state.reviewDay || '-')}</b></span>
+        </div>
+        <div class="rl-actions">
+          <button type="button" class="rl-sim-btn" data-action="simulate-next-review-day" data-testid="simulate-next-day-btn">＋1일 시뮬레이션</button>
+          <small>하루가 지나면 상품별 리뷰 수가 자연스럽게 늘어나고, 날짜별 기록이 이 브라우저(localStorage)에 저장됩니다.</small>
+        </div>
+        <div class="rl-list" data-testid="review-log-list">
+          ${entries || '<div class="rl-empty">아직 리뷰 갱신 기록이 없습니다.</div>'}
+        </div>
+        <div class="rl-bottom">
+          <button type="button" class="primary-btn" data-action="close-review-log" data-testid="review-log-done">닫기</button>
+        </div>
+      </div>`;
+    showLayer('reviewlog-layer', html);
+  }
+  function simulateNextReviewDay() {
+    const base = state.reviewDay || dateStrOf(new Date());
+    const next = dateStrAddDays(base, 1);
+    const entry = applyReviewDay(next, true);
+    persist();
+    if (state.reviewLogOpen) renderReviewLogModal();
+    refreshMainKeepScroll();
+    toast(`📈 ${next} 일일 리뷰 갱신 시뮬레이션 · +총 ${num(entry.totalAdded)}건`, 'success');
+    return entry;
+  }
+
+  /* ============================================================
      플랫폼 이벤트 · 쿠폰 발급 · 월 선택
      ============================================================ */
   function findCurrentCoupon(cid) {
@@ -4433,6 +4782,33 @@
         tickSalesRanking(true);
         break;
       }
+      case 'set-sort-key': {
+        const k = target.dataset.sortKey;
+        if (['sales', 'reviews', 'price'].includes(k) && state.sortKey !== k) {
+          state.sortKey = k;
+          persist();
+          refreshMainKeepScroll();
+        }
+        break;
+      }
+      case 'set-sort-dir': {
+        const d = target.dataset.sortDir === 'asc' ? 'asc' : 'desc';
+        if (state.sortDir !== d) {
+          state.sortDir = d;
+          persist();
+          refreshMainKeepScroll();
+        }
+        break;
+      }
+      case 'open-review-log':
+        openReviewLog();
+        break;
+      case 'close-review-log':
+        closeReviewLog();
+        break;
+      case 'simulate-next-review-day':
+        simulateNextReviewDay();
+        break;
       case 'pick-review-star':
         pickReviewStar(target.dataset.star);
         break;
@@ -4736,6 +5112,10 @@
 
     loadState();
     initLayers();
+    /* v15: 저장된 판매량을 복원하고 경과 틱만큼 따라잡은 뒤 첫 화면을 그립니다. */
+    initSalesState();
+    const reviewDays = advanceReviewDaysTo(dateStrOf(new Date()));
+    if (reviewDays > 0) persist();
     renderBottomAd();
     renderApp();
 
@@ -4768,7 +5148,6 @@
     });
 
     mainEl.addEventListener('scroll', () => { lastMainScrollAt = Date.now(); }, { passive: true });
-    initSalesState();
     setInterval(tickOrders, 1000);
     setInterval(() => tickSalesRanking(false), SALES_TICK_MS);
     setInterval(updateDealTimers, 1000);
