@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="theme-color" content="#ff3d71">
+  <meta name="description" content="상상 쇼핑 — 완전 가상 멀티플랫폼 쇼핑몰에서 세후 월급과 숨은 쿠폰을 조합해 보는 모바일 웹앱 프로토타입">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="상상 쇼핑">
+  <title>상상 쇼핑 — 가상 멀티플랫폼</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-frame">
+    <div id="app" class="phone" data-testid="app">
+      <header id="app-header" class="app-header"></header>
+      <main id="main" class="scroll-area" tabindex="-1"></main>
+      <div class="disclaimer-bar" data-testid="disclaimer">본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.</div>
+      <nav id="bottom-nav" class="bottom-nav" aria-label="하단 메뉴"></nav>
+      <div id="overlay-root"></div>
+      <div id="toast-root" class="toast-root" aria-live="polite"></div>
+    </div>
+  </div>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="delivery-data.js"></script>
+  <script src="delivery.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

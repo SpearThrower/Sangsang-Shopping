@@ -1,0 +1,50 @@
+{
+  "ran_at": "2026-12-21T10:34:38",
+  "viewport": "390x844 @2x",
+  "checks_passed": 348,
+  "checks_failed": 0,
+  "console_errors": [],
+  "page_errors": [],
+  "failed_requests": [],
+  "external_requests_summary": {
+    "keys": [
+      "is-cache-v5"
+    ],
+    "photoCount": 65,
+    "total": 82,
+    "hasDelivery": true,
+    "hasLeaflet": true,
+    "hasLux": 11,
+    "controlled": true
+  },
+  "external_hosts": {
+    "router.project-osrm.org": 11,
+    "c.tile.openstreetmap.org": 8,
+    "a.tile.openstreetmap.org": 9,
+    "b.tile.openstreetmap.org": 8
+  },
+  "sw_cache": {
+    "keys": [
+      "is-cache-v5"
+    ],
+    "photoCount": 65,
+    "total": 82,
+    "hasDelivery": true,
+    "hasLeaflet": true,
+    "hasLux": 11,
+    "controlled": true
+  },
+  "screenshots": [
+    "screenshots/01-feed-ad.png",
+    "screenshots/02-compare-coupons.png",
+    "screenshots/03-sangssangpay.png",
+    "screenshots/04-salary-payslip.png",
+    "screenshots/05-delivery-domestic.png",
+    "screenshots/06-delivery-overseas.png",
+    "screenshots/07-department-boutique.png",
+    "screenshots/08-department-vip-checkout.png",
+    "screenshots/09-detail-modal.png",
+    "screenshots/10-feed-catalog.png"
+  ],
+  "failures": []
+}
