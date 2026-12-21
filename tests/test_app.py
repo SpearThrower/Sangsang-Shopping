@@ -15,7 +15,7 @@
   9) 백화점 VIP · 브랜드관 10곳 별도 UI(시그니처 컬러·히스토리·취급 카테고리·전용 컬렉션) · 명품 배달비(10,000원/40만원 무료)
  10) 플랫폼별 분리 장바구니(6개 서브탭 · 수량 조절 · 배지 · 백화점 제외) · 합산 결제 · 배달비 3천/4만·5천/10만
  11) 단일 결제 · 상상페이 · 주문/영수증 · 국내/해외 배송 지도 · 월급·지갑 · 잔액 부족 차단 · 새로고침 영속성
- 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v8
+ 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v9
 
 v7 추가 검증
  13) 포털(전체) ↔ 개별 쇼핑몰 독립 사이트 전환(← 상상 포털 · 몰 전용 상단바/내비 · 포털 칩 제거 · 테마 배경)
@@ -1498,7 +1498,7 @@ def main():
         page.wait_for_timeout(340)
 
         # ------------------------------------------------------------
-        print('\n[14] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v8) · 스크린샷')
+        print('\n[14] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v9) · 스크린샷')
         page.wait_for_timeout(400)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -1511,12 +1511,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v8')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v9')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v8')) {
-                const c = await caches.open('is-cache-v8');
+            if (keys.includes('is-cache-v9')) {
+                const c = await caches.open('is-cache-v9');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -1528,7 +1528,7 @@ def main():
             }
             return {keys, photoCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
         }""")
-        check('is-cache-v8' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v8 교체: {sw_info["keys"]}')
+        check('is-cache-v9' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v9 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")

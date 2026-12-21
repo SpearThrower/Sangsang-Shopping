@@ -105,7 +105,7 @@ python3 -m http.server 8080
 ### 8. 모바일 UX / PWA
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(109장)
 - 외부 네트워크 사용은 OSRM 라우팅과 OpenStreetMap 타일만
-- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v8`(앱 셸·Leaflet·delivery·상품 사진 런타임 캐시)
+- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v9`(앱 셸·Leaflet·delivery·상품 사진 런타임 캐시)
 
 ## 검증
 
@@ -115,7 +115,7 @@ python3 work/imaginary-shopping/tests/test_app.py
 
 - Playwright 390×844(2x)에서 온보딩 · 5탭 내비게이션 · 포털↔몰 독립 사이트 전환 · 몰별 상이한 상품란 레이아웃(쿠빵 1열 리스트/초록장터 2열/12번지 타임딜/옷신사 3:4 룩북/알리바나 3열 타일/번개전자 1열 스펙 비교) · 데이터 불변식(입점 분포·80% 옷신사 단독·50% 번개전자 단독·100% 백화점 단독·전 브랜드 1카테고리 원칙·백화점 패션 하우스 식품 0건/산도메니코 식품 전용/방앤올슨 오디오 전용·생성 브랜드 카테고리 전용 풀·배달비·월별 쿠폰) · 109장 사진 로드 · 몰별 독립 판매량과 실시간 랭킹 변경(수동 갱신·5초 자동 갱신·모달 열림 보류) · 가상 리뷰/별점 표시·작성·저장 및 몰별 차이 · 백화점 카드/상세 리뷰·별점 0건 · 월간 이벤트/블프 쿠폰 · 이벤트 페이지 쿠폰 발급 → 상세 적용 · 브랜드관 10곳(패션 4·고메 5·테크 1)과 취급 카테고리 표시 · 장바구니 분리/수량/합산 결제 · 배달비 계산 · 국내/해외 배송 지도 · 영속성까지 자동 검증
 - 최종 결과: **610 checks passed / 0 failed**, 콘솔 error/warning 0, pageerror 0, 실패 요청 0
-- 서비스 워커 `is-cache-v8` · 스크린샷 28장 생성(로컬 `screenshots/`: `07-department-boutique.png` · `27-dept-gourmet-sandomenico.png` · `28-dept-audio-bangolson.png` · `18-coupbang-site.png` · `22-dept-no-reviews.png` · `26-dept-detail-clean.png` 포함)
+- 서비스 워커 `is-cache-v9` · 스크린샷 28장 생성(로컬 `screenshots/`: `07-department-boutique.png` · `27-dept-gourmet-sandomenico.png` · `28-dept-audio-bangolson.png` · `18-coupbang-site.png` · `22-dept-no-reviews.png` · `26-dept-detail-clean.png` 포함)
 
 ## 참고
 
