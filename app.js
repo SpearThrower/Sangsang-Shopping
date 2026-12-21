@@ -9,7 +9,7 @@
   const {
     PLATFORMS, PLATFORM_ORDER, PLATFORM_ALL_ORDER, num, won,
     platformLogoSvg, BASE_PRODUCTS, ELEC_PRODUCTS, AD_UNITS, JOBS, generateImaginaryProduct,
-    LUXURY_PRODUCTS, LUXURY_HOUSES, LUXURY_HOUSE_ORDER, GOURMET_BRAND_ORDER, TECH_BRAND_ORDER, LUXURY_BRAND_ORDER, LUXURY_ZONES, VIP_TIERS, resolveProductPhoto, isRealPhoto,
+    LUXURY_PRODUCTS, LUXURY_HOUSES, LUXURY_HOUSE_ORDER, GOURMET_BRAND_ORDER, TECH_BRAND_ORDER, LUXURY_BRAND_ORDER, LUXURY_ZONES, VIP_TIERS, resolveProductPhoto, isRealPhoto, detailImgForPhoto,
     MONTH_THEMES, EVENT_QUICK_MONTHS, currentMonthNumber, getMonthTheme, getPlatformCoupons,
     shippingFor, getShippingPolicy
   } = IS;
@@ -141,7 +141,8 @@
             photo,
             offers: g.offers || IS.buildOffers(g.street, g.anchor ?? 0),
             img: photo,
-            imgWide: photo
+            imgWide: photo,
+            detailImg: detailImgForPhoto(photo)
           };
         });
       }
@@ -214,6 +215,25 @@
       || null;
   }
   function isAdProduct(id) { return AD_UNITS.some((p) => p.id === id); }
+  function detailImgOf(product) {
+    if (!product) return 'assets/details/p1.jpg';
+    return product.detailImg || detailImgForPhoto(product.photo || product.img || product.imgWide);
+  }
+  /* 상품 상세 모달 하단 — 카테고리별 세로형 상세 설명 이미지(assets/details/{id}.jpg) */
+  function detailDescSectionHtml(product, opts = {}) {
+    const src = detailImgOf(product);
+    const isLux = !!opts.luxury;
+    return `<section class="detail-desc${isLux ? ' luxury-detail-desc' : ''}" data-testid="detail-desc" data-product-id="${product.id}" data-src="${src}">
+      <div class="detail-desc-head">
+        <h2>상품 상세 설명</h2>
+        <span class="detail-desc-badge" data-testid="detail-desc-badge">${isLux ? 'MAISON SANGSANG · ATELIER DETAIL' : 'DETAIL PAGE'}</span>
+      </div>
+      <p class="detail-desc-sub">실제 상품 사진으로 만든 카테고리별 상세페이지 · 아래로 내리면 전체 내용을 볼 수 있어요</p>
+      <figure class="detail-desc-frame" data-testid="detail-desc-frame">
+        <img src="${src}" alt="${escHtml(product.name)} 상품 상세 설명" loading="lazy" decoding="async" data-testid="detail-desc-img">
+      </figure>
+    </section>`;
+  }
   function currentJob() { return JOBS.find((j) => j.id === state.jobId) || null; }
   function getOffer(product, pid) { return product.offers.find((o) => o.pid === pid) || null; }
 
@@ -1724,6 +1744,7 @@
             <div class="coupon-label"><span>🎟️ 내 쿠폰 조합 (직접 선택)</span><span>기본 1장 + 중복 1장 + 카드 1장</span></div>
             <div class="coupon-list" id="coupon-list"></div>
           </section>
+          ${detailDescSectionHtml(product)}
           <div id="review-root"></div>
           <div class="detail-spacer"></div>
         </div>
@@ -3065,6 +3086,7 @@
             <div class="lvc-buy-hint" data-testid="luxury-vip-forecast">이 상품 결제 시 누적 실적 ${won(state.vipSpent + finalPrice)}${willPromote ? ` · 👑 ${after.cur.name} 승급 예정!` : vip.next ? ` · ${vip.next.name}까지 ${won(Math.max(0, vip.next.min - state.vipSpent - finalPrice))} 남음` : ' · ROYAL BLACK 유지'}</div>
           </section>
           <ul class="luxury-perks" data-testid="luxury-perks">${vip.cur.perks.map((x) => `<li>✦ ${x}</li>`).join('')}</ul>
+          ${detailDescSectionHtml(p, { luxury: true })}
           <div class="luxury-disclaimer">백화점 상품은 다른 플랫폼에서 판매하지 않는 100% 백화점 단독 상품이며, 가격비교·플랫폼 쿠폰을 사용하지 않습니다. 누적 구매 실적에 따른 VIP 등급 우대와 전용 배송(발렛·화이트글러브), 배달비 10,000원(400,000원 이상 무료배송)이 적용됩니다.</div>
           <div class="detail-spacer"></div>
         </div>

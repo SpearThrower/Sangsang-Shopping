@@ -15,7 +15,7 @@
   9) 백화점 VIP · 브랜드관 10곳 별도 UI(시그니처 컬러·히스토리·취급 카테고리·전용 컬렉션) · 명품 배달비(10,000원/40만원 무료)
  10) 플랫폼별 분리 장바구니(6개 서브탭 · 수량 조절 · 배지 · 백화점 제외) · 합산 결제 · 배달비 3천/4만·5천/10만
  11) 단일 결제 · 상상페이 · 주문/영수증 · 국내/해외 배송 지도 · 월급·지갑 · 잔액 부족 차단 · 새로고침 영속성
- 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v11
+ 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v12
 
 v7 추가 검증
  13) 포털(전체) ↔ 개별 쇼핑몰 독립 사이트 전환(← 상상 포털 · 몰 전용 상단바/내비 · 포털 칩 제거 · 테마 배경)
@@ -48,7 +48,14 @@ v11 추가 검증 (수동 쿠폰 조합 · 최대 할인 한도 · 장바구니 
  28) 조건부 차단 사유 표시: 브랜드 전용('아우라랩스 전용') · 카테고리 전용('테크 전용') · 최소 주문금액('최소 30,000원 이상')
  29) 장바구니 상품 행 쿠폰 선택기: 행 내부 발급(받기) 즉시 잠금→쿠폰 전환·재렌더링, 기본/중복/카드 선택 즉시
      라인 할인·상품 합계·쿠폰 할인·최종 결제금액 갱신, 무료배송 기준은 상세·장바구니 모두 쿠폰 할인 전 금액으로 일관
- 30) 장바구니 ↔ 이벤트 페이지 왕복(돌아가기 바) 발급 현황 100% 동기화 · 수량 변경 시 쿠폰 재계산 · 서비스 워커 is-cache-v11
+ 30) 장바구니 ↔ 이벤트 페이지 왕복(돌아가기 바) 발급 현황 100% 동기화 · 수량 변경 시 쿠폰 재계산 · 서비스 워커 is-cache-v12
+
+v12 추가 검증 (전 상품 카테고리별 상세 설명 이미지 · 109종)
+ 31) 일반 79 + 광고 4 + 백화점 26 = 109종 전 상품에 detailImg(assets/details/{stem}.jpg) 연결 · 700px 폭 세로형 JPEG 109장 존재·용량 관리
+ 32) GEN_ITEMS 실시간 생성 템플릿 50종 photo → detailImg 매칭 · 생성 상품 상세 모달에서 매칭 상세 이미지 로드
+ 33) 상세 모달 구매·쿠폰 영역(mall-panel) 아래 '상품 상세 설명' 섹션 · 모달 폭에 여백 없이 꽉 차게 표시(naturalWidth=700 · 가로 넘침 0)
+ 34) 카테고리별 로드 확인: 옷신사 패션(ots1) · 리빙·케어(p44) · 번개전자(elec2) · 테크(p1) · 식품(p9) · 광고(ad1) · 백화점 패션(lux9) · 고메(lux_food1) · 향수(lux15) · 방앤올슨(lux5)
+ 35) 서비스 워커 is-cache-v12 런타임 캐시에 상세 설명 이미지 저장 · 스크린샷 36~40 상세 설명 화면
 """
 import functools
 import http.server
@@ -2074,7 +2081,135 @@ def main():
         page.wait_for_timeout(360)
 
         # ------------------------------------------------------------
-        print('\n[15] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v10) · 스크린샷')
+        print('\n[14b] v12: 전 상품 카테고리별 상세 설명 이미지(assets/details/*.jpg) · 상세 모달 첨부 · 생성 상품 연결')
+        desc_info = page.evaluate("""() => {
+            const all = [...IS.BASE_PRODUCTS, ...IS.ELEC_PRODUCTS, ...IS.AD_UNITS, ...IS.LUXURY_PRODUCTS];
+            const genPhotos = IS.GEN_ITEMS ? Object.values(IS.GEN_ITEMS).flat().map(t => t.photo) : [];
+            return {
+                total: all.length,
+                items: all.map(p => ({ id: p.id, photo: p.photo, detailImg: p.detailImg || '', cat: p.category, line: p.line || '', lux: !!p.isLuxury })),
+                genPhotos: Array.from(new Set(genPhotos)).map(ph => ({ photo: ph, detailImg: IS.detailImgForPhoto ? IS.detailImgForPhoto(ph) : '' }))
+            };
+        }""")
+        check(desc_info['total'] == 109, f"전 상품 109종(일반 79 + 광고 4 + 백화점 26) 데이터 확인: {desc_info['total']}")
+        bad_detail = [x for x in desc_info['items'] if x['detailImg'] != f"assets/details/{os.path.splitext(os.path.basename(x['photo']))[0]}.jpg"]
+        check(len(bad_detail) == 0, f"모든 상품 detailImg가 assets/details/{{stem}}.jpg 규칙과 일치 (불일치 {len(bad_detail)})")
+        missing_detail = [x['id'] for x in desc_info['items'] if not os.path.isfile(os.path.join(ROOT, x['detailImg']))]
+        check(len(missing_detail) == 0, f"assets/details/ 이미지 파일 109장 존재 (누락 {missing_detail[:5]})")
+        from PIL import Image as _PILImage
+        dims_bad = []
+        sizes_kb = []
+        for x in desc_info['items']:
+            fp = os.path.join(ROOT, x['detailImg'])
+            with _PILImage.open(fp) as im:
+                w, h = im.size
+            sizes_kb.append(os.path.getsize(fp) / 1024)
+            if w != 700 or not (1500 <= h <= 2250):
+                dims_bad.append((x['id'], w, h))
+        check(len(dims_bad) == 0, f"상세 이미지 109장 모두 700px 폭 세로형(1500~2250px) (이탈 {dims_bad[:5]})")
+        check(sum(sizes_kb) < 25 * 1024 and max(sizes_kb) < 600, f"상세 이미지 총 용량 {sum(sizes_kb)/1024:.1f}MB · 최대 {max(sizes_kb):.0f}KB (경량 JPEG)")
+        gen_missing = [g for g in desc_info['genPhotos'] if not os.path.isfile(os.path.join(ROOT, g['detailImg']))]
+        check(len(gen_missing) == 0 and len(desc_info['genPhotos']) >= 40, f"GEN_ITEMS 실시간 생성 템플릿 {len(desc_info['genPhotos'])}종의 photo → detailImg 매칭 파일 존재")
+        cat_counts = {}
+        for x in desc_info['items']:
+            key = x['line'] if x['lux'] else x['cat']
+            cat_counts[key] = cat_counts.get(key, 0) + 1
+        check(cat_counts == {'테크': 13, '패션': 23, '식품': 14, '리빙': 13, '가전': 20, 'boutique': 18, 'tech': 1, 'gourmet': 7},
+              f"카테고리 분포(합 109): {cat_counts}")
+
+        def desc_ui_state():
+            return page.evaluate("""() => {
+                const sec = document.querySelector('#detail-layer.active [data-testid="detail-desc"]');
+                const img = sec ? sec.querySelector('[data-testid="detail-desc-img"]') : null;
+                const frame = sec ? sec.querySelector('[data-testid="detail-desc-frame"]') : null;
+                const sc = document.getElementById('detail-scroll');
+                if (!sec || !img || !frame) return {exists: false};
+                const before = sec.previousElementSibling;
+                const h2 = sec.querySelector('.detail-desc-head h2');
+                return {
+                    exists: true, src: img.getAttribute('src'), complete: img.complete, nw: img.naturalWidth, nh: img.naturalHeight,
+                    cw: img.clientWidth, ch: img.clientHeight, fw: frame.clientWidth, sw: sc.scrollWidth, scw: sc.clientWidth,
+                    productId: sec.dataset.productId, h2: h2 ? h2.textContent.trim() : '',
+                    badge: sec.querySelector('[data-testid="detail-desc-badge"]').textContent.trim(),
+                    prevClass: before ? before.className : '', prevId: before ? (before.id || '') : '',
+                    luxury: sec.classList.contains('luxury-detail-desc'), alt: img.getAttribute('alt') || ''
+                };
+            }""")
+
+        def check_desc(product_id, shot_name=None, luxury=False, exp_src=None):
+            exp = exp_src or f'assets/details/{product_id}.jpg'
+            page.wait_for_selector('#detail-layer.active [data-testid="detail-desc"]', timeout=4000)
+            page.evaluate("""() => { const sec = document.querySelector('#detail-layer.active [data-testid="detail-desc"]'); if (sec) sec.scrollIntoView({block:'start'}); }""")
+            page.wait_for_function("() => { const i = document.querySelector('#detail-layer.active [data-testid=\"detail-desc-img\"]'); return i && i.complete && i.naturalWidth > 0; }", timeout=8000)
+            page.wait_for_timeout(240)
+            st = desc_ui_state()
+            check(st['exists'] and st['productId'] == product_id and st['src'] == exp, f"{product_id}: 상품 상세 설명 섹션 · 이미지 경로 {st.get('src')}")
+            check(st['h2'] == '상품 상세 설명' and st['alt'].endswith('상품 상세 설명') and len(st['alt']) > 10, f"{product_id}: '상품 상세 설명' 제목 + 대체 텍스트({st['alt']})")
+            check(st['complete'] and st['nw'] == 700 and st['nh'] >= 1500, f"{product_id}: 상세 설명 이미지 naturalWidth={st['nw']} · 높이 {st['nh']}px 로드")
+            check(abs(st['cw'] - st['scw']) <= 1 and abs(st['fw'] - st['scw']) <= 1 and st['sw'] <= st['scw'] + 1,
+                  f"{product_id}: 상세 설명 이미지가 모달 폭에 여백 없이 꽉 차게 표시 (img {st['cw']}px · frame {st['fw']}px · 모달 {st['scw']}px · 가로 넘침 {st['sw'] - st['scw']}px)")
+            check(st['luxury'] == luxury, f"{product_id}: 백화점 상세 변주 클래스 {'적용' if luxury else '미적용'}")
+            if shot_name:
+                wait_toasts_clear(page)
+                page.evaluate("""() => { const sc = document.getElementById('detail-scroll'); const sec = document.querySelector('#detail-layer.active [data-testid="detail-desc"]'); if (sc && sec) sc.scrollTop += Math.round(sec.getBoundingClientRect().top - sc.getBoundingClientRect().top) - 8; }""")
+                page.wait_for_timeout(320)
+                pth = os.path.join(SHOTS, shot_name)
+                page.screenshot(path=pth)
+                shots_to_verify.append(pth)
+            return st
+
+        page.locator('[data-testid="nav-shop"]').click(); page.wait_for_timeout(320)
+        open_platform(page, 'all')
+        open_product_detail(page, 'ots1')
+        st = check_desc('ots1', '36-detail-desc-fashion-otsinsa.png')
+        check(st['prevId'] == 'mall-panel' or 'mall-panel' in st['prevClass'], f"옷신사 패션 상세: 구매·쿠폰 영역(mall-panel) 바로 아래에 상세 설명 배치 (이전 형제: {st['prevId'] or st['prevClass']})")
+        close_detail(page)
+        open_product_detail(page, 'p44')
+        check_desc('p44', '37-detail-desc-beauty-living.png')
+        close_detail(page)
+        open_product_detail(page, 'elec2')
+        check_desc('elec2', '38-detail-desc-tech-lightning.png')
+        close_detail(page)
+        open_product_detail(page, 'p1')
+        check_desc('p1')
+        close_detail(page)
+        open_product_detail(page, 'p9')
+        check_desc('p9')
+        close_detail(page)
+        page.locator('[data-testid="ad-card"][data-id="ad1"] [data-testid="ad-cta-btn"]').click()
+        page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000)
+        page.wait_for_timeout(380)
+        check_desc('ad1')
+        close_detail(page)
+
+        page.locator('[data-testid="nav-dept"]').click(); page.wait_for_timeout(440)
+        open_luxury_detail(page, 'lux_food1')
+        st = check_desc('lux_food1', '39-detail-desc-gourmet.png', luxury=True)
+        check('luxury-perks' in st['prevClass'] or st['prevId'] == 'luxury-perks', f"백화점 고메상품: VIP 혜택 아래에 상세 설명 배치 (이전 형제: {st['prevClass']})")
+        check('ATELIER DETAIL' in st['badge'], f"백화점 상세 설명 배지: {st['badge']}")
+        close_detail(page)
+        open_luxury_detail(page, 'lux9')
+        check_desc('lux9', '40-detail-desc-luxury-fashion.png', luxury=True)
+        close_detail(page)
+        open_luxury_detail(page, 'lux15')
+        check_desc('lux15', luxury=True)
+        close_detail(page)
+        open_luxury_detail(page, 'lux5')
+        check_desc('lux5', luxury=True)
+        close_detail(page)
+
+        saved_gen = read_saved(page).get('generated') or []
+        check(len(saved_gen) >= 1, f"저장된 실시간 생성 상품 {len(saved_gen)}종 확인")
+        gen_item = saved_gen[0]
+        gen_stem = os.path.splitext(os.path.basename(gen_item.get('photo') or gen_item.get('imgWide') or 'p1.jpg'))[0]
+        page.locator('[data-testid="nav-shop"]').click(); page.wait_for_timeout(320)
+        open_platform(page, 'all')
+        open_product_detail(page, gen_item['id'])
+        check_desc(gen_item['id'], exp_src=f'assets/details/{gen_stem}.jpg')
+        close_detail(page)
+
+        # ------------------------------------------------------------
+        print('\n[15] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v12) · 스크린샷')
         page.wait_for_timeout(400)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -2087,34 +2222,36 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v11')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v12')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
-            let photoCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v11')) {
-                const c = await caches.open('is-cache-v11');
+            let photoCount = 0, detailCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
+            if (keys.includes('is-cache-v12')) {
+                const c = await caches.open('is-cache-v12');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
+                detailCount = reqs.filter(r => r.url.includes('/assets/details/') && r.url.endsWith('.jpg')).length;
                 hasElec = reqs.filter(r => r.url.includes('/assets/products/elec')).length;
                 hasLux = reqs.filter(r => r.url.includes('/assets/products/lux')).length;
                 hasOts = reqs.filter(r => r.url.includes('/assets/products/ots')).length;
                 hasDelivery = reqs.some(r => r.url.endsWith('/delivery.js')) && reqs.some(r => r.url.endsWith('/delivery-data.js'));
                 hasLeaflet = reqs.some(r => r.url.endsWith('/vendor/leaflet/leaflet.js')) && reqs.some(r => r.url.endsWith('/vendor/leaflet/leaflet.css'));
             }
-            return {keys, photoCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
+            return {keys, photoCount, detailCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
         }""")
-        check('is-cache-v11' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v11 교체: {sw_info["keys"]}')
+        check('is-cache-v12' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v12 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")
+        check(sw_info['detailCount'] >= 8, f"상세 설명 이미지 런타임 캐시 {sw_info['detailCount']}장(연 상품 상세 설명 전부 캐시됨)")
         check(sw_info['controlled'], '서비스 워커가 페이지 제어 중')
 
         # 스크린샷 저장 확인
         for s in shots_to_verify:
             check(os.path.isfile(s) and os.path.getsize(s) > 20000, f'스크린샷 저장 확인: {os.path.relpath(s, ROOT)} ({os.path.getsize(s) if os.path.isfile(s) else 0} bytes)')
         pngs = sorted(f for f in os.listdir(SHOTS) if f.endswith('.png'))
-        check(len(pngs) == 36, f'screenshots/ 폴더에 36장 저장: {pngs}')
+        check(len(pngs) == 41, f'screenshots/ 폴더에 41장 저장: {pngs}')
 
         ctx.close()
         browser.close()

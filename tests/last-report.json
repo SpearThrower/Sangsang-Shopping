@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-21T13:24:35",
+  "ran_at": "2026-12-21T22:12:44",
   "viewport": "390x844 @2x",
-  "checks_passed": 742,
+  "checks_passed": 814,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -9,15 +9,16 @@
   "external_hosts": {
     "router.project-osrm.org": 7,
     "c.tile.openstreetmap.org": 9,
-    "a.tile.openstreetmap.org": 10,
+    "a.tile.openstreetmap.org": 8,
     "b.tile.openstreetmap.org": 9
   },
   "sw_cache": {
     "keys": [
-      "is-cache-v11"
+      "is-cache-v12"
     ],
     "photoCount": 109,
-    "total": 126,
+    "detailCount": 16,
+    "total": 142,
     "hasDelivery": true,
     "hasLeaflet": true,
     "hasElec": 20,
@@ -62,7 +63,12 @@
     "screenshots/32-secret-coupon-unlocked.png",
     "screenshots/33-wallet-bonus.png",
     "screenshots/34-delivery-20x-unlocked.png",
-    "screenshots/35-interstitial-ad.png"
+    "screenshots/35-interstitial-ad.png",
+    "screenshots/36-detail-desc-fashion-otsinsa.png",
+    "screenshots/37-detail-desc-beauty-living.png",
+    "screenshots/38-detail-desc-tech-lightning.png",
+    "screenshots/39-detail-desc-gourmet.png",
+    "screenshots/40-detail-desc-luxury-fashion.png"
   ],
   "failures": []
 }

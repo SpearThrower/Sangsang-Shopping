@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""상상 쇼핑 — 전 상품(109종) 카테고리별 상세 설명 이미지 생성기.
+
+각 상품의 실제 대표 사진(assets/products/{stem}.jpg)을 히어로·확대 크롭·비교 컷에 그대로 활용해
+제품 일관성을 유지하고, 카테고리마다 다른 4가지 상세페이지 템플릿(패션 에디토리얼 · 뷰티/리빙 ·
+가전/테크 · 식품/고메)을 HTML/CSS로 조판한 뒤 Playwright(Chromium)로 700px 폭 JPEG를 렌더링합니다.
+
+사용 예:
+  python3 tools/generate_details.py --all
+  python3 tools/generate_details.py --only p5,elec1,lux1,lux_food1
+  python3 tools/generate_details.py --all --quality 82
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import time
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+from detailgen import content as C  # noqa: E402
+from detailgen import templates as T  # noqa: E402
+
+TMP = '/workspace/tmp/detailgen'
+OUT_DIR = os.path.join(ROOT, 'assets', 'details')
+FONT_PATH = os.path.join(ROOT, 'assets', 'fonts', 'PretendardVariable.woff2')
+WIDTH = 700
+
+
+def chromium_env():
+    env = dict(os.environ)
+    dep_root = '/workspace/tmp/chromedeps/root'
+    if os.path.isdir(dep_root):
+        dirs = []
+        for base, _, files in os.walk(dep_root):
+            if 'libnspr4.so' in files:
+                dirs.append(base)
+        if dirs:
+            existing = env.get('LD_LIBRARY_PATH', '')
+            env['LD_LIBRARY_PATH'] = ':'.join(dirs) + (':' + existing if existing else '')
+    return env
+
+
+def load_products():
+    with sync_playwright() as p:
+        browser = p.chromium.launch(env=chromium_env())
+        page = browser.new_page()
+        page.goto('file://' + os.path.join(ROOT, 'index.html'), wait_until='load')
+        page.wait_for_timeout(300)
+        data = page.evaluate("""() => {
+          const clean = (arr) => arr.map((p) => ({ ...p }));
+          return {
+            base: clean(IS.BASE_PRODUCTS), elec: clean(IS.ELEC_PRODUCTS),
+            ad: clean(IS.AD_UNITS), lux: clean(IS.LUXURY_PRODUCTS),
+            houses: IS.LUXURY_HOUSES, platforms: IS.PLATFORMS,
+            gen: IS.GEN_ITEMS, meta: IS.CATALOG_META
+          };
+        }""")
+        browser.close()
+    return data
+
+
+def family_for(p):
+    if p.get('isLuxury'):
+        line = p.get('line')
+        if line == 'gourmet':
+            return 'food'
+        if line == 'tech':
+            return 'tech'
+        if p.get('subcategory') in ('니치 향수', '향수'):
+            return 'beauty'
+        return 'lux_fashion'
+    cat = p.get('category')
+    if cat == '패션':
+        return 'fashion'
+    if cat == '식품':
+        return 'food'
+    if cat in ('가전', '테크'):
+        return 'tech'
+    if cat == '리빙':
+        return 'tech' if p['id'] in ('p14', 'f45', 'p45', 'p46', 'p50') else 'beauty'
+    return 'fashion'
+
+
+def prefixless(name, brand):
+    if name.startswith(brand + ' '):
+        return name[len(brand) + 1:]
+    return name
+
+
+STAT_RE = re.compile(r'(\d[\d,.]*\s?(?:코어|GB|TB|kg|K|L|인치|형|Hz|시간|W|Pa|dB|㎡|베이|안시|ms|일|년|mAh|채널|게이지|종|단|바|mm|%))')
+
+
+def extract_stats(p):
+    text = ' '.join([p.get('name', ''), p.get('tagline', '')] + list(p.get('specs') or []))
+    toks = []
+    for m in STAT_RE.finditer(text):
+        t = m.group(1).replace(' ', '')
+        if t not in toks:
+            toks.append(t)
+    return toks
+
+
+def build_content(p, data, stem, photo):
+    platforms = data['platforms']
+    offers = p.get('offers') or []
+    pid0 = offers[0]['pid'] if offers else ('dept' if p.get('isLuxury') else 'coupbang')
+    platform = platforms.get(pid0) or {'id': pid0, 'name': pid0, 'en': pid0}
+    price = p['price'] if p.get('isLuxury') else (offers[0]['price'] if offers else p.get('street', p['msrp']))
+    msrp = p['msrp']
+    rate = max(1, round((1 - price / msrp) * 100)) if msrp else 0
+    fam = family_for(p)
+    d = dict(
+        family=fam, stem=stem, photo=photo, platform=platform, platform_pid=pid0,
+        platform_mark=C.PLATFORM_MARK.get(pid0, platform.get('en', pid0).upper()),
+        price=price, msrp=msrp, rate=rate,
+        gen_template=(p.get('photo') or '') if p.get('isGenerated') else '',
+    )
+
+    if fam in ('fashion', 'lux_fashion'):
+        item = C.FASHION_ITEMS[p['id']]
+        typ_key, short, fabric, fit = item
+        typ = C.FASHION_TYPES[typ_key]
+        lux = fam == 'lux_fashion'
+        house = data['houses'].get(p.get('house')) if lux else None
+        d.update(short=short, fabric=fabric, fit=fit, typ=typ, lux=lux, house=house, house_en=house['en'] if house else '',
+                 house_name=house['name'] if house else '', tagline=p['tagline'],
+                 platform_mark=C.PLATFORM_MARK.get(pid0, platform.get('en', pid0).upper()))
+        mode = typ['size_mode']
+        d['fit_head'] = C.FIT_HEAD.get(mode, C.FIT_HEAD['top'])
+        ov = C.FASHION_OVERRIDES.get(p['id'], {})
+        d['comment'] = ov.get('comment', typ['comment'])
+        d['details'] = ov.get('details', typ['details'])
+        if lux:
+            d['styling_head'] = '메종의 시그니처와 함께 코디해 보세요.'
+            d['styling'] = LUX_STYLING[house['id']]
+            d['category_label'] = f"{house['name']} {house['en']} · {house['categoryLabel']}"
+        else:
+            d['styling_head'] = '오늘의 룩을 완성하는 매칭 아이템을 제안합니다.'
+            d['styling'] = typ['styling']
+            d['category_label'] = f"{p['category']} · {platform['name']}"
+        return d
+
+    if fam == 'beauty':
+        d['beauty'] = C.BEAUTY_ITEMS[p['id']]
+        return d
+
+    if fam == 'tech':
+        theme = 'audio' if p['id'] == 'lux5' else ('lightning' if pid0 == 'lightning' or any(o['pid'] == 'lightning' for o in offers) else 'red')
+        short = C.TECH_SHORT.get(p['id']) or prefixless(p['name'], p['brand'])
+        specs = p.get('specs') or []
+        tags = [t for t in (p.get('tags') or []) if t != '무료배송']
+        parts = [x.strip() for x in p['tagline'].split('·') if x.strip()]
+        if p['id'] in C.TECH_POINTS:
+            points = [C.TECH_POINTS[p['id']], C.TECH_POINTS2.get(p['id'], (
+                f"{specs[2]} · {p.get('perf', '')} · {p.get('energy', '')}".strip(' ·') if specs else
+                f"{parts[1]}까지 갖춘 {p['brand']} {short}." if len(parts) > 1 else f"{p['tagline']}을 담은 {short}."))]
+        elif specs:
+            points = [
+                (parts[0], f"{specs[0]} · {specs[1]} · {specs[3]} 탑재"),
+                (parts[1] if len(parts) > 1 else specs[2], f"{specs[2]} · {p.get('perf', '')} · {p.get('energy', '')}"),
+            ]
+        else:
+            points = [(parts[0], f"{parts[1] if len(parts) > 1 else p['tagline']}을(를) 갖춘 {p['brand']} {short}."),
+                      (parts[1] if len(parts) > 1 else '데일리 스펙', p['tagline'])]
+        stats = extract_stats(p)
+        stat1 = stats[0] if stats else (parts[0] if parts else '프리미엄')
+        chips = []
+        for c in (specs[:] if specs else (parts + tags)):
+            if c not in chips:
+                chips.append(c)
+        chips = chips[:4]
+        is_lux = bool(p.get('isLuxury'))
+        if is_lux:
+            sale_big, sale_small = '단독', 'EXCLUSIVE'
+            price_cell = f'<span class="t-price">{price:,}원</span> <span style="color:#6b7280;font-weight:600">(백화점 정가 · VIP 우대 별도)</span>'
+            ship_line = f"백화점 정가 {msrp:,}원 · 100% 단독 판매"
+        else:
+            sale_big, sale_small = f"{rate}%", 'SALE'
+            price_cell = f'<span class="t-price">{price:,}원</span> <span style="color:#6b7280;font-weight:600">(정가 {msrp:,}원 · {rate}% 할인)</span>'
+            ship_line = f"정가 {msrp:,}원 → {price:,}원 · {rate}% 할인"
+        if theme == 'audio':
+            kicker = 'ATELIER SOUND COLLECTION'
+        elif theme == 'lightning':
+            kicker = '올해 마지막 성능 특가'
+        else:
+            kicker = '생활을 바꾸는 한 가지 특가'
+        ship_pol = {'lightning': (5000, 100000), 'dept': (10000, 400000), 'otsinsa': (5000, 100000)}.get(pid0, (3000, 40000))
+        ship_text = f"배달비 {ship_pol[0]:,}원 · {ship_pol[1]:,}원 이상 구매 시 무료배송"
+        if pid0 == 'dept':
+            ship_text = "메종 상상 백화점 발렛 배송 · 배달비 10,000원 (400,000원 이상 무료)"
+        all_plats = ' · '.join(platforms[o['pid']]['name'] for o in offers) if offers else platform['name']
+        box_items = C.TECH_BOX.get(p['id'], ['본체', '전원 케이블', '사용 설명서', '보증서'])
+        spec_rows = [
+            ('제품명', T.esc(p['name'])),
+            ('브랜드', T.esc(p['brand'])),
+            ('카테고리', T.esc(p['category'] + (' · 메종 상상 백화점' if p.get('isLuxury') else ''))),
+            ('주요 스펙', T.esc(' · '.join(specs) if specs else p['tagline'])),
+            ('에너지 · 성능' if p.get('energy') else '주요 특징', T.esc(f"{p.get('energy', '')} {p.get('perf', '')}".strip() or (' · '.join(tags) if tags else '—'))),
+            ('판매가', price_cell),
+            ('배송 · 판매처', T.esc(f"{ship_text} · {all_plats}")),
+        ]
+        install_ids = {'elec4', 'elec5', 'elec7', 'elec8', 'elec15', 'elec16', 'p13'}
+        cautions = [
+            '본 상품은 가상 시뮬레이션으로 실제 판매·배송·A/S는 없습니다.',
+            f"{platform['name']} 배송 정책: {ship_text}.",
+            '설치가 필요한 상품은 전문 기사가 방문해 설치합니다(가상).' if p['id'] in install_ids else '결제 후 평균 1~3일 이내 출고됩니다(가상).',
+            'A/S 보증 1년 · 소모품 제외(가상).',
+            '에너지 등급·성능 지표는 가상 수치이며 실제 제품과 무관합니다.',
+            '구성품·디자인은 제조사 사정에 따라 변경될 수 있습니다(가상).',
+        ]
+        d.update(theme=theme, short=short, kicker=kicker, period='12월 4주차 · 12/21(월) ~ 12/27(일)',
+                 points=points, chips=chips, stat1=stat1, box_items=box_items, spec_rows=spec_rows,
+                 cautions=cautions, shipping_line=ship_line, sale_big=sale_big, sale_small=sale_small,
+                 platform_short=platform['name'])
+        return d
+
+    if fam == 'food':
+        f = C.FOOD_ITEMS[p['id']]
+        d['food'] = f
+        d['brand_point'] = '검증된 산지와 등급' if f.get('gourmet') else '검증된 원료'
+        q_tail = f['q_tail']
+        stem_q = q_tail[:-4] if q_tail.endswith('일까요?') else q_tail.rstrip('?')
+        d['q_html'] = f"{T.esc(stem_q)}<em>일까요?</em>"
+        d['q_prefix'] = '백화점에서 산' if f.get('gourmet') else '시중에서 산'
+        d['isLux'] = bool(p.get('isLuxury'))
+        return d
+
+    raise ValueError(f"unknown family for {p['id']}: {fam}")
+
+
+# 백화점 패션 하우스 스타일링(같은 하우스 아이템으로 매칭)
+LUX_STYLING = {
+    'belluton': [('Outer', '벨루통 오뜨꾸뛰르 모노그램 트렌치 코트'), ('Acc', '벨루통 모노그램 레더 벨트'), ('Travel', '벨루통 모노그램 하드 트렁크 55')],
+    'chanelia': [('Outer', '샤넬리아 이탈리아 캐시미어 롱코트'), ('Jewelry', '샤넬리아 18K 퀼팅 다이아 브레이슬릿'), ('Perfume', '샤넬리아 니치 오드퍼퓸 100ml')],
+    'guccio': [('Outer', '구치오 이탈리안 캐시미어 수트'), ('Top', '구치오 실크 벨벳 블레이저'), ('Shoes', '구치오 홀스빗 레더 로퍼')],
+    'hermiss': [('Outer', '에르미스 오뜨꾸뛰르 케이프 코트'), ('Bag', '에르미스 H 레더 토트백'), ('Watch', '에르미스 투르비용 기계식 워치')],
+}
+
+
+def render_html(d):
+    p = d['product']
+    photo = d['photo']
+    if d['family'] in ('fashion', 'lux_fashion'):
+        return T.fashion_html(p, photo, d)
+    if d['family'] == 'beauty':
+        return T.beauty_html(p, photo, d)
+    if d['family'] == 'tech':
+        return T.tech_html(p, photo, d)
+    if d['family'] == 'food':
+        return T.food_html(p, photo, d)
+    raise ValueError(d['family'])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--only', default='')
+    ap.add_argument('--all', action='store_true')
+    ap.add_argument('--quality', type=int, default=82)
+    ap.add_argument('--out', default=OUT_DIR)
+    ap.add_argument('--keep-html', action='store_true')
+    args = ap.parse_args()
+
+    os.makedirs(TMP, exist_ok=True)
+    os.makedirs(args.out, exist_ok=True)
+    data = load_products()
+    json.dump(data, open(os.path.join(TMP, 'products.json'), 'w'), ensure_ascii=False, indent=1)
+
+    all_products = data['base'] + data['elec'] + data['ad'] + data['lux']
+    only = [x.strip() for x in args.only.split(',') if x.strip()]
+    if only:
+        all_products = [p for p in all_products if p['id'] in only]
+    elif not args.all:
+        ap.error('--all 또는 --only id,id 를 지정하세요.')
+
+    jobs = []
+    for p in all_products:
+        stem = os.path.splitext(os.path.basename(p['photo']))[0]
+        photo = 'file://' + os.path.join(ROOT, p['photo'])
+        d = build_content(p, data, stem, photo)
+        d['product'] = p
+        d['id'] = p['id']
+        html = render_html(d)
+        html_path = os.path.join(TMP, f"{p['id']}.html")
+        with open(html_path, 'w', encoding='utf-8') as fh:
+            fh.write(html)
+        jobs.append((p, d, html_path))
+
+    t0 = time.time()
+    report = []
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(env=chromium_env())
+        ctx = browser.new_context(viewport={'width': WIDTH, 'height': 1000}, device_scale_factor=1, locale='ko-KR')
+        page = ctx.new_page()
+        for i, (p, d, html_path) in enumerate(jobs, 1):
+            page.goto('file://' + html_path, wait_until='load')
+            page.wait_for_function("document.fonts.status === 'loaded'", timeout=15000)
+            page.wait_for_function("[...document.images].every(i => i.complete && i.naturalWidth > 0)", timeout=15000)
+            page.wait_for_timeout(120)
+            h = page.evaluate("Math.ceil(document.documentElement.getBoundingClientRect().height)")
+            png_tmp = os.path.join(TMP, f"{p['id']}.shot.jpg")
+            page.screenshot(path=png_tmp, full_page=True, type='jpeg', quality=95)
+            im = Image.open(png_tmp).convert('RGB')
+            out_path = os.path.join(args.out, f"{p['id']}.jpg")
+            im.save(out_path, 'JPEG', quality=args.quality, optimize=True, progressive=True)
+            sz = os.path.getsize(out_path)
+            report.append(dict(id=p['id'], family=d['family'], w=im.width, h=im.height, bytes=sz))
+            print(f"[{i:3d}/{len(jobs)}] {p['id']:9s} {d['family']:11s} {im.width}x{im.height}  {sz/1024:6.1f}KB", flush=True)
+        ctx.close()
+        browser.close()
+    total = sum(r['bytes'] for r in report)
+    print(f"\n완료: {len(report)}장 · 총 {total/1024/1024:.1f}MB · {time.time()-t0:.1f}s")
+    json.dump(report, open(os.path.join(TMP, 'render-report.json'), 'w'), ensure_ascii=False, indent=1)
+
+
+if __name__ == '__main__':
+    main()

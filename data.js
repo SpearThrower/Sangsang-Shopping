@@ -441,6 +441,12 @@
     return typeof src === 'string' && REAL_PHOTO_RE.test(src);
   }
 
+  /* 실사 사진 경로(assets/products/{stem}.jpg) → 카테고리별 상세 설명 이미지(assets/details/{stem}.jpg) */
+  function detailImgForPhoto(photo) {
+    const stem = isRealPhoto(photo) ? photo.split('/').pop().replace(/\.jpg$/i, '') : 'p1';
+    return `assets/details/${stem}.jpg`;
+  }
+
   function hydrateProduct(s) {
     /* SVG 일러스트 폴백 제거 — photo가 없거나 실사 경로가 아니면 기본 실사 사진(p1.jpg)으로 대체 */
     const photo = isRealPhoto(s.photo) ? s.photo : DEFAULT_PHOTO;
@@ -452,7 +458,8 @@
       exclusivePlatform: exclusivePlatform || null,
       offers,
       img: photo,
-      imgWide: photo
+      imgWide: photo,
+      detailImg: detailImgForPhoto(photo)
     };
   }
 
@@ -656,7 +663,8 @@
       /* 백화점 상품은 몰별 가격비교·쿠폰 없이 단일 백화점 오퍼 + VIP 등급 우대만 적용 (100% 백화점 단독) */
       offers: [{ pid: 'dept', price: s.price, shipping: 0 }],
       img: s.photo,
-      imgWide: s.photo
+      imgWide: s.photo,
+      detailImg: detailImgForPhoto(s.photo)
     };
   }
   const LUXURY_PRODUCTS = LUXURY_SPECS.map(hydrateLuxury);
@@ -870,7 +878,7 @@
     LUXURY_HOUSES, LUXURY_HOUSE_ORDER, GOURMET_BRAND_ORDER, TECH_BRAND_ORDER, LUXURY_BRAND_ORDER, LUXURY_ZONES,
     LUXURY_PRODUCTS, LUXURY_SPECS, VIP_TIERS,
     JOBS: JOBS_WITH_PAY, calcPayroll,
-    GEN_ITEMS, GEN_BRANDS_BY_CAT, DEFAULT_PHOTO, isRealPhoto, resolveProductPhoto,
+    GEN_ITEMS, GEN_BRANDS_BY_CAT, DEFAULT_PHOTO, isRealPhoto, resolveProductPhoto, detailImgForPhoto,
     generateImaginaryProduct
   };
 })();

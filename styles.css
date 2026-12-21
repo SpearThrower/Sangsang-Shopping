@@ -2350,3 +2350,19 @@ img { -webkit-user-drag: none; user-select: none; }
 .event-from-cart-bar { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; padding: 9px; border-radius: 14px; background: #fff7ed; border: 1.5px solid #fdba74; }
 .event-back-to-cart-btn { width: 100%; padding: 10px; border-radius: 11px; border: none; background: #111827; color: #fff; font-family: inherit; font-size: 11px; font-weight: 900; cursor: pointer; }
 .event-from-cart-bar span { text-align: center; font-size: 9px; font-weight: 700; color: #9a3412; }
+
+/* ============================================================
+   v12: 상품 상세 설명 이미지 (assets/details/{id}.jpg) — 카테고리별 세로형 상세페이지
+   ============================================================ */
+.detail-desc { margin: 14px -16px 0; padding: 16px 16px 0; border-top: 1px solid var(--line, #eef0f3); background: #fff; }
+.detail-desc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+.detail-desc-head h2 { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: -.5px; }
+.detail-desc-badge { font-size: 8.5px; font-weight: 900; letter-spacing: 1px; color: #fff; background: #111827; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+.detail-desc-sub { margin: 5px 2px 12px; font-size: 10px; color: var(--muted, #6b7280); font-weight: 600; line-height: 1.45; }
+.detail-desc-frame { margin: 0 -16px; padding: 0; background: #f1f1f3; }
+.detail-desc-frame img { display: block; width: 100%; height: auto; }
+.detail-desc.luxury-detail-desc { background: #131316; border-top: 1px solid rgba(212, 175, 55, .25); }
+.detail-desc.luxury-detail-desc .detail-desc-head h2 { color: #e6cd8a; }
+.detail-desc.luxury-detail-desc .detail-desc-badge { background: #c8a253; color: #17140f; }
+.detail-desc.luxury-detail-desc .detail-desc-sub { color: #a79a80; }
+.detail-desc.luxury-detail-desc .detail-desc-frame { background: #1b1a20; }
