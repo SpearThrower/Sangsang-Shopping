@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-21T22:12:44",
+  "ran_at": "2026-12-21T22:52:48",
   "viewport": "390x844 @2x",
-  "checks_passed": 814,
+  "checks_passed": 858,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -10,15 +10,15 @@
     "router.project-osrm.org": 7,
     "c.tile.openstreetmap.org": 9,
     "a.tile.openstreetmap.org": 8,
-    "b.tile.openstreetmap.org": 9
+    "b.tile.openstreetmap.org": 8
   },
   "sw_cache": {
     "keys": [
-      "is-cache-v12"
+      "is-cache-v13"
     ],
     "photoCount": 109,
-    "detailCount": 16,
-    "total": 142,
+    "detailCount": 109,
+    "total": 235,
     "hasDelivery": true,
     "hasLeaflet": true,
     "hasElec": 20,
@@ -68,7 +68,11 @@
     "screenshots/37-detail-desc-beauty-living.png",
     "screenshots/38-detail-desc-tech-lightning.png",
     "screenshots/39-detail-desc-gourmet.png",
-    "screenshots/40-detail-desc-luxury-fashion.png"
+    "screenshots/40-detail-desc-luxury-fashion.png",
+    "screenshots/41-v13-compare-to-mall.png",
+    "screenshots/42-v13-mall-sale-page.png",
+    "screenshots/43-v13-mall-coupon-applied.png",
+    "screenshots/44-v13-sale-reviews-desc.png"
   ],
   "failures": []
 }

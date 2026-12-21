@@ -131,18 +131,32 @@
       state.userReviews = saved.userReviews && typeof saved.userReviews === 'object' && !Array.isArray(saved.userReviews) ? saved.userReviews : {};
       state.walletHistory = Array.isArray(saved.walletHistory) ? saved.walletHistory.slice(0, 60) : [];
       let migrated = false;
-      if (Array.isArray(saved.generated)) {
-        /* 기존 저장 생성 상품(photo 없음 · data:image/svg…)도 GEN_ITEMS 매칭으로 실사 사진 경로에 자동 마이그레이션 */
-        state.generated = saved.generated.map((g) => {
+      /* v13: 기존 저장 생성 상품(generated) + 레거시 customProducts 키까지 합쳐 마이그레이션하고,
+         상세 설명 이미지(detailImg)를 전수 재확정합니다(깨진 경로/누락 0건 보장). */
+      const legacyCustom = Array.isArray(saved.customProducts) ? saved.customProducts : [];
+      const storedGen = Array.isArray(saved.generated) ? saved.generated : [];
+      const seenGen = new Set();
+      const genSource = [...storedGen, ...legacyCustom].filter((g) => {
+        if (!g || typeof g !== 'object') return false;
+        if (g.id && seenGen.has(g.id)) return false;
+        if (g.id) seenGen.add(g.id);
+        return true;
+      });
+      if (genSource.length) {
+        if (legacyCustom.length) migrated = true;
+        state.generated = genSource.map((g) => {
           const photo = resolveProductPhoto(g);
           if (!isRealPhoto(g.photo)) migrated = true;
+          const info = IS.resolveDetailInfo ? IS.resolveDetailInfo({ ...g, photo }) : { src: detailImgForPhoto(photo), dynamic: false };
+          if (info.dynamic) migrated = true;
           return {
             ...g,
             photo,
             offers: g.offers || IS.buildOffers(g.street, g.anchor ?? 0),
             img: photo,
             imgWide: photo,
-            detailImg: detailImgForPhoto(photo)
+            detailImg: info.src,
+            detailImgDynamic: !!info.dynamic
           };
         });
       }
@@ -217,9 +231,148 @@
   function isAdProduct(id) { return AD_UNITS.some((p) => p.id === id); }
   function detailImgOf(product) {
     if (!product) return 'assets/details/p1.jpg';
+    if (IS.resolveDetailInfo) return IS.resolveDetailInfo(product).src;
     return product.detailImg || detailImgForPhoto(product.photo || product.img || product.imgWide);
   }
-  /* 상품 상세 모달 하단 — 카테고리별 세로형 상세 설명 이미지(assets/details/{id}.jpg) */
+  /* v13: 어떤 파일과도 매칭되지 않는 동적/임의 상품은 상품 대표 사진·카테고리·스펙으로
+     오프스크린 캔버스 상세 이미지를 즉시 렌더링해 detailImg가 절대 비지 않게 보장합니다. */
+  const detailCanvasCache = new Map();
+  function drawCoverImage(ctx, img, x, y, w, h) {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    if (!iw || !ih) return false;
+    const scale = Math.max(w / iw, h / ih);
+    const sw = w / scale, sh = h / scale;
+    const sx = (iw - sw) / 2, sy = (ih - sh) / 2;
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    return true;
+  }
+  function buildDynamicDetailImage(product) {
+    const key = `${product.id}|${product.photo || product.img || product.imgWide || ''}`;
+    if (detailCanvasCache.has(key)) return detailCanvasCache.get(key);
+    const promise = new Promise((resolve) => {
+      const W = 700, H = 1840;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      const pal = Array.isArray(product.palette) && product.palette.length >= 2 ? product.palette : ['#4f46e5', '#e0e7ff'];
+      const firstOffer = (product.offers && product.offers[0]) || null;
+      const plat = firstOffer ? PLATFORMS[firstOffer.pid] : null;
+      const accent = (plat && plat.color) || pal[0] || '#4f46e5';
+      const accentDark = (plat && plat.dark) || '#111827';
+      const finish = (photoOk) => {
+        try {
+          ctx.textBaseline = 'alphabetic';
+          /* 배경 */
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+          const grad = ctx.createLinearGradient(0, 0, W, 300);
+          grad.addColorStop(0, accent); grad.addColorStop(1, accentDark);
+          ctx.fillStyle = grad; ctx.fillRect(0, 0, W, 300);
+          ctx.fillStyle = 'rgba(255,255,255,0.16)';
+          ctx.beginPath(); ctx.arc(620, 40, 180, 0, Math.PI * 2); ctx.fill();
+          /* 상단 라벨 */
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.font = '900 22px "Pretendard Variable", Arial, sans-serif';
+          ctx.fillText('DETAIL PAGE', 44, 62);
+          const catLabel = `${product.category || '상품'} · ${plat ? plat.name : '상상 쇼핑'}`;
+          ctx.font = '800 22px "Pretendard Variable", Arial, sans-serif';
+          const cw = ctx.measureText(catLabel).width + 36;
+          ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(44, 82, cw, 42);
+          ctx.fillStyle = '#ffffff'; ctx.fillText(catLabel, 62, 111);
+          ctx.font = '800 26px "Pretendard Variable", Arial, sans-serif';
+          ctx.fillText(product.brand || '가상 브랜드', 44, 170);
+          ctx.font = '900 40px "Pretendard Variable", Arial, sans-serif';
+          const lines1 = [];
+          let ln = '';
+          for (const ch of Array.from(String(product.name || ''))) {
+            if (ctx.measureText(ln + ch).width > W - 88 && ln) { lines1.push(ln); ln = ch; } else ln += ch;
+            if (lines1.length >= 2) break;
+          }
+          if (ln && lines1.length < 2) lines1.push(ln);
+          lines1.forEach((t, i) => ctx.fillText(t, 44, 222 + i * 48));
+          ctx.font = '600 22px "Pretendard Variable", Arial, sans-serif';
+          ctx.fillStyle = 'rgba(255,255,255,0.86)';
+          ctx.fillText(String(product.tagline || '').slice(0, 34), 44, 290);
+          /* 상품 사진 */
+          if (photoOk) {
+            drawCoverImage(ctx, canvas._photoImg, 0, 320, W, 700);
+          } else {
+            const g2 = ctx.createLinearGradient(0, 320, W, 1020);
+            g2.addColorStop(0, pal[1] || '#e0e7ff'); g2.addColorStop(1, pal[0] || '#4f46e5');
+            ctx.fillStyle = g2; ctx.fillRect(0, 320, W, 700);
+            ctx.fillStyle = 'rgba(17,24,39,0.55)'; ctx.font = '900 40px "Pretendard Variable", Arial, sans-serif';
+            ctx.fillText(product.name || '상품', 44, 680);
+          }
+          /* 가격 박스 */
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 1020, W, 170);
+          ctx.fillStyle = '#6b7280'; ctx.font = '700 22px "Pretendard Variable", Arial, sans-serif';
+          ctx.fillText('판매가', 44, 1068);
+          const price = firstOffer ? firstOffer.price : (product.street || product.msrp || 0);
+          ctx.fillStyle = '#111827'; ctx.font = '900 54px "Pretendard Variable", Arial, sans-serif';
+          ctx.fillText(`${Number(price).toLocaleString('ko-KR')}원`, 44, 1138);
+          if (product.msrp && product.msrp > price) {
+            ctx.fillStyle = '#9ca3af'; ctx.font = '600 24px "Pretendard Variable", Arial, sans-serif';
+            ctx.fillText(`정가 ${Number(product.msrp).toLocaleString('ko-KR')}원`, 44, 1176);
+          }
+          /* 카테고리·스펙 포인트 */
+          let y = 1240;
+          ctx.fillStyle = accentDark; ctx.font = '900 30px "Pretendard Variable", Arial, sans-serif';
+          ctx.fillText(product.category === '식품' ? '꼭 확인할 포인트' : '제품 포인트', 44, y);
+          y += 26;
+          ctx.fillStyle = accent; ctx.fillRect(44, y, 62, 6); y += 54;
+          const bullets = [];
+          String(product.tagline || '').split('·').forEach((t) => { if (t.trim()) bullets.push(t.trim()); });
+          (Array.isArray(product.specs) ? product.specs : []).forEach((t) => bullets.push(t));
+          (Array.isArray(product.tags) ? product.tags : []).filter((t) => t !== '무료배송').forEach((t) => bullets.push(t));
+          [...new Set(bullets)].slice(0, 8).forEach((b) => {
+            ctx.fillStyle = '#f1f5f9'; ctx.fillRect(44, y - 32, W - 88, 58);
+            ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(72, y, 8, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#1f2937'; ctx.font = '700 25px "Pretendard Variable", Arial, sans-serif';
+            ctx.fillText(String(b).slice(0, 30), 96, y + 9);
+            y += 72;
+            if (y > 1690) return;
+          });
+          ctx.fillStyle = '#9ca3af'; ctx.font = '600 19px "Pretendard Variable", Arial, sans-serif';
+          ctx.fillText('본 상품은 가상 시뮬레이션입니다 · 상상 쇼핑', 44, H - 42);
+          resolve(canvas.toDataURL('image/jpeg', 0.86));
+        } catch (err) { resolve(''); }
+      };
+      const img = new Image();
+      canvas._photoImg = img;
+      img.onload = () => finish(!!(img.naturalWidth > 0));
+      img.onerror = () => finish(false);
+      img.src = product.imgWide || product.photo || product.img || IS.DEFAULT_PHOTO;
+      if (img.complete && img.naturalWidth > 0) finish(true);
+    });
+    detailCanvasCache.set(key, promise);
+    return promise;
+  }
+  /* 동적/임의 상품용 캔버스 상세 이미지 렌더러를 테스트·확장에서도 쓸 수 있게 노출 */
+  if (window.IS) window.IS.renderDynamicDetail = buildDynamicDetailImage;
+  function wireDetailDescImage(product) {
+    const img = document.querySelector('#detail-layer.active [data-testid="detail-desc-img"]');
+    if (!img) return;
+    const swapToCanvas = () => {
+      if (img.dataset.canvasFallback === '1') return;
+      img.dataset.canvasFallback = '1';
+      buildDynamicDetailImage(product).then((url) => {
+        if (url && document.body.contains(img)) { img.src = url; img.dataset.dynamic = 'true'; }
+      });
+    };
+    const info = IS.resolveDetailInfo ? IS.resolveDetailInfo(product) : { dynamic: false };
+    if (info.dynamic) {
+      img.dataset.dynamic = 'true';
+      swapToCanvas();
+    }
+    img.addEventListener('error', swapToCanvas, { once: true });
+    if (img.complete && img.naturalWidth === 0) {
+      /* 이미 로드 실패한 경우(캐시/즉시 오류)에도 매칭 상세 이미지로 보충 */
+      const fallback = info.src || detailImgOf(product);
+      if (fallback && img.getAttribute('src') !== fallback) img.src = fallback;
+      else swapToCanvas();
+    }
+  }
+  /* 상품 상세 모달/판매 페이지 하단 — 카테고리별 세로형 상세 설명 이미지(assets/details/{id}.jpg) */
   function detailDescSectionHtml(product, opts = {}) {
     const src = detailImgOf(product);
     const isLux = !!opts.luxury;
@@ -251,6 +404,31 @@
     desc: '광고 시청 보상 · 최소 30,000원 이상 · 최대 10,000원 할인'
   };
 
+  /* v13: 몰 판매 페이지 전용 추가 쿠폰 — 그 몰·그 상품에만 적용되는 별도 'mall' 슬롯.
+     3만원 이상 상품은 5%(최대 5,000원), 3만원 미만 상품은 1,000원 정액 쿠폰이며
+     기존 기본(1) + 중복(1) + 카드(1) 조합 위에 1장 더 겹쳐 적용됩니다. */
+  function mallCouponFor(product, offer) {
+    if (!product || !offer) return null;
+    const p = PLATFORMS[offer.pid];
+    if (!p || !p.coupon || offer.pid === 'dept') return null;
+    const price = Number(offer.price) || 0;
+    const id = `mall-${offer.pid}-${product.id}`;
+    if (price >= 30000) {
+      return {
+        id, slot: 'mall', kind: 'mall', type: 'percent', value: 5, maxDiscount: 5000, minOrder: 0,
+        pid: offer.pid, productId: product.id,
+        label: `${p.name} 판매 페이지 전용 5% 추가 쿠폰`, shortLabel: '5% 할인',
+        tag: '몰 전용', desc: `이 몰·이 상품 전용 · 최대 ${won(5000)} 할인 · 다른 쿠폰과 중복 적용`
+      };
+    }
+    return {
+      id, slot: 'mall', kind: 'mall', type: 'fixed', value: 1000, maxDiscount: null, minOrder: 0,
+      pid: offer.pid, productId: product.id,
+      label: `${p.name} 판매 페이지 전용 1,000원 추가 할인 쿠폰`, shortLabel: '1,000원 할인',
+      tag: '몰 전용', desc: '이 몰·이 상품 전용 · 1,000원 정액 할인 · 다른 쿠폰과 중복 적용'
+    };
+  }
+
   function couponSlotOf(c) {
     if (c.slot) return c.slot;
     if (c.kind === 'card') return 'card';
@@ -275,6 +453,7 @@
     }
     const pick = state.couponPicks[key];
     for (const slot of COUPON_SLOT_ORDER) if (!(slot in pick)) pick[slot] = null;
+    if (!('mall' in pick)) pick.mall = null;
     return pick;
   }
 
@@ -342,6 +521,12 @@
       const best = list.filter((x) => x.slot === slot).sort((a, b) => b.amount - a.amount)[0];
       if (best) { picks[slot] = best.id; amount += best.amount; labels.push(best.label); }
     }
+    /* 몰 전용 추가 쿠폰은 발급(다운로드)된 경우에만 최대 조합에 포함됩니다. */
+    const mallC = mallCouponFor(product, offer);
+    if (mallC && isCouponClaimed(mallC.id)) {
+      const mallAmt = calcCouponAmount(mallC, lineAmount);
+      if (mallAmt > 0) { picks.mall = mallC.id; amount += mallAmt; labels.push(mallC.label); }
+    }
     amount = Math.min(amount, lineAmount);
     return { amount, picks, labels };
   }
@@ -352,7 +537,7 @@
     const coupons = allCouponsForOffer(product, offer);
     const pick = getCouponPick(product.id, offer.pid);
     const lines = [];
-    const applied = { base: null, stack: null, card: null };
+    const applied = { base: null, stack: null, card: null, mall: null };
     let discount = 0;
     for (const slot of COUPON_SLOT_ORDER) {
       const cid = pick[slot];
@@ -365,6 +550,16 @@
       discount += amt;
       applied[slot] = { id: c.id, amount: amt, label: c.label, kind: c.kind, slot };
       lines.push({ id: c.id, slot, kind: c.kind, label: c.label, amount: amt });
+    }
+    /* v13: 몰 판매 페이지 전용 추가 쿠폰('mall' 슬롯) — 다운로드(발급) + 적용 상태면 기존 조합에 더해 할인 */
+    const mallC = mallCouponFor(product, offer);
+    if (mallC && pick.mall === mallC.id && isCouponClaimed(mallC.id)) {
+      const mallAmt = calcCouponAmount(mallC, lineAmount);
+      if (mallAmt > 0) {
+        discount += mallAmt;
+        applied.mall = { id: mallC.id, amount: mallAmt, label: mallC.label, kind: mallC.kind, slot: 'mall' };
+        lines.push({ id: mallC.id, slot: 'mall', kind: mallC.kind, label: mallC.label, amount: mallAmt });
+      }
     }
     discount = Math.min(discount, lineAmount);
     const subtotal = lineAmount - discount;
@@ -1535,7 +1730,7 @@
     const isLightningProduct = p.category === '가전' && Array.isArray(p.specs);
     const showRange = !offerCtx && p.offers.length > 1;
     const cartPid = offerCtx ? offerCtx.pid : p.offers[0].pid;
-    return `<article class="product-card ${isNew ? 'is-new' : ''} ${isLightningProduct ? 'tech-card' : ''} ${exclusive ? 'is-exclusive' : ''}" data-action="open-product" data-id="${p.id}" data-testid="product-card" data-exclusive="${exclusive || ''}">
+    return `<article class="product-card ${isNew ? 'is-new' : ''} ${isLightningProduct ? 'tech-card' : ''} ${exclusive ? 'is-exclusive' : ''}" data-action="open-product" data-id="${p.id}" ${contextPid ? `data-ctx-pid="${contextPid}"` : ''} data-testid="product-card" data-exclusive="${exclusive || ''}">
       <div class="card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <span class="card-badge">${p.badge}</span>
@@ -1659,6 +1854,13 @@
   /* ============================================================
      DETAIL SHEET
      ============================================================ */
+  function productIsExclusive(product) {
+    return !!(product && (product.exclusivePlatform || product.offers.length <= 1));
+  }
+
+  /* v13: 상품 진입 경로에 따라 초기 뷰를 결정합니다.
+     - 단독판매 상품이거나 개별 쇼핑몰 사이트에서 상품을 클릭해 들어온 경우 → 해당 몰 '상품 판매 페이지'로 바로 열림
+     - 상상 포털(전체 피드)에서 여러 몰을 비교하는 상품으로 들어온 경우 → '가격비교 · 쿠폰 조합' 뷰 */
   function openProduct(id, preselectPid) {
     if (!state.onboarded) {
       toast('먼저 직업을 골라 세후 월급을 받아 보세요!', 'info');
@@ -1666,9 +1868,11 @@
     }
     const product = findProduct(id);
     if (!product) return;
-    const wantPid = preselectPid && getOffer(product, preselectPid) ? preselectPid : cheapestBasePid(product);
+    const fromMall = !!(preselectPid && getOffer(product, preselectPid));
+    const wantPid = fromMall ? preselectPid : cheapestBasePid(product);
     const offer = getOffer(product, wantPid) || product.offers[0];
-    state.detail = { productId: product.id, pid: offer.pid, isAd: isAdProduct(product.id) };
+    const view = (productIsExclusive(product) || fromMall) ? 'mall' : 'compare';
+    state.detail = { productId: product.id, pid: offer.pid, view, isAd: isAdProduct(product.id) };
     state.finding = false;
     state.reviewDraftRating = 5;
     getCState(product.id, offer);
@@ -1683,33 +1887,52 @@
     setTimeout(() => { refreshMallRankingDom(true); }, 80);
   }
 
-  function renderDetail() {
+  /* 가격비교 뷰의 몰 행을 누르면 해당 몰의 전용 상품 판매 페이지(서브페이지 뷰)로 이동 */
+  function openMallSalePage(pid) {
     const d = state.detail;
     if (!d) return;
     const product = findProduct(d.productId);
-    if (!product) return;
-    const offer = getOffer(product, d.pid) || product.offers[0];
+    const offer = product ? getOffer(product, pid) : null;
+    if (!offer) {
+      const cur = product ? (getOffer(product, d.pid) || product.offers[0]) : null;
+      if (!cur) return;
+      d.pid = cur.pid;
+    } else {
+      d.pid = offer.pid;
+    }
+    d.view = 'mall';
+    state.finding = false;
+    state.reviewDraftRating = 5;
+    const finalOffer = getOffer(product, d.pid) || product.offers[0];
+    getCState(product.id, finalOffer);
+    renderDetail();
+    const sc = document.getElementById('detail-scroll');
+    if (sc) sc.scrollTop = 0;
+  }
+
+  /* 판매 페이지 상단 '← 가격비교로 돌아가기' → 같은 상품의 가격비교 · 쿠폰 조합 뷰로 복귀 */
+  function backToCompareView() {
+    const d = state.detail;
+    if (!d) return;
+    d.view = 'compare';
+    state.finding = false;
+    renderDetail();
+    const sc = document.getElementById('detail-scroll');
+    if (sc) sc.scrollTop = 0;
+  }
+
+  function detailTopBlocksHtml(product, offer, d) {
     const platform = PLATFORMS[offer.pid];
     const best = productDisplayBest(product);
     const bestRate = Math.max(0, Math.round((1 - best.final / product.msrp) * 100));
-    const wished = state.wishlist.includes(product.id);
     const exclusiveId = product.exclusivePlatform || null;
-    const isExclusive = !!exclusiveId;
+    const isExclusive = productIsExclusive(product);
     const hasSpecs = Array.isArray(product.specs) && product.specs.length > 0;
     const rs = getMallReviewSummary(offer.pid, product);
     const ratingLine = rs
       ? `<b data-testid="detail-rating-score">★ ${rs.avg.toFixed(1)}</b> · <span data-testid="detail-rating-count">리뷰 ${num(rs.count)}개</span> · ${PLATFORMS[offer.pid].name} 기준`
       : '백화점 VIP 상품';
-
-    const html = `
-      <div class="sheet-backdrop" data-action="close-detail"></div>
-      <section class="detail-sheet ${hasSpecs ? 'tech-detail-sheet' : ''}" data-testid="detail-sheet" data-product-id="${product.id}" data-exclusive="${product.exclusivePlatform || ''}">
-        <header class="detail-header">
-          <button class="icon-btn" data-action="close-detail" aria-label="뒤로">←</button>
-          <div class="detail-header-title">${isExclusive ? '단독판매 · 쿠폰 조합' : '가격비교 · 쿠폰 조합'}</div>
-          <button class="icon-btn ${wished ? 'wished' : ''}" data-action="detail-wish" id="detail-wish" aria-label="찜하기">${wished ? '♥' : '♡'}</button>
-        </header>
-        <div class="detail-scroll" id="detail-scroll">
+    return `
           <div class="detail-hero">
             <img src="${product.imgWide || product.img}" alt="${product.name}">
             ${d.isAd ? `<div class="detail-hero-ad"><span class="ad-badge">AD</span><button class="ad-info-btn" data-action="ad-info" data-id="${product.id}">ⓘ</button></div>` : ''}
@@ -1728,28 +1951,93 @@
           ${hasSpecs ? `<section class="tech-detail-panel" data-testid="tech-detail-panel">
             <div class="tdp-head"><span class="tdp-tag">SPEC</span><span class="tech-energy-badge" data-testid="detail-energy-badge">${product.energy}</span><span class="tech-perf-chip" data-testid="detail-perf-badge">${product.perf}</span></div>
             <div class="spec-grid">${product.specs.map((s) => `<span class="spec-chip" data-testid="spec-chip">${s}</span>`).join('')}</div>
-          </section>` : ''}
+          </section>` : ''}`;
+  }
+
+  function detailHeaderHtml(product, mode) {
+    const wished = state.wishlist.includes(product.id);
+    let title;
+    if (mode === 'mall') title = `${PLATFORMS[state.detail.pid].emoji} ${PLATFORMS[state.detail.pid].name} 공식 판매 페이지`;
+    else title = productIsExclusive(product) ? '단독판매 · 쿠폰 조합' : '가격비교 · 쿠폰 조합';
+    return `<header class="detail-header">
+          <button class="icon-btn" data-action="close-detail" aria-label="뒤로">←</button>
+          <div class="detail-header-title">${title}</div>
+          <button class="icon-btn ${wished ? 'wished' : ''}" data-action="detail-wish" id="detail-wish" aria-label="찜하기">${wished ? '♥' : '♡'}</button>
+        </header>`;
+  }
+
+  function mallPanelHtml() {
+    return `<section class="mall-panel" id="mall-panel" data-testid="mall-panel">
+            <div class="mall-head" id="mall-head"></div>
+            <div id="coupon-find"></div>
+            <div id="secret-coupon-box"></div>
+            <div class="coupon-label"><span>🎟️ 내 쿠폰 조합 (직접 선택)</span><span>기본 1장 + 중복 1장 + 카드 1장</span></div>
+            <div class="coupon-list" id="coupon-list"></div>
+          </section>`;
+  }
+
+  function compareSheetHtml(product, offer, d) {
+    const isExclusive = productIsExclusive(product);
+    const hasSpecs = Array.isArray(product.specs) && product.specs.length > 0;
+    return `
+      <div class="sheet-backdrop" data-action="close-detail"></div>
+      <section class="detail-sheet compare-sheet ${hasSpecs ? 'tech-detail-sheet' : ''}" data-testid="detail-sheet" data-view="compare" data-product-id="${product.id}" data-exclusive="${product.exclusivePlatform || ''}" data-platform="${offer.pid}">
+        ${detailHeaderHtml(product, 'compare')}
+        <div class="detail-scroll" id="detail-scroll">
+          ${detailTopBlocksHtml(product, offer, d)}
           <section class="compare-card">
             <div class="section-head"><h2>${isExclusive ? '단독판매 플랫폼' : `몰별 가격비교 (${product.offers.length}개 몰)`}</h2><span class="live-dot">${isExclusive ? '타 몰 없음' : '실시간 최저가'}</span></div>
             <div class="compare-table">
               <div class="compare-row compare-head"><span>몰</span><span>기본가</span><span>배송비</span><span>실질가</span></div>
               <div id="compare-body"></div>
             </div>
-            <div class="compare-note" id="compare-note" data-testid="compare-note">${isExclusive ? '⚡ 단독판매 상품은 해당 플랫폼에서만 구매할 수 있어 가격비교 타 몰이 없습니다.' : '💡 쿠폰은 이벤트 페이지에서 받은 뒤 상세·장바구니에서 직접 선택해 조합합니다.'}</div>
+            <div class="compare-note" id="compare-note" data-testid="compare-note"></div>
           </section>
-          <section class="mall-panel" id="mall-panel" data-testid="mall-panel">
-            <div class="mall-head" id="mall-head"></div>
-            <div id="coupon-find"></div>
-            <div id="secret-coupon-box"></div>
-            <div class="coupon-label"><span>🎟️ 내 쿠폰 조합 (직접 선택)</span><span>기본 1장 + 중복 1장 + 카드 1장</span></div>
-            <div class="coupon-list" id="coupon-list"></div>
-          </section>
-          ${detailDescSectionHtml(product)}
-          <div id="review-root"></div>
+          <button type="button" class="go-mall-sale-btn" id="go-mall-sale-btn" data-action="open-mall-sale" data-pid="${offer.pid}" data-testid="go-mall-sale-btn">🛍️ ${PLATFORMS[offer.pid].name} 판매 페이지로 이동 · 전용 쿠폰·리뷰·상세 설명 보기 →</button>
+          ${mallPanelHtml()}
           <div class="detail-spacer"></div>
         </div>
         <div class="detail-bottom" id="detail-bottom"></div>
       </section>`;
+  }
+
+  function mallSaleSheetHtml(product, offer, d) {
+    const p = PLATFORMS[offer.pid];
+    return `
+      <div class="sheet-backdrop" data-action="close-detail"></div>
+      <section class="detail-sheet mall-sale-sheet" data-testid="detail-sheet" data-view="mall" data-product-id="${product.id}" data-exclusive="${product.exclusivePlatform || ''}" data-platform="${offer.pid}" style="--pc:${p.color};--pcs:${p.soft};--pd:${p.dark};--pcdeep:${p.deep || p.dark};--pcaccent:${p.accent || '#fde68a'}">
+        ${detailHeaderHtml(product, 'mall')}
+        <div class="detail-scroll" id="detail-scroll">
+          <div class="mall-sale-page" data-testid="mall-sale-page" data-platform="${offer.pid}" data-product-id="${product.id}">
+            <button type="button" class="sale-back-compare" data-action="back-to-compare" data-testid="back-to-compare">← 가격비교로 돌아가기</button>
+            <div class="sale-mall-header" data-testid="mall-sale-header" data-platform="${offer.pid}">
+              <div class="smh-top">
+                <span class="smh-logo">${platformLogoSvg(offer.pid, 34)}</span>
+                <span class="smh-names"><strong>${p.emoji} ${p.name}</strong><small>${p.en} · ${p.tagline}</small></span>
+                <span class="smh-badge">공식 판매</span>
+              </div>
+              <div class="smh-sub">${p.bannerTitle} · ${p.bannerSub}</div>
+            </div>
+            ${detailTopBlocksHtml(product, offer, d)}
+            <section class="mall-exclusive-coupon" id="mall-exclusive-coupon" data-testid="mall-exclusive-coupon" data-pid="${offer.pid}" data-product-id="${product.id}"></section>
+            ${mallPanelHtml()}
+            ${detailDescSectionHtml(product)}
+            <div id="review-root"></div>
+            <div class="detail-spacer"></div>
+          </div>
+        </div>
+        <div class="detail-bottom" id="detail-bottom"></div>
+      </section>`;
+  }
+
+  function renderDetail() {
+    const d = state.detail;
+    if (!d) return;
+    const product = findProduct(d.productId);
+    if (!product) return;
+    const offer = getOffer(product, d.pid) || product.offers[0];
+    d.pid = offer.pid;
+    const html = d.view === 'mall' ? mallSaleSheetHtml(product, offer, d) : compareSheetHtml(product, offer, d);
     showLayer('detail-layer', html);
     updateDetailAll({ initial: true });
   }
@@ -1765,8 +2053,9 @@
       const isWinner = offer.pid === winnerPid;
       const isBaseMin = offer.pid === baseMin.pid;
       return `<button class="compare-row offer-row ${selected ? 'selected' : ''} ${isWinner ? 'winner' : ''}"
-          data-action="select-offer" data-pid="${offer.pid}" data-testid="offer-row"
+          data-action="open-mall-sale" data-pid="${offer.pid}" data-testid="offer-row"
           data-pid-test="${offer.pid}" data-winner="${isWinner}" data-base-min="${isBaseMin}" data-final="${pr.final}"
+          aria-label="${p.name} 판매 페이지 열기"
           style="--pc:${p.color};--pcs:${p.soft}">
         <span class="offer-mall">
           <span class="offer-mall-top">${platformLogoSvg(offer.pid, 20)}<strong>${p.name}</strong></span>
@@ -1894,6 +2183,41 @@
     return `${couponSlotRowsHtml(product, offer, offer.price, { context: 'detail', pr })}${comboFeedbackHtml(product, offer, pr)}`;
   }
 
+  /* v13: 몰 판매 페이지 전용 추가 쿠폰 다운로드 섹션 — 누르면 발급과 동시에 최종 결제금액에 즉시 반영 */
+  function mallExclusiveCouponHtml(product, offer) {
+    const c = mallCouponFor(product, offer);
+    if (!c) return '';
+    const p = PLATFORMS[offer.pid];
+    const claimed = isCouponClaimed(c.id);
+    const pick = getCouponPick(product.id, offer.pid);
+    const applied = claimed && pick.mall === c.id;
+    const amount = calcCouponAmount(c, offer.price);
+    const rule = c.type === 'percent'
+      ? `상품가의 5% 할인 · 최대 ${won(c.maxDiscount)} · 최소 주문금액 없음`
+      : '1,000원 정액 할인 · 최소 주문금액 없음';
+    let btnLabel;
+    if (!claimed) btnLabel = `⬇ ${c.shortLabel} 몰 전용 쿠폰 다운로드`;
+    else if (applied) btnLabel = '✓ 적용 중 · 누르면 해제';
+    else btnLabel = '쿠폰 적용하기';
+    const stateTxt = !claimed
+      ? '⬇ 버튼을 누르면 다운로드와 동시에 이 몰·이 상품 결제에 자동 적용됩니다'
+      : applied ? `✓ 다운로드 완료 · 지금 이 몰 결제에 -${won(amount)} 적용 중`
+      : '다운로드 완료 · 아직 적용되지 않음';
+    return `<div class="mec-card" data-testid="mall-coupon-item" data-coupon-id="${c.id}" data-coupon-kind="${c.kind}" data-coupon-type="${c.type}" data-coupon-value="${c.value}" data-claimed="${claimed}" data-applied="${applied}" data-amount="${amount}" style="--pc:${p.color};--pcs:${p.soft};--pd:${p.dark}">
+      <div class="mec-head">
+        <span class="mec-badge">MALL ONLY</span>
+        <h3>🎟️ ${p.name} 판매 페이지 전용 추가 쿠폰</h3>
+      </div>
+      <div class="mec-ticket">
+        <div class="mec-ticket-left"><strong>${c.shortLabel}</strong><small>${rule}</small></div>
+        <div class="mec-ticket-right">-${won(amount)}</div>
+      </div>
+      <p class="mec-desc">이 몰의 이 상품에만 쓰는 별도 쿠폰이에요. 기본·중복·카드 쿠폰 조합과 중복 적용됩니다.</p>
+      <button type="button" class="mec-claim-btn ${claimed ? 'claimed' : ''} ${applied ? 'applied' : ''}" data-action="claim-mall-coupon" data-id="${product.id}" data-pid="${offer.pid}" data-testid="mall-coupon-claim-btn" aria-pressed="${applied}">${btnLabel}</button>
+      <div class="mec-status" data-testid="mall-coupon-status">${stateTxt}</div>
+    </div>`;
+  }
+
   function secretCouponHtml(product, offer, cs) {
     if (cs && cs.secretUnlocked) {
       return `<div class="secret-coupon unlocked" data-testid="secret-coupon-unlocked">🎬 <b>비밀 15% 추가 쿠폰 해금됨</b> · 중복·보너스 슬롯에서 선택해 적용 (최소 30,000원 이상 · 최대 10,000원 할인)</div>`;
@@ -1944,38 +2268,53 @@
     if (!product) return;
     const offer = getOffer(product, d.pid) || product.offers[0];
     const compareEl = document.getElementById('compare-body');
-    if (!compareEl) return;
+    const mallHeadEl = document.getElementById('mall-head');
+    if (!compareEl && !mallHeadEl) return;
 
     const oldFinalEl = document.getElementById('final-price');
     const oldFinal = oldFinalEl ? Number(oldFinalEl.dataset.value) : null;
 
     const { entries, winnerPid } = computeOfferEntries(product);
     const pr = calcOfferPricing(offer, getCState(product.id, offer), product);
-    compareEl.innerHTML = compareRowsHtml(product, entries, winnerPid);
-    document.getElementById('mall-head').innerHTML = mallHeadHtml(offer, pr);
-    const noteEl = document.getElementById('compare-note');
-    if (noteEl) {
-      const shipNote = pr.freeShipping
-        ? `🚚 ${PLATFORMS[offer.pid].name} 배달비 무료 (${won(pr.freeThreshold)} 이상)`
-        : `🚚 ${PLATFORMS[offer.pid].name} 배달비 ${won(pr.shipping)} · ${won(pr.remainingForFree)} 더 담으면 무료배송 (${won(pr.freeThreshold)} 이상)`;
-      noteEl.innerHTML = product.exclusivePlatform
-        ? `⚡ 단독판매 상품 · ${shipNote} · 배송비는 쿠폰 할인 전 금액 기준`
-        : `💡 쿠폰은 각 플랫폼 이벤트 페이지에서 발급 · ${shipNote} · 배송비는 쿠폰 할인 전 금액 기준`;
+    const isExclusive = productIsExclusive(product);
+    if (compareEl) {
+      compareEl.innerHTML = compareRowsHtml(product, entries, winnerPid);
+      const noteEl = document.getElementById('compare-note');
+      if (noteEl) {
+        const shipNote = pr.freeShipping
+          ? `🚚 ${PLATFORMS[offer.pid].name} 배달비 무료 (${won(pr.freeThreshold)} 이상)`
+          : `🚚 ${PLATFORMS[offer.pid].name} 배달비 ${won(pr.shipping)} · ${won(pr.remainingForFree)} 더 담으면 무료배송 (${won(pr.freeThreshold)} 이상)`;
+        noteEl.innerHTML = isExclusive
+          ? `⚡ 단독판매 상품 · 몰을 누르면 해당 쇼핑몰 판매 페이지로 이동 · ${shipNote} · 배송비는 쿠폰 할인 전 금액 기준`
+          : `💡 몰을 누르면 해당 쇼핑몰 판매 페이지로 이동 · 쿠폰은 각 플랫폼 이벤트 페이지에서 발급 · ${shipNote} · 배송비는 쿠폰 할인 전 금액 기준`;
+      }
+      const goBtn = document.getElementById('go-mall-sale-btn');
+      if (goBtn) {
+        goBtn.setAttribute('data-pid', offer.pid);
+        goBtn.innerHTML = `🛍️ ${PLATFORMS[offer.pid].name} 판매 페이지로 이동 · 전용 쿠폰·리뷰·상세 설명 보기 →`;
+      }
     }
-    document.getElementById('coupon-find').innerHTML = couponIssueHtml(product, offer);
+    if (mallHeadEl) mallHeadEl.innerHTML = mallHeadHtml(offer, pr);
+    const couponFindEl = document.getElementById('coupon-find');
+    if (couponFindEl) couponFindEl.innerHTML = couponIssueHtml(product, offer);
     const scBox = document.getElementById('secret-coupon-box');
     if (scBox) scBox.innerHTML = secretCouponHtml(product, offer, getCState(product.id, offer));
-    document.getElementById('coupon-list').innerHTML = couponListHtml(product, offer);
+    const couponListEl = document.getElementById('coupon-list');
+    if (couponListEl) couponListEl.innerHTML = couponListHtml(product, offer);
+    const mecEl = document.getElementById('mall-exclusive-coupon');
+    if (mecEl) mecEl.innerHTML = mallExclusiveCouponHtml(product, offer);
 
     const bump = oldFinal !== null && oldFinal !== pr.final;
-    document.getElementById('detail-bottom').innerHTML = bottomSummaryHtml(product, offer, pr, bump);
+    const bottomEl = document.getElementById('detail-bottom');
+    if (bottomEl) bottomEl.innerHTML = bottomSummaryHtml(product, offer, pr, bump);
 
     const rs = getMallReviewSummary(offer.pid, product);
     const ratingEl = document.getElementById('detail-rating');
     if (ratingEl && rs) {
-      ratingEl.innerHTML = `<b data-testid="detail-rating-score">★ ${rs.avg.toFixed(1)}</b> · <span data-testid="detail-rating-count">리뷰 ${num(rs.count)}개</span> · ${PLATFORMS[offer.pid].name} 기준 · ${product.exclusivePlatform ? '단독판매 상품' : `${product.offers.length}개 몰 실시간 비교`}`;
+      ratingEl.innerHTML = `<b data-testid="detail-rating-score">★ ${rs.avg.toFixed(1)}</b> · <span data-testid="detail-rating-count">리뷰 ${num(rs.count)}개</span> · ${PLATFORMS[offer.pid].name} 기준 · ${isExclusive ? '단독판매 상품' : `${product.offers.length}개 몰 실시간 비교`}`;
     }
     if (document.getElementById('review-root')) renderReviewRoot();
+    wireDetailDescImage(product);
 
     state.popCouponIds = new Set();
 
@@ -1997,6 +2336,7 @@
     getCState(product.id, offer);
     updateDetailAll({});
   }
+
 
   /* 수동 쿠폰 선택/해제 — 슬롯당 1장만 선택되며, 다른 쿠폰을 누르면 그 슬롯에서 교체됩니다. */
   function toggleCouponPick(productId, pid, cid, slot) {
@@ -2038,6 +2378,34 @@
         setTimeout(() => toast(`👑 최종 1위 역전! ${PLATFORMS[newWinner].name} ${won(winEntry.pr.final)}이 제일 싸요!`, 'crown'), 260);
       }
     }
+  }
+
+  /* v13: 몰 판매 페이지 전용 쿠폰 다운로드(발급) + 즉시 적용 / 해제 */
+  function claimMallCoupon(productId, pid) {
+    const product = findProduct(productId);
+    const offer = product ? getOffer(product, pid) : null;
+    const c = mallCouponFor(product, offer);
+    if (!c) return;
+    const pick = getCouponPick(product.id, pid);
+    const wasClaimed = isCouponClaimed(c.id);
+    const wasApplied = wasClaimed && pick.mall === c.id;
+    let msg = '';
+    if (!wasClaimed) {
+      state.claimedCoupons[c.id] = true;
+      pick.mall = c.id;
+      msg = `🎟️ ${c.label} 다운로드 완료! 결제 금액에 즉시 적용됐어요`;
+    } else if (wasApplied) {
+      pick.mall = null;
+      msg = `🎟️ ${c.label} 적용을 해제했어요`;
+    } else {
+      pick.mall = c.id;
+      msg = `🎟️ ${c.label} 적용! 최종 결제금액이 바로 할인됐어요`;
+    }
+    persist();
+    if (state.detail) updateDetailAll({});
+    else if (state.tab === 'cart' && !state.detail) renderCartKeepOpen();
+    if (wasClaimed && wasApplied) { toast(msg, 'info'); }
+    else { burstConfetti(12); toast(msg, 'success'); }
   }
 
   function toggleWish(id) {
@@ -2865,6 +3233,14 @@
   function handleGenerate() {
     const existing = allProducts().map((p) => p.brand);
     const product = generateImaginaryProduct(existing);
+    /* v13: 새 브랜드·상품 생성 시에도 대표 이미지(img)와 카테고리별 상세 설명 이미지(detailImg)를 반드시 함께 첨부 */
+    if (IS.resolveDetailInfo) {
+      const info = IS.resolveDetailInfo(product);
+      product.detailImg = info.src;
+      product.detailImgDynamic = !!info.dynamic;
+    } else if (!product.detailImg) {
+      product.detailImg = detailImgForPhoto(product.photo || product.img);
+    }
     state.generated.unshift(product);
     state.newProductId = product.id;
     state.tab = 'shop';
@@ -4164,6 +4540,15 @@
       }
       case 'select-offer':
         selectOffer(target.dataset.pid);
+        break;
+      case 'open-mall-sale':
+        openMallSalePage(target.dataset.pid);
+        break;
+      case 'back-to-compare':
+        backToCompareView();
+        break;
+      case 'claim-mall-coupon':
+        claimMallCoupon(target.dataset.id, target.dataset.pid);
         break;
       case 'toggle-coupon':
         if (state.detail) {

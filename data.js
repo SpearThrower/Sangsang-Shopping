@@ -442,9 +442,68 @@
   }
 
   /* 실사 사진 경로(assets/products/{stem}.jpg) → 카테고리별 상세 설명 이미지(assets/details/{stem}.jpg) */
+  function photoStem(src) {
+    if (typeof src !== 'string') return '';
+    const m = src.match(/assets\/(?:products|details)\/([a-z0-9_]+)\.jpe?g(?:[?#].*)?$/i);
+    return m ? m[1].toLowerCase() : '';
+  }
   function detailImgForPhoto(photo) {
-    const stem = isRealPhoto(photo) ? photo.split('/').pop().replace(/\.jpg$/i, '') : 'p1';
+    /* 파일명은 항상 소문자 stems(assets/details/*.jpg)와 1:1 대응 — 대소문자 차이로 인한 누락 방지 */
+    const stem = photoStem(photo) || 'p1';
     return `assets/details/${stem}.jpg`;
+  }
+
+  /* v13: 상세 이미지 전수 점검 유틸 — 카탈로그(일반·번개전자·광고·백화점) + GEN_ITEMS 템플릿의
+     모든 대표 사진 stem이 assets/details/*.jpg와 1:1로 존재하는지 런타임에 대조합니다. */
+  let _detailStems = null;
+  function knownDetailStems() {
+    if (_detailStems) return _detailStems;
+    const set = new Set(['p1']);
+    const add = (arr) => (arr || []).forEach((s) => {
+      const st = photoStem(s && (s.photo || s.img));
+      if (st) set.add(st);
+    });
+    add(BASE_SPECS); add(ELEC_SPECS); add(AD_SPECS); add(LUXURY_SPECS);
+    if (typeof GEN_ITEMS !== 'undefined' && GEN_ITEMS) {
+      Object.values(GEN_ITEMS).flat().forEach((t) => { const st = photoStem(t && t.photo); if (st) set.add(st); });
+    }
+    _detailStems = set;
+    return set;
+  }
+  function hasDetailAsset(photo) {
+    const st = photoStem(photo);
+    return !!st && knownDetailStems().has(st);
+  }
+  /* 카테고리별 대표 상세 이미지(알 수 없는 커스텀 상품의 즉시 표시용 폴백) */
+  const DETAIL_FALLBACK_BY_CAT = {
+    '테크': 'p1', '패션': 'p5', '식품': 'p9', '리빙': 'p44', '가전': 'elec1',
+    '부티크': 'lux9', '고메': 'lux_food1', '테크·오디오': 'lux5'
+  };
+  /* 상품 1건의 상세 설명 이미지 경로를 항상 확정합니다.
+     - 자체 detailImg/photo가 assets/details 파일과 매칭되면 그 파일 사용(dynamic:false)
+     - GEN_ITEMS 템플릿과 매칭되면 템플릿 사진의 상세 파일 사용(dynamic:false)
+     - 어떤 파일과도 매칭되지 않는 동적/임의 상품은 카테고리 대표 이미지를 우선 표시하고
+       app.js가 상품 대표 사진·카테고리·스펙으로 캔버스 상세 이미지를 즉시 렌더링합니다(dynamic:true) */
+  function resolveDetailInfo(product) {
+    const p = product || {};
+    const stems = knownDetailStems();
+    const matchSrc = (src) => {
+      const st = photoStem(src);
+      return (st && stems.has(st)) ? `assets/details/${st}.jpg` : '';
+    };
+    for (const cand of [p.detailImg, p.photo, p.img, p.imgWide]) {
+      const hit = matchSrc(cand);
+      if (hit) return { src: hit, dynamic: false, matched: 'self' };
+    }
+    if (typeof findGenTemplateFor === 'function') {
+      const tpl = findGenTemplateFor(p);
+      if (tpl) {
+        const hit = matchSrc(tpl.photo);
+        if (hit) return { src: hit, dynamic: false, matched: 'gen-template' };
+      }
+    }
+    const fbStem = DETAIL_FALLBACK_BY_CAT[p.category] || DETAIL_FALLBACK_BY_CAT[p.line] || 'p1';
+    return { src: `assets/details/${fbStem}.jpg`, dynamic: true, matched: 'category-fallback', fallbackStem: fbStem };
   }
 
   function hydrateProduct(s) {
@@ -879,6 +938,7 @@
     LUXURY_PRODUCTS, LUXURY_SPECS, VIP_TIERS,
     JOBS: JOBS_WITH_PAY, calcPayroll,
     GEN_ITEMS, GEN_BRANDS_BY_CAT, DEFAULT_PHOTO, isRealPhoto, resolveProductPhoto, detailImgForPhoto,
+    photoStem, knownDetailStems, hasDetailAsset, resolveDetailInfo, DETAIL_FALLBACK_BY_CAT,
     generateImaginaryProduct
   };
 })();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v11 — Playwright(390×844) 전체 검증 + 스크린샷 36장.
+"""상상 쇼핑 모바일 웹앱(PWA) v13 — Playwright(390×844) 전체 검증 + 스크린샷 45장.
 
 검증 범위
   1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 5탭(쇼핑/🏛️ 백화점/🛒 장바구니/월급·지갑/주문내역)
@@ -15,7 +15,7 @@
   9) 백화점 VIP · 브랜드관 10곳 별도 UI(시그니처 컬러·히스토리·취급 카테고리·전용 컬렉션) · 명품 배달비(10,000원/40만원 무료)
  10) 플랫폼별 분리 장바구니(6개 서브탭 · 수량 조절 · 배지 · 백화점 제외) · 합산 결제 · 배달비 3천/4만·5천/10만
  11) 단일 결제 · 상상페이 · 주문/영수증 · 국내/해외 배송 지도 · 월급·지갑 · 잔액 부족 차단 · 새로고침 영속성
- 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v12
+ 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v13
 
 v7 추가 검증
  13) 포털(전체) ↔ 개별 쇼핑몰 독립 사이트 전환(← 상상 포털 · 몰 전용 상단바/내비 · 포털 칩 제거 · 테마 배경)
@@ -56,6 +56,13 @@ v12 추가 검증 (전 상품 카테고리별 상세 설명 이미지 · 109종)
  33) 상세 모달 구매·쿠폰 영역(mall-panel) 아래 '상품 상세 설명' 섹션 · 모달 폭에 여백 없이 꽉 차게 표시(naturalWidth=700 · 가로 넘침 0)
  34) 카테고리별 로드 확인: 옷신사 패션(ots1) · 리빙·케어(p44) · 번개전자(elec2) · 테크(p1) · 식품(p9) · 광고(ad1) · 백화점 패션(lux9) · 고메(lux_food1) · 향수(lux15) · 방앤올슨(lux5)
  35) 서비스 워커 is-cache-v12 런타임 캐시에 상세 설명 이미지 저장 · 스크린샷 36~40 상세 설명 화면
+
+v13 추가 검증 (가격비교 → 쇼핑몰 상품 판매 페이지 · 몰 전용 추가 쿠폰 · 리뷰/상세 이미지 배치 · detailImg 전수)
+ 36) 가격비교 뷰(compare)는 비교·몰 선택 진입에 집중하고 리뷰·상품 설명 이미지는 몰 판매 페이지(mall)에 배치
+ 37) 가격비교 몰 행/버튼 클릭 → 브랜드 컬러·헤더가 적용된 해당 몰 상품 판매 페이지(서브페이지)로 이동 · ← 가격비교로 돌아가기
+ 38) 판매 페이지 내 몰 전용 추가 쿠폰(3만원 이상 5% 최대 5,000원 / 3만원 미만 1,000원) 다운로드 → 즉시 적용 · 기존 조합과 중복
+ 39) 판매 페이지 리뷰·별점·작성 폼 + 상품 설명 이미지(naturalWidth 700) 표시 · 단독판매/몰 사이트 진입은 판매 페이지 바로 열림
+ 40) 일반 79 + 광고 4 + 백화점 26 + 실시간 생성 + 레거시 customProducts 전수 detailImg 확정·로드 에러 0 · 캔버스 동적 상세 렌더러 보장 · is-cache-v13
 """
 import functools
 import http.server
@@ -794,12 +801,19 @@ def main():
         check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '89000' and page.get_attribute('[data-testid="combo-feedback"]', 'data-max-hit') == 'true', '브랜드 쿠폰 재선택 → 89,000원 최대 조합 복귀')
         # 6) 다른 몰(초록장터) 미발급 CTA
         page.locator('[data-testid="offer-row"][data-pid-test="nava"]').click()
-        page.wait_for_timeout(240)
+        page.wait_for_timeout(320)
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'mall' and page.get_attribute('[data-testid="mall-sale-page"]', 'data-platform') == 'nava',
+              'v13: 가격비교 몰 행 클릭 → 초록장터 상품 판매 페이지로 이동')
         check('초록장터 이벤트 페이지에서 쿠폰 받기 →' in page.locator('[data-testid="go-event-coupon-btn"]').inner_text().replace('\n', ' ') and page.locator('[data-testid="locked-coupon"]').count() == 6 and page.locator('[data-testid="coupon-item"]').count() == 0,
-              '다른 몰 선택 시 해당 몰 이벤트 페이지 CTA + 잠금 6장')
+              '다른 몰 판매 페이지에서도 해당 몰 이벤트 페이지 CTA + 잠금 6장')
+        page.locator('[data-testid="back-to-compare"]').click()
+        page.wait_for_timeout(320)
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'compare', '← 가격비교로 돌아가기 → 가격비교 뷰 복귀')
         page.locator('[data-testid="offer-row"][data-pid-test="coupbang"]').click()
-        page.wait_for_timeout(230)
-        # 상세 스크린샷
+        page.wait_for_timeout(300)
+        page.locator('[data-testid="back-to-compare"]').click()
+        page.wait_for_timeout(300)
+        # 상세 스크린샷 (쿠빵 선택된 가격비교 뷰)
         wait_toasts_clear(page)
         shot_detail = os.path.join(SHOTS, '09-detail-modal.png')
         page.screenshot(path=shot_detail)
@@ -839,18 +853,32 @@ def main():
         open_platform(page, 'otsinsa')
         open_product_detail(page, 'ots1')
         check('옷신사 단독판매' in page.inner_text('[data-testid="detail-exclusive-badge"]') and page.locator('[data-testid="exclusive-banner"]').count() == 1, '옷신사 단독판매 상세 배지·배너')
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'mall' and page.get_attribute('[data-testid="mall-sale-page"]', 'data-platform') == 'otsinsa',
+              'v13: 단독판매 상품(ots1)은 옷신사 상품 판매 페이지로 바로 진입')
+        check('← 가격비교로 돌아가기' in page.inner_text('[data-testid="back-to-compare"]') and page.locator('[data-testid="detail-desc"]').count() == 1 and page.locator('[data-testid="review-section"]').count() == 1,
+              '판매 페이지: ← 가격비교로 돌아가기 버튼 + 상품 설명 이미지 + 리뷰 표시')
         check('옷신사 아우터·패션 전용 15% 쿠폰' in page.inner_text('#coupon-list') and '최대 15,000원 할인' in page.inner_text('#coupon-list'), '옷신사 이벤트 쿠폰: 아우터·패션 브랜드 전용 15% (최대 15,000원) 문구 확인')
+        page.locator('[data-testid="back-to-compare"]').click()
+        page.wait_for_timeout(320)
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'compare', '← 가격비교로 돌아가기 → 단독판매 가격비교 뷰')
         check(page.locator('[data-testid="offer-row"]').count() == 1 and page.locator('[data-testid="offer-exclusive"]').count() == 1, '단독판매 상품은 가격비교 타 몰 없이 1개 몰만 표시')
         check('단독판매 플랫폼' in page.inner_text('.compare-card .section-head') and '타 몰 없음' in page.inner_text('.compare-card .section-head'), '가격비교 섹션: 단독판매 플랫폼 · 타 몰 없음')
-        check(page.locator('[data-testid="detail-add-cart-btn"]').count() == 1, '옷신사 상품 상세 장바구니 담기 버튼 지원')
+        page.locator('[data-testid="offer-row"]').click()
+        page.wait_for_timeout(300)
+        check(page.locator('[data-testid="detail-add-cart-btn"]').count() == 1, '옷신사 상품 판매 페이지 장바구니 담기 버튼 지원')
         close_detail(page)
         open_product_detail(page, 'p5')
-        check(page.locator('[data-testid="offer-row"]').count() == 3 and page.locator('[data-testid="exclusive-banner"]').count() == 0, '옷신사 공유 상품 p5는 3개 몰 비교 · 단독판매 아님')
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'mall' and page.get_attribute('[data-testid="mall-sale-page"]', 'data-platform') == 'otsinsa' and page.locator('[data-testid="exclusive-banner"]').count() == 0,
+              'v13: 옷신사 사이트에서 상품 클릭 → 옷신사 판매 페이지로 바로 열림(공유 상품 p5)')
+        page.locator('[data-testid="back-to-compare"]').click()
+        page.wait_for_timeout(320)
+        check(page.locator('[data-testid="offer-row"]').count() == 3 and page.locator('[data-testid="exclusive-banner"]').count() == 0, 'p5는 3개 몰 비교 · 단독판매 아님')
         close_detail(page)
 
         open_platform(page, 'lightning')
         open_product_detail(page, 'elec2')
-        check('번개전자 단독판매' in page.inner_text('[data-testid="detail-exclusive-badge"]') and page.locator('[data-testid="offer-row"]').count() == 1, '번개전자 단독판매(elec2) 상세: 1개 몰만')
+        check('번개전자 단독판매' in page.inner_text('[data-testid="detail-exclusive-badge"]') and page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'mall' and page.get_attribute('[data-testid="mall-sale-page"]', 'data-platform') == 'lightning',
+              'v13: 번개전자 단독판매(elec2) → 번개전자 상품 판매 페이지 바로 진입')
         check(page.locator('[data-testid="tech-detail-panel"]').count() == 1 and page.locator('[data-testid="spec-chip"]').count() == 4, '번개전자 상세 스펙 태그 4종 패널')
         check(page.locator('[data-testid="detail-energy-badge"]').count() == 1 and page.locator('[data-testid="detail-perf-badge"]').count() == 1, '번개전자 상세 에너지·성능 배지')
         check(page.locator('[data-testid="detail-add-cart-btn"]').count() == 1, '번개전자 상품 상세 장바구니 담기 지원')
@@ -858,8 +886,15 @@ def main():
         shot_ld = os.path.join(SHOTS, '13-lightning-detail.png')
         page.screenshot(path=shot_ld)
         shots_to_verify.append(shot_ld)
+        page.locator('[data-testid="back-to-compare"]').click()
+        page.wait_for_timeout(320)
+        check(page.locator('[data-testid="offer-row"]').count() == 1, '번개전자 단독판매(elec2) 가격비교: 1개 몰만')
         close_detail(page)
         open_product_detail(page, 'elec1')
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'mall' and page.get_attribute('[data-testid="mall-sale-page"]', 'data-platform') == 'lightning' and page.locator('[data-testid="exclusive-banner"]').count() == 0,
+              'v13: 번개전자 사이트에서 공유 상품 elec1 클릭 → 번개전자 판매 페이지로 바로 열림')
+        page.locator('[data-testid="back-to-compare"]').click()
+        page.wait_for_timeout(320)
         check(page.locator('[data-testid="offer-row"]').count() == 3 and page.locator('[data-testid="exclusive-banner"]').count() == 0, '번개전자 공유 상품 elec1은 3개 몰 비교')
         offer_pids = [r.get_attribute('data-pid-test') for r in page.locator('[data-testid="offer-row"]').all()]
         check('lightning' in offer_pids and all(pid in ['lightning', 'coupbang', 'nava', '12st', 'alibana'] for pid in offer_pids) and 'otsinsa' not in offer_pids,
@@ -2138,6 +2173,10 @@ def main():
 
         def check_desc(product_id, shot_name=None, luxury=False, exp_src=None):
             exp = exp_src or f'assets/details/{product_id}.jpg'
+            # v13: 가격비교 뷰에서 열린 상품은 몰 행을 눌러 판매 페이지로 들어간 뒤 상세 설명 이미지를 확인
+            if not luxury and page.locator('#detail-layer.active [data-testid="detail-sheet"][data-view="compare"]').count() > 0:
+                page.locator('#detail-layer.active [data-testid="offer-row"]').first.click()
+                page.wait_for_timeout(360)
             page.wait_for_selector('#detail-layer.active [data-testid="detail-desc"]', timeout=4000)
             page.evaluate("""() => { const sec = document.querySelector('#detail-layer.active [data-testid="detail-desc"]'); if (sec) sec.scrollIntoView({block:'start'}); }""")
             page.wait_for_function("() => { const i = document.querySelector('#detail-layer.active [data-testid=\"detail-desc-img\"]'); return i && i.complete && i.naturalWidth > 0; }", timeout=8000)
@@ -2209,7 +2248,181 @@ def main():
         close_detail(page)
 
         # ------------------------------------------------------------
-        print('\n[15] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v12) · 스크린샷')
+        # ------------------------------------------------------------
+        print('\n[14c] v13: 가격비교 → 쇼핑몰 상품 판매 페이지 · 몰 전용 쿠폰(5%·1,000원) 즉시 할인 · 리뷰/상세 이미지 · 전 상품 detailImg 전수')
+        page.locator('[data-testid="nav-shop"]').click(); page.wait_for_timeout(320)
+        open_platform(page, 'all')
+        # (1) 가격비교 화면: 비교와 몰 선택 진입에 집중 (리뷰·상세 설명 이미지는 판매 페이지에서)
+        open_product_detail(page, 'p1')
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'compare', 'p1: 상상 포털에서 열면 가격비교 뷰(data-view=compare)')
+        check(page.locator('[data-testid="offer-row"]').count() == 3, 'p1: 몰별 가격비교 3개 몰 행 표시')
+        check(page.locator('[data-testid="detail-desc"]').count() == 0 and page.locator('[data-testid="review-section"]').count() == 0,
+              '가격비교 뷰에는 리뷰·상품 설명 이미지를 두지 않음(몰 판매 페이지로 이동)')
+        check(page.locator('[data-testid="go-mall-sale-btn"]').count() == 1 and '판매 페이지로 이동' in page.inner_text('[data-testid="go-mall-sale-btn"]'),
+              '가격비교 뷰에 선택 몰 판매 페이지 이동 버튼 표시')
+        wait_toasts_clear(page)
+        page.evaluate("""() => { const sc = document.getElementById('detail-scroll'); const c = document.querySelector('.compare-card'); if (sc && c) sc.scrollTop += Math.round(c.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8); }""")
+        page.wait_for_timeout(300)
+        shot_cmp = os.path.join(SHOTS, '41-v13-compare-to-mall.png')
+        page.screenshot(path=shot_cmp)
+        shots_to_verify.append(shot_cmp)
+        # (2) 몰 행 클릭 → 쿠빵 전용 상품 판매 페이지 (브랜드 컬러/헤더 · ← 가격비교로 돌아가기)
+        page.locator('[data-testid="offer-row"][data-pid-test="coupbang"]').click()
+        page.wait_for_timeout(400)
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'mall' and page.get_attribute('[data-testid="mall-sale-page"]', 'data-platform') == 'coupbang',
+              '쿠빵 몰 행 클릭 → 쿠빵 상품 판매 페이지(data-view=mall) 진입')
+        check(page.inner_text('[data-testid="back-to-compare"]').strip() == '← 가격비교로 돌아가기', '판매 페이지 상단 ← 가격비교로 돌아가기 버튼 포함')
+        check(page.locator('[data-testid="mall-sale-header"]').count() == 1 and '쿠빵' in page.inner_text('.mall-sale-sheet .detail-header-title') and '판매 페이지' in page.inner_text('.mall-sale-sheet .detail-header-title'),
+              f"판매 페이지 전용 헤더: {page.inner_text('.mall-sale-sheet .detail-header-title')}")
+        brand_style = page.evaluate("""() => {
+            const sh = document.querySelector('.mall-sale-sheet');
+            const hd = sh.querySelector('.detail-header');
+            const sb = sh.querySelector('[data-testid="mall-sale-header"]');
+            return { pc: getComputedStyle(sh).getPropertyValue('--pc').trim(), hdImg: getComputedStyle(hd).backgroundImage,
+                     titleColor: getComputedStyle(hd.querySelector('.detail-header-title')).color,
+                     sbImg: getComputedStyle(sb).backgroundImage, plat: sh.dataset.platform };
+        }""")
+        check(brand_style['plat'] == 'coupbang' and brand_style['pc'].lower() == '#e11d48' and 'gradient' in brand_style['hdImg'] and 'gradient' in brand_style['sbImg'] and brand_style['titleColor'] == 'rgb(255, 255, 255)',
+              f"쿠빵 브랜드 컬러/헤더 적용: {brand_style}")
+        # (3) 판매 페이지 리뷰·상품 설명 이미지 표시
+        check(page.locator('[data-testid="review-section"]').count() == 1 and page.get_attribute('[data-testid="review-section"]', 'data-pid') == 'coupbang'
+              and page.locator('[data-testid="review-item"]').count() >= 3 and page.locator('[data-testid="review-form"]').count() == 1,
+              '판매 페이지에 쿠빵 리뷰·별점·작성 폼 표시')
+        page.wait_for_function("() => { const i = document.querySelector('#detail-layer.active [data-testid=\"detail-desc-img\"]'); return i && i.complete && i.naturalWidth > 0; }", timeout=8000)
+        desc_state = page.evaluate("""() => { const i = document.querySelector('#detail-layer.active [data-testid="detail-desc-img"]'); const sec = i.closest('[data-testid="detail-desc"]'); return {nw: i.naturalWidth, nh: i.naturalHeight, src: i.getAttribute('src'), pid: sec.dataset.productId}; }""")
+        check(desc_state['nw'] == 700 and desc_state['nh'] >= 1500 and desc_state['src'] == 'assets/details/p1.jpg' and desc_state['pid'] == 'p1',
+              f"판매 페이지 상품 설명 이미지 정상 로드: {desc_state}")
+        # (4) 몰 전용 추가 쿠폰(5% · 최대 5,000원) 다운로드 → 즉시 적용 할인
+        mec_info = page.evaluate("""() => { const m = document.querySelector('[data-testid="mall-coupon-item"]'); const b = m.querySelector('[data-testid="mall-coupon-claim-btn"]'); return {type: m.dataset.couponType, value: m.dataset.couponValue, amount: m.dataset.amount, claimed: m.dataset.claimed, applied: m.dataset.applied, btn: b.innerText.trim(), id: m.dataset.couponId}; }""")
+        price_before = int(page.get_attribute('[data-testid="final-price"]', 'data-value'))
+        check(mec_info['id'] == 'mall-coupbang-p1' and mec_info['type'] == 'percent' and mec_info['value'] == '5' and mec_info['amount'] == '5000' and mec_info['claimed'] == 'false' and '다운로드' in mec_info['btn'],
+              f"p1 쿠빵 판매 페이지 전용 5% 추가 쿠폰(최대 5,000원) 다운로드 버튼: {mec_info}")
+        check(price_before == 84000, f"기존 기본+중복(비밀 15%)+카드 조합(-25,000원) 적용 상태 유지: {price_before}원")
+        wait_toasts_clear(page)
+        page.evaluate("() => { const sc = document.getElementById('detail-scroll'); if (sc) sc.scrollTop = 0; }")
+        page.wait_for_timeout(340)
+        shot_sale = os.path.join(SHOTS, '42-v13-mall-sale-page.png')
+        page.screenshot(path=shot_sale)
+        shots_to_verify.append(shot_sale)
+        page.evaluate("""() => { const sc = document.getElementById('detail-scroll'); const el = document.querySelector('[data-testid="mall-exclusive-coupon"]'); if (sc && el) sc.scrollTop += Math.round(el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8); }""")
+        page.wait_for_timeout(300)
+        page.locator('[data-testid="mall-coupon-claim-btn"]').click()
+        page.wait_for_timeout(450)
+        price_after = int(page.get_attribute('[data-testid="final-price"]', 'data-value'))
+        check(price_before - price_after == 5000 and price_after == 79000, f"5% 몰 전용 쿠폰 다운로드 → 즉시 -5,000원 적용: {price_before:,} → {price_after:,}원")
+        check('혜택 4개 적용' in page.inner_text('[data-testid="applied-count"]'), '기존 3개 혜택 + 몰 전용 쿠폰 = 혜택 4개 적용')
+        mec_after = page.evaluate("""() => { const m = document.querySelector('[data-testid="mall-coupon-item"]'); return {claimed: m.dataset.claimed, applied: m.dataset.applied, btn: m.querySelector('[data-testid="mall-coupon-claim-btn"]').innerText.trim(), status: m.querySelector('[data-testid="mall-coupon-status"]').innerText.trim()}; }""")
+        check(mec_after['claimed'] == 'true' and mec_after['applied'] == 'true' and '적용 중' in mec_after['btn'] and '-5,000원' in mec_after['status'], f"몰 전용 쿠폰 발급·즉시 적용 상태 표시: {mec_after}")
+        saved_mec = read_saved(page)
+        check(saved_mec['claimedCoupons'].get('mall-coupbang-p1') is True and saved_mec.get('couponPicks', {}).get('coupbang|p1', {}).get('mall') == 'mall-coupbang-p1',
+              '몰 전용 쿠폰 발급·적용 상태 localStorage 저장')
+        wait_toasts_clear(page)
+        shot_applied = os.path.join(SHOTS, '43-v13-mall-coupon-applied.png')
+        page.screenshot(path=shot_applied)
+        shots_to_verify.append(shot_applied)
+        # (5) 판매 페이지에서 리뷰·상세 설명 이미지 배치 스크린샷
+        page.evaluate("""() => { const sc = document.getElementById('detail-scroll'); const el = document.querySelector('#detail-layer.active [data-testid="detail-desc"]'); if (sc && el) sc.scrollTop += Math.round(el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 6); }""")
+        page.wait_for_timeout(360)
+        wait_toasts_clear(page)
+        shot_desc = os.path.join(SHOTS, '44-v13-sale-reviews-desc.png')
+        page.screenshot(path=shot_desc)
+        shots_to_verify.append(shot_desc)
+        # 가격비교로 돌아가면 몰 전용 쿠폰 할인도 그대로 반영
+        page.locator('[data-testid="back-to-compare"]').click()
+        page.wait_for_timeout(350)
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'compare' and int(page.get_attribute('[data-testid="final-price"]', 'data-value')) == 79000,
+              '← 가격비교로 돌아가기 → 가격비교 뷰에서도 몰 전용 쿠폰 할인 유지(79,000원)')
+        close_detail(page)
+        # (6) 3만원 미만 상품은 1,000원 정액 몰 전용 쿠폰 (p9 쿠빵 21,900원)
+        open_product_detail(page, 'p9')
+        page.locator('[data-testid="offer-row"][data-pid-test="coupbang"]').click()
+        page.wait_for_timeout(400)
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'mall' and page.get_attribute('[data-testid="mall-sale-page"]', 'data-platform') == 'coupbang', 'p9 쿠빵 판매 페이지 진입')
+        mec9 = page.evaluate("""() => { const m = document.querySelector('[data-testid="mall-coupon-item"]'); return {type: m.dataset.couponType, value: m.dataset.couponValue, amount: m.dataset.amount, btn: m.querySelector('[data-testid="mall-coupon-claim-btn"]').innerText.trim()}; }""")
+        check(mec9['type'] == 'fixed' and mec9['value'] == '1000' and mec9['amount'] == '1000' and '1,000원' in mec9['btn'], f"p9(21,900원) 판매 페이지 전용 1,000원 정액 쿠폰 표시: {mec9}")
+        p9_before = int(page.get_attribute('[data-testid="final-price"]', 'data-value'))
+        page.locator('[data-testid="mall-coupon-claim-btn"]').click()
+        page.wait_for_timeout(420)
+        p9_after = int(page.get_attribute('[data-testid="final-price"]', 'data-value'))
+        check(p9_before == 24900 and p9_after == 23900 and p9_before - p9_after == 1000, f"p9 1,000원 몰 전용 쿠폰 다운로드 → 즉시 할인 {p9_before:,} → {p9_after:,}원")
+        check(page.locator('[data-testid="review-section"]').count() == 1 and page.get_attribute('[data-testid="review-section"]', 'data-pid') == 'coupbang', 'p9 판매 페이지에도 쿠빵 리뷰 표시')
+        close_detail(page)
+        # (7) 단독판매·개별 몰 사이트 진입은 판매 페이지 바로 열림
+        open_product_detail(page, 'elec2')
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'mall' and page.get_attribute('[data-testid="mall-sale-page"]', 'data-platform') == 'lightning' and page.locator('[data-testid="review-section"]').count() == 1 and page.locator('[data-testid="detail-desc"]').count() == 1,
+              '단독판매 상품(elec2)은 포털에서도 번개전자 판매 페이지로 바로 열려 리뷰·상세 이미지 표시')
+        close_detail(page)
+        open_platform(page, 'nava')
+        page.locator('[data-testid="product-list"] [data-testid="product-card"][data-id="p1"] .card-title').first.click()
+        page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000)
+        page.wait_for_timeout(400)
+        check(page.get_attribute('[data-testid="detail-sheet"]', 'data-view') == 'mall' and page.get_attribute('[data-testid="mall-sale-page"]', 'data-platform') == 'nava'
+              and page.get_attribute('[data-testid="review-section"]', 'data-pid') == 'nava',
+              '개별 몰 사이트(초록장터)에서 상품 클릭 → 초록장터 판매 페이지로 바로 열림 + 초록장터 리뷰')
+        nava_mec = page.evaluate("""() => { const m = document.querySelector('[data-testid="mall-coupon-item"]'); return {id: m.dataset.couponId, type: m.dataset.couponType, value: m.dataset.couponValue}; }""")
+        check(nava_mec['id'] == 'mall-nava-p1' and nava_mec['type'] == 'percent' and nava_mec['value'] == '5', f"초록장터 p1 판매 페이지 전용 쿠폰도 몰·상품별 별도 발급: {nava_mec}")
+        close_detail(page)
+        # (8) 전 상품(일반 79 + 광고 4 + 백화점 26 + 실시간 생성 + 레거시 customProducts) detailImg 전수 확인 및 로드 에러 0
+        detail_all = page.evaluate("""() => {
+            const all = [...IS.BASE_PRODUCTS, ...IS.ELEC_PRODUCTS, ...IS.AD_UNITS, ...IS.LUXURY_PRODUCTS];
+            const gen = IS.generateImaginaryProduct([]);
+            const stored = (JSON.parse(localStorage.getItem('imaginary-shopping-v1') || '{}').generated) || [];
+            const items = [...all, ...stored, gen].map((p) => {
+                const info = IS.resolveDetailInfo(p);
+                return { id: p.id, src: info.src, dynamic: !!info.dynamic, detailImg: p.detailImg || '', gen: !!p.isGenerated };
+            });
+            const genTpl = Object.values(IS.GEN_ITEMS).flat().map((t) => ({ photo: t.photo, src: IS.resolveDetailInfo({ category: '리빙', photo: t.photo }).src, ok: IS.hasDetailAsset(t.photo) }));
+            return { items, genTpl, totalCatalog: all.length, genSample: { id: gen.id, detailImg: gen.detailImg || '', photo: gen.photo } };
+        }""")
+        check(detail_all['totalCatalog'] == 109, f"카탈로그 전 상품 109종(일반 79 + 광고 4 + 백화점 26) 확인: {detail_all['totalCatalog']}")
+        bad_src = [x for x in detail_all['items'] if not re.match(r'^assets/details/[a-z0-9_]+\.jpg$', x['src']) or x['dynamic']]
+        check(len(detail_all['items']) >= 111 and len(bad_src) == 0, f"일반·광고·백화점·실시간 생성·저장 생성 전부 detailImg 확정(동적 폴백 0): {len(detail_all['items'])}종")
+        uniq_srcs = sorted(set(x['src'] for x in detail_all['items']))
+        missing_files = [s for s in uniq_srcs if not os.path.isfile(os.path.join(ROOT, s))]
+        check(len(missing_files) == 0, f"전 상품 detailImg {len(uniq_srcs)}개 파일 디스크 존재(누락 {missing_files[:5]})")
+        check(all(g['ok'] and g['src'].startswith('assets/details/') for g in detail_all['genTpl']) and len(detail_all['genTpl']) == 50, 'GEN_ITEMS 실시간 생성 템플릿 50종 photo ↔ assets/details 1:1 매칭')
+        check(detail_all['genSample']['detailImg'].startswith('assets/details/') and detail_all['genSample']['photo'].startswith('assets/products/'), f"새로 생성한 상품도 대표 이미지+detailImg 동시 첨부: {detail_all['genSample']}")
+        load_res = page.evaluate("""async () => {
+            const all = [...IS.BASE_PRODUCTS, ...IS.ELEC_PRODUCTS, ...IS.AD_UNITS, ...IS.LUXURY_PRODUCTS];
+            const urls = Array.from(new Set(all.map((p) => IS.resolveDetailInfo(p).src)));
+            const bad = [];
+            await Promise.all(urls.map((u) => new Promise((res) => {
+                const im = new Image();
+                im.onload = () => { if (!(im.naturalWidth > 0)) bad.push(u); res(); };
+                im.onerror = () => { bad.push(u); res(); };
+                im.src = u;
+            })));
+            return { count: urls.length, bad };
+        }""")
+        check(load_res['count'] == 109 and len(load_res['bad']) == 0, f"전 상품 109종 detailImg 브라우저 로드 성공·로드 에러 0건 (실패 {len(load_res['bad'])})")
+        # 매칭 불가한 임의 동적 상품: 카테고리 폴백 + 캔버스 상세 이미지 즉시 생성
+        dyn = page.evaluate("""async () => {
+            const probe = { id: 'custom-probe', brand: '커스텀브랜드', name: '커스텀 임의 상품', category: '리빙', tagline: '가벼운 데일리 소품 · 접이식', tags: ['무료배송', '신제품'], specs: ['접이식', '경량'], msrp: 39000, street: 29000, palette: ['#0ea5e9', '#bae6fd'], offers: [{ pid: 'coupbang', price: 29000 }], photo: '' };
+            const info = IS.resolveDetailInfo(probe);
+            const url = await IS.renderDynamicDetail(probe);
+            return { info, dynamic: !!info.dynamic, prefix: url.slice(0, 23), len: url.length };
+        }""")
+        check(dyn['dynamic'] is True and dyn['info']['src'] == 'assets/details/p44.jpg' and dyn['prefix'].startswith('data:image/jpeg') and dyn['len'] > 15000,
+              f"매칭 불가한 임의 동적 상품: 카테고리 폴백(p44) + 캔버스 상세 이미지 즉시 생성({dyn['prefix']}…, {dyn['len']}자)")
+        # 레거시 localStorage customProducts 키도 generated로 마이그레이션 + detailImg 확정
+        page.evaluate("""() => {
+            const s = JSON.parse(localStorage.getItem('imaginary-shopping-v1'));
+            s.customProducts = [{ id: 'custom-legacy-1', brand: '레거시브랜드', name: '레거시브랜드 데일리 파우치', category: '패션', msrp: 49000, street: 32900, tagline: '가벼운 데일리 · 방수', tags: ['무료배송'], rating: 4.5, reviews: 30, anchor: 0, photo: 'assets/products/p8.jpg' }];
+            localStorage.setItem('imaginary-shopping-v1', JSON.stringify(s));
+        }""")
+        page.reload(wait_until='load')
+        page.wait_for_selector('[data-testid="product-grid"]', timeout=6000)
+        page.wait_for_timeout(550)
+        custom_check = page.evaluate("""() => {
+            const s = JSON.parse(localStorage.getItem('imaginary-shopping-v1') || '{}');
+            const g = (s.generated || []).find((x) => x.id === 'custom-legacy-1');
+            const info = g ? IS.resolveDetailInfo(g) : null;
+            return { found: !!g, photo: g && g.photo, detailImg: g && g.detailImg, src: info && info.src, dynamic: info && info.dynamic, legacyKeyRemoved: !('customProducts' in s) };
+        }""")
+        check(custom_check['found'] and custom_check['src'] == 'assets/details/p8.jpg' and custom_check['legacyKeyRemoved'], f"레거시 customProducts → generated 마이그레이션·detailImg 확정: {custom_check}")
+
+        # ------------------------------------------------------------
+        print('\n[15] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v13) · 스크린샷')
         page.wait_for_timeout(400)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -2222,12 +2435,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v12')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v13')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v12')) {
-                const c = await caches.open('is-cache-v12');
+            if (keys.includes('is-cache-v13')) {
+                const c = await caches.open('is-cache-v13');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -2240,7 +2453,7 @@ def main():
             }
             return {keys, photoCount, detailCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
         }""")
-        check('is-cache-v12' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v12 교체: {sw_info["keys"]}')
+        check('is-cache-v13' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v13 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")
@@ -2251,7 +2464,7 @@ def main():
         for s in shots_to_verify:
             check(os.path.isfile(s) and os.path.getsize(s) > 20000, f'스크린샷 저장 확인: {os.path.relpath(s, ROOT)} ({os.path.getsize(s) if os.path.isfile(s) else 0} bytes)')
         pngs = sorted(f for f in os.listdir(SHOTS) if f.endswith('.png'))
-        check(len(pngs) == 41, f'screenshots/ 폴더에 41장 저장: {pngs}')
+        check(len(pngs) == 45, f'screenshots/ 폴더에 45장 저장: {pngs}')
 
         ctx.close()
         browser.close()

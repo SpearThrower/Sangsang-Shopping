@@ -2366,3 +2366,94 @@ img { -webkit-user-drag: none; user-select: none; }
 .detail-desc.luxury-detail-desc .detail-desc-badge { background: #c8a253; color: #17140f; }
 .detail-desc.luxury-detail-desc .detail-desc-sub { color: #a79a80; }
 .detail-desc.luxury-detail-desc .detail-desc-frame { background: #1b1a20; }
+
+/* ============================================================
+   v13: 가격비교 → 쇼핑몰 상품 판매 페이지(서브페이지 뷰) + 몰 전용 추가 쿠폰
+   ============================================================ */
+.go-mall-sale-btn {
+  width: 100%; margin-top: 10px; padding: 11px 12px; border-radius: 15px;
+  border: 1.5px solid var(--pc, #ff3d71); background: #fff;
+  color: var(--pd, #9f1239); font-size: 12px; font-weight: 900; letter-spacing: -.2px;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  cursor: pointer; line-height: 1.35; text-align: center;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .05);
+  transition: transform .15s, background .15s;
+}
+.go-mall-sale-btn:active { transform: scale(.985); }
+
+.mall-sale-sheet {
+  background: linear-gradient(180deg, var(--pcs, #fff) 0, #ffffff 240px, var(--bg) 100%);
+}
+.mall-sale-sheet .detail-header {
+  background: linear-gradient(120deg, var(--pc, #111827), var(--pd, #111827));
+  border-bottom: none;
+}
+.mall-sale-sheet .detail-header .detail-header-title {
+  color: #fff; font-size: 12.5px; letter-spacing: -.3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.mall-sale-sheet .detail-header .icon-btn { background: rgba(255, 255, 255, .18); color: #fff; }
+.mall-sale-sheet .detail-header .icon-btn.wished { background: #fff; color: #e11d48; }
+
+.sale-back-compare {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; margin: 0 0 8px; padding: 9px 10px;
+  border-radius: 13px; border: 1.5px solid var(--pc, #111827);
+  background: #fff; color: var(--pd, #111827);
+  font-size: 12px; font-weight: 900; letter-spacing: -.2px; cursor: pointer;
+  transition: transform .15s;
+}
+.sale-back-compare:active { transform: scale(.99); }
+
+.sale-mall-header {
+  border-radius: 18px; padding: 12px 13px 11px; color: #fff;
+  background: linear-gradient(120deg, var(--pc, #111827), var(--pcdeep, var(--pd, #111827)));
+  box-shadow: 0 8px 20px rgba(15, 23, 42, .16);
+  position: relative; overflow: hidden;
+}
+.sale-mall-header::after {
+  content: ''; position: absolute; right: -34px; top: -44px; width: 130px; height: 130px;
+  border-radius: 50%; background: rgba(255, 255, 255, .13);
+}
+.smh-top { display: flex; align-items: center; gap: 9px; position: relative; z-index: 1; }
+.smh-logo { flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, .18); }
+.smh-logo .plogo { border-radius: 9px; }
+.smh-names { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.smh-names strong { font-size: 15px; font-weight: 900; letter-spacing: -.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.smh-names small { font-size: 9.5px; font-weight: 700; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.smh-badge { flex: 0 0 auto; font-size: 9px; font-weight: 900; padding: 3px 7px; border-radius: 999px; background: #fff; color: var(--pd, #111827); letter-spacing: .1px; }
+.smh-sub { margin-top: 8px; font-size: 10px; font-weight: 600; opacity: .92; line-height: 1.4; position: relative; z-index: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 몰 전용 추가 쿠폰 카드 */
+.mall-exclusive-coupon { margin-top: 10px; }
+.mec-card {
+  background: #fff; border-radius: 20px; padding: 12px;
+  border: 1.5px solid var(--pc, #ff3d71);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .07);
+}
+.mec-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mec-badge { font-size: 8.5px; font-weight: 900; letter-spacing: .8px; padding: 3px 6px; border-radius: 6px; background: var(--pc, #111827); color: #fff; }
+.mec-head h3 { margin: 0; font-size: 12.5px; font-weight: 900; letter-spacing: -.3px; }
+.mec-ticket {
+  margin-top: 9px; border-radius: 14px; overflow: hidden;
+  display: flex; align-items: stretch;
+  background: linear-gradient(120deg, var(--pcs, #fff1f2), #fff 120%);
+  border: 1.5px dashed var(--pc, #ff3d71);
+}
+.mec-ticket-left { flex: 1; min-width: 0; padding: 9px 11px; display: flex; flex-direction: column; gap: 2px; }
+.mec-ticket-left strong { font-size: 15px; font-weight: 900; letter-spacing: -.4px; color: var(--pd, #111827); }
+.mec-ticket-left small { font-size: 9.5px; font-weight: 600; color: var(--muted); line-height: 1.35; }
+.mec-ticket-right { flex: 0 0 auto; padding: 0 11px; display: grid; place-items: center; font-size: 14px; font-weight: 900; color: #fff; background: var(--pc, #111827); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mec-desc { margin: 8px 2px 0; font-size: 9.5px; color: var(--muted); font-weight: 600; line-height: 1.4; }
+.mec-claim-btn {
+  width: 100%; margin-top: 9px; padding: 11px 10px; border-radius: 14px; border: none;
+  background: linear-gradient(120deg, var(--pc, #ff3d71), var(--pcdeep, var(--pd, #9f1239)));
+  color: #fff; font-size: 12.5px; font-weight: 900; letter-spacing: -.2px; cursor: pointer;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, .16);
+  transition: transform .15s, filter .15s;
+}
+.mec-claim-btn:active { transform: scale(.985); }
+.mec-claim-btn.claimed { background: #fff; color: var(--pd, #111827); border: 1.5px solid var(--pc, #111827); box-shadow: none; }
+.mec-claim-btn.applied { background: #f0fdf4; color: #15803d; border: 1.5px solid #86efac; }
+.mec-status { margin-top: 7px; font-size: 9.5px; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.35; }
+.mall-sale-sheet .detail-desc { margin-top: 12px; }
