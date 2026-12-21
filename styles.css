@@ -2300,3 +2300,53 @@ img { -webkit-user-drag: none; user-select: none; }
 .speed-btn.speed-unlocked { color: #b45309; }
 .speed-btn.speed-unlocked.active { background: linear-gradient(115deg, #b45309, #f59e0b); color: #fff; }
 
+
+/* ============================================================
+   v11: 수동 쿠폰 조합 · 최대 할인 한도 · 장바구니 쿠폰 선택기
+   ============================================================ */
+.coupon-slot { display: flex; flex-direction: column; gap: 5px; margin-top: 7px; }
+.coupon-slot-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 9.5px; font-weight: 900; color: var(--plat-dark, #374151); padding: 0 2px; }
+.coupon-slot-head small { font-size: 8px; font-weight: 600; color: var(--muted2); }
+.coupon-reason { display: inline-block; font-size: 8.5px; font-weight: 800; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 1px 5px; border-radius: 5px; margin-top: 2px; width: fit-content; }
+.coupon-item.disabled { opacity: .66; cursor: not-allowed; border-style: dashed; background: #f9fafb; }
+.coupon-item.disabled .checkbox { border-color: #e5e7eb; color: #9ca3af; background: #f3f4f6; }
+.coupon-item.disabled .coupon-saving { color: #b91c1c; font-size: 9.5px; }
+.coupon-item.max-hint { border-color: #fbbf24; background: #fffbeb; }
+.coupon-tag.tag-brand { background: #fdf2f8; color: #be185d; }
+.coupon-tag.tag-category { background: #ecfeff; color: #0e7490; }
+.coupon-tag.tag-stack { background: #f5f3ff; color: #6d28d9; }
+.coupon-tag.tag-secret { background: #fff7ed; color: #c2410c; }
+.coupon-tag.tag-platform { background: #eff6ff; color: #1d4ed8; }
+.coupon-tag.tag-fixed { background: #fff7ed; color: #c2410c; }
+.coupon-tag.tag-card { background: #f0fdf4; color: #15803d; }
+.coupon-tag.tag-max { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+.coupon-mini-claim { flex: 0 0 auto; padding: 6px 10px; border-radius: 9px; border: none; background: var(--plat, #111827); color: #fff; font-family: inherit; font-size: 9.5px; font-weight: 900; cursor: pointer; white-space: nowrap; }
+.combo-feedback { margin-top: 8px; padding: 8px 10px; border-radius: 11px; font-size: 9.5px; font-weight: 800; line-height: 1.45; }
+.combo-feedback b { font-weight: 900; }
+.combo-feedback.idle { background: #f8fafc; border: 1px dashed #cbd5e1; color: #64748b; }
+.combo-feedback.hint { background: #fffbeb; border: 1px dashed #fbbf24; color: #92400e; }
+.combo-feedback.max { background: linear-gradient(120deg, #ecfdf5, #fefce8); border: 1.5px solid #34d399; color: #065f46; }
+.coupon-item.locked.cart-claimable { display: flex; align-items: center; gap: 7px; }
+.coupon-item.locked.cart-claimable .locked-info { flex: 1; }
+.ci-coupon-box { flex: 1 0 100%; min-width: 0; margin-top: 2px; }
+.cart-item { flex-wrap: wrap; align-items: stretch; }
+.ci-main { flex: 1 0 100%; display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ci-line-total-wrap { flex: 0 0 auto; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.ci-line-base { font-size: 8.5px; color: var(--muted2); font-weight: 600; }
+.ci-line-discount { font-size: 9.5px; color: #e11d48; font-weight: 900; }
+.ci-coupon-toggle { width: 100%; display: flex; align-items: center; gap: 5px; padding: 8px 9px; border-radius: 11px; border: 1.5px solid var(--line); background: #f8fafc; color: #334155; font-family: inherit; font-size: 10px; font-weight: 900; cursor: pointer; text-align: left; }
+.ci-coupon-toggle.open { border-color: #ff8fa8; background: #fff7f9; color: #be123c; }
+.ci-coupon-toggle.is-max { border-color: #34d399; background: linear-gradient(120deg, #ecfdf5, #fefce8); color: #065f46; }
+.ci-ct-count { margin-left: auto; font-size: 8.5px; font-weight: 700; color: var(--muted2); }
+.ci-ct-arrow { font-size: 8px; color: var(--muted2); }
+.ci-applied-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.ci-applied-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 7px; border-radius: 999px; background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; font-size: 8.5px; font-weight: 800; }
+.ci-applied-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci-applied-chip b { flex: 0 0 auto; font-weight: 900; color: #e11d48; }
+.cart-coupon-panel { margin-top: 6px; padding: 9px; border-radius: 13px; background: #fff; border: 1.5px solid #fecdd3; box-shadow: 0 4px 12px rgba(225, 29, 72, .06); }
+.ccp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 9px; color: var(--muted); }
+.ccp-head b { font-size: 10.5px; color: var(--ink); font-weight: 900; }
+.ccp-event-link { width: 100%; margin-top: 8px; padding: 8px; border-radius: 10px; border: 1px dashed #f59e0b; background: #fffbeb; color: #b45309; font-family: inherit; font-size: 9.5px; font-weight: 900; cursor: pointer; }
+.event-from-cart-bar { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; padding: 9px; border-radius: 14px; background: #fff7ed; border: 1.5px solid #fdba74; }
+.event-back-to-cart-btn { width: 100%; padding: 10px; border-radius: 11px; border: none; background: #111827; color: #fff; font-family: inherit; font-size: 11px; font-weight: 900; cursor: pointer; }
+.event-from-cart-bar span { text-align: center; font-size: 9px; font-weight: 700; color: #9a3412; }

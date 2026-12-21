@@ -1,7 +1,8 @@
 /* 상상 쇼핑 — 오프라인 앱 셸 캐시 서비스 워커 */
+/* v11: 수동 쿠폰 조합(기본 1 + 중복 1 + 카드 1) · 최대 할인 한도(maxDiscount) · 장바구니 쿠폰 선택기 */
 /* v10: 합법 광고 4종(AdSense·AdMob 체험) — 인피드/검색 스폰서, 하단 Adaptive 배너, 보상형 3곳, 전면 광고 180초 쿨타임 */
 /* v9: 라뒤엘 블랙 트러플 가나슈 케이크(lux_food3.jpg) 새 실사 사진 교체 */
-const CACHE_NAME = 'is-cache-v10';
+const CACHE_NAME = 'is-cache-v11';
 const ASSETS = [
   './',
   './index.html',

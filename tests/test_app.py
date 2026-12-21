@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v10 — Playwright(390×844) 전체 검증 + 스크린샷 36장.
+"""상상 쇼핑 모바일 웹앱(PWA) v11 — Playwright(390×844) 전체 검증 + 스크린샷 36장.
 
 검증 범위
   1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 5탭(쇼핑/🏛️ 백화점/🛒 장바구니/월급·지갑/주문내역)
@@ -15,7 +15,7 @@
   9) 백화점 VIP · 브랜드관 10곳 별도 UI(시그니처 컬러·히스토리·취급 카테고리·전용 컬렉션) · 명품 배달비(10,000원/40만원 무료)
  10) 플랫폼별 분리 장바구니(6개 서브탭 · 수량 조절 · 배지 · 백화점 제외) · 합산 결제 · 배달비 3천/4만·5천/10만
  11) 단일 결제 · 상상페이 · 주문/영수증 · 국내/해외 배송 지도 · 월급·지갑 · 잔액 부족 차단 · 새로고침 영속성
- 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v10
+ 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v11
 
 v7 추가 검증
  13) 포털(전체) ↔ 개별 쇼핑몰 독립 사이트 전환(← 상상 포털 · 몰 전용 상단바/내비 · 포털 칩 제거 · 테마 배경)
@@ -39,6 +39,16 @@ v10 추가 검증 (합법 광고 4종 · AdSense·AdMob 체험)
  23) 하단 Adaptive 배너: 탭바 위 50~56px · 본문/결제 버튼과 16px+ 안전 간격 · × 닫기 세션 유지
  24) 보상형 플레이어 모달(5초 카운트다운·진행바·사전 고지·중단하고 닫기) → 상세 비밀 15% 쿠폰 · 월급·지갑 +500,000원·내역 · 20배속 해금
  25) 전면 광고: 결제 후 배송 추적 전환 시 180초 쿨타임당 최대 1회 · 우측 상단 큰 닫기 (X) 버튼
+
+v11 추가 검증 (수동 쿠폰 조합 · 최대 할인 한도 · 장바구니 버그 수정)
+ 26) 쿠폰 현실화: 정률 5·7·10·12·15% + 모든 정률 쿠폰 maxDiscount(3천/5천/1만/1.5만)·minOrder,
+     정액 2,000/3,000/5,000/10,000원, 플랫폼·정액·카테고리·브랜드(base 1택)·중복(stack 1택)·카드(card 1택) 6종
+ 27) 상세 쿠폰 수동 선택: 기본 미적용 → 직접 클릭해 기본 1 + 중복 1 + 카드 1 조합, 같은 슬롯 교체 규칙,
+     maxDiscount 클램핑(109,000의 12%=13,080 → 10,000원), '내 조합 vs 최대 가능 조합' 피드백·최대 할인 달성 배지
+ 28) 조건부 차단 사유 표시: 브랜드 전용('아우라랩스 전용') · 카테고리 전용('테크 전용') · 최소 주문금액('최소 30,000원 이상')
+ 29) 장바구니 상품 행 쿠폰 선택기: 행 내부 발급(받기) 즉시 잠금→쿠폰 전환·재렌더링, 기본/중복/카드 선택 즉시
+     라인 할인·상품 합계·쿠폰 할인·최종 결제금액 갱신, 무료배송 기준은 상세·장바구니 모두 쿠폰 할인 전 금액으로 일관
+ 30) 장바구니 ↔ 이벤트 페이지 왕복(돌아가기 바) 발급 현황 100% 동기화 · 수량 변경 시 쿠폰 재계산 · 서비스 워커 is-cache-v11
 """
 import functools
 import http.server
@@ -242,13 +252,22 @@ def main():
                          at: IS.shippingFor(pid, pol.freeThreshold).shipping,
                          remain: IS.shippingFor(pid, pol.freeThreshold - 1000).remaining };
             });
+            const byKind = (list) => Object.fromEntries(list.map(c => [c.kind, c]));
             const bigChecks = ['coupbang','nava','12st','otsinsa','alibana','lightning'].map(pid => {
-                const normal = IS.getPlatformCoupons(pid, 8);
-                const big = IS.getPlatformCoupons(pid, 11);
-                return { pid, normalPct: normal[0].value, bigPct: big[0].value,
-                         normalFixed: normal[1].value, bigFixed: big[1].value,
-                         normalCard: normal[2].value, bigCard: big[2].value };
+                const n = byKind(IS.getPlatformCoupons(pid, 8));
+                const b = byKind(IS.getPlatformCoupons(pid, 11));
+                return { pid, normalPct: n.platform.value, bigPct: b.platform.value,
+                         normalFixed: n.fixed.value, bigFixed: b.fixed.value,
+                         normalCard: n.card.value, bigCard: b.card.value,
+                         normalStack: n.stack.value, bigStack: b.stack.value,
+                         kinds: Object.keys(n), slots: Object.fromEntries(Object.entries(n).map(([k, c]) => [k, c.slot])) };
             });
+            const couponAudit = ['coupbang','nava','12st','otsinsa','alibana','lightning'].flatMap(pid =>
+                [1,2,3,4,5,6,7,8,9,10,11,12].flatMap(m => IS.getPlatformCoupons(pid, m).map(c => ({
+                    pid, m, kind: c.kind, type: c.type, value: c.value, maxDiscount: c.maxDiscount ?? null,
+                    minOrder: c.minOrder, slot: c.slot, brand: c.brand || null, category: c.category || null, label: c.label
+                })))
+            );
             return {
                 baseCount: base.length, elecCount: elec.length, total: all.length, dist, signatureCount: signatures.size,
                 ots: { count: ots.length, excl: otsExcl.length, ratio: otsExcl.length / ots.length,
@@ -268,7 +287,7 @@ def main():
                           clothesPrices: luxClothes.map(x => x.price), houseKeys: IS.LUXURY_HOUSE_ORDER,
                           brandOrder: IS.LUXURY_BRAND_ORDER },
                 multiCatBrands, brandCatMap, spotBrands, deptRules, genPools, totalBrands: Object.keys(brandCats).length,
-                shipTests, bigChecks,
+                shipTests, bigChecks, couponAudit,
                 themes: Object.keys(IS.MONTH_THEMES).map(Number),
                 themeNames: { 1: IS.getMonthTheme(1).name, 5: IS.getMonthTheme(5).name, 11: IS.getMonthTheme(11).name, 12: IS.getMonthTheme(12).name },
                 bigFlags: { m8: IS.getMonthTheme(8).bigSale, m11: IS.getMonthTheme(11).bigSale, m12: IS.getMonthTheme(12).bigSale, m5: IS.getMonthTheme(5).bigSale }
@@ -328,8 +347,30 @@ def main():
             check(s['fee'] == exp[0] and s['threshold'] == exp[1] and s['below'] == exp[0] and s['at'] == 0 and s['remain'] == 1000,
                   f"배달비 정책 {s['pid']}: {s['fee']:,}원 / {s['threshold']:,}원 이상 무료 · 미만 가산 · 안내 잔액 {s['remain']:,}원")
         for b in inv['bigChecks']:
-            check(5 <= b['normalPct'] <= 10 and 18 <= b['bigPct'] <= 30 and b['bigPct'] > b['normalPct'] and b['bigFixed'] == b['normalFixed'] * 2 and b['bigCard'] > b['normalCard'],
-                  f"빅세일 쿠폰 상향 {b['pid']}: {b['normalPct']}%→{b['bigPct']}% · 정액 {b['normalFixed']:,}→{b['bigFixed']:,}원(2배) · 카드 {b['normalCard']}%→{b['bigCard']}%")
+            check(5 <= b['normalPct'] <= 12 and 5 <= b['bigPct'] <= 15 and b['bigPct'] >= b['normalPct']
+                  and b['normalFixed'] in (2000,3000,5000,10000) and b['bigFixed'] in (2000,3000,5000,10000) and b['bigFixed'] >= b['normalFixed']
+                  and b['normalCard'] in (5,7,10) and b['normalStack'] in (5,7) and b['bigStack'] >= b['normalStack'],
+                  f"현실적 쿠폰 상향 {b['pid']}: 플랫폼 {b['normalPct']}%→{b['bigPct']}% · 정액 {b['normalFixed']:,}→{b['bigFixed']:,}원 · 카드 {b['normalCard']}% · 중복 {b['normalStack']}%→{b['bigStack']}%")
+            check(set(b['kinds']) == {'platform','fixed','category','brand','stack','card'}
+                  and b['slots'] == {'platform': 'base', 'fixed': 'base', 'category': 'base', 'brand': 'base', 'stack': 'stack', 'card': 'card'},
+                  f"{b['pid']}: 6종 쿠폰 슬롯 구성(base 4·stack 1·card 1)")
+        ca = inv['couponAudit']
+        pct_cps = [c for c in ca if c['type'] == 'percent']
+        fix_cps = [c for c in ca if c['type'] == 'fixed']
+        check(len(ca) == 6 * 12 * 6, f'전 플랫폼×12개월 쿠폰 감사: {len(ca)}건')
+        check(all(c['value'] in (5, 7, 10, 12, 15) for c in pct_cps), '모든 정률 쿠폰 할인율이 현실 수준(5·7·10·12·15%)')
+        check(all(c['maxDiscount'] in (3000, 5000, 10000, 15000) for c in pct_cps), '모든 정률 쿠폰에 maxDiscount(최대 할인 한도 3천/5천/1만/1.5만) 존재')
+        check(all(c['minOrder'] is not None and c['minOrder'] >= 0 for c in pct_cps) and all(c['minOrder'] > 0 for c in pct_cps if c['kind'] != 'card'),
+              '모든 정률 쿠폰에 minOrder(최소 주문 금액) 존재 · 카드 외 전부 0원 초과')
+        check(all(c['value'] in (2000, 3000, 5000, 10000) for c in fix_cps), '정액 쿠폰 금액이 2,000·3,000·5,000·10,000원 범위')
+        check(any(c['pid'] == 'coupbang' and c['kind'] == 'brand' and c['brand'] == '아우라랩스' and c['value'] == 12 and c['maxDiscount'] == 10000 for c in ca),
+              '브랜드 전용 예시: 아우라랩스 전용 12% (최대 10,000원)')
+        check(any(c['pid'] == 'otsinsa' and c['kind'] == 'brand' and c['brand'] == '옷신사' and c['value'] == 15 and c['maxDiscount'] == 15000 for c in ca),
+              '브랜드 전용 예시: 옷신사 아우터·패션 전용 15% (최대 15,000원)')
+        check(all(c['kind'] == 'category' and c['category'] in ('테크','가전','패션','식품','리빙') for c in ca if c['kind'] == 'category'),
+              '카테고리 전용 쿠폰은 테크·가전·패션·식품·리빙 중 하나에만 조건부 적용')
+        check(all(c['kind'] == 'stack' and c['slot'] == 'stack' for c in ca if c['kind'] == 'stack') and all(c['kind'] == 'card' and c['slot'] == 'card' for c in ca if c['kind'] == 'card'),
+              '중복·보너스 쿠폰은 stack 슬롯 · 카드 할인은 card 슬롯')
         check(inv['themes'] == list(range(1, 13)), '12개월 이벤트 테마 12개 정의')
         tn = inv['themeNames']
         check(tn['12'] == '윈터 홀리데이 페스타' and tn['11'] == '블랙프라이데이 메가세일' and tn['1'] == '신년 프레시 스타트' and tn['5'] == '가정의 달 빅찬스',
@@ -570,7 +611,7 @@ def main():
             if pid == 'dept':
                 check(page.locator('[data-testid="event-no-coupon"]').count() == 1, 'dept: 쿠폰 대신 VIP 등급 우대 안내')
             else:
-                check(page.locator('[data-testid="event-coupon-card"]').count() == 3, f'{pid}: 12월 이벤트 쿠폰 3종 표시')
+                check(page.locator('[data-testid="event-coupon-card"]').count() == 6, f'{pid}: 12월 이벤트 쿠폰 6종 표시')
             page.locator('[data-testid="platform-tab-home"]').click()
             page.wait_for_timeout(240)
         check(len(set(tuple(sorted(v)) for v in platform_ids_seen.values())) >= 6, '플랫폼마다 고유 상품 목록(입점 상품 구성이 서로 다름)')
@@ -626,9 +667,9 @@ def main():
         page.wait_for_timeout(300)
         ev = page.locator('[data-testid="event-page"]')
         check(ev.get_attribute('data-month') == '12' and ev.get_attribute('data-theme') == '윈터 홀리데이 페스타' and ev.get_attribute('data-bigsale') == 'true', '기본 이벤트: 12월 윈터 홀리데이 페스타(빅세일)')
-        check('18~30%' in page.inner_text('[data-testid="event-bigsale-banner"]') and '정액 쿠폰 2배' in page.inner_text('[data-testid="event-bigsale-banner"]'), f'12월 빅세일 배너: {page.inner_text("[data-testid=\"event-bigsale-banner\"]")}')
+        check('5~15%' in page.inner_text('[data-testid="event-bigsale-banner"]') and '최대 할인 한도 상향' in page.inner_text('[data-testid="event-bigsale-banner"]'), f'12월 빅세일 배너: {page.inner_text("[data-testid=\"event-bigsale-banner\"]")}')
         vals12 = [c.get_attribute('data-coupon-value') for c in page.locator('[data-testid="event-coupon-card"]').all()]
-        check(vals12 == ['24', '6000', '10'], f'12월 쿠빵 빅세일 쿠폰 값: {vals12}')
+        check(vals12 == ['12', '5000', '10', '12', '7', '5'], f'12월 쿠빵 빅세일 쿠폰 값(플랫폼·정액·카테고리·브랜드·중복·카드): {vals12}')
         check(page.locator('[data-testid="event-month-chip"]').count() == 3, '체험용 월 선택기 빠른 칩 3종(일반월·블랙프라이데이·연말 빅세일)')
         check(all(k in page.inner_text('[data-testid="event-month-picker"]') for k in ['8월 일반월', '11월 블랙프라이데이', '12월 연말 빅세일']), '월 선택기 라벨 확인')
 
@@ -636,14 +677,14 @@ def main():
         page.wait_for_timeout(320)
         check(ev.get_attribute('data-month') == '8' and ev.get_attribute('data-theme') == '한여름 미드나잇 세일' and ev.get_attribute('data-bigsale') == 'false', '8월 일반월 테마 전환')
         vals8 = [c.get_attribute('data-coupon-value') for c in page.locator('[data-testid="event-coupon-card"]').all()]
-        check(vals8 == ['8', '3000', '5'], f'8월 평소 쿠폰(5~10%·기본 정액): {vals8}')
-        check('5~10%' in page.inner_text('[data-testid="event-bigsale-banner"]'), '일반월 배너에 평소 할인율 안내')
+        check(vals8 == ['10', '3000', '7', '12', '5', '5'], f'8월 평소 쿠폰(플랫폼 10%·정액 3,000·카테고리 7%·브랜드 12%·중복 5%·카드 5%): {vals8}')
+        check('5~12%' in page.inner_text('[data-testid="event-bigsale-banner"]'), '일반월 배너에 평소 할인율 안내')
 
         page.locator('[data-testid="event-month-chip"][data-month="11"]').click()
         page.wait_for_timeout(320)
         check(ev.get_attribute('data-month') == '11' and ev.get_attribute('data-theme') == '블랙프라이데이 메가세일' and ev.get_attribute('data-bigsale') == 'true', '11월 블랙프라이데이 메가세일 테마 전환')
         vals11 = [c.get_attribute('data-coupon-value') for c in page.locator('[data-testid="event-coupon-card"]').all()]
-        check(vals11 == ['24', '6000', '10'] and int(vals11[0]) > int(vals8[0]) and int(vals11[1]) == int(vals8[1]) * 2, f'블랙프라이데이 쿠폰 상향: {vals8} → {vals11}')
+        check(vals11 == ['12', '5000', '10', '12', '7', '5'] and int(vals11[0]) > int(vals8[0]) and int(vals11[1]) > int(vals8[1]) and int(vals11[4]) > int(vals8[4]), f'블랙프라이데이 쿠폰 상향(현실 범위 내): {vals8} → {vals11}')
         wait_toasts_clear(page)
         shot_ev = os.path.join(SHOTS, '12-platform-event-blfp.png')
         page.screenshot(path=shot_ev)
@@ -657,52 +698,98 @@ def main():
         check(ev.get_attribute('data-month') == '11', '드롭다운 월 선택기로 11월 복귀')
 
         # ------------------------------------------------------------
-        print('\n[7] 이벤트 페이지에서만 쿠폰 발급 → 상세 자동/선택 적용 · 미발급 CTA')
+        print('\n[7] 이벤트 페이지에서만 쿠폰 발급 → 상세 수동 조합(기본 1 + 중복 1 + 카드 1) · 조건 차단 · 최대할인 한도')
         page.locator('[data-testid="nav-shop"]').click()
         page.wait_for_timeout(320)
         open_product_detail(page, 'p1')
         check(page.locator('[data-testid="find-coupon-btn"]').count() == 0, '상세 모달에 숨은 쿠폰 파밍 버튼 없음(발급 위치 변경)')
-        check(page.locator('[data-testid="coupon-item"]').count() == 0 and page.locator('[data-testid="locked-coupon"]').count() == 3, '미발급 상태: 발급 쿠폰 0 · 미발급 잠금 3')
+        check(page.locator('[data-testid="coupon-item"]').count() == 0 and page.locator('[data-testid="locked-coupon"]').count() == 6, '미발급 상태: 발급 쿠폰 0 · 미발급 잠금 6')
         cta_text = page.locator('[data-testid="go-event-coupon-btn"]').inner_text().replace('\n', ' ')
-        check('쿠빵 이벤트 페이지에서 쿠폰 받기 →' in cta_text and '3장 미발급' in cta_text, f'미발급 안내 CTA: {cta_text}')
+        check('쿠빵 이벤트 페이지에서 쿠폰 받기 →' in cta_text and '6장 미발급' in cta_text, f'미발급 안내 CTA: {cta_text}')
         check(page.inner_text('[data-testid="final-price"]') == '109,000원', '미발급 상태 최종가 109,000원(기본가)')
         check('40,000원 이상 무료' in page.inner_text('[data-testid="compare-note"]') or '배달비 무료' in page.inner_text('[data-testid="compare-note"]'), '가격비교 영역 배달비 정책 안내')
+        check('배송비는 쿠폰 할인 전 금액 기준' in page.inner_text('[data-testid="compare-note"]'), '상세 배달비 기준: 쿠폰 할인 전 금액 명시')
 
         page.locator('[data-testid="go-event-coupon-btn"]').click()
         page.wait_for_timeout(360)
         check(page.locator('[data-testid="event-page"]').count() == 1 and page.get_attribute('#app', 'data-platform') == 'coupbang' and page.locator('[data-testid="event-page"]').get_attribute('data-month') == '11',
               'CTA 클릭 → 쿠빵 11월 이벤트 페이지로 바로 이동')
-        check(page.locator('[data-testid="coupon-claim-btn"]').count() == 3 and all(not b.is_disabled() for b in page.locator('[data-testid="coupon-claim-btn"]').all()), '이벤트 페이지 쿠폰 받기 버튼 3개 활성')
+        ev_cards = page.locator('[data-testid="event-coupon-card"]')
+        check(ev_cards.count() == 6, '11월 쿠빵 이벤트 쿠폰 6종(플랫폼·정액·카테고리·브랜드·중복·카드)')
+        ev_kinds = [c.get_attribute('data-coupon-kind') for c in ev_cards.all()]
+        ev_slots = [c.get_attribute('data-coupon-slot') for c in ev_cards.all()]
+        check(ev_kinds == ['platform', 'fixed', 'category', 'brand', 'stack', 'card'] and ev_slots == ['base', 'base', 'base', 'base', 'stack', 'card'],
+              f'쿠폰 종류·슬롯 구성: {list(zip(ev_kinds, ev_slots))}')
+        ev_meta = page.evaluate("""() => Array.from(document.querySelectorAll('[data-testid=\"event-coupon-card\"]')).map(c => ({
+            kind: c.dataset.couponKind, type: c.dataset.couponKind === 'fixed' ? 'fixed' : 'percent', value: c.dataset.couponValue,
+            max: c.dataset.couponMax, min: c.dataset.couponMin, brand: c.dataset.couponBrand, category: c.dataset.couponCategory, text: c.innerText.split(String.fromCharCode(10)).join(' ')
+        }))""")
+        check(all(m['max'] != '' and int(m['max']) in (3000, 5000, 10000, 15000) and m['min'] != '' for m in ev_meta if m['type'] == 'percent'),
+              f"모든 정률 쿠폰에 maxDiscount·minOrder 표시: {[(m['kind'], m['value'], m['max'], m['min']) for m in ev_meta]}")
+        check(ev_meta[3]['brand'] == '아우라랩스' and ev_meta[3]['value'] == '12' and ev_meta[3]['max'] == '10000' and '아우라랩스 전용 12% 쿠폰' in ev_meta[3]['text'] and '최대 10,000원 할인' in ev_meta[3]['text'],
+              f"브랜드 전용 예시: 아우라랩스 12% (최대 10,000원) — {ev_meta[3]['text'][:80]}")
+        check(ev_meta[2]['category'] == '테크' and ev_meta[0]['min'] == '30000' and ev_meta[4]['text'].find('최대 5,000원 할인') >= 0,
+              '카테고리(테크) 전용 · 플랫폼 최소 30,000원 · 중복 쿠폰 최대 한도 표시')
+        check(page.locator('[data-testid="coupon-claim-btn"]').count() == 6 and all(not b.is_disabled() for b in page.locator('[data-testid="coupon-claim-btn"]').all()), '이벤트 페이지 쿠폰 받기 버튼 6개 활성')
         page.locator('[data-testid="coupon-claim-all-btn"]').click()
         page.wait_for_timeout(380)
-        check(page.inner_text('[data-testid="event-claim-count"]') == '3/3 발급', '전체 쿠폰 받기 → 3/3 발급')
+        check(page.inner_text('[data-testid="event-claim-count"]') == '6/6 발급', '전체 쿠폰 받기 → 6/6 발급')
         check(all(b.is_disabled() and '발급 완료' in b.inner_text() for b in page.locator('[data-testid="coupon-claim-btn"]').all()), '발급 완료 버튼 비활성 + 발급 완료 표시')
         saved_claim = read_saved(page)
-        check(len(saved_claim.get('claimedCoupons', {})) == 3, '발급 쿠폰 localStorage 저장(3건)')
+        check(len(saved_claim.get('claimedCoupons', {})) == 6, '발급 쿠폰 localStorage 저장(6건)')
 
         page.locator('[data-testid="nav-shop"]').click()
         page.wait_for_timeout(320)
         open_product_detail(page, 'p1')
-        check(page.locator('[data-testid="coupon-item"]').count() == 3 and page.locator('[data-testid="locked-coupon"]').count() == 0, '이미 발급받은 쿠폰 3장이 상세에 자동/선택 적용 가능')
+        check(page.locator('[data-testid="coupon-item"]').count() == 6 and page.locator('[data-testid="locked-coupon"]').count() == 0, '이미 발급받은 쿠폰 6장이 상세 선택기에 표시')
         check(page.locator('[data-testid="go-event-coupon-btn"]').count() == 0 and page.locator('[data-testid="all-claimed-note"]').count() == 1, '전부 발급되면 이벤트 CTA 대신 발급 완료 안내')
+        check(page.locator('[data-testid="coupon-slot"]').count() == 3 and page.locator('[data-testid="coupon-slot"][data-slot="base"] [data-testid="coupon-item"]').count() == 4, '상세 쿠폰 선택기: 기본 4장 · 중복 1장 · 카드 1장 슬롯 구성')
+        # 기본 상태는 미적용 — 사용자가 직접 눌러 조합
+        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '109000' and page.inner_text('[data-testid="final-price"]') == '109,000원', '수동 선택 기본 상태: 미적용 최종가 109,000원')
+        check('혜택 0개 적용' in page.inner_text('[data-testid="applied-count"]') and '0원 할인' in page.inner_text('[data-testid="extra-saving"]'), '기본 상태 적용 혜택 0개 · 추가 할인 0원')
+        check(page.get_attribute('[data-testid="combo-feedback"]', 'data-max') == '20000' and page.get_attribute('[data-testid="combo-feedback"]', 'data-max-hit') == 'false', '최대 가능 조합 힌트: 최대 -20,000원(미달성)')
         cpn_txt = page.inner_text('#coupon-list')
-        for tok in ['빅세일 쿠빵 24% 할인 쿠폰', '쿠빵 선착순 6,000원 쿠폰', '상상카드 10% 즉시할인', '-26,160원', '-6,000원', '-7,680원']:
+        for tok in ['빅세일 쿠빵 12% 할인 쿠폰', '쿠빵 선착순 5,000원 쿠폰', '빅세일 테크 전용 10% 쿠폰', '아우라랩스 전용 12% 쿠폰', '빅세일 중복 가능 7% 추가 쿠폰', '상상카드 5% 즉시할인']:
             check(tok in cpn_txt, f'상세 쿠폰 목록 표시: {tok}')
-        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '69160' and page.inner_text('[data-testid="final-price"]') == '69,160원', '쿠폰 3종 자동 적용 최종가 69,160원')
-        check('혜택 3개 적용' in page.inner_text('[data-testid="applied-count"]') and '39,840원 할인' in page.inner_text('[data-testid="extra-saving"]'), f'적용 혜택 3개 · 기본가 대비 39,840원 할인')
+
+        def coupon_click(kind):
+            page.locator(f'#coupon-list [data-testid="coupon-item"][data-kind="{kind}"]').click()
+            page.wait_for_timeout(220)
+
+        # 1) 브랜드 전용 12% → 109,000의 13,080원이 아니라 maxDiscount 10,000원으로 클램핑
+        coupon_click('brand')
+        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '99000' and page.inner_text('[data-testid="final-price"]') == '99,000원', '아우라랩스 브랜드 쿠폰 선택 → 12%(13,080원)가 최대 10,000원으로 클램핑되어 99,000원')
+        brand_btn = page.locator('#coupon-list [data-testid="coupon-item"][data-kind="brand"]')
+        check(brand_btn.get_attribute('data-amount') == '10000' and brand_btn.get_attribute('data-selected') == 'true' and '-10,000원' in brand_btn.inner_text(), '브랜드 쿠폰 적용 금액 -10,000원 표시')
+        check(page.get_attribute('[data-testid="combo-feedback"]', 'data-current') == '10000' and page.get_attribute('[data-testid="combo-feedback"]', 'data-max-hit') == 'false' and '10,000원 더 절약 가능' in page.inner_text('[data-testid="combo-feedback"]'), '내 조합 vs 최대 조합 피드백: 10,000원 더 절약 가능')
+        # 2) 중복 슬롯 7% 최대 5,000원 추가
+        coupon_click('stack')
+        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '94000', '중복 7% 쿠폰(최대 5,000원) 추가 → 94,000원')
+        # 3) 카드 5% 최대 5,000원 추가 → 최대 조합 달성 배지
+        coupon_click('card')
+        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '89000' and page.inner_text('[data-testid="final-price"]') == '89,000원', '카드 5% 쿠폰(최대 5,000원) 추가 → 최종 89,000원')
+        check(page.get_attribute('[data-testid="combo-feedback"]', 'data-max-hit') == 'true' and '최대 할인 조합 달성' in page.inner_text('[data-testid="combo-feedback"]'), '최대 할인 조합 달성 배지 표시')
+        check('혜택 3개 적용' in page.inner_text('[data-testid="applied-count"]') and '20,000원 할인' in page.inner_text('[data-testid="extra-saving"]'), '적용 혜택 3개 · 기본가 대비 20,000원 할인')
         check('무료배송' in page.inner_text('[data-testid="ship-guide"]'), '배달비: 40,000원 이상 무료배송 안내')
-        # 선택/해제 실시간
-        page.locator('[data-testid="coupon-item"]').first.click()
-        page.wait_for_timeout(220)
-        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '92700', '할인율 쿠폰 체크 해제 → 92,700원으로 증가')
-        page.locator('[data-testid="coupon-item"]').first.click()
-        page.wait_for_timeout(220)
-        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '69160', '다시 체크 → 69,160원 복귀')
-        # 다른 몰(초록장터) 미발급 CTA
+        # 4) 같은 슬롯 교체 규칙: 기본 슬롯에서 카테고리 → 플랫폼 → 브랜드 순서로 눌러도 항상 1장만 선택
+        coupon_click('category')
+        selected_base = page.locator('#coupon-list [data-testid="coupon-item"][data-slot-test="base"][data-selected="true"]')
+        check(selected_base.count() == 1 and selected_base.first.get_attribute('data-kind') == 'category' and page.get_attribute('[data-testid="final-price"]', 'data-value') == '89000',
+              '기본 슬롯 교체: 카테고리 쿠폰 선택 시 브랜드 자동 해제(기본 슬롯 1장, 89,000원 유지)')
+        coupon_click('platform')
+        selected_base = page.locator('#coupon-list [data-testid="coupon-item"][data-slot-test="base"][data-selected="true"]')
+        check(selected_base.count() == 1 and selected_base.first.get_attribute('data-kind') == 'platform', '기본 슬롯 교체: 플랫폼 쿠폰 선택 시 카테고리 자동 해제')
+        coupon_click('brand')
+        # 5) 브랜드 해제 → 최대 조합 미달로 전환
+        coupon_click('brand')
+        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '99000' and page.get_attribute('[data-testid="combo-feedback"]', 'data-max-hit') == 'false', '브랜드 쿠폰 해제 → 99,000원 · 최대 조합 배지 해제')
+        coupon_click('brand')
+        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '89000' and page.get_attribute('[data-testid="combo-feedback"]', 'data-max-hit') == 'true', '브랜드 쿠폰 재선택 → 89,000원 최대 조합 복귀')
+        # 6) 다른 몰(초록장터) 미발급 CTA
         page.locator('[data-testid="offer-row"][data-pid-test="nava"]').click()
         page.wait_for_timeout(240)
-        check('초록장터 이벤트 페이지에서 쿠폰 받기 →' in page.locator('[data-testid="go-event-coupon-btn"]').inner_text().replace('\n', ' ') and page.locator('[data-testid="locked-coupon"]').count() == 3 and page.locator('[data-testid="coupon-item"]').count() == 0,
-              '다른 몰 선택 시 해당 몰 이벤트 페이지 CTA + 잠금 3장')
+        check('초록장터 이벤트 페이지에서 쿠폰 받기 →' in page.locator('[data-testid="go-event-coupon-btn"]').inner_text().replace('\n', ' ') and page.locator('[data-testid="locked-coupon"]').count() == 6 and page.locator('[data-testid="coupon-item"]').count() == 0,
+              '다른 몰 선택 시 해당 몰 이벤트 페이지 CTA + 잠금 6장')
         page.locator('[data-testid="offer-row"][data-pid-test="coupbang"]').click()
         page.wait_for_timeout(230)
         # 상세 스크린샷
@@ -712,7 +799,7 @@ def main():
         shots_to_verify.append(shot_detail)
         page.evaluate("""() => {
             const sc = document.getElementById('detail-scroll');
-            const c = document.querySelector('.compare-card');
+            const c = document.querySelector('.mall-panel');
             sc.scrollTop += Math.round(c.getBoundingClientRect().top - sc.getBoundingClientRect().top - 6);
         }""")
         page.wait_for_timeout(280)
@@ -721,11 +808,31 @@ def main():
         shots_to_verify.append(shot_compare)
         close_detail(page)
 
+        # 7) 조건 미달 쿠폰 비활성 + 사유 표시 (p9 쿠빵: 식품/바삭팩토리/21,900원)
+        open_product_detail(page, 'p9')
+        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '24900', 'p9 쿠빵 기본가 21,900 + 배달비 3,000 = 24,900원')
+        disabled_cps = page.locator('#coupon-list [data-testid="coupon-item"][data-applicable="false"]')
+        check(disabled_cps.count() == 4 and all(b.is_disabled() for b in disabled_cps.all()), 'p9 쿠빵: 조건 미달 쿠폰 4장 비활성화')
+        disable_map = {b.get_attribute('data-kind'): (b.get_attribute('data-reason'), b.inner_text().replace('\n', ' ')) for b in disabled_cps.all()}
+        check(disable_map['category'][0] == '테크 전용' and disable_map['brand'][0] == '아우라랩스 전용' and disable_map['platform'][0] == '최소 30,000원 이상' and disable_map['fixed'][0] == '최소 30,000원 이상',
+              f'비활성 사유 표시: {[(k, v[0]) for k, v in disable_map.items()]}')
+        check(all(v[0] in v[1] for v in disable_map.values()), '비활성 쿠폰 카드에 사유 문구("테크 전용"·"최소 30,000원 이상"·"아우라랩스 전용") 노출')
+        applicable_cps = page.locator('#coupon-list [data-testid="coupon-item"][data-applicable="true"]')
+        check(applicable_cps.count() == 2 and page.locator('#coupon-list [data-testid="coupon-item"][data-kind="stack"]').get_attribute('data-amount') == '1530' and page.locator('#coupon-list [data-testid="coupon-item"][data-kind="card"]').get_attribute('data-amount') == '1090',
+              'p9 쿠빵 적용 가능: 중복 7%(1,530원 클램핑 전 1,533→10원 정리) · 카드 5%(1,090원)')
+        check(page.get_attribute('[data-testid="combo-feedback"]', 'data-max') == '2620', 'p9 쿠빵 최대 가능 조합 = 2,620원')
+        coupon_click('stack')
+        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '23370', 'p9 중복 쿠폰 선택 → 21,900 - 1,530 + 배송 3,000 = 23,370원')
+        coupon_click('stack')
+        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '24900', 'p9 중복 쿠폰 해제 → 24,900원 복귀')
+        close_detail(page)
+
         # ------------------------------------------------------------
         print('\n[8] 단독판매 상세 · 번개전자 스펙 배지 · 옷신사 의류 전용')
         open_platform(page, 'otsinsa')
         open_product_detail(page, 'ots1')
         check('옷신사 단독판매' in page.inner_text('[data-testid="detail-exclusive-badge"]') and page.locator('[data-testid="exclusive-banner"]').count() == 1, '옷신사 단독판매 상세 배지·배너')
+        check('옷신사 아우터·패션 전용 15% 쿠폰' in page.inner_text('#coupon-list') and '최대 15,000원 할인' in page.inner_text('#coupon-list'), '옷신사 이벤트 쿠폰: 아우터·패션 브랜드 전용 15% (최대 15,000원) 문구 확인')
         check(page.locator('[data-testid="offer-row"]').count() == 1 and page.locator('[data-testid="offer-exclusive"]').count() == 1, '단독판매 상품은 가격비교 타 몰 없이 1개 몰만 표시')
         check('단독판매 플랫폼' in page.inner_text('.compare-card .section-head') and '타 몰 없음' in page.inner_text('.compare-card .section-head'), '가격비교 섹션: 단독판매 플랫폼 · 타 몰 없음')
         check(page.locator('[data-testid="detail-add-cart-btn"]').count() == 1, '옷신사 상품 상세 장바구니 담기 버튼 지원')
@@ -1110,26 +1217,27 @@ def main():
         layer_closed(page, 'track-layer')
         page.wait_for_timeout(400)
 
-        # p1 단일 결제 (쿠빵 11월 빅세일 쿠폰 적용 69,160원)
+        # p1 단일 결제 (쿠빵 11월 빅세일 쿠폰 수동 조합: 브랜드 10,000 + 중복 5,000 + 카드 5,000 = 20,000 → 89,000원)
         page.locator('[data-testid="nav-shop"]').click()
         page.wait_for_timeout(320)
         open_product_detail(page, 'p1')
-        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '69160', 'p1 쿠폰 적용 최종가 69,160원')
+        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '89000', 'p1 수동 조합 쿠폰 적용 최종가 89,000원')
+        check(page.get_attribute('[data-testid="combo-feedback"]', 'data-max-hit') == 'true', 'p1 상세: 최대 할인 조합 달성 상태 유지')
         page.click('[data-testid="checkout-btn"]')
         page.wait_for_selector('#pay-layer.active [data-testid="pay-sheet"]', timeout=5000)
         page.wait_for_timeout(420)
         p1_pay_txt = ' '.join(page.inner_text('[data-testid="pay-sheet"]').split())
-        for tok in ['69,160원', '아우라랩스 무선헤드폰 · 쿠빵', '109,000원', '빅세일 쿠빵 24% 할인 쿠폰', '-26,160원', '쿠빵 선착순 6,000원 쿠폰', '-6,000원', '상상카드 10% 즉시할인', '-7,680원', '총 할인 (3개 혜택)', '-39,840원', '0원 (무료배송)']:
+        for tok in ['89,000원', '아우라랩스 무선헤드폰 · 쿠빵', '109,000원', '아우라랩스 전용 12% 쿠폰', '-10,000원', '빅세일 중복 가능 7% 추가 쿠폰', '상상카드 5% 즉시할인', '총 할인 (3개 혜택)', '-20,000원', '0원 (무료배송)']:
             check(tok in p1_pay_txt, f'p1 결제창 표시: {tok}')
         bal_before_p1 = read_saved(page)['balance']
         page.click('[data-testid="pay-confirm-btn"]')
         page.wait_for_selector('[data-testid="pay-success"]', timeout=5000)
         page.wait_for_timeout(380)
-        check(page.inner_text('[data-testid="success-amount"]') == '69,160원', 'p1 결제 완료 69,160원')
+        check(page.inner_text('[data-testid="success-amount"]') == '89,000원', 'p1 결제 완료 89,000원')
         p1_order = read_saved(page)['orders'][0]
-        check(p1_order['platform'] == 'coupbang' and p1_order['final'] == 69160 and p1_order['discounts'] == 39840 and len(p1_order['discountLines']) == 3 and p1_order['shipping'] == 0 and p1_order['msrp'] == 159000,
-              'p1 주문 스냅샷: 쿠빵 · 쿠폰 3줄 -39,840 · 최종 69,160 · 무료배송')
-        check(read_saved(page)['balance'] == bal_before_p1 - 69160, 'p1 결제 잔액 차감')
+        check(p1_order['platform'] == 'coupbang' and p1_order['final'] == 89000 and p1_order['discounts'] == 20000 and len(p1_order['discountLines']) == 3 and p1_order['shipping'] == 0 and p1_order['msrp'] == 159000,
+              'p1 주문 스냅샷: 쿠빵 · 쿠폰 3줄 -20,000 · 최종 89,000 · 무료배송')
+        check(read_saved(page)['balance'] == bal_before_p1 - 89000, 'p1 결제 잔액 차감')
         page.click('[data-testid="pay-success"] [data-testid="go-orders-btn"]')
         layer_closed(page, 'pay-layer')
         layer_closed(page, 'detail-layer')
@@ -1234,8 +1342,10 @@ def main():
         check(page.locator('[data-testid="product-card"]').count() == 80, '새로고침 후 생성 상품 포함 80종 유지')
         check(page.locator('[data-testid="nav-cart"] .nav-badge').inner_text() == '1' and page.locator('[data-testid="nav-orders"] .nav-badge').inner_text() == '5', '새로고침 후 장바구니 배지 1 · 주문내역 배지 5 유지')
         saved = read_saved(page)
-        check(len(saved['orders']) == 5 and len(saved['generated']) == 1 and saved['month'] == 2 and saved['eventMonth'] == 11 and len(saved['claimedCoupons']) == 3,
-              '새로고침 후 주문 5 · 생성 상품 1 · 2개월차 · 이벤트 11월 · 발급 쿠폰 3건 유지')
+        check(len(saved['orders']) == 5 and len(saved['generated']) == 1 and saved['month'] == 2 and saved['eventMonth'] == 11 and len(saved['claimedCoupons']) == 6,
+              '새로고침 후 주문 5 · 생성 상품 1 · 2개월차 · 이벤트 11월 · 발급 쿠폰 6건 유지')
+        check(saved.get('couponPicks', {}).get('coupbang|p1', {}).get('base') == 'coupbang-11-brand' or saved.get('couponPicks', {}).get('coupbang|p1', {}).get('base') == 'coupbang-11-category',
+              f"수동 선택 상태(couponPicks)도 새로고침 후 유지: {saved.get('couponPicks', {}).get('coupbang|p1')}")
 
         # 잔액 부족 시 결제 차단
         page.evaluate("""() => {
@@ -1248,11 +1358,11 @@ def main():
         page.wait_for_timeout(450)
         check(page.inner_text('[data-testid="header-balance"]') == '1,000원', '잔액 1,000원 상태로 재진입')
         open_product_detail(page, 'p1')
-        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '69160', '상세 최종가 69,160원')
+        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '89000', '상세 최종가 89,000원')
         page.click('[data-testid="checkout-btn"]')
         page.wait_for_selector('#pay-layer.active [data-testid="pay-sheet"]', timeout=5000)
         page.wait_for_timeout(350)
-        check(page.locator('[data-testid="pay-insufficient"]').count() == 1 and '잔액이 68,160원 부족해요' in page.inner_text('[data-testid="pay-sheet"]'), '잔액 부족 경고(68,160원 부족) 표시')
+        check(page.locator('[data-testid="pay-insufficient"]').count() == 1 and '잔액이 88,000원 부족해요' in page.inner_text('[data-testid="pay-sheet"]'), '잔액 부족 경고(88,000원 부족) 표시')
         check(page.inner_text('[data-testid="pay-confirm-btn"]') == '잔액 부족 · 월급 받으러 가기', '결제 버튼이 월급 받으러 가기로 전환')
         page.click('[data-testid="pay-confirm-btn"]')
         page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
@@ -1261,6 +1371,125 @@ def main():
         page.wait_for_timeout(350)
         saved = read_saved(page)
         check(saved['balance'] == 1000 and len(saved['orders']) == 5, '결제 차단: 잔액 1,000원 유지 · 주문 5건 그대로')
+
+        # ------------------------------------------------------------
+        print('\n[12b] v11: 장바구니 수동 쿠폰 조합 · 발급 즉시 동기화 · maxDiscount 클램핑 · 배무료 기준 일관성')
+        # 12번지 · 11월 빅세일 기준: p9(식품·바삭팩토리) 12번지 23,400원을 장바구니에 담기
+        page.locator('[data-testid="nav-shop"]').click(); page.wait_for_timeout(320)
+        open_product_detail(page, 'p9')
+        page.locator('[data-testid="offer-row"][data-pid-test="12st"]').click(); page.wait_for_timeout(230)
+        check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '26400', 'p9 12번지 기본가 23,400 + 배달비 3,000 = 26,400원')
+        page.locator('[data-testid="detail-add-cart-btn"]').click(); page.wait_for_timeout(260)
+        close_detail(page)
+        page.locator('[data-testid="nav-cart"]').click(); page.wait_for_timeout(350)
+        check(page.locator('[data-testid="cart-platform-tab"].active').get_attribute('data-pid-test') == '12st', '장바구니: 마지막 담은 12번지 서브탭 활성')
+        check(page.inner_text('[data-testid="cart-base-total"]') == '23,400원' and page.inner_text('[data-testid="cart-shipping"]') == '3,000원' and page.inner_text('[data-testid="cart-final-total"]') == '26,400원',
+              '장바구니 p9×1: 기본 23,400 + 배달비 3,000 = 26,400원 (쿠폰 미적용 기본)')
+        check(page.locator('[data-testid="cart-discount-total"]').count() == 0, '수동 쿠폰 기본 상태: 할인 행 없음')
+        ev_link_txt = page.inner_text('[data-testid="cart-event-link"]')
+        check('12번지 이벤트 페이지에서 쿠폰 받기 →' in ev_link_txt and '6장 미발급' in ev_link_txt, f'장바구니 이벤트 페이지 이동 링크: {ev_link_txt}')
+        # 상품 행 쿠폰 선택기 열기 — 미발급 6장 실시간 표시
+        page.locator('[data-testid="cart-item"][data-id="p9"] [data-testid="cart-coupon-toggle"]').click(); page.wait_for_timeout(250)
+        check(page.locator('[data-testid="cart-coupon-panel"]').count() == 1 and page.locator('[data-testid="cart-coupon-panel"] [data-testid="locked-coupon"]').count() == 6
+              and page.locator('[data-testid="cart-coupon-claim-btn"]').count() == 6,
+              '장바구니 상품 행 쿠폰 패널: 미발급 6장 + 받기 버튼 6개 실시간 표시')
+        # 장바구니 안에서 바로 발급 → 즉시 재렌더링(패널 유지)
+        page.locator('[data-testid="cart-coupon-panel"] [data-testid="locked-coupon"][data-coupon-kind="stack"] [data-testid="cart-coupon-claim-btn"]').click()
+        page.wait_for_timeout(300)
+        check(page.locator('[data-testid="cart-coupon-panel"]').count() == 1 and page.locator('[data-testid="cart-coupon-panel"] [data-testid="locked-coupon"]').count() == 5
+              and page.locator('[data-testid="cart-coupon-panel"] [data-testid="coupon-item"][data-kind="stack"]').count() == 1,
+              '장바구니 내 발급 즉시: 패널 유지 · 잠금 6→5 · 중복 슬롯 쿠폰 활성')
+        saved_claim12 = read_saved(page).get('claimedCoupons', {})
+        check(saved_claim12.get('12st-11-stack') is True, '장바구니에서 받은 쿠폰이 localStorage에 즉시 저장')
+        check(page.inner_text('[data-testid="cart-final-total"]') == '26,400원', '발급만 한 상태에서는 자동 적용되지 않음(수동 선택 유지)')
+        page.locator('[data-testid="cart-coupon-panel"] [data-testid="coupon-item"][data-kind="stack"]').click(); page.wait_for_timeout(260)
+        check(page.locator('[data-testid="cart-item"][data-id="p9"] [data-testid="cart-line-discount"]').inner_text() == '-1,630원'
+              and page.locator('[data-testid="cart-item"][data-id="p9"] [data-testid="cart-line-total"]').inner_text() == '21,770원'
+              and page.inner_text('[data-testid="cart-discount-total"]') == '-1,630원',
+              '장바구니에서 중복 7% 쿠폰 선택 → 라인 할인 -1,630원 · 라인 합계 21,770원 즉시 갱신')
+        check(page.inner_text('[data-testid="cart-shipping"]') == '3,000원' and page.inner_text('[data-testid="cart-final-total"]') == '24,770원',
+              '무료배송 기준은 쿠폰 할인 전 금액: 할인 후 21,770원이어도 배달비 3,000원 유지 · 최종 24,770원')
+        sg = page.inner_text('[data-testid="cart-ship-guide"]').replace('\n', ' ')
+        check('16,600원 더 담으면 무료배송' in sg and '쿠폰 할인 전 금액 기준' in sg, f'무료배송 잔액도 할인 전 23,400 기준 16,600원: {sg}')
+        # 카테고리(리빙)·플랫폼(최소 30,000) 조건 차단 사유가 장바구니에서도 즉시 표시
+        page.locator('[data-testid="cart-coupon-panel"] [data-testid="locked-coupon"][data-coupon-kind="category"] [data-testid="cart-coupon-claim-btn"]').click(); page.wait_for_timeout(260)
+        page.locator('[data-testid="cart-coupon-panel"] [data-testid="locked-coupon"][data-coupon-kind="platform"] [data-testid="cart-coupon-claim-btn"]').click(); page.wait_for_timeout(260)
+        cat_dis = page.locator('[data-testid="cart-coupon-panel"] [data-testid="coupon-item"][data-kind="category"]')
+        plat_dis = page.locator('[data-testid="cart-coupon-panel"] [data-testid="coupon-item"][data-kind="platform"]')
+        check(cat_dis.get_attribute('data-applicable') == 'false' and cat_dis.is_disabled() and '리빙 전용' in cat_dis.inner_text()
+              and plat_dis.get_attribute('data-applicable') == 'false' and plat_dis.is_disabled() and '최소 30,000원 이상' in plat_dis.inner_text(),
+              '장바구니 패널에도 조건 미달 쿠폰 비활성 + 사유(리빙 전용 · 최소 30,000원 이상) 실시간 표시')
+        # 카드 쿠폰 발급 + 선택 → p9 최대 조합 달성
+        page.locator('[data-testid="cart-coupon-panel"] [data-testid="locked-coupon"][data-coupon-kind="card"] [data-testid="cart-coupon-claim-btn"]').click(); page.wait_for_timeout(260)
+        page.locator('[data-testid="cart-coupon-panel"] [data-testid="coupon-item"][data-kind="card"]').click(); page.wait_for_timeout(260)
+        check(page.inner_text('[data-testid="cart-discount-total"]') == '-3,260원' and page.inner_text('[data-testid="cart-final-total"]') == '23,140원',
+              '카드 7% 쿠폰(최대 5,000) 선택 → 총 할인 3,260원 · 최종 23,140원 즉시 갱신')
+        check(page.get_attribute('[data-testid="cart-coupon-panel"] [data-testid="combo-feedback"]', 'data-max-hit') == 'true'
+              and '최대 할인 조합 달성' in page.inner_text('[data-testid="cart-coupon-panel"] [data-testid="combo-feedback"]')
+              and '🏆 최대 할인' in page.inner_text('[data-testid="cart-item"][data-id="p9"] [data-testid="cart-coupon-toggle"]'),
+              '장바구니에서도 최대 할인 조합 달성 배지 표시')
+        # p3(테크·키위랩스) 추가 → 12번지 장바구니 2종
+        page.locator('[data-testid="nav-shop"]').click(); page.wait_for_timeout(320)
+        open_product_detail(page, 'p3')
+        page.locator('[data-testid="offer-row"][data-pid-test="12st"]').click(); page.wait_for_timeout(230)
+        p3_12_price = int(page.get_attribute('[data-testid="final-price"]', 'data-value'))
+        check(p3_12_price == 89000, f'p3 12번지 기본가 89,000원(무료배송): {p3_12_price}')
+        page.locator('[data-testid="detail-add-cart-btn"]').click(); page.wait_for_timeout(260)
+        close_detail(page)
+        page.locator('[data-testid="nav-cart"]').click(); page.wait_for_timeout(350)
+        check(page.locator('[data-testid="cart-item"]').count() == 2 and page.inner_text('[data-testid="cart-base-total"]') == '112,400원'
+              and page.inner_text('[data-testid="cart-discount-total"]') == '-3,260원' and page.inner_text('[data-testid="cart-shipping"]') == '0원 (무료배송)'
+              and page.inner_text('[data-testid="cart-final-total"]') == '109,140원',
+              '12번지 2종 합산: 23,400+89,000=112,400 · p9 선택 할인 -3,260 유지 · 40,000 이상 무료배송 · 최종 109,140원')
+        check('무료배송 기준 충족' in page.inner_text('[data-testid="cart-ship-guide"]').replace('\n', ' '), '합산 112,400원(할인 전) 기준 무료배송 충족 안내')
+        # 장바구니 → 이벤트 페이지(돌아가기 바) → 전체 발급 → 장바구니 복귀 시 100% 동기화
+        page.locator('[data-testid="cart-event-link"]').click(); page.wait_for_timeout(380)
+        check(page.locator('[data-testid="event-page"]').count() == 1 and page.get_attribute('#app', 'data-platform') == '12st'
+              and page.locator('[data-testid="event-from-cart-bar"]').count() == 1 and page.locator('[data-testid="event-back-to-cart-btn"]').count() == 1,
+              '장바구니에서 이벤트 페이지 이동: 12번지 이벤트 + 장바구니 복귀 바 표시')
+        check(page.inner_text('[data-testid="event-claim-count"]') == '4/6 발급', '장바구니에서 받은 4장이 이벤트 페이지에도 즉시 반영(4/6)')
+        page.locator('[data-testid="coupon-claim-all-btn"]').click(); page.wait_for_timeout(320)
+        check(page.inner_text('[data-testid="event-claim-count"]') == '6/6 발급', '이벤트 페이지에서 남은 2장 전체 발급 → 6/6')
+        page.locator('[data-testid="event-back-to-cart-btn"]').click(); page.wait_for_timeout(350)
+        check(page.locator('[data-testid="cart-screen"]').count() == 1 and page.locator('[data-testid="cart-platform-tab"].active').get_attribute('data-pid-test') == '12st'
+              and page.inner_text('[data-testid="cart-final-total"]') == '109,140원',
+              '장바구니로 복귀: 12번지 탭 유지 · 선택 조합·금액 그대로(109,140원)')
+        check('발급 완료 ✓' in page.inner_text('[data-testid="cart-event-link"]'), '장바구니 이벤트 링크에도 6장 발급 완료 즉시 반영')
+        page.locator('[data-testid="cart-item"][data-id="p9"] [data-testid="cart-coupon-toggle"]').click(); page.wait_for_timeout(250)
+        check(page.locator('[data-testid="cart-coupon-panel"] [data-testid="locked-coupon"]').count() == 0
+              and page.locator('[data-testid="cart-coupon-panel"] [data-testid="coupon-item"]').count() == 6
+              and page.locator('[data-testid="cart-coupon-panel"] [data-testid="coupon-item"][data-applicable="false"]').count() == 4,
+              '이벤트 페이지 발급 직후 쿠폰 패널 재오픈: 잠금 0 → 쿠폰 6장(비활성 4·적용 가능 2) 100% 동기화')
+        # p3 상품 행 쿠폰 패널: 플랫폼 10%(8,900) + 중복 5,000 + 카드 5,000 = 18,900 최대 조합
+        page.locator('[data-testid="cart-item"][data-id="p3"] [data-testid="cart-coupon-toggle"]').click(); page.wait_for_timeout(250)
+        p3_panel = page.locator('[data-testid="cart-item"][data-id="p3"] [data-testid="cart-coupon-panel"]')
+        check(p3_panel.locator('[data-testid="coupon-item"][data-kind="brand"]').get_attribute('data-amount') == '5000'
+              and p3_panel.locator('[data-testid="coupon-item"][data-kind="platform"]').get_attribute('data-amount') == '8900',
+              'p3 브랜드 12%(10,680→최대 5,000 클램핑) · 플랫폼 10%(8,900) 금액 표시')
+        p3_panel.locator('[data-testid="coupon-item"][data-kind="platform"]').click(); page.wait_for_timeout(220)
+        p3_panel.locator('[data-testid="coupon-item"][data-kind="stack"]').click(); page.wait_for_timeout(220)
+        p3_panel.locator('[data-testid="coupon-item"][data-kind="card"]').click(); page.wait_for_timeout(250)
+        check(p3_panel.locator('[data-testid="combo-feedback"]').get_attribute('data-max-hit') == 'true'
+              and p3_panel.locator('[data-testid="combo-feedback"]').get_attribute('data-max') == '18900',
+              'p3 최대 조합(-18,900원) 달성: 플랫폼 8,900 + 중복 5,000 + 카드 5,000')
+        check(page.inner_text('[data-testid="cart-discount-total"]') == '-22,160원' and page.inner_text('[data-testid="cart-final-total"]') == '90,240원',
+              '2종 선택 합산 할인 -22,160원 · 최종 90,240원 즉시 갱신')
+        # 수량 +1 → 라인 금액 46,800 기준으로 쿠폰 재계산 + 즉시 갱신
+        page.locator('[data-testid="cart-item"][data-id="p9"] [data-testid="cart-qty-plus"]').click(); page.wait_for_timeout(280)
+        check(page.locator('[data-testid="cart-item"][data-id="p9"] [data-testid="cart-qty"]').inner_text() == '2'
+              and page.locator('[data-testid="cart-item"][data-id="p9"] [data-testid="cart-line-total"]').inner_text() == '40,260원',
+              'p9 수량 +1: 라인 46,800 · 중복 7%(3,270) + 카드 7%(3,270) = 6,540 할인 → 40,260원')
+        check(page.inner_text('[data-testid="cart-base-total"]') == '135,800원' and page.inner_text('[data-testid="cart-discount-total"]') == '-25,440원'
+              and page.inner_text('[data-testid="cart-final-total"]') == '110,360원',
+              '수량 변경 즉시 합산 재계산: 135,800 - 25,440 = 110,360원')
+        page.locator('[data-testid="cart-item"][data-id="p9"] [data-testid="cart-qty-minus"]').click(); page.wait_for_timeout(280)
+        check(page.inner_text('[data-testid="cart-final-total"]') == '90,240원', '수량 -1 복귀 → 90,240원')
+        wait_toasts_clear(page)
+        page.evaluate("document.getElementById('main').scrollTop = 0")
+        page.wait_for_timeout(200)
+        shot_cart = os.path.join(SHOTS, '16-cart-platforms.png')
+        page.screenshot(path=shot_cart)
+        shots_to_verify.append(shot_cart)
 
         # ------------------------------------------------------------
         print('\n[13] v7: 몰별 독립 사이트 · 실시간 판매 랭킹 · 가상 리뷰/별점(백화점 제외)')
@@ -1698,9 +1927,17 @@ def main():
         page.wait_for_selector('[data-testid="secret-coupon-unlocked"]', timeout=3000)
         page.wait_for_timeout(240)
         price_after = int(page.get_attribute('[data-testid="final-price"]', 'data-value'))
-        ratio = (price_before - price_after) / price_before
-        check(price_after < price_before and abs(ratio - 0.15) < 0.012 and '15%' in page.inner_text('[data-testid="secret-coupon-unlocked"]'),
-              f"5초 시청 완료 → 비밀 15% 추가 쿠폰 즉시 적용: {price_before:,} → {price_after:,}원 ({ratio * 100:.1f}% 추가 할인)")
+        secret_btn = page.locator('#coupon-list [data-testid="coupon-item"][data-coupon-id="secret15"]')
+        check(secret_btn.count() == 1 and secret_btn.get_attribute('data-slot-test') == 'stack' and secret_btn.get_attribute('data-selected') == 'true'
+              and secret_btn.get_attribute('data-amount') == '10000',
+              '비밀 15% 쿠폰이 중복·보너스 슬롯에 자동 선택 · 109,000의 15%(16,350원)가 최대 10,000원으로 클램핑')
+        check(price_before - price_after == 5000 and price_after == 84000,
+              f"5초 시청 완료 → 기존 중복 5,000원이 비밀 15%(최대 10,000원)로 교체되어 89,000 → 84,000원 (-5,000원)")
+        unlocked_txt = page.inner_text('[data-testid="secret-coupon-unlocked"]')
+        check('15%' in unlocked_txt and '최대 10,000원' in unlocked_txt and '최소 30,000원 이상' in unlocked_txt,
+              f"비밀 쿠폰 안내에 15% · 최대 10,000원 · 최소 30,000원 조건 표시: {unlocked_txt}")
+        check(page.get_attribute('[data-testid="combo-feedback"]', 'data-max') == '25000' and page.get_attribute('[data-testid="combo-feedback"]', 'data-max-hit') == 'true',
+              '비밀 쿠폰 포함 최대 조합 25,000원 달성')
         page.evaluate("""() => {
             const sc = document.getElementById('detail-scroll');
             const el = document.querySelector('[data-testid="secret-coupon-unlocked"]');
@@ -1850,12 +2087,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v10')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v11')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v10')) {
-                const c = await caches.open('is-cache-v10');
+            if (keys.includes('is-cache-v11')) {
+                const c = await caches.open('is-cache-v11');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -1867,7 +2104,7 @@ def main():
             }
             return {keys, photoCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
         }""")
-        check('is-cache-v10' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v10 교체: {sw_info["keys"]}')
+        check('is-cache-v11' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v11 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")

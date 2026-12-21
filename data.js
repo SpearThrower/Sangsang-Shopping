@@ -84,28 +84,124 @@
     const m = Number(month);
     return MONTH_THEMES[m] || MONTH_THEMES[currentMonthNumber()];
   }
-  /* 평소(5~10%) vs 빅세일(18~30%, 정액 2배) — 월 테마와 플랫폼별로 동적으로 계산 */
+  /* ---------- 플랫폼별 현실적 쿠폰 세트 (v11) ----------
+     - 모든 정률(%) 쿠폰에는 maxDiscount(최대 할인 한도)와 minOrder(최소 주문 금액)를 반드시 둡니다.
+     - 슬롯: base(기본 1장 — 플랫폼 %·정액·카테고리·브랜드 중 택 1) + stack(중복 1장) + card(카드 할인 1장)
+     - 평소 5~12% / 빅세일 7~15%, 정액 2,000~10,000원, 최대 할인 한도 3,000~15,000원 */
+  const PLATFORM_COUPON_SPECS = {
+    coupbang: {
+      platform: { pct: 10, bigPct: 12, minOrder: 30000, max: 5000, bigMax: 10000 },
+      fixed: { value: 3000, bigValue: 5000, minOrder: 30000 },
+      category: { category: '테크', pct: 7, bigPct: 10, minOrder: 30000, max: 5000, bigMax: 10000 },
+      brand: { brand: '아우라랩스', pct: 12, minOrder: 50000, max: 10000 },
+      stack: { pct: 5, bigPct: 7, minOrder: 10000, max: 3000, bigMax: 5000 },
+      card: { pct: 5, minOrder: 0, max: 5000 }
+    },
+    nava: {
+      platform: { pct: 7, bigPct: 10, minOrder: 20000, max: 3000, bigMax: 5000 },
+      fixed: { value: 2000, bigValue: 3000, minOrder: 20000 },
+      category: { category: '식품', pct: 10, bigPct: 12, minOrder: 15000, max: 5000, bigMax: 10000 },
+      brand: { brand: '바삭팩토리', pct: 12, minOrder: 15000, max: 3000 },
+      stack: { pct: 5, bigPct: 7, minOrder: 10000, max: 3000, bigMax: 5000 },
+      card: { pct: 5, minOrder: 0, max: 3000 }
+    },
+    '12st': {
+      platform: { pct: 7, bigPct: 10, minOrder: 30000, max: 5000, bigMax: 10000 },
+      fixed: { value: 3000, bigValue: 5000, minOrder: 30000 },
+      category: { category: '리빙', pct: 7, bigPct: 10, minOrder: 20000, max: 5000, bigMax: 10000 },
+      brand: { brand: '키위랩스', pct: 12, minOrder: 20000, max: 5000 },
+      stack: { pct: 5, bigPct: 7, minOrder: 10000, max: 3000, bigMax: 5000 },
+      card: { pct: 7, minOrder: 0, max: 5000 }
+    },
+    otsinsa: {
+      platform: { pct: 10, bigPct: 12, minOrder: 50000, max: 10000, bigMax: 15000 },
+      fixed: { value: 5000, bigValue: 10000, minOrder: 50000 },
+      category: { category: '패션', pct: 10, bigPct: 12, minOrder: 50000, max: 10000, bigMax: 15000 },
+      brand: { brand: '옷신사', pct: 15, minOrder: 50000, max: 15000, label: '옷신사 아우터·패션 전용 15% 쿠폰' },
+      stack: { pct: 5, bigPct: 7, minOrder: 10000, max: 3000, bigMax: 5000 },
+      card: { pct: 5, minOrder: 0, max: 10000 }
+    },
+    alibana: {
+      platform: { pct: 7, bigPct: 10, minOrder: 30000, max: 5000, bigMax: 10000 },
+      fixed: { value: 3000, bigValue: 5000, minOrder: 30000 },
+      category: { category: '테크', pct: 7, bigPct: 10, minOrder: 30000, max: 5000, bigMax: 10000 },
+      brand: { brand: '에어북', pct: 12, minOrder: 100000, max: 10000 },
+      stack: { pct: 5, bigPct: 7, minOrder: 10000, max: 3000, bigMax: 5000 },
+      card: { pct: 7, minOrder: 0, max: 5000 }
+    },
+    lightning: {
+      platform: { pct: 7, bigPct: 10, minOrder: 100000, max: 10000, bigMax: 15000 },
+      fixed: { value: 5000, bigValue: 10000, minOrder: 300000 },
+      category: { category: '가전', pct: 7, bigPct: 10, minOrder: 100000, max: 10000, bigMax: 15000 },
+      brand: { brand: '볼트코어', pct: 12, minOrder: 300000, max: 15000 },
+      stack: { pct: 5, bigPct: 7, minOrder: 10000, max: 3000, bigMax: 5000 },
+      card: { pct: 7, minOrder: 0, max: 10000 }
+    }
+  };
   function getPlatformCoupons(pid, month) {
     const p = PLATFORMS[pid];
     const theme = getMonthTheme(month);
-    if (!p || !p.coupon) return [];
-    const base = p.coupon;
+    const spec = PLATFORM_COUPON_SPECS[pid];
+    if (!p || !p.coupon || !spec) return [];
     const big = !!theme.bigSale;
-    const pct = big ? Math.min(30, Math.max(18, Math.round(base.pct * 3))) : base.pct;
-    const fixed = big ? base.fixed * 2 : base.fixed;
-    const card = big ? Math.min(15, base.card * 2) : base.card;
     const m = Number(month);
-    return [
-      { id: `${pid}-${m}-pct`, kind: 'platform', type: 'percent', value: pct, minPrice: 0,
-        label: `${big ? '빅세일 ' : ''}${p.name} ${pct}% 할인 쿠폰`, tag: big ? '빅세일' : '상시',
-        desc: big ? `빅세일 상향 ${pct}% · ${theme.name}` : `평소 ${pct}% · ${theme.name}` },
-      { id: `${pid}-${m}-fixed`, kind: 'fixed', type: 'fixed', value: fixed, minPrice: 0,
-        label: `${p.name} 선착순 ${won(fixed)} 쿠폰`, tag: big ? '정액 2배' : '선착순',
-        desc: big ? `빅세일 정액 2배(${won(fixed)}) · ${theme.name}` : `선착순 정액 ${won(fixed)} · ${theme.name}` },
-      { id: `${pid}-${m}-card`, kind: 'card', type: 'percent', value: card, minPrice: 0, issuer: '상상카드',
-        label: `상상카드 ${card}% 즉시할인`, tag: big ? '빅세일 카드' : '카드',
-        desc: `상상페이 결제 시 즉시할인 · ${theme.name}` }
-    ];
+    const out = [];
+
+    const pl = spec.platform;
+    const plPct = big ? pl.bigPct : pl.pct;
+    const plMax = big ? pl.bigMax : pl.max;
+    out.push({
+      id: `${pid}-${m}-platform`, slot: 'base', kind: 'platform', type: 'percent', value: plPct,
+      maxDiscount: plMax, minOrder: pl.minOrder,
+      label: `${big ? '빅세일 ' : ''}${p.name} ${plPct}% 할인 쿠폰`, tag: big ? '빅세일' : '상시',
+      desc: `플랫폼 전체 · 최소 ${won(pl.minOrder)} 이상 · 최대 ${won(plMax)} 할인`
+    });
+
+    const fx = spec.fixed;
+    const fxVal = big ? fx.bigValue : fx.value;
+    out.push({
+      id: `${pid}-${m}-fixed`, slot: 'base', kind: 'fixed', type: 'fixed', value: fxVal,
+      maxDiscount: null, minOrder: fx.minOrder,
+      label: `${p.name} 선착순 ${won(fxVal)} 쿠폰`, tag: big ? '빅세일 정액' : '선착순',
+      desc: `플랫폼 전체 · 최소 ${won(fx.minOrder)} 이상 · ${won(fxVal)} 정액 할인`
+    });
+
+    const ct = spec.category;
+    const ctPct = big ? ct.bigPct : ct.pct;
+    const ctMax = big ? ct.bigMax : ct.max;
+    out.push({
+      id: `${pid}-${m}-category`, slot: 'base', kind: 'category', type: 'percent', value: ctPct,
+      maxDiscount: ctMax, minOrder: ct.minOrder, category: ct.category,
+      label: `${big ? '빅세일 ' : ''}${ct.category} 전용 ${ctPct}% 쿠폰`, tag: '카테고리',
+      desc: `${ct.category} 카테고리 전용 · 최소 ${won(ct.minOrder)} 이상 · 최대 ${won(ctMax)} 할인`
+    });
+
+    const br = spec.brand;
+    out.push({
+      id: `${pid}-${m}-brand`, slot: 'base', kind: 'brand', type: 'percent', value: br.pct,
+      maxDiscount: br.max, minOrder: br.minOrder, brand: br.brand,
+      label: br.label || `${br.brand} 전용 ${br.pct}% 쿠폰`, tag: '브랜드',
+      desc: `${br.brand} 브랜드 전용 · 최소 ${won(br.minOrder)} 이상 · 최대 ${won(br.max)} 할인`
+    });
+
+    const st = spec.stack;
+    const stPct = big ? st.bigPct : st.pct;
+    const stMax = big ? st.bigMax : st.max;
+    out.push({
+      id: `${pid}-${m}-stack`, slot: 'stack', kind: 'stack', type: 'percent', value: stPct,
+      maxDiscount: stMax, minOrder: st.minOrder,
+      label: `${big ? '빅세일 ' : ''}중복 가능 ${stPct}% 추가 쿠폰`, tag: '중복',
+      desc: `기본 쿠폰과 1장 더 중복 가능 · 최소 ${won(st.minOrder)} 이상 · 최대 ${won(stMax)} 할인`
+    });
+
+    const cd = spec.card;
+    out.push({
+      id: `${pid}-${m}-card`, slot: 'card', kind: 'card', type: 'percent', value: cd.pct,
+      maxDiscount: cd.max, minOrder: cd.minOrder, issuer: '상상카드',
+      label: `상상카드 ${cd.pct}% 즉시할인`, tag: '카드',
+      desc: `상상페이 결제 시 즉시할인 · 최대 ${won(cd.max)} 할인${cd.minOrder ? ` · 최소 ${won(cd.minOrder)} 이상` : ' · 최소 금액 없음'}`
+    });
+    return out;
   }
 
   /* 자체 제작 심플 SVG 로고 심볼 (실제 브랜드 로고와 무관) */
