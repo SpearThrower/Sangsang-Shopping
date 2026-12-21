@@ -9,34 +9,104 @@
   const won = (v) => `${num(Math.round(v))}원`;
   const r100 = (v) => Math.max(100, Math.round(v / 100) * 100);
 
-  /* ---------- 멀티 가상 쇼핑 플랫폼 ---------- */
+  /* ---------- 멀티 가상 쇼핑 플랫폼 (오픈마켓 5 + 백화점 + 번개전자) ---------- */
   const PLATFORM_ORDER = ['coupbang', 'nava', '12st', 'otsinsa', 'alibana'];
+  const PLATFORM_ALL_ORDER = ['coupbang', 'nava', '12st', 'otsinsa', 'alibana', 'dept', 'lightning'];
   const PLATFORMS = {
     coupbang: {
       id: 'coupbang', name: '쿠빵', en: 'Coupbang', color: '#e11d48', soft: '#fff1f2', dark: '#9f1239',
-      tagline: '내일 아침 가상배송', symbol: 'bun'
+      tagline: '내일 아침 가상배송', symbol: 'bun', emoji: '🥐',
+      bannerTitle: '내일 아침 문 앞 도착', bannerSub: '로즈 레드 특가 · 아침 배송 특화 장터',
+      coupon: { pct: 8, fixed: 3000, card: 5 }
     },
     nava: {
       id: 'nava', name: '초록장터', en: 'Nava Shop', color: '#03c75a', soft: '#ecfdf3', dark: '#047857',
-      tagline: '검색하면 다 나오는 장터', symbol: 'n'
+      tagline: '검색하면 다 나오는 장터', symbol: 'n', emoji: '🔎',
+      bannerTitle: '검색하면 다 나오는 초록 장터', bannerSub: '네이버 그린 무드 · 스토어 장터',
+      coupon: { pct: 7, fixed: 2000, card: 4 }
     },
     '12st': {
       id: '12st', name: '12번지', en: '12st', color: '#f97316', soft: '#fff7ed', dark: '#c2410c',
-      tagline: '오늘의 특가가 모이는 곳', symbol: '12'
+      tagline: '오늘의 특가가 모이는 곳', symbol: '12', emoji: '⏰',
+      bannerTitle: '오늘의 특가 타임딜', bannerSub: '오렌지 무드 · 매시간 바뀌는 타임딜',
+      coupon: { pct: 9, fixed: 4000, card: 6 }
     },
     otsinsa: {
       id: 'otsinsa', name: '옷신사', en: 'Otsinsa', color: '#111827', soft: '#f3f4f6', dark: '#111827',
-      tagline: '패션에 진심인 신사', symbol: 'hanger'
+      tagline: '패션에 진심인 신사', symbol: 'hanger', emoji: '🖤',
+      bannerTitle: '옷신사 패션 셀렉트샵', bannerSub: '모노 블랙 무드 · 오늘의 룩 셀렉션',
+      coupon: { pct: 10, fixed: 3000, card: 5 }
     },
     alibana: {
       id: 'alibana', name: '알리바나', en: 'Alibana', color: '#f59e0b', soft: '#fffbeb', dark: '#b45309',
-      tagline: '신상이 매일 쏟아지는 글로벌', symbol: 'star'
+      tagline: '신상이 매일 쏟아지는 글로벌', symbol: 'star', emoji: '🌍',
+      bannerTitle: '글로벌 직구 특가', bannerSub: '앰버 골드 무드 · 해외 직배송 신상',
+      coupon: { pct: 8, fixed: 5000, card: 7 }
     },
     dept: {
       id: 'dept', name: '메종 상상 백화점', en: 'Maison Sangsang', color: '#c8a253', soft: '#fbf6e9', dark: '#6b5322',
-      tagline: 'VIP 살롱 · 백화점', symbol: 'dept'
+      tagline: 'VIP 살롱 · 백화점', symbol: 'dept', emoji: '🏛️',
+      bannerTitle: 'MAISON SANGSANG VIP 살롱', bannerSub: '딥 차콜 & 샴페인 골드 · VIP 등급 우대',
+      coupon: null
+    },
+    lightning: {
+      id: 'lightning', name: '번개전자', en: 'Lightning Electronics', color: '#2563eb', soft: '#eff6ff', dark: '#1d4ed8',
+      deep: '#0284c7', accent: '#facc15',
+      tagline: '전자기기·가전 단독 초특가', symbol: 'bolt', emoji: '⚡',
+      bannerTitle: '⚡ 번개전자 테크 스토어', bannerSub: '블루 클린 테크 UI · 에너지/성능 배지 · 전자기기·가전 전용',
+      onlyCategory: '가전',
+      coupon: { pct: 10, fixed: 5000, card: 7 }
     }
   };
+
+  /* ---------- 12개월 월별 이벤트 테마 & 빅세일 쿠폰 계산 ---------- */
+  const MONTH_THEMES = {
+    1: { month: 1, name: '신년 프레시 스타트', en: 'FRESH START', emoji: '🌱', subtitle: '새해 첫 쇼핑을 가볍게! 신년 맞이 쿠폰으로 시작해요.', bigSale: false, accent: '#10b981' },
+    2: { month: 2, name: '스위트 밸런타인 페스타', en: 'SWEET VALENTINE', emoji: '💝', subtitle: '선물할 때 더 커지는 달콤한 밸런타인 쿠폰', bigSale: false, accent: '#ec4899' },
+    3: { month: 3, name: '봄맞이 리프레시 세일', en: 'SPRING REFRESH', emoji: '🌸', subtitle: '봄옷·봄가전 새로고침, 봄맞이 쿠폰', bigSale: false, accent: '#f472b6' },
+    4: { month: 4, name: '체리블라썸 스프링 페스타', en: 'CHERRY BLOSSOM', emoji: '🌷', subtitle: '피크닉 준비는 스프링 페스타 쿠폰과 함께', bigSale: false, accent: '#fb7185' },
+    5: { month: 5, name: '가정의 달 빅찬스', en: 'FAMILY MONTH BIG CHANCE', emoji: '🎁', subtitle: '가정의 달 선물·효도 쇼핑을 위한 빅찬스 쿠폰', bigSale: true, accent: '#f59e0b' },
+    6: { month: 6, name: '썸머 워터 페스타', en: 'SUMMER WATER FESTA', emoji: '💦', subtitle: '무더위 사냥 준비, 시원한 썸머 쿠폰', bigSale: false, accent: '#0ea5e9' },
+    7: { month: 7, name: '핫 썸머 빅세일', en: 'HOT SUMMER BIG SALE', emoji: '🔥', subtitle: '한여름 최대 할인! 빅세일 쿠폰이 터져요', bigSale: true, accent: '#f97316' },
+    8: { month: 8, name: '한여름 미드나잇 세일', en: 'MIDNIGHT SUMMER SALE', emoji: '🌙', subtitle: '밤에 더 뜨거운 한여름 미드나잇 쿠폰', bigSale: false, accent: '#6366f1' },
+    9: { month: 9, name: '추석 선물 대전', en: 'CHUSEOK GIFT FESTA', emoji: '🌕', subtitle: '마음을 전하는 추석 선물 준비 쿠폰', bigSale: false, accent: '#d97706' },
+    10: { month: 10, name: '가을 쇼핑 페스타', en: 'AUTUMN SHOPPING FESTA', emoji: '🍁', subtitle: '가을 감성 듬뿍, 알찬 가을 쿠폰', bigSale: false, accent: '#ea580c' },
+    11: { month: 11, name: '블랙프라이데이 메가세일', en: 'BLACK FRIDAY MEGA SALE', emoji: '🖤', subtitle: '1년에 단 한 번! 블랙프라이데이 최대 쿠폰 폭탄', bigSale: true, accent: '#111827' },
+    12: { month: 12, name: '윈터 홀리데이 페스타', en: 'WINTER HOLIDAY FESTA', emoji: '🎄', subtitle: '연말 빅세일! 윈터 홀리데이 쿠폰으로 한 해를 마무리해요', bigSale: true, accent: '#e11d48' }
+  };
+  const EVENT_QUICK_MONTHS = [
+    { month: 8, label: '8월 일반월' },
+    { month: 11, label: '11월 블랙프라이데이' },
+    { month: 12, label: '12월 연말 빅세일' }
+  ];
+  function currentMonthNumber() { return new Date().getMonth() + 1; }
+  function getMonthTheme(month) {
+    const m = Number(month);
+    return MONTH_THEMES[m] || MONTH_THEMES[currentMonthNumber()];
+  }
+  /* 평소(5~10%) vs 빅세일(18~30%, 정액 2배) — 월 테마와 플랫폼별로 동적으로 계산 */
+  function getPlatformCoupons(pid, month) {
+    const p = PLATFORMS[pid];
+    const theme = getMonthTheme(month);
+    if (!p || !p.coupon) return [];
+    const base = p.coupon;
+    const big = !!theme.bigSale;
+    const pct = big ? Math.min(30, Math.max(18, Math.round(base.pct * 3))) : base.pct;
+    const fixed = big ? base.fixed * 2 : base.fixed;
+    const card = big ? Math.min(15, base.card * 2) : base.card;
+    const m = Number(month);
+    return [
+      { id: `${pid}-${m}-pct`, kind: 'platform', type: 'percent', value: pct, minPrice: 0,
+        label: `${big ? '빅세일 ' : ''}${p.name} ${pct}% 할인 쿠폰`, tag: big ? '빅세일' : '상시',
+        desc: big ? `빅세일 상향 ${pct}% · ${theme.name}` : `평소 ${pct}% · ${theme.name}` },
+      { id: `${pid}-${m}-fixed`, kind: 'fixed', type: 'fixed', value: fixed, minPrice: 0,
+        label: `${p.name} 선착순 ${won(fixed)} 쿠폰`, tag: big ? '정액 2배' : '선착순',
+        desc: big ? `빅세일 정액 2배(${won(fixed)}) · ${theme.name}` : `선착순 정액 ${won(fixed)} · ${theme.name}` },
+      { id: `${pid}-${m}-card`, kind: 'card', type: 'percent', value: card, minPrice: 0, issuer: '상상카드',
+        label: `상상카드 ${card}% 즉시할인`, tag: big ? '빅세일 카드' : '카드',
+        desc: `상상페이 결제 시 즉시할인 · ${theme.name}` }
+    ];
+  }
 
   /* 자체 제작 심플 SVG 로고 심볼 (실제 브랜드 로고와 무관) */
   function platformLogoSvg(id, size = 22) {
@@ -57,85 +127,131 @@
     } else if (id === 'alibana') {
       inner = `<path d="M17 6.5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#fff"/>
                <circle cx="17" cy="17.5" r="2.1" fill="${c}"/>`;
+    } else if (id === 'lightning') {
+      /* 번개전자 — 블루 배경에 노란 번개 심볼 */
+      inner = `<path d="M19.4 4.8 10.6 18.4h4.7l-1.9 10.8 9.3-14.2h-4.8z" fill="#facc15" stroke="#facc15" stroke-width="1.1" stroke-linejoin="round"/>`;
     } else {
       /* 메종 상상 백화점 — 골드 배경에 딥차콜 엠블렘 */
       inner = `<path d="M9.5 24.5V13l7.5 6.5 7.5-6.5v11.5" stroke="#1c1c1f" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
                <path d="M17 5.5l1.7 3.6 3.6 1.7-3.6 1.7-1.7 3.6-1.7-3.6-3.6-1.7 3.6-1.7z" fill="#1c1c1f"/>`;
     }
+    if (id === 'lightning') {
+      return `<svg class="plogo" width="${size}" height="${size}" viewBox="0 0 34 34" aria-hidden="true">
+        <defs><linearGradient id="boltG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#0284c7"/></linearGradient></defs>
+        <rect width="34" height="34" rx="10" fill="url(#boltG)"/>${inner}</svg>`;
+    }
     return `<svg class="plogo" width="${size}" height="${size}" viewBox="0 0 34 34" aria-hidden="true">
       <rect width="34" height="34" rx="10" fill="${c}"/>${inner}</svg>`;
   }
 
-  /* ---------- 몰별 가격/쿠폰 오퍼 생성 규칙 ---------- */
-  /* 기본가 최저 몰(A)이 판매자 쿠폰만 적용하면 1위,
-     B몰은 기본가가 조금 더 비싸지만 숨은 중복쿠폰 + 선착순 쿠폰 + 카드할인을
-     모두 조합하면 최종 1위로 역전하는 구조. */
-  function buildOffers(street, anchorIdx) {
-    const P = r100(street);
-    const pA = PLATFORM_ORDER[anchorIdx % 5];
-    const pB = PLATFORM_ORDER[(anchorIdx + 1) % 5];
-    const pC = PLATFORM_ORDER[(anchorIdx + 2) % 5];
-    const pD = PLATFORM_ORDER[(anchorIdx + 3) % 5];
-    const fixedA = Math.min(2000, Math.max(400, r100(P * 0.045)));
-    const fixedB = Math.min(5000, Math.max(500, r100(P * 0.055)));
-    const fixedC = Math.min(3000, Math.max(500, r100(P * 0.04)));
-    const fixedD = Math.min(2000, Math.max(400, r100(P * 0.035)));
+  /* ---------- 배달료 및 무료배송 기준 ---------- */
+  /* 일반 쇼핑몰 4곳: 3,000원 / 40,000원 이상 무료 · 옷신사·번개전자: 5,000원 / 100,000원 이상 무료 · 백화점: 10,000원 / 400,000원 이상 무료 */
+  const SHIPPING_POLICIES = {
+    coupbang: { fee: 3000, freeThreshold: 40000 },
+    nava: { fee: 3000, freeThreshold: 40000 },
+    '12st': { fee: 3000, freeThreshold: 40000 },
+    alibana: { fee: 3000, freeThreshold: 40000 },
+    otsinsa: { fee: 5000, freeThreshold: 100000 },
+    lightning: { fee: 5000, freeThreshold: 100000 },
+    dept: { fee: 10000, freeThreshold: 400000 }
+  };
+  function getShippingPolicy(pid) {
+    return SHIPPING_POLICIES[pid] || { fee: 3000, freeThreshold: 40000 };
+  }
+  function shippingFor(pid, amount) {
+    const policy = getShippingPolicy(pid);
+    const eligible = Math.max(0, policy.freeThreshold - Math.max(0, Number(amount) || 0));
+    return {
+      fee: policy.fee,
+      freeThreshold: policy.freeThreshold,
+      free: eligible <= 0,
+      shipping: eligible <= 0 ? 0 : policy.fee,
+      remaining: eligible
+    };
+  }
 
-    const offers = [
-      {
-        pid: pA, price: P, shipping: 0,
-        seller: { id: 'seller', kind: 'seller', label: '판매자 2% 쿠폰', type: 'percent', value: 2, cap: r100(P * 0.02), minPrice: 0, tag: '판매자' },
-        hidden: [
-          { id: 'h1', kind: 'hidden', label: '숨은 중복 2% 쿠폰', type: 'percent', value: 2, cap: Math.min(5000, r100(P * 0.03)), minPrice: 0, tag: '중복' },
-          { id: 'h2', kind: 'hidden', label: `숨은 선착순 ${won(fixedA)} 쿠폰`, type: 'fixed', value: fixedA, minPrice: 0, tag: '선착순' }
-        ],
-        card: { id: 'card', kind: 'card', label: '상상카드 3% 즉시할인', type: 'percent', value: 3, cap: r100(P * 0.03), minPrice: 0, issuer: '상상카드', tag: '카드' }
-      },
-      {
-        pid: pB, price: P + Math.max(2000, r100(P * 0.05)), shipping: 0,
-        seller: { id: 'seller', kind: 'seller', label: '판매자 3% 쿠폰', type: 'percent', value: 3, cap: r100(P * 0.03), minPrice: 0, tag: '판매자' },
-        hidden: [
-          { id: 'h1', kind: 'hidden', label: '숨은 중복 12% 쿠폰', type: 'percent', value: 12, cap: Math.min(15000, r100(P * 0.12)), minPrice: 0, tag: '중복' },
-          { id: 'h2', kind: 'hidden', label: `숨은 선착순 ${won(fixedB)} 쿠폰`, type: 'fixed', value: fixedB, minPrice: 0, tag: '선착순' }
-        ],
-        card: { id: 'card', kind: 'card', label: '상상카드 7% 즉시할인', type: 'percent', value: 7, cap: Math.min(20000, r100(P * 0.08)), minPrice: 0, issuer: '상상카드', tag: '카드' }
-      },
-      {
-        pid: pC, price: P + Math.max(1500, r100(P * 0.025)), shipping: (anchorIdx % 2 === 0) ? 2500 : 0,
-        seller: { id: 'seller', kind: 'seller', label: '판매자 2% 쿠폰', type: 'percent', value: 2, cap: r100(P * 0.02), minPrice: 0, tag: '판매자' },
-        hidden: [
-          { id: 'h1', kind: 'hidden', label: '숨은 중복 6% 쿠폰', type: 'percent', value: 6, cap: Math.min(8000, r100(P * 0.06)), minPrice: 0, tag: '중복' },
-          { id: 'h2', kind: 'hidden', label: `숨은 선착순 ${won(fixedC)} 쿠폰`, type: 'fixed', value: fixedC, minPrice: 0, tag: '선착순' }
-        ],
-        card: { id: 'card', kind: 'card', label: '상상카드 4% 즉시할인', type: 'percent', value: 4, cap: Math.min(10000, r100(P * 0.05)), minPrice: 0, issuer: '상상카드', tag: '카드' }
-      },
-      {
-        pid: pD, price: P + Math.max(3000, r100(P * 0.075)), shipping: 0,
-        seller: { id: 'seller', kind: 'seller', label: `판매자 ${won(fixedD)} 쿠폰`, type: 'fixed', value: fixedD, minPrice: 0, tag: '판매자' },
-        hidden: [
-          { id: 'h1', kind: 'hidden', label: '숨은 중복 5% 쿠폰', type: 'percent', value: 5, cap: Math.min(6000, r100(P * 0.05)), minPrice: 0, tag: '중복' },
-          { id: 'h2', kind: 'hidden', label: `숨은 선착순 ${won(fixedD)} 쿠폰`, type: 'fixed', value: fixedD, minPrice: 0, tag: '선착순' }
-        ],
-        card: { id: 'card', kind: 'card', label: '상상카드 4% 즉시할인', type: 'percent', value: 4, cap: Math.min(10000, r100(P * 0.05)), minPrice: 0, issuer: '상상카드', tag: '카드' }
-      }
-    ];
-    return offers;
+  /* ---------- 상품별 입점 플랫폼 분포 (1~4개 몰만 취급 · 시드 기반 결정적 분포) ---------- */
+  /* 옷신사는 의류 전용이므로 옷신사 라인업(패션 의류)에만 명시적으로 입점합니다.
+     비의류 패션 잡화(신발·가방·모자·액세서리)는 쿠빵·초록장터·12번지·알리바나에서만 판매합니다. */
+  const PLATFORM_PROFILES = {
+    '테크': ['coupbang', 'nava', '12st', 'alibana'],
+    '패션': ['coupbang', 'nava', '12st', 'alibana'],
+    '식품': ['coupbang', 'nava', '12st', 'alibana'],
+    '리빙': ['coupbang', 'nava', '12st', 'alibana'],
+    '가전': ['lightning', 'coupbang', 'nava', '12st', 'alibana']
+  };
+  function hashString(str) {
+    let h = 2166136261;
+    const s = String(str);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(seed) {
+    return function () {
+      let t = seed += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function seededShuffle(arr, seed) {
+    const rand = mulberry32(seed);
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+  function resolvePlatforms(spec = {}) {
+    if (spec.exclusivePlatform) return [spec.exclusivePlatform];
+    if (Array.isArray(spec.platforms) && spec.platforms.length) {
+      return spec.platforms.filter((pid, i, a) => PLATFORMS[pid] && a.indexOf(pid) === i).slice(0, 4);
+    }
+    const pool = (PLATFORM_PROFILES[spec.category] || PLATFORM_ORDER).filter((id) => id !== 'lightning');
+    const seed = hashString(`${spec.id || ''}|${spec.name || ''}|${spec.category || ''}`);
+    const rand = mulberry32(seed);
+    const shuffled = seededShuffle(pool, seed);
+    const must = pool[0];
+    const rest = shuffled.filter((id) => id !== must);
+    const maxN = Math.min(4, pool.length);
+    const r = rand();
+    const count = maxN <= 2 ? maxN : (r < 0.30 ? 2 : r < 0.75 ? 3 : maxN);
+    const chosen = [must, ...rest.slice(0, count - 1)];
+    const anchorPos = Math.max(0, (spec.anchor ?? 0) % chosen.length);
+    return [...chosen.slice(anchorPos), ...chosen.slice(0, anchorPos)];
+  }
+
+  /* ---------- 몰별 가격 오퍼 생성 ----------
+     상품마다 1~4개 몰만 입점하며, 첫 번째 몰이 기본가 최저가.
+     단독판매(exclusivePlatform) 상품은 해당 몰 1곳에서만 구매할 수 있습니다.
+     쿠폰은 상품별이 아니라 각 플랫폼 이벤트 페이지에서 발급한 플랫폼 쿠폰으로 적용됩니다. */
+  function buildOffers(street, anchorIdx, spec = {}) {
+    const P = r100(street);
+    const platforms = resolvePlatforms({ ...spec, anchor: spec.anchor ?? anchorIdx ?? 0 });
+    const bumpRates = [0, 0.02, 0.035, 0.055];
+    const bumpMin = [0, 1000, 1500, 2500];
+    return platforms.map((pid, i) => {
+      const price = i === 0 ? P : P + Math.max(bumpMin[i], r100(P * bumpRates[i]));
+      /* 배달비는 오퍼에 고정하지 않고 플랫폼별 배달료 정책(getShippingPolicy)으로 결제 시점 금액에 따라 계산합니다. */
+      return { pid, price, shipping: 0 };
+    });
   }
 
   /* ---------- 기본 탑재 가상 브랜드 상품 17종 ---------- */
   const BASE_SPECS = [
     // 테크
-    { id: 'p1', photo: 'assets/products/p1.jpg', brand: '아우라랩스', name: '아우라랩스 무선헤드폰', category: '테크', msrp: 159000, street: 109000, shape: 'headphones', palette: ['#6366f1', '#c7d2fe'], tagline: 'ANC 노이즈캔슬링 · 48시간 재생', tags: ['무료배송', '노이즈캔슬링'], badge: '베스트', rating: 4.8, reviews: 2314, anchor: 0 },
+    { id: 'p1', photo: 'assets/products/p1.jpg', brand: '아우라랩스', name: '아우라랩스 무선헤드폰', category: '테크', msrp: 159000, street: 109000, shape: 'headphones', palette: ['#6366f1', '#c7d2fe'], tagline: 'ANC 노이즈캔슬링 · 48시간 재생', tags: ['무료배송', '노이즈캔슬링'], badge: '베스트', rating: 4.8, reviews: 2314, anchor: 0, platforms: ['coupbang', 'nava', '12st'] },
     { id: 'p2', photo: 'assets/products/p2.jpg', brand: '펄스메이커', name: '펄스메이커 미니 빔프로젝터', category: '테크', msrp: 279000, street: 189000, shape: 'projector', palette: ['#0284c7', '#bae6fd'], tagline: '120인치 풀HD 캐스트 · 자동초점', tags: ['무료배송', '미러링'], badge: '신상', rating: 4.7, reviews: 842, anchor: 1 },
-    { id: 'p3', photo: 'assets/products/p3.jpg', brand: '키위랩스', name: '키위랩스 무선 기계식 키보드', category: '테크', msrp: 139000, street: 89000, shape: 'keyboard', palette: ['#f97316', '#fed7aa'], tagline: '저소음 적축 · 무선 3모드', tags: ['무료배송', '적축'], badge: '인기', rating: 4.9, reviews: 1206, anchor: 2 },
+    { id: 'p3', photo: 'assets/products/p3.jpg', brand: '키위랩스', name: '키위랩스 무선 기계식 키보드', category: '테크', msrp: 139000, street: 89000, shape: 'keyboard', palette: ['#f97316', '#fed7aa'], tagline: '저소음 적축 · 무선 3모드', tags: ['무료배송', '적축'], badge: '인기', rating: 4.9, reviews: 1206, anchor: 2, platforms: ['12st', 'coupbang', 'alibana'] },
     { id: 'p4', photo: 'assets/products/p4.jpg', brand: '클라우드핏', name: '클라우드핏 스마트워치', category: '테크', msrp: 239000, street: 169000, shape: 'watch', palette: ['#8b5cf6', '#ddd6fe'], tagline: '혈중산소·수면코칭 · 7일 배터리', tags: ['무료배송', 'GPS'], badge: '베스트', rating: 4.6, reviews: 963, anchor: 3 },
     // 패션
-    { id: 'p5', photo: 'assets/products/p5.jpg', brand: '옷신사', name: '옷신사 오버핏 후드', category: '패션', msrp: 79000, street: 49000, shape: 'hoodie', palette: ['#10b981', '#a7f3d0'], tagline: '420g 헤비웨이트 · 남녀공용', tags: ['무료배송', '오버핏'], badge: 'MD추천', rating: 4.8, reviews: 3102, anchor: 4 },
-    { id: 'p6', photo: 'assets/products/p6.jpg', brand: '벨벳코트', name: '벨벳코트 데님 자켓', category: '패션', msrp: 129000, street: 79000, shape: 'jacket', palette: ['#3b82f6', '#bfdbfe'], tagline: '빈티지 워싱 · 오버핏', tags: ['무료배송', '데님'], badge: '시즌오프', rating: 4.7, reviews: 745, anchor: 0 },
+    { id: 'p5', photo: 'assets/products/p5.jpg', brand: '옷신사', name: '옷신사 프리미엄 헤비 후드', category: '패션', msrp: 229000, street: 159000, shape: 'hoodie', palette: ['#10b981', '#a7f3d0'], tagline: '480g 헤비웨이트 · 프리미엄 면 100%', tags: ['프리미엄', '오버핏'], badge: 'MD추천', rating: 4.8, reviews: 3102, anchor: 4, platforms: ['otsinsa', 'coupbang', 'nava'] },
+    { id: 'p6', photo: 'assets/products/p6.jpg', brand: '옷신사', name: '옷신사 셀비지 데님 트러커 자켓', category: '패션', msrp: 419000, street: 289000, shape: 'jacket', palette: ['#3b82f6', '#bfdbfe'], tagline: '13oz 셀비지 데님 · 빈티지 워싱', tags: ['프리미엄', '데님'], badge: '시즌오프', rating: 4.7, reviews: 745, anchor: 0, platforms: ['otsinsa', 'coupbang', 'nava'] },
     { id: 'p7', photo: 'assets/products/p7.jpg', brand: '솔라클럽', name: '솔라클럽 캔버스 스니커즈', category: '패션', msrp: 99000, street: 59000, shape: 'sneaker', palette: ['#ef4444', '#fecaca'], tagline: '쿠션 인솔 · 4계절 데일리', tags: ['무료배송', '발편한'], badge: '베스트', rating: 4.8, reviews: 1888, anchor: 1 },
     { id: 'p8', photo: 'assets/products/p8.jpg', brand: '포켓브루', name: '포켓브루 미니 크로스백', category: '패션', msrp: 69000, street: 42000, shape: 'bag', palette: ['#f59e0b', '#fde68a'], tagline: '데일리 나일론 · 3포켓', tags: ['무료배송', '경량'], badge: '신상', rating: 4.7, reviews: 512, anchor: 2 },
     // 식품
-    { id: 'p9', photo: 'assets/products/p9.jpg', brand: '바삭팩토리', name: '바삭팩토리 프로틴칩', category: '식품', msrp: 32000, street: 21900, shape: 'chips', palette: ['#f97316', '#fde68a'], tagline: '12봉 박스 세트 · 1봉당 단백질 15g', tags: ['무료배송', '12봉'], badge: '베스트', rating: 4.9, reviews: 4210, anchor: 3 },
+    { id: 'p9', photo: 'assets/products/p9.jpg', brand: '바삭팩토리', name: '바삭팩토리 프로틴칩', category: '식품', msrp: 32000, street: 21900, shape: 'chips', palette: ['#f97316', '#fde68a'], tagline: '12봉 박스 세트 · 1봉당 단백질 15g', tags: ['무료배송', '12봉'], badge: '베스트', rating: 4.9, reviews: 4210, anchor: 3, platforms: ['coupbang', 'nava', '12st'] },
     { id: 'p10', photo: 'assets/products/p10.jpg', brand: '그린빈', name: '그린빈 콜드브루 원액 12병', category: '식품', msrp: 39000, street: 24900, shape: 'bottle', palette: ['#92400e', '#e7c9a5'], tagline: '100% 아라비카 · 무가당', tags: ['무료배송', '12병'], badge: '인기', rating: 4.8, reviews: 1530, anchor: 4 },
     { id: 'p11', photo: 'assets/products/p11.jpg', brand: '제로바이트', name: '제로바이트 저당 그래놀라 6팩', category: '식품', msrp: 27000, street: 17900, shape: 'granola', palette: ['#eab308', '#fef08a'], tagline: '당류 2g · 견과 듬뿍', tags: ['무료배송', '6팩'], badge: '다이어트', rating: 4.6, reviews: 680, anchor: 0 },
     { id: 'p12', photo: 'assets/products/p12.jpg', brand: '말차하우스', name: '말차하우스 제주 말차 라떼 20포', category: '식품', msrp: 24000, street: 15900, shape: 'matcha', palette: ['#22c55e', '#bbf7d0'], tagline: '제주 유기농 말차 · 20포', tags: ['무료배송', '20포'], badge: '인기', rating: 4.8, reviews: 1109, anchor: 1 },
@@ -156,15 +272,15 @@
     { id: 'p25', photo: 'assets/products/p25.jpg', brand: '액션볼트', name: '액션볼트 5K 액션캠', category: '테크', msrp: 329000, street: 219000, shape: 'actioncam', palette: ['#f97316', '#fed7aa'], tagline: '손떨림 보정 · 30m 방수', tags: ['무료배송', '방수'], badge: '인기', rating: 4.7, reviews: 954, anchor: 2 },
     { id: 'p26', photo: 'assets/products/p26.jpg', brand: '위글샷', name: '위글샷 미니 블루투스 스피커', category: '테크', msrp: 69000, street: 39900, shape: 'speaker', palette: ['#0ea5e9', '#bae6fd'], tagline: 'IPX7 방수 · 18시간 재생', tags: ['무료배송', '방수'], badge: '인기', rating: 4.7, reviews: 1120, anchor: 3 },
     // 패션 (확장 p27~p35)
-    { id: 'p27', photo: 'assets/products/p27.jpg', brand: '베럴하우스', name: '베럴하우스 클래식 트렌치코트', category: '패션', msrp: 199000, street: 129000, shape: 'trench', palette: ['#d6b28a', '#f5e6d3'], tagline: '방수 코튼 · 허리 벨트', tags: ['무료배송', '시즌오프'], badge: '시즌오프', rating: 4.7, reviews: 421, anchor: 4 },
+    { id: 'p27', photo: 'assets/products/p27.jpg', brand: '옷신사', name: '옷신사 클래식 캐시미어 트렌치코트', category: '패션', msrp: 890000, street: 590000, shape: 'trench', palette: ['#d6b28a', '#f5e6d3'], tagline: '캐시미어 블렌드 · 허리 벨트', tags: ['프리미엄', '트렌치'], badge: '베스트', rating: 4.8, reviews: 421, anchor: 4, platforms: ['otsinsa', 'nava', '12st'] },
     { id: 'p28', photo: 'assets/products/p28.jpg', brand: '울버드', name: '울버드 캐시미어 블렌드 머플러', category: '패션', msrp: 59000, street: 32900, shape: 'scarf', palette: ['#9f1239', '#fecdd3'], tagline: '극세사 울 70% · 180cm', tags: ['무료배송', '겨울'], badge: 'MD추천', rating: 4.8, reviews: 612, anchor: 0 },
-    { id: 'p29', photo: 'assets/products/p29.jpg', brand: '포그라인', name: '포그라인 경량 패딩 점퍼', category: '패션', msrp: 169000, street: 99000, shape: 'padding', palette: ['#111827', '#6b7280'], tagline: '덕다운 80% · 240g 초경량', tags: ['무료배송', '경량'], badge: '베스트', rating: 4.8, reviews: 1780, anchor: 1 },
+    { id: 'p29', photo: 'assets/products/p29.jpg', brand: '옷신사', name: '옷신사 프리미엄 구스다운 패딩', category: '패션', msrp: 990000, street: 690000, shape: 'padding', palette: ['#111827', '#6b7280'], tagline: '헝가리 구스다운 90% · 방풍', tags: ['프리미엄', '구스다운'], badge: '베스트', rating: 4.8, reviews: 1780, anchor: 1, exclusivePlatform: 'otsinsa' },
     { id: 'p30', photo: 'assets/products/p30.jpg', brand: '스트랩원', name: '스트랩원 천연 레더 벨트', category: '패션', msrp: 45000, street: 26900, shape: 'belt', palette: ['#78350f', '#d6b28a'], tagline: '이탈리안 소가죽 · 자동 버클', tags: ['무료배송', '소가죽'], badge: '신상', rating: 4.6, reviews: 288, anchor: 2 },
     { id: 'p31', photo: 'assets/products/p31.jpg', brand: '선셋로드', name: '선셋로드 편광 선글라스', category: '패션', msrp: 79000, street: 39900, shape: 'sunglasses', palette: ['#f59e0b', '#fde68a'], tagline: 'UV400 · 데일리 라운드', tags: ['무료배송', 'UV400'], badge: '인기', rating: 4.7, reviews: 934, anchor: 3 },
     { id: 'p32', photo: 'assets/products/p32.jpg', brand: '캡스톤', name: '캡스톤 워시드 볼캡', category: '패션', msrp: 32000, street: 19900, shape: 'cap', palette: ['#1e3a8a', '#bfdbfe'], tagline: '오염 방수 코팅 · 6패널', tags: ['무료배송', '데일리'], badge: '신상', rating: 4.5, reviews: 356, anchor: 4 },
-    { id: 'p33', photo: 'assets/products/p33.jpg', brand: '코튼웨이', name: '코튼웨이 니트 가디건', category: '패션', msrp: 89000, street: 54900, shape: 'cardigan', palette: ['#a16207', '#fde68a'], tagline: '울 30% · 오버핏 라운드', tags: ['무료배송', '가을'], badge: '인기', rating: 4.7, reviews: 823, anchor: 0 },
+    { id: 'p33', photo: 'assets/products/p33.jpg', brand: '옷신사', name: '옷신사 캐시미어 블렌드 가디건', category: '패션', msrp: 459000, street: 329000, shape: 'cardigan', palette: ['#a16207', '#fde68a'], tagline: '캐시미어 40% · 오버핏 라운드', tags: ['프리미엄', '가디건'], badge: '인기', rating: 4.7, reviews: 823, anchor: 0, exclusivePlatform: 'otsinsa' },
     { id: 'p34', photo: 'assets/products/p34.jpg', brand: '트레일팩', name: '트레일팩 데일리 백팩', category: '패션', msrp: 89000, street: 49900, shape: 'backpack', palette: ['#0f766e', '#99f6e4'], tagline: '20L 대용량 · 노트북 수납', tags: ['무료배송', '20L'], badge: '베스트', rating: 4.8, reviews: 1467, anchor: 1 },
-    { id: 'p35', photo: 'assets/products/p35.jpg', brand: '핏스트라이프', name: '핏스트라이프 조거 팬츠', category: '패션', msrp: 59000, street: 34900, shape: 'jogger', palette: ['#374151', '#d1d5db'], tagline: '4way 신축성 · 밴딩 허리', tags: ['무료배송', '4way'], badge: '인기', rating: 4.6, reviews: 711, anchor: 2 },
+    { id: 'p35', photo: 'assets/products/p35.jpg', brand: '옷신사', name: '옷신사 테일러드 울 트라우저', category: '패션', msrp: 379000, street: 249000, shape: 'jogger', palette: ['#374151', '#d1d5db'], tagline: '이탈리안 울 100% · 테이퍼드 핏', tags: ['프리미엄', '울'], badge: '인기', rating: 4.6, reviews: 711, anchor: 2, exclusivePlatform: 'otsinsa' },
     // 식품 (확장 p36~p43)
     { id: 'p36', photo: 'assets/products/p36.jpg', brand: '버블팜', name: '버블팜 유기농 콤부차 12병', category: '식품', msrp: 36000, street: 22900, shape: 'kombucha', palette: ['#f59e0b', '#fde68a'], tagline: '제로 슈거 · 120ml 12병', tags: ['무료배송', '12병'], badge: '베스트', rating: 4.7, reviews: 1012, anchor: 3 },
     { id: 'p37', photo: 'assets/products/p37.jpg', brand: '아몬드웨이', name: '아몬드웨이 아몬드 브리즈 16팩', category: '식품', msrp: 32000, street: 19900, shape: 'almondmilk', palette: ['#fef3c7', '#fde68a'], tagline: '고소한 아몬드 100% · 무첨가', tags: ['무료배송', '16팩'], badge: '인기', rating: 4.8, reviews: 1340, anchor: 4 },
@@ -184,6 +300,44 @@
     { id: 'p50', photo: 'assets/products/p50.jpg', brand: '클리어웨이', name: '클리어웨이 무선 핸디청소기', category: '리빙', msrp: 149000, street: 89900, shape: 'handvac', palette: ['#0f766e', '#99f6e4'], tagline: '흡입력 15000Pa · 35분 사용', tags: ['무료배송', '무선'], badge: '신상', rating: 4.6, reviews: 401, anchor: 2 }
   ];
 
+  /* ---------- ⚡ 번개전자 전용 전자기기·가전 20종 (elec1~elec20) ----------
+     10종은 번개전자 단독판매(exclusivePlatform: 'lightning'), 10종은 쿠빵/초록장터/12번지/알리바나와 일부 겹쳐 판매합니다. */
+  /* ---------- 옷신사 프리미엄 의류 라인업 추가 (ots1~ots9, 15만~85만원대) ---------- */
+  BASE_SPECS.push(
+    { id: 'ots1', photo: 'assets/products/ots1.jpg', brand: '옷신사', name: '옷신사 더블브레스트 캐시미어 코트', category: '패션', msrp: 1190000, street: 850000, shape: 'coat', palette: ['#b45309', '#fde68a'], tagline: '몽골 캐시미어 100% · 더블버튼 롱코트', tags: ['프리미엄', '캐시미어'], badge: '플래그십', rating: 4.9, reviews: 412, exclusivePlatform: 'otsinsa' },
+    { id: 'ots2', photo: 'assets/products/ots2.jpg', brand: '옷신사', name: '옷신사 이탈리안 울 블레이저', category: '패션', msrp: 649000, street: 459000, shape: 'blazer', palette: ['#1e3a8a', '#bfdbfe'], tagline: '비탈레 울 · 테일러드 싱글 블레이저', tags: ['프리미엄', '블레이저'], badge: '베스트', rating: 4.8, reviews: 608, exclusivePlatform: 'otsinsa' },
+    { id: 'ots3', photo: 'assets/products/ots3.jpg', brand: '옷신사', name: '옷신사 몽골 캐시미어 터틀넥 니트', category: '패션', msrp: 399000, street: 279000, shape: 'knit', palette: ['#374151', '#d1d5db'], tagline: '캐시미어 100% · 12게이지 터틀넥', tags: ['프리미엄', '니트'], badge: '인기', rating: 4.8, reviews: 934, exclusivePlatform: 'otsinsa' },
+    { id: 'ots4', photo: 'assets/products/ots4.jpg', brand: '옷신사', name: '옷신사 테일러드 울 수트 세트', category: '패션', msrp: 1090000, street: 790000, shape: 'suit', palette: ['#111827', '#9ca3af'], tagline: '자켓+슬랙스 세트 · 이탈리안 울', tags: ['프리미엄', '수트'], badge: '플래그십', rating: 4.9, reviews: 287, exclusivePlatform: 'otsinsa' },
+    { id: 'ots5', photo: 'assets/products/ots5.jpg', brand: '옷신사', name: '옷신사 실크 샤틴 미디 드레스', category: '패션', msrp: 549000, street: 389000, shape: 'dress', palette: ['#047857', '#a7f3d0'], tagline: '100% 실크 샤틴 · 슬립 미디', tags: ['프리미엄', '실크'], badge: '신상', rating: 4.8, reviews: 356, exclusivePlatform: 'otsinsa' },
+    { id: 'ots6', photo: 'assets/products/ots6.jpg', brand: '옷신사', name: '옷신사 프리미엄 램스킨 레더 자켓', category: '패션', msrp: 1190000, street: 850000, shape: 'leather', palette: ['#111827', '#6b7280'], tagline: '이탈리아 램스킨 · 무스탕 카라', tags: ['프리미엄', '레더'], badge: '베스트', rating: 4.8, reviews: 219, exclusivePlatform: 'otsinsa' },
+    { id: 'ots7', photo: 'assets/products/ots7.jpg', brand: '옷신사', name: '옷신사 플리츠 울 미디 스커트', category: '패션', msrp: 329000, street: 229000, shape: 'skirt', palette: ['#78350f', '#e7c9a5'], tagline: '하이웨이스트 · 햇빛 주름 플리츠', tags: ['프리미엄', '스커트'], badge: '인기', rating: 4.7, reviews: 455, exclusivePlatform: 'otsinsa' },
+    { id: 'ots8', photo: 'assets/products/ots8.jpg', brand: '옷신사', name: '옷신사 하이웨이스트 와이드 슬랙스', category: '패션', msrp: 269000, street: 189000, shape: 'slacks', palette: ['#4b5563', '#e5e7eb'], tagline: '울 블렌드 · 와이드 핏 슬랙스', tags: ['프리미엄', '슬랙스'], badge: '인기', rating: 4.7, reviews: 733, exclusivePlatform: 'otsinsa' },
+    { id: 'ots9', photo: 'assets/products/ots9.jpg', brand: '옷신사', name: '옷신사 벨기에 캐시미어 롱 코트', category: '패션', msrp: 1150000, street: 820000, shape: 'longcoat', palette: ['#6b7280', '#e5e7eb'], tagline: '벨기에 캐시미어 · 벨트 롱코트', tags: ['프리미엄', '캐시미어'], badge: '플래그십', rating: 4.9, reviews: 198, exclusivePlatform: 'otsinsa' }
+  );
+
+  const ELEC_SPECS = [
+    { id: 'elec1', photo: 'assets/products/elec1.jpg', brand: '볼트코어', name: '볼트코어 오리진 데스크탑 PC', category: '가전', msrp: 1690000, street: 1290000, tagline: '16코어 CPU · RTX 그래픽 · 32GB DDR5', specs: ['16코어 CPU', '32GB DDR5', '1TB NVMe', 'RTX 그래픽'], energy: '에너지 1등급', perf: '성능 9.4', badge: '베스트', rating: 4.8, reviews: 1204, platforms: ['lightning', 'coupbang', 'nava'] },
+    { id: 'elec2', photo: 'assets/products/elec2.jpg', brand: '네온포지', name: '네온포지 게이밍 마스터 PC', category: '가전', msrp: 3290000, street: 2490000, tagline: 'RTX 5080 · 240Hz 게이밍 · 수랭 쿨러', specs: ['RTX 5080', '32GB DDR5', '2TB NVMe', '수랭 쿨러'], energy: '에너지 1등급', perf: '퍼포먼스 9.9', badge: '단독특가', rating: 4.9, reviews: 842, exclusivePlatform: 'lightning', anchor: 0 },
+    { id: 'elec3', photo: 'assets/products/elec3.jpg', brand: '에어북', name: '에어북 프로 16 노트북', category: '가전', msrp: 2090000, street: 1590000, tagline: '16인치 2.5K · 1.2kg 초경량 · 32시간 배터리', specs: ['16인치 2.5K', '1.2kg 초경량', '32GB RAM', '배터리 32시간'], energy: '에너지 1등급', perf: '성능 9.1', badge: '인기', rating: 4.8, reviews: 1533, platforms: ['lightning', 'nava', 'alibana'] },
+    { id: 'elec4', photo: 'assets/products/elec4.jpg', brand: '프로스트킹', name: '프로스트킹 870L 양문형 냉장고', category: '가전', msrp: 2890000, street: 2190000, tagline: '870L 대용량 · 도어쿨링 · 1등급', specs: ['870L 대용량', '4도어 양문형', '도어쿨링', '정온 모드'], energy: '에너지 1등급', perf: '용량 9.2', badge: '베스트', rating: 4.8, reviews: 2104, platforms: ['lightning', 'coupbang', '12st'] },
+    { id: 'elec5', photo: 'assets/products/elec5.jpg', brand: '루멘시네', name: '루멘시네 65인치 4K OLED TV', category: '가전', msrp: 4290000, street: 3290000, tagline: '65형 4K OLED · 144Hz · 돌비비전', specs: ['65인치 OLED', '4K 144Hz', '돌비비전', 'α11 AI 화질'], energy: '에너지 1등급', perf: '화질 9.8', badge: '단독특가', rating: 4.9, reviews: 987, exclusivePlatform: 'lightning', anchor: 0 },
+    { id: 'elec6', photo: 'assets/products/elec6.jpg', brand: '클린오토', name: '클린오토 X9 물걸레 로봇청소기', category: '가전', msrp: 1490000, street: 1090000, tagline: '자동 물걸레 세척 · 12,000Pa · 자동먼지비움', specs: ['12,000Pa 흡입', '자동 물걸레 세척', '자동먼지비움', 'LiDAR 지도'], energy: '에너지 1등급', perf: '성능 9.3', badge: '베스트', rating: 4.8, reviews: 2601, platforms: ['lightning', 'coupbang', 'nava'] },
+    { id: 'elec7', photo: 'assets/products/elec7.jpg', brand: '워시플로우', name: '워시플로우 세탁건조기 25kg', category: '가전', msrp: 3790000, street: 2890000, tagline: '인버터 히트펌프 · 25kg 세탁건조 일체형', specs: ['25kg 세탁건조', '히트펌프 건조', 'AI 코스', '스팀 살균'], energy: '에너지 1등급', perf: '용량 9.5', badge: '단독특가', rating: 4.8, reviews: 743, exclusivePlatform: 'lightning', anchor: 0 },
+    { id: 'elec8', photo: 'assets/products/elec8.jpg', brand: '아이스웨이', name: '아이스웨이 4Way 시스템 에어컨', category: '가전', msrp: 2590000, street: 1980000, tagline: '18평 4Way 천장형 · 무풍 냉방 · 1등급', specs: ['18평 4Way', '무풍 냉방', '인버터 컴프레서', '스마트 제어'], energy: '에너지 1등급', perf: '냉방 9.2', badge: '인기', rating: 4.7, reviews: 451, exclusivePlatform: 'lightning', anchor: 0 },
+    { id: 'elec9', photo: 'assets/products/elec9.jpg', brand: '퓨어바람', name: '퓨어바람 공기청정기 80㎡', category: '가전', msrp: 1190000, street: 890000, tagline: 'H13 헤파필터 · 80㎡ · 22dB 무소음', specs: ['H13 헤파필터', '80㎡ 커버', '22dB 무소음', 'PM2.5 센서'], energy: '에너지 1등급', perf: '정화 9.0', badge: '베스트', rating: 4.8, reviews: 1320, platforms: ['lightning', 'nava', '12st'] },
+    { id: 'elec10', photo: 'assets/products/elec10.jpg', brand: '픽셀볼트', name: '픽셀볼트 32인치 4K 게이밍 모니터', category: '가전', msrp: 1590000, street: 1190000, tagline: '4K 240Hz · 1ms · HDR600', specs: ['32인치 4K', '240Hz 주사율', '1ms 응답', 'HDR600'], energy: '에너지 1등급', perf: '응답 9.7', badge: '단독특가', rating: 4.9, reviews: 1109, exclusivePlatform: 'lightning', anchor: 0 },
+    { id: 'elec11', photo: 'assets/products/elec11.jpg', brand: '웨이브사운드', name: '웨이브사운드 7.1.4 사운드바', category: '가전', msrp: 1290000, street: 990000, tagline: '돌비 애트모스 · 무선 서브우퍼 포함', specs: ['7.1.4 채널', '돌비 애트모스', '무선 서브우퍼', 'HDMI 2.1'], energy: '에너지 2등급', perf: '사운드 9.4', badge: '인기', rating: 4.8, reviews: 634, platforms: ['lightning', '12st', 'alibana'] },
+    { id: 'elec12', photo: 'assets/products/elec12.jpg', brand: '슬림패드', name: '슬림패드 프로 13 태블릿', category: '가전', msrp: 1390000, street: 1090000, tagline: '13인치 120Hz · 512GB · 전용 펜 포함', specs: ['13인치 120Hz', '512GB 저장', '12GB RAM', '전용 펜 포함'], energy: '에너지 1등급', perf: '성능 9.2', badge: '신상', rating: 4.7, reviews: 512, platforms: ['lightning', 'nava', 'alibana'] },
+    { id: 'elec13', photo: 'assets/products/elec13.jpg', brand: '큐브미니', name: '큐브미니 미니PC 12세대', category: '가전', msrp: 890000, street: 690000, tagline: '0.6L 초소형 · 16GB RAM · 512GB SSD', specs: ['0.6L 초소형', '16GB RAM', '512GB SSD', '4K 듀얼 출력'], energy: '에너지 1등급', perf: '성능 8.8', badge: '베스트', rating: 4.7, reviews: 842, platforms: ['lightning', '12st', 'coupbang'] },
+    { id: 'elec14', photo: 'assets/products/elec14.jpg', brand: '데이터하이브', name: '데이터하이브 4베이 NAS', category: '가전', msrp: 1190000, street: 890000, tagline: '4베이 · 최대 40TB · 2.5GbE 듀얼랜', specs: ['4베이 확장', '최대 40TB', '2.5GbE 듀얼랜', 'RAID 지원'], energy: '에너지 2등급', perf: '저장 9.1', badge: '단독특가', rating: 4.8, reviews: 377, exclusivePlatform: 'lightning', anchor: 0 },
+    { id: 'elec15', photo: 'assets/products/elec15.jpg', brand: '클린플레이트', name: '클린플레이트 식기세척기 14인용', category: '가전', msrp: 1690000, street: 1290000, tagline: '14인용 대용량 · 100℃ 스팀 살균 · 빌트인', specs: ['14인용', '100℃ 스팀 살균', '자동 문열림 건조', '빌트인 600mm'], energy: '에너지 1등급', perf: '세척 9.2', badge: '인기', rating: 4.8, reviews: 690, platforms: ['lightning', 'coupbang', '12st'] },
+    { id: 'elec16', photo: 'assets/products/elec16.jpg', brand: '셰프존', name: '셰프존 3구 인덕션', category: '가전', msrp: 1090000, street: 790000, tagline: '3구 인덕션 · 7,400W · 무도장 유리', specs: ['3구 인덕션', '총 7,400W', '프리존 조리', '무도장 유리'], energy: '에너지 1등급', perf: '화력 9.3', badge: '단독특가', rating: 4.8, reviews: 288, exclusivePlatform: 'lightning', anchor: 0 },
+    { id: 'elec17', photo: 'assets/products/elec17.jpg', brand: '바리스타랩', name: '바리스타랩 에스프레소 머신', category: '가전', msrp: 1190000, street: 890000, tagline: '15바 압력 · 자동 우유 거품 · 그라인더 일체형', specs: ['15바 이탈리아 펌프', '자동 우유 거품', '그라인더 일체형', '3초 예열'], energy: '에너지 2등급', perf: '추출 9.4', badge: '신상', rating: 4.7, reviews: 401, platforms: ['lightning', 'nava', 'alibana'] },
+    { id: 'elec18', photo: 'assets/products/elec18.jpg', brand: '시네빔', name: '시네빔 4K 레이저 빔프로젝터', category: '가전', msrp: 2390000, street: 1790000, tagline: '4K 레이저 · 2,500안시 · 자동초점', specs: ['4K 레이저', '2,500안시', '자동초점·키스톤', '돌비 오디오'], energy: '에너지 1등급', perf: '밝기 9.5', badge: '단독특가', rating: 4.8, reviews: 319, exclusivePlatform: 'lightning', anchor: 0 },
+    { id: 'elec19', photo: 'assets/products/elec19.jpg', brand: '스톰핏', name: '스톰핏 무선 핸디스틱청소기', category: '가전', msrp: 990000, street: 690000, tagline: '흡입력 250W · 60분 사용 · 자동먼지비움', specs: ['흡입력 250W', '60분 사용', '자동먼지비움', '헤파필터'], energy: '에너지 1등급', perf: '흡입 9.4', badge: '단독특가', rating: 4.8, reviews: 964, exclusivePlatform: 'lightning', anchor: 0 },
+    { id: 'elec20', photo: 'assets/products/elec20.jpg', brand: '가디언락', name: '가디언락 스마트 도어락', category: '가전', msrp: 590000, street: 390000, tagline: '지문·비밀번호·카드 · 원격 잠금 · 배터리 12개월', specs: ['지문 인식', '비밀번호 키패드', '원격 잠금', '12개월 배터리'], energy: '에너지 1등급', perf: '보안 9.6', badge: '단독특가', rating: 4.8, reviews: 412, exclusivePlatform: 'lightning', anchor: 0 }
+  ];
+
   /* ---------- 실사 사진 경로 유틸 (모든 상품 이미지는 assets/products/*.jpg 실사 사진만 사용) ---------- */
   const DEFAULT_PHOTO = 'assets/products/p1.jpg';
   const REAL_PHOTO_RE = /^assets\/products\/[a-z0-9_]+\.jpg$/i;
@@ -194,10 +348,13 @@
   function hydrateProduct(s) {
     /* SVG 일러스트 폴백 제거 — photo가 없거나 실사 경로가 아니면 기본 실사 사진(p1.jpg)으로 대체 */
     const photo = isRealPhoto(s.photo) ? s.photo : DEFAULT_PHOTO;
+    const offers = buildOffers(s.street, s.anchor ?? 0, s);
+    const exclusivePlatform = s.exclusivePlatform || (offers.length === 1 ? offers[0].pid : null);
     return {
       ...s,
       photo,
-      offers: buildOffers(s.street, s.anchor ?? 0),
+      exclusivePlatform: exclusivePlatform || null,
+      offers,
       img: photo,
       imgWide: photo
     };
@@ -207,10 +364,11 @@
   const CATALOG_META = {
     weekLabel: '2026년 12월 4주차',
     updatedAt: '2026-12-21',
-    note: '50종 실사 카탈로그 · 매주 10%(5종) 신상 교체'
+    note: '기본 59 + 번개전자 20 = 79종 실사 카탈로그'
   };
 
   const BASE_PRODUCTS = BASE_SPECS.map(hydrateProduct);
+  const ELEC_PRODUCTS = ELEC_SPECS.map(hydrateProduct);
 
   /* ---------- 네이티브 광고 유닛 (가상 광고주) ---------- */
   const AD_SPECS = [
@@ -235,33 +393,81 @@
       perks: ['상시 12% VIP 우대', '전담 퍼스널 쇼퍼 배지 · 최우선 단독 배송'] }
   ];
 
+  /* ---------- 가상 패러디 명품 하우스 4곳 (실제 브랜드와 무관한 가상 메종) ---------- */
+  const LUXURY_HOUSES = {
+    belluton: {
+      id: 'belluton', name: '벨루통', en: 'BELLUTON', monogram: 'B', founded: '1892', origin: '파리',
+      color: '#4c1d95', accent: '#d4af37', soft: '#f5f3ff', dark: '#2e1065',
+      motif: '모노그램 캔버스', tagline: '파리 모노그램 메종',
+      signature: '모노그램 트렌치 코트 & 토트백',
+      history: '1892년 파리 생토노레 거리의 작은 트렁크 공방에서 시작된 가상 메종. 반복되는 B 모노그램 캔버스와 금장 하드웨어로 사랑받으며, 오늘날에는 오뜨꾸뛰르 코트와 여행용 토트백의 대명사가 되었습니다.'
+    },
+    chanelia: {
+      id: 'chanelia', name: '샤넬리아', en: 'CHANELIA', monogram: 'C', founded: '1913', origin: '파리',
+      color: '#111827', accent: '#d9c7a3', soft: '#faf7f0', dark: '#000000',
+      motif: '트위드 & 퀼팅', tagline: '트위드와 퀼팅의 메종',
+      signature: '트위드 자켓 & 퀼팅 체인백',
+      history: '1913년 파리 캉봉 거리에서 시작된 가상 꾸튀르 하우스. 몸판을 자유롭게 움직이게 만든 트위드 자켓과 다이아몬드 퀼팅 패턴으로 100년 넘게 여성복의 문법을 바꿔 왔습니다. 블랙과 크림의 대비, 체인 장식이 시그니처입니다.'
+    },
+    guccio: {
+      id: 'guccio', name: '구치오', en: 'GUCCIO', monogram: 'G', founded: '1921', origin: '피렌체',
+      color: '#14532d', accent: '#b91c1c', soft: '#f0fdf4', dark: '#052e16',
+      motif: '이탈리안 헤리티지', tagline: '피렌체 헤리티지 하우스',
+      signature: '캐시미어 수트 & 벨벳 블레이저',
+      history: '1921년 피렌체의 가죽 공방에서 출발한 가상 이탈리아 메종. 에메랄드 그린과 버건디 컬러, 승마 안장에서 영감을 받은 금장 디테일이 상징입니다. 테일러링 수트와 벨벳 블레이저로 이탈리안 장인 정신을 이어 갑니다.'
+    },
+    hermiss: {
+      id: 'hermiss', name: '에르미스', en: 'HERMISS', monogram: 'H', founded: '1837', origin: '파리',
+      color: '#f97316', accent: '#7c2d12', soft: '#fff7ed', dark: '#9a3412',
+      motif: '새들 & 오렌지', tagline: '새들과 오렌지의 메종',
+      signature: '케이프 코트 & 실크 드레스',
+      history: '1837년 파리에서 마구 공방으로 출발한 가상 메종. 시그니처 오렌지 컬러 박스와 안장 바느질에서 영감을 받은 H 모티프가 상징입니다. 케이프 코트, 실크 드레스, 고메 셀렉션까지 장인 정신을 담은 오브제를 선보입니다.'
+    }
+  };
+  const LUXURY_HOUSE_ORDER = ['belluton', 'chanelia', 'guccio', 'hermiss'];
+
   const LUXURY_SPECS = [
-    // 부티크(명품) 6종
-    { id: 'lux1', photo: 'assets/products/lux1.jpg', brand: '메종 라벨르', name: '메종 라벨르 악어가죽 토트백', line: 'boutique', price: 18500000, tagline: '하이엔드 악어가죽 · 핸드메이드', tags: ['전용 기프트 포장', '한정판'], badge: 'ICON', rating: 4.9, reviews: 128 },
-    { id: 'lux2', photo: 'assets/products/lux2.jpg', brand: '오르벨 스위스', name: '오르벨 투르비용 기계식 시계', line: 'boutique', price: 34000000, tagline: '스위스 투르비용 · 18K 로즈골드', tags: ['한정판', 'VIP 전용'], badge: 'ICON', rating: 4.9, reviews: 96 },
-    { id: 'lux3', photo: 'assets/products/lux3.jpg', brand: '노블에센스', name: '노블에센스 니치 오드퍼퓸 100ml', line: 'boutique', price: 480000, tagline: '블랙 트러플 · 우디 앰버', tags: ['전용 포장', '100ml'], badge: 'BEST', rating: 4.8, reviews: 412 },
-    { id: 'lux4', photo: 'assets/products/lux4.jpg', brand: '아틀리에 루체', name: '아틀리에 루체 이탈리아 캐시미어 롱코트', line: 'boutique', price: 4200000, tagline: '100% 캐시미어 · 벨트 실루엣', tags: ['전용 포장', '시즌 한정'], badge: 'NEW', rating: 4.8, reviews: 214 },
-    { id: 'lux5', photo: 'assets/products/lux5.jpg', brand: '소노르 아트', name: '소노르 아트 진공관 오디오 세트', line: 'boutique', price: 12800000, tagline: '진공관 앰프 · 월넛 스피커', tags: ['발렛 배송', '한정 생산'], badge: 'ICON', rating: 4.9, reviews: 73 },
-    { id: 'lux6', photo: 'assets/products/lux6.jpg', brand: '에클라 다이아', name: '에클라 18K 다이아몬드 테니스 브레이슬릿', line: 'boutique', price: 8900000, tagline: '18K 화이트골드 · 52개 다이아', tags: ['전용 포장', '평생 케어'], badge: 'BEST', rating: 4.9, reviews: 161 },
-    // 고메(식품관) 5종
-    { id: 'lux_food1', photo: 'assets/products/lux_food1.jpg', brand: '라벨르 고메', name: 'A5 미야자키 와규 마블링 로스 세트 1.2kg', line: 'gourmet', price: 520000, tagline: 'A5 등급 · 미야자키 와규 1.2kg', tags: ['프리미엄 보냉배송', '당일 손질'], badge: 'GOURMET', rating: 4.9, reviews: 388 },
-    { id: 'lux_food2', photo: 'assets/products/lux_food2.jpg', brand: '서궀포 과수원', name: '제주 서궀포 프리미엄 애플망고 VIP 기프트 6과', line: 'gourmet', price: 280000, tagline: '당도 18브릭스 · 6과 선물상자', tags: ['프리미엄 보냉배송', '산지직송'], badge: 'GOURMET', rating: 4.8, reviews: 522 },
-    { id: 'lux_food3', photo: 'assets/products/lux_food3.jpg', brand: '메종 라벨르 파티세리', name: '메종 라벨르 블랙 트러플 가나슈 케이크', line: 'gourmet', price: 198000, tagline: '발로나 초콜릿 · 블랙 트러플 5%', tags: ['냉장 배송', '당일 제조'], badge: 'BEST', rating: 4.9, reviews: 645 },
-    { id: 'lux_food4', photo: 'assets/products/lux_food4.jpg', brand: '오세트라 캐비아', name: '임페리얼 오세트라 캐비어 & 블리니 기프트', line: 'gourmet', price: 650000, tagline: '0호 캐비어 30g · 블리니 12개', tags: ['프리미엄 보냉배송', '한정 수입'], badge: 'ICON', rating: 4.8, reviews: 119 },
-    { id: 'lux_food5', photo: 'assets/products/lux_food5.jpg', brand: '영동 황금과수원', name: '영동 프리미엄 황금 샤인머스캣 & 멜론 바스켓', line: 'gourmet', price: 190000, tagline: '당도 선별 샤인머스캣 · 머스크멜론', tags: ['프리미엄 보냉배송', '선물 바스켓'], badge: 'GOURMET', rating: 4.8, reviews: 301 }
+    // 부티크(명품) — 하우스별 가상 명품 14종 (기존 6종 + 명품 의류 8종 lux7~lux14)
+    { id: 'lux1', photo: 'assets/products/lux1.jpg', house: 'belluton', brand: '벨루통', name: '벨루통 모노그램 악어가죽 토트백', line: 'boutique', price: 18500000, tagline: '모노그램 캔버스 · 핸드메이드 악어가죽', tags: ['전용 기프트 포장', '한정판'], badge: 'ICON', rating: 4.9, reviews: 128 },
+    { id: 'lux2', photo: 'assets/products/lux2.jpg', house: 'guccio', brand: '구치오', name: '구치오 투르비용 기계식 시계', line: 'boutique', price: 34000000, tagline: '스위스 투르비용 · 18K 로즈골드 · 그린 다이얼', tags: ['한정판', 'VIP 전용'], badge: 'ICON', rating: 4.9, reviews: 96 },
+    { id: 'lux3', photo: 'assets/products/lux3.jpg', house: 'belluton', brand: '벨루통', name: '벨루통 니치 오드퍼퓸 100ml', line: 'boutique', price: 480000, tagline: '블랙 트러플 · 우디 앰버 · B 모노그램 캡', tags: ['전용 포장', '100ml'], badge: 'BEST', rating: 4.8, reviews: 412 },
+    { id: 'lux4', photo: 'assets/products/lux4.jpg', house: 'chanelia', brand: '샤넬리아', name: '샤넬리아 이탈리아 캐시미어 롱코트', line: 'boutique', price: 4200000, tagline: '100% 캐시미어 · C 엠블럼 벨트', tags: ['전용 포장', '시즌 한정'], badge: 'NEW', rating: 4.8, reviews: 214 },
+    { id: 'lux5', photo: 'assets/products/lux5.jpg', house: 'guccio', brand: '구치오', name: '구치오 진공관 오디오 세트', line: 'boutique', price: 12800000, tagline: '진공관 앰프 · 월넛 스피커 · G 엠블럼', tags: ['발렛 배송', '한정 생산'], badge: 'ICON', rating: 4.9, reviews: 73 },
+    { id: 'lux6', photo: 'assets/products/lux6.jpg', house: 'hermiss', brand: '에르미스', name: '에르미스 18K 다이아몬드 테니스 브레이슬릿', line: 'boutique', price: 8900000, tagline: '18K 화이트골드 · 52개 다이아 · H 참', tags: ['전용 포장', '평생 케어'], badge: 'BEST', rating: 4.9, reviews: 161 },
+    { id: 'lux7', photo: 'assets/products/lux7.jpg', house: 'belluton', brand: '벨루통', name: '벨루통 오뜨꾸뛰르 모노그램 트렌치 코트', line: 'boutique', price: 4900000, tagline: '오뜨꾸뛰르 실루엣 · B 모노그램 자수', tags: ['오뜨꾸뛰르', '한정 제작'], badge: 'COUTURE', rating: 4.9, reviews: 84 },
+    { id: 'lux8', photo: 'assets/products/lux8.jpg', house: 'belluton', brand: '벨루통', name: '벨루통 캐시미어 더블 코트', line: 'boutique', price: 6800000, tagline: '몽골 캐시미어 100% · 금장 B 엠블럼', tags: ['오뜨꾸뛰르', '캐시미어'], badge: 'ICON', rating: 4.9, reviews: 67 },
+    { id: 'lux9', photo: 'assets/products/lux9.jpg', house: 'chanelia', brand: '샤넬리아', name: '샤넬리아 오뜨꾸뛰르 트위드 자켓', line: 'boutique', price: 5200000, tagline: '핸드우븐 트위드 · C 엠블럼 버튼', tags: ['오뜨꾸뛰르', '트위드'], badge: 'COUTURE', rating: 4.9, reviews: 102 },
+    { id: 'lux10', photo: 'assets/products/lux10.jpg', house: 'chanelia', brand: '샤넬리아', name: '샤넬리아 실크 미디 드레스', line: 'boutique', price: 3800000, tagline: '100% 실크 · 퀼팅 C 벨트', tags: ['오뜨꾸뛰르', '실크'], badge: 'NEW', rating: 4.8, reviews: 76 },
+    { id: 'lux11', photo: 'assets/products/lux11.jpg', house: 'guccio', brand: '구치오', name: '구치오 이탈리안 캐시미어 수트', line: 'boutique', price: 5900000, tagline: '피렌체 테일러링 · G 자수 엠블럼', tags: ['오뜨꾸뛰르', '수트'], badge: 'ICON', rating: 4.9, reviews: 91 },
+    { id: 'lux12', photo: 'assets/products/lux12.jpg', house: 'guccio', brand: '구치오', name: '구치오 실크 벨벳 블레이저', line: 'boutique', price: 4200000, tagline: '버건디 실크 벨벳 · 금장 G 버튼', tags: ['오뜨꾸뛰르', '벨벳'], badge: 'BEST', rating: 4.8, reviews: 58 },
+    { id: 'lux13', photo: 'assets/products/lux13.jpg', house: 'hermiss', brand: '에르미스', name: '에르미스 오뜨꾸뛰르 케이프 코트', line: 'boutique', price: 9500000, tagline: '코냑 오렌지 울 · 안장 바느질 H 엠블럼', tags: ['오뜨꾸뛰르', '한정 제작'], badge: 'COUTURE', rating: 4.9, reviews: 43 },
+    { id: 'lux14', photo: 'assets/products/lux14.jpg', house: 'hermiss', brand: '에르미스', name: '에르미스 실크 시프트 드레스', line: 'boutique', price: 3500000, tagline: '오렌지 H 모노그램 실크 · 미디 기장', tags: ['오뜨꾸뛰르', '실크'], badge: 'NEW', rating: 4.8, reviews: 64 },
+    // 고메(식품관) 5종 — 각 하우스의 고메 셀렉션
+    { id: 'lux_food1', photo: 'assets/products/lux_food1.jpg', house: 'hermiss', brand: '에르미스 고메', name: 'A5 미야자키 와규 마블링 로스 세트 1.2kg', line: 'gourmet', price: 520000, tagline: 'A5 등급 · 미야자키 와규 1.2kg · H 셰프 시그니처', tags: ['프리미엄 보냉배송', '당일 손질'], badge: 'GOURMET', rating: 4.9, reviews: 388 },
+    { id: 'lux_food2', photo: 'assets/products/lux_food2.jpg', house: 'hermiss', brand: '에르미스 고메', name: '제주 서귀포 프리미엄 애플망고 VIP 기프트 6과', line: 'gourmet', price: 280000, tagline: '당도 18브릭스 · 6과 선물상자 · H 리본', tags: ['프리미엄 보냉배송', '산지직송'], badge: 'GOURMET', rating: 4.8, reviews: 522 },
+    { id: 'lux_food3', photo: 'assets/products/lux_food3.jpg', house: 'chanelia', brand: '샤넬리아 파티세리', name: '샤넬리아 블랙 트러플 가나슈 케이크', line: 'gourmet', price: 198000, tagline: '발로나 초콜릿 · 블랙 트러플 5% · C 엠블럼', tags: ['냉장 배송', '당일 제조'], badge: 'BEST', rating: 4.9, reviews: 645 },
+    { id: 'lux_food4', photo: 'assets/products/lux_food4.jpg', house: 'guccio', brand: '구치오 고메', name: '임페리얼 오세트라 캐비어 & 블리니 기프트', line: 'gourmet', price: 650000, tagline: '0호 캐비어 30g · 블리니 12개 · G 엠블럼', tags: ['프리미엄 보냉배송', '한정 수입'], badge: 'ICON', rating: 4.8, reviews: 119 },
+    { id: 'lux_food5', photo: 'assets/products/lux_food5.jpg', house: 'hermiss', brand: '에르미스 고메', name: '영동 프리미엄 황금 샤인머스캣 & 멜론 바스켓', line: 'gourmet', price: 190000, tagline: '당도 선별 샤인머스캣 · 머스크멜론 · H 리본', tags: ['프리미엄 보냉배송', '선물 바스켓'], badge: 'GOURMET', rating: 4.8, reviews: 301 }
   ];
 
   function hydrateLuxury(s) {
     const lineLabel = s.line === 'gourmet' ? '고메 식품관' : '부티크';
+    const house = LUXURY_HOUSES[s.house] || LUXURY_HOUSES.belluton;
     return {
       ...s,
       isLuxury: true,
+      exclusivePlatform: 'dept',
+      house: house.id,
+      houseName: house.name,
+      houseEn: house.en,
+      houseColor: house.color,
+      houseAccent: house.accent,
       lineLabel,
       category: s.line === 'gourmet' ? '고메' : '부티크',
       msrp: s.price,
       street: s.price,
-      /* 백화점 상품은 몰별 가격비교·쿠폰 대신 단일 백화점 오퍼 + VIP 등급 우대만 적용 */
-      offers: [{ pid: 'dept', price: s.price, shipping: 0, seller: null, hidden: [], card: null }],
+      /* 백화점 상품은 몰별 가격비교·쿠폰 없이 단일 백화점 오퍼 + VIP 등급 우대만 적용 (100% 백화점 단독) */
+      offers: [{ pid: 'dept', price: s.price, shipping: 0 }],
       img: s.photo,
       imgWide: s.photo
     };
@@ -461,10 +667,12 @@
 
   window.IS = {
     num, won, r100,
-    PLATFORMS, PLATFORM_ORDER, platformLogoSvg,
-    buildOffers,
-    BASE_PRODUCTS, AD_UNITS, CATALOG_META,
-    LUXURY_PRODUCTS, LUXURY_SPECS, VIP_TIERS,
+    PLATFORMS, PLATFORM_ORDER, PLATFORM_ALL_ORDER, PLATFORM_PROFILES, platformLogoSvg,
+    SHIPPING_POLICIES, getShippingPolicy, shippingFor,
+    MONTH_THEMES, EVENT_QUICK_MONTHS, currentMonthNumber, getMonthTheme, getPlatformCoupons,
+    resolvePlatforms, buildOffers,
+    BASE_PRODUCTS, ELEC_PRODUCTS, ELEC_SPECS, AD_UNITS, CATALOG_META,
+    LUXURY_HOUSES, LUXURY_HOUSE_ORDER, LUXURY_PRODUCTS, LUXURY_SPECS, VIP_TIERS,
     JOBS: JOBS_WITH_PAY, calcPayroll,
     GEN_ITEMS, DEFAULT_PHOTO, isRealPhoto, resolveProductPhoto,
     generateImaginaryProduct

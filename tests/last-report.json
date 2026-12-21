@@ -1,50 +1,48 @@
 {
-  "ran_at": "2026-12-21T10:34:38",
+  "ran_at": "2026-12-21T11:35:42",
   "viewport": "390x844 @2x",
-  "checks_passed": 348,
+  "checks_passed": 375,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
   "failed_requests": [],
-  "external_requests_summary": {
-    "keys": [
-      "is-cache-v5"
-    ],
-    "photoCount": 65,
-    "total": 82,
-    "hasDelivery": true,
-    "hasLeaflet": true,
-    "hasLux": 11,
-    "controlled": true
-  },
   "external_hosts": {
-    "router.project-osrm.org": 11,
-    "c.tile.openstreetmap.org": 8,
-    "a.tile.openstreetmap.org": 9,
-    "b.tile.openstreetmap.org": 8
+    "router.project-osrm.org": 7,
+    "c.tile.openstreetmap.org": 4,
+    "a.tile.openstreetmap.org": 4,
+    "b.tile.openstreetmap.org": 4
   },
   "sw_cache": {
     "keys": [
-      "is-cache-v5"
+      "is-cache-v6"
     ],
-    "photoCount": 65,
-    "total": 82,
+    "photoCount": 102,
+    "total": 119,
     "hasDelivery": true,
     "hasLeaflet": true,
-    "hasLux": 11,
+    "hasElec": 20,
+    "hasLux": 19,
+    "hasOts": 9,
     "controlled": true
   },
   "screenshots": [
+    "screenshots/10-feed-catalog.png",
     "screenshots/01-feed-ad.png",
+    "screenshots/14-otsinsa-exclusive.png",
+    "screenshots/11-lightning-home.png",
+    "screenshots/12-platform-event-blfp.png",
+    "screenshots/09-detail-modal.png",
     "screenshots/02-compare-coupons.png",
+    "screenshots/13-lightning-detail.png",
+    "screenshots/07-department-boutique.png",
+    "screenshots/15-luxury-house-chanelia.png",
+    "screenshots/08-department-vip-checkout.png",
+    "screenshots/16-cart-platforms.png",
+    "screenshots/17-cart-checkout.png",
     "screenshots/03-sangssangpay.png",
-    "screenshots/04-salary-payslip.png",
     "screenshots/05-delivery-domestic.png",
     "screenshots/06-delivery-overseas.png",
-    "screenshots/07-department-boutique.png",
-    "screenshots/08-department-vip-checkout.png",
-    "screenshots/09-detail-modal.png",
-    "screenshots/10-feed-catalog.png"
+    "screenshots/04-salary-payslip.png"
   ],
   "failures": []
 }

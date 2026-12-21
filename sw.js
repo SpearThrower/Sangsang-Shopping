@@ -1,7 +1,6 @@
 /* 상상 쇼핑 — 오프라인 앱 셸 캐시 서비스 워커 */
-/* v5: 실시간 생성 상품까지 100% 실사 사진(assets/products/*.jpg) 전환 — 기본 50종 + 광고 4종 + 백화점 11종 사진 런타임 캐시,
-   SVG 일러스트 폴백 제거에 따른 data.js·app.js 갱신을 즉시 반영 */
-const CACHE_NAME = 'is-cache-v5';
+/* v6: 멀티플랫폼 전용 UI·번개전자 20종·월간 이벤트/쿠폰·옷신사 프리미엄 의류·백화점 명품 브랜드관·장바구니·배달비 정책 반영 */
+const CACHE_NAME = 'is-cache-v6';
 const ASSETS = [
   './',
   './index.html',

@@ -7,19 +7,21 @@
 
   const IS = window.IS;
   const {
-    PLATFORMS, PLATFORM_ORDER, num, won,
-    platformLogoSvg, BASE_PRODUCTS, AD_UNITS, JOBS, generateImaginaryProduct,
-    LUXURY_PRODUCTS, VIP_TIERS, resolveProductPhoto, isRealPhoto
+    PLATFORMS, PLATFORM_ORDER, PLATFORM_ALL_ORDER, num, won,
+    platformLogoSvg, BASE_PRODUCTS, ELEC_PRODUCTS, AD_UNITS, JOBS, generateImaginaryProduct,
+    LUXURY_PRODUCTS, LUXURY_HOUSES, LUXURY_HOUSE_ORDER, VIP_TIERS, resolveProductPhoto, isRealPhoto,
+    MONTH_THEMES, EVENT_QUICK_MONTHS, currentMonthNumber, getMonthTheme, getPlatformCoupons,
+    shippingFor, getShippingPolicy
   } = IS;
   const DELIVERY = window.DELIVERY;
   const CATALOG_META = IS.CATALOG_META || {
     weekLabel: '2026년 12월 4주차',
     updatedAt: '2026-12-21',
-    note: '50종 실사 카탈로그 · 매주 10%(5종) 신상 교체'
+    note: '기본 50 + 번개전자 20 = 70종 실사 카탈로그'
   };
 
   const STORAGE_KEY = 'imaginary-shopping-v1';
-  const CATEGORIES = ['전체', '테크', '패션', '식품', '리빙'];
+  const CATEGORIES = ['전체', '테크', '패션', '식품', '리빙', '가전'];
   const ORDER_STAGES = [
     { key: 'paid', label: '결제완료', icon: '💳' },
     { key: 'prep', label: '상품준비', icon: '📦' },
@@ -31,7 +33,10 @@
   const state = {
     tab: 'shop',
     category: '전체',
-    platformFilter: 'all',
+    activePlatform: 'all',
+    platformTab: 'home',
+    eventMonth: currentMonthNumber(),
+    claimedCoupons: {},
     jobId: null,
     balance: 0,
     monthlyIncome: 0,
@@ -44,10 +49,14 @@
     destination: 'yangcheon',
     vipSpent: 0,
     boutiqueFilter: 'all',
+    luxuryHouse: null,
+    cart: {},
+    cartPlatform: 'coupbang',
     // ephemeral UI state
     detail: null,
     pay: null,
     vipPay: null,
+    cartPay: null,
     tracking: null,
     jobModal: null,
     adInfo: null,
@@ -103,6 +112,12 @@
       state.onboarded = !!saved.onboarded;
       state.destination = typeof saved.destination === 'string' ? saved.destination : 'yangcheon';
       state.vipSpent = Number(saved.vipSpent) || 0;
+      state.claimedCoupons = saved.claimedCoupons && typeof saved.claimedCoupons === 'object' ? saved.claimedCoupons : {};
+      const sm = Number(saved.eventMonth);
+      state.eventMonth = (sm >= 1 && sm <= 12) ? sm : currentMonthNumber();
+      state.cart = saved.cart && typeof saved.cart === 'object' ? saved.cart : {};
+      const cp = saved.cartPlatform;
+      state.cartPlatform = ([...PLATFORM_ORDER, 'lightning'].includes(cp)) ? cp : 'coupbang';
       let migrated = false;
       if (Array.isArray(saved.generated)) {
         /* 기존 저장 생성 상품(photo 없음 · data:image/svg…)도 GEN_ITEMS 매칭으로 실사 사진 경로에 자동 마이그레이션 */
@@ -124,6 +139,7 @@
         migrated = true;
         const p = state.generated.find((x) => x.id === o.productId)
           || BASE_PRODUCTS.find((x) => x.id === o.productId)
+          || ELEC_PRODUCTS.find((x) => x.id === o.productId)
           || AD_UNITS.find((x) => x.id === o.productId)
           || LUXURY_PRODUCTS.find((x) => x.id === o.productId);
         const photo = p ? (p.photo || p.img) : resolveProductPhoto(o);
@@ -148,6 +164,10 @@
         onboarded: state.onboarded,
         destination: state.destination,
         vipSpent: state.vipSpent,
+        eventMonth: state.eventMonth,
+        claimedCoupons: state.claimedCoupons,
+        cart: state.cart,
+        cartPlatform: state.cartPlatform,
         generated: state.generated.map((g) => {
           const copy = { ...g };
           delete copy.img;
@@ -162,10 +182,11 @@
   }
 
   /* ---------- helpers ---------- */
-  function allProducts() { return [...state.generated, ...BASE_PRODUCTS]; }
+  function allProducts() { return [...state.generated, ...BASE_PRODUCTS, ...ELEC_PRODUCTS]; }
   function findProduct(id) {
     return state.generated.find((p) => p.id === id)
       || BASE_PRODUCTS.find((p) => p.id === id)
+      || ELEC_PRODUCTS.find((p) => p.id === id)
       || AD_UNITS.find((p) => p.id === id)
       || LUXURY_PRODUCTS.find((p) => p.id === id)
       || null;
@@ -174,62 +195,62 @@
   function currentJob() { return JOBS.find((j) => j.id === state.jobId) || null; }
   function getOffer(product, pid) { return product.offers.find((o) => o.pid === pid) || null; }
 
+  /* ---------- 플랫폼 이벤트 쿠폰 발급/적용 ---------- */
+  function isCouponClaimed(cid) { return !!(state.claimedCoupons && state.claimedCoupons[cid]); }
+  function platformCouponsFor(pid) { return getPlatformCoupons(pid, state.eventMonth); }
+
   function getCState(productId, offer) {
     if (!state.couponStates[productId]) state.couponStates[productId] = {};
     if (!state.couponStates[productId][offer.pid]) {
-      state.couponStates[productId][offer.pid] = { unlocked: [], checked: { seller: true } };
+      state.couponStates[productId][offer.pid] = { checked: {} };
     }
     return state.couponStates[productId][offer.pid];
   }
 
   function calcOfferPricing(offer, cs) {
-    const checked = (cs && cs.checked) || { seller: true };
-    const unlocked = (cs && cs.unlocked) || [];
+    const checked = (cs && cs.checked) || {};
+    const claimed = platformCouponsFor(offer.pid).filter((c) => isCouponClaimed(c.id));
     let subtotal = offer.price;
     const lines = [];
-    const applyCoupon = (coupon, kind) => {
-      if (!coupon || subtotal <= 0) return;
-      if (coupon.minPrice && offer.price < coupon.minPrice) return;
+    for (const coupon of claimed) {
+      if (subtotal <= 0) break;
+      if (checked[coupon.id] === false) continue;
+      if (coupon.minPrice && offer.price < coupon.minPrice) continue;
       let d = coupon.type === 'percent'
         ? Math.floor(subtotal * coupon.value / 100)
         : coupon.value;
       if (coupon.cap != null) d = Math.min(d, coupon.cap);
       d = Math.min(d, subtotal);
       d = Math.floor(d / 10) * 10;
-      if (d <= 0) return;
+      if (d <= 0) continue;
       subtotal -= d;
-      lines.push({ id: coupon.id, kind, label: coupon.label, amount: d });
-    };
-    if (offer.seller && checked.seller) applyCoupon(offer.seller, 'seller');
-    for (const h of (offer.hidden || [])) {
-      if (unlocked.includes(h.id) && checked[h.id]) applyCoupon(h, 'hidden');
+      lines.push({ id: coupon.id, kind: coupon.kind, label: coupon.label, amount: d });
     }
-    if (offer.card && checked.card) applyCoupon(offer.card, 'card');
     const discounts = offer.price - subtotal;
+    /* 배달비는 쿠폰 적용 전 상품 금액(offer.price) 기준으로 플랫폼 정책을 적용합니다. */
+    const ship = shippingFor(offer.pid, offer.price);
     return {
       price: offer.price,
-      shipping: offer.shipping,
+      shipping: ship.shipping,
+      freeShipping: ship.free,
+      freeThreshold: ship.freeThreshold,
+      remainingForFree: ship.remaining,
+      policyFee: ship.fee,
       subtotal,
       lines,
       discounts,
-      final: subtotal + offer.shipping
+      final: subtotal + ship.shipping
     };
   }
 
-  function fullStackCState(offer) {
-    const checked = { seller: true, card: true };
-    const unlocked = [];
-    for (const h of (offer.hidden || [])) {
-      unlocked.push(h.id);
-      checked[h.id] = true;
+  function productDisplayBest(product, contextPid = null) {
+    if (contextPid) {
+      const offer = getOffer(product, contextPid);
+      if (offer) return calcOfferPricing(offer, getCState(product.id, offer));
     }
-    return { unlocked, checked };
-  }
-
-  function productDisplayBest(product) {
     let best = null;
     for (const offer of product.offers) {
-      const pr = calcOfferPricing(offer, fullStackCState(offer));
+      const pr = calcOfferPricing(offer, getCState(product.id, offer));
       if (!best || pr.final < best.final) best = pr;
     }
     return best;
@@ -297,7 +318,9 @@
   const NAV_ICONS = {
     shop: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 11a2 2 0 0 1-2 1.8H9a2 2 0 0 1-2-1.8L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>`,
     wallet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3.5"/><path d="M3 10h18"/><circle cx="16.5" cy="14.8" r="1.2" fill="currentColor" stroke="none"/><path d="M6.5 6V5a2 2 0 0 1 2-2h8"/></svg>`,
-    orders: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5L12 4l8 4.5v8L12 21l-8-4.5v-8z"/><path d="M4 8.5L12 13l8-4.5"/><path d="M12 13v8"/></svg>`
+    orders: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5L12 4l8 4.5v8L12 21l-8-4.5v-8z"/><path d="M4 8.5L12 13l8-4.5"/><path d="M12 13v8"/></svg>`,
+    cart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.1 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.5L21 8H6.3"/><circle cx="10" cy="19.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="17.5" cy="19.5" r="1.3" fill="currentColor" stroke="none"/></svg>`,
+    dept: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5"/><path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8"/><path d="M3 20h18"/></svg>`
   };
 
   /* ---------- layer utilities ---------- */
@@ -379,21 +402,31 @@
   }
 
   function renderNav() {
+    const onDept = state.tab === 'shop' && state.activePlatform === 'dept';
     const items = [
-      { tab: 'shop', label: '쇼핑', icon: NAV_ICONS.shop },
-      { tab: 'wallet', label: '월급·지갑', icon: NAV_ICONS.wallet },
-      { tab: 'orders', label: '주문내역', icon: NAV_ICONS.orders, badge: state.orders.length }
+      { tab: 'shop', label: '쇼핑', icon: NAV_ICONS.shop, active: state.tab === 'shop' && !onDept },
+      { tab: 'dept', label: '백화점', icon: NAV_ICONS.dept, navLabel: '🏛️ 백화점', active: onDept },
+      { tab: 'cart', label: '장바구니', icon: NAV_ICONS.cart, navLabel: '🛒 장바구니', badge: cartCount(), active: state.tab === 'cart' },
+      { tab: 'wallet', label: '월급·지갑', icon: NAV_ICONS.wallet, active: state.tab === 'wallet' },
+      { tab: 'orders', label: '주문내역', icon: NAV_ICONS.orders, badge: state.orders.length, active: state.tab === 'orders' }
     ];
     navEl.innerHTML = items.map((it) => `
-      <button class="nav-item ${state.tab === it.tab ? 'active' : ''}" data-action="switch-tab" data-tab="${it.tab}" data-testid="nav-${it.tab}">
-        <span class="nav-icon">${it.icon}${it.badge ? `<em class="nav-badge">${it.badge}</em>` : ''}</span>
-        <span class="nav-label">${it.label}</span>
+      <button class="nav-item ${it.active ? 'active' : ''}" data-action="switch-tab" data-tab="${it.tab}" data-testid="nav-${it.tab}">
+        <span class="nav-icon">${it.icon}${it.badge ? `<em class="nav-badge" data-testid="nav-${it.tab}-badge">${it.badge}</em>` : ''}</span>
+        <span class="nav-label">${it.navLabel || it.label}</span>
       </button>`).join('');
   }
 
   function renderMain() {
-    if (app) app.classList.toggle('boutique-mode', state.tab === 'shop' && state.platformFilter === 'dept');
+    const inShop = state.tab === 'shop';
+    const activePid = inShop ? state.activePlatform : 'all';
+    if (app) {
+      app.classList.toggle('boutique-mode', inShop && state.activePlatform === 'dept');
+      app.classList.toggle('platform-mode', inShop && state.activePlatform !== 'all');
+      app.setAttribute('data-platform', activePid);
+    }
     if (state.tab === 'shop') renderShop();
+    else if (state.tab === 'cart') renderCart();
     else if (state.tab === 'wallet') renderWallet();
     else renderOrders();
   }
@@ -405,7 +438,21 @@
   }
 
   function switchTab(tab) {
-    state.tab = tab;
+    if (tab === 'dept') {
+      state.tab = 'shop';
+      state.activePlatform = 'dept';
+      state.platformTab = 'home';
+      state.luxuryHouse = null;
+      state.category = '전체';
+    } else if (tab === 'shop') {
+      state.tab = 'shop';
+      state.activePlatform = 'all';
+      state.platformTab = 'home';
+      state.luxuryHouse = null;
+      state.category = '전체';
+    } else {
+      state.tab = tab;
+    }
     renderMain();
     renderNav();
     mainEl.scrollTop = 0;
@@ -421,20 +468,157 @@
      SHOP TAB
      ============================================================ */
   function platformStripHtml() {
+    const ap = state.activePlatform;
     return `<div class="platform-strip" data-testid="platform-strip">
-      <button class="platform-chip ${state.platformFilter === 'all' ? 'active' : ''}" data-action="select-platform" data-pid="all" data-testid="platform-chip-all">
+      <button class="platform-chip ${ap === 'all' ? 'active' : ''}" data-action="select-platform" data-pid="all" data-testid="platform-chip-all">
         <span class="all-star">✦</span>전체
       </button>
       ${PLATFORM_ORDER.map((id) => {
         const p = PLATFORMS[id];
-        return `<button class="platform-chip ${state.platformFilter === id ? 'active' : ''}" data-action="select-platform" data-pid="${id}" data-testid="platform-chip" style="--pc:${p.color};--pcs:${p.soft};--pcd:${p.dark}">
+        return `<button class="platform-chip ${ap === id ? 'active' : ''}" data-action="select-platform" data-pid="${id}" data-testid="platform-chip" style="--pc:${p.color};--pcs:${p.soft};--pcd:${p.dark}">
           ${platformLogoSvg(id, 18)}<span>${p.name}</span>
         </button>`;
       }).join('')}
-      <button class="platform-chip dept-chip ${state.platformFilter === 'dept' ? 'active' : ''}" data-action="select-platform" data-pid="dept" data-testid="platform-chip-dept" style="--pc:#c8a253;--pcs:#1c1c1f;--pcd:#f3e4b3">
+      <button class="platform-chip dept-chip ${ap === 'dept' ? 'active' : ''}" data-action="select-platform" data-pid="dept" data-testid="platform-chip-dept" style="--pc:#c8a253;--pcs:#1c1c1f;--pcd:#f3e4b3">
         ${platformLogoSvg('dept', 18)}<span>🏛️ 메종 상상</span>
       </button>
+      <button class="platform-chip lightning-chip ${ap === 'lightning' ? 'active' : ''}" data-action="select-platform" data-pid="lightning" data-testid="platform-chip-lightning" style="--pc:#2563eb;--pcs:#eff6ff;--pcd:#1d4ed8">
+        ${platformLogoSvg('lightning', 18)}<span>⚡ 번개전자</span>
+      </button>
     </div>`;
+  }
+
+  /* ---------- 플랫폼 전용 헤더 배너 · 내부 탭 · 월간 이벤트 페이지 ---------- */
+  function platformBannerHtml(pid) {
+    const p = PLATFORMS[pid];
+    const extras = {
+      coupbang: ['🌅 내일 아침 가상배송', '🆓 전 상품 무료배송', '🔁 간편 반품'],
+      nava: ['🔎 검색이 편한 장터', '🏷 스토어 특가', '⭐ 리뷰 실시간'],
+      '12st': ['⏰ 오늘의 타임딜', '🔥 매시간 특가', '⚡ 한정 수량'],
+      otsinsa: ['🖤 패션 셀렉트샵', '🧥 오늘의 룩', '👗 핏 추천'],
+      alibana: ['🌍 글로벌 직구', '✈️ 해외 직배송', '💱 앰버 골드 특가'],
+      dept: ['👑 VIP 살롱', '🎁 전용 기프트 포장', '🚙 화이트글러브 배송'],
+      lightning: ['⚡ 번개 직배송', '🔋 에너지 1등급', '🛠 AS 3년', '📊 성능 배지']
+    };
+    const chips = (extras[pid] || []).map((x) => `<span class="pb-chip">${x}</span>`).join('');
+    return `<header class="platform-banner pb-${pid}" data-testid="platform-banner" data-platform="${pid}">
+      <div class="pb-glow"></div>
+      <div class="pb-top">
+        <span class="pb-logo">${platformLogoSvg(pid, 42)}</span>
+        <div class="pb-title-wrap">
+          <span class="pb-eyebrow">${p.en.toUpperCase()}</span>
+          <h1 class="pb-title">${p.emoji} ${p.name}</h1>
+          <p class="pb-sub">${p.bannerTitle} · ${p.tagline}</p>
+        </div>
+        ${pid === 'lightning' ? '<span class="pb-bolt" aria-hidden="true">⚡</span>' : `<span class="pb-emoji" aria-hidden="true">${p.emoji}</span>`}
+      </div>
+      ${pid === 'nava' ? `<div class="nava-search" data-testid="nava-search"><span class="ns-ico">🔎</span><span class="ns-place">${p.name}에서 검색하면 다 나와요</span><span class="ns-btn">검색</span></div>` : ''}
+      ${pid === '12st' ? `<div class="time-deal-row" data-testid="time-deal-row"><span class="td-chip">⏰ 오늘의 특가 타임딜</span><span class="td-note">매시간 새로운 딜이 열려요</span></div>` : ''}
+      <div class="pb-chips">${chips}</div>
+    </header>`;
+  }
+
+  function platformTabsHtml(pid) {
+    const coupons = platformCouponsFor(pid);
+    const unclaimed = coupons.filter((c) => !isCouponClaimed(c.id)).length;
+    return `<nav class="platform-tabs" data-testid="platform-tabs" aria-label="플랫폼 내부 메뉴">
+      <button class="platform-tab ${state.platformTab !== 'event' ? 'active' : ''}" data-action="platform-tab" data-ptab="home" data-testid="platform-tab-home">홈/상품</button>
+      <button class="platform-tab ${state.platformTab === 'event' ? 'active' : ''}" data-action="platform-tab" data-ptab="event" data-testid="platform-tab-event">🎁 이벤트/쿠폰${unclaimed ? `<em class="pt-badge">${unclaimed}</em>` : ''}</button>
+    </nav>`;
+  }
+
+  function renderEventPageHtml(pid) {
+    const p = PLATFORMS[pid];
+    const month = state.eventMonth;
+    const theme = getMonthTheme(month);
+    const big = !!theme.bigSale;
+    const coupons = platformCouponsFor(pid);
+    const claimedCount = coupons.filter((c) => isCouponClaimed(c.id)).length;
+    const quickChips = EVENT_QUICK_MONTHS.map((q) => `<button class="event-month-chip ${q.month === month ? 'active' : ''}" data-action="select-event-month" data-month="${q.month}" data-testid="event-month-chip" data-month-val="${q.month}">${q.label}</button>`).join('');
+    const monthOptions = Object.values(MONTH_THEMES).map((t) => `<option value="${t.month}" ${t.month === month ? 'selected' : ''}>${t.month}월 ${t.name}${t.bigSale ? ' 🔥' : ''}</option>`).join('');
+    const couponCards = coupons.length ? coupons.map((c) => {
+      const claimed = isCouponClaimed(c.id);
+      return `<article class="event-coupon-card ${claimed ? 'claimed' : ''} ${big ? 'is-big' : ''}" data-testid="event-coupon-card" data-coupon-id="${c.id}" data-coupon-kind="${c.kind}" data-coupon-value="${c.value}">
+        <div class="ec-value">${c.type === 'percent' ? `${c.value}<small>%</small>` : `${num(c.value)}<small>원</small>`}</div>
+        <div class="ec-info">
+          <strong>${c.label}</strong>
+          <span>${c.desc}</span>
+          <div class="ec-tags"><em class="ec-tag">${c.tag}</em><em class="ec-tag soft">${theme.name}</em></div>
+        </div>
+        <button class="ec-claim-btn ${claimed ? 'claimed' : ''}" data-action="claim-coupon" data-cid="${c.id}" data-testid="coupon-claim-btn" ${claimed ? 'disabled' : ''}>${claimed ? '발급 완료 ✓' : '받기'}</button>
+      </article>`;
+    }).join('') : `<div class="event-no-coupon" data-testid="event-no-coupon">🏛️ 메종 상상 백화점은 쿠폰 대신 <b>VIP 등급 우대</b>로 혜택을 드려요. ${month}월 ${theme.name} 시즌 VIP 이벤트가 진행 중입니다.</div>`;
+    const bigBanner = big
+      ? '🔥 빅세일 시즌! 쿠폰 할인율 18~30% · 정액 쿠폰 2배 상향'
+      : '평소 이벤트 진행 중 · 쿠폰 할인율 5~10% · 정액 쿠폰 기본';
+    return `<section class="event-page event-p-${pid} ${big ? 'big-sale' : 'normal-sale'}" data-testid="event-page" data-month="${month}" data-theme="${theme.name}" data-bigsale="${big}">
+      <header class="event-hero" data-testid="event-hero">
+        <div class="event-eyebrow">${p.en.toUpperCase()} · ${month}월 MONTHLY EVENT</div>
+        <div class="event-hero-row">
+          <div>
+            <h1 class="event-theme-name" data-testid="event-theme-name">${theme.emoji} ${theme.name}</h1>
+            <p class="event-theme-sub" data-testid="event-theme-sub">${theme.subtitle}</p>
+          </div>
+          <span class="event-month-badge" data-testid="event-month-badge">${month}월</span>
+        </div>
+        <div class="event-bigsale-banner" data-testid="event-bigsale-banner" data-bigsale="${big}">${bigBanner}</div>
+      </header>
+      <div class="event-month-picker" data-testid="event-month-picker">
+        <div class="emp-label">체험용 월 선택기 <small>클릭 한 번으로 빅세일 쿠폰 상승을 체감해 보세요</small></div>
+        <div class="event-quick-chips">${quickChips}</div>
+        <select class="event-month-select" data-action="change-event-month" data-testid="event-month-select" aria-label="이벤트 월 선택">${monthOptions}</select>
+      </div>
+      <div class="event-coupon-head"><h2>🎁 ${month}월 ${p.name} 이벤트 쿠폰</h2><span data-testid="event-claim-count">${claimedCount}/${coupons.length} 발급</span></div>
+      <div class="event-coupon-list" data-testid="event-coupon-list">${couponCards}</div>
+      ${coupons.length ? `<button class="event-claim-all-btn" data-action="claim-all-coupons" data-pid="${pid}" data-testid="coupon-claim-all-btn" ${claimedCount === coupons.length ? 'disabled' : ''}>${claimedCount === coupons.length ? '모든 쿠폰 발급 완료 ✓' : '🎁 이 달의 쿠폰 전체 받기'}</button>` : ''}
+      <p class="event-note">쿠폰은 이 이벤트 페이지에서만 발급되며, 상품 상세에서는 이미 발급받은 쿠폰만 자동/선택 적용됩니다.<br>${big ? '빅세일 시즌에는 쿠폰 할인율·정액이 크게 상향됩니다.' : '빅세일(11월 블랙프라이데이·12월 연말 빅세일 등)에는 할인율이 대폭 올라가요.'}</p>
+    </section>`;
+  }
+
+  function scrollPlatformStripToActive() {
+    requestAnimationFrame(() => {
+      const strip = mainEl.querySelector('.platform-strip');
+      if (!strip) return;
+      const active = strip.querySelector('.platform-chip.active');
+      if (active) strip.scrollLeft = Math.max(0, active.offsetLeft - 110);
+    });
+  }
+
+  function renderPlatformPage(pid) {
+    const p = PLATFORMS[pid];
+    const pool = allProducts().filter((x) => x.offers.some((o) => o.pid === pid));
+    const cats = ['전체', ...Array.from(new Set(pool.map((x) => x.category)))];
+    const activeCat = cats.includes(state.category) ? state.category : '전체';
+    const visible = pool.filter((x) => activeCat === '전체' || x.category === activeCat);
+    let content = '';
+    if (state.platformTab === 'event') {
+      content = renderEventPageHtml(pid);
+    } else {
+      const exclusiveCount = visible.filter((x) => x.exclusivePlatform === pid).length;
+      content = `<section class="platform-home" data-testid="platform-home">
+        <div class="platform-home-head">
+          <div>
+            <h2 class="platform-home-title" data-testid="platform-title">${pid === 'lightning' ? '⚡ 번개전자 전용 홈' : `${p.name} 전용 홈`}</h2>
+            <p class="platform-home-sub">${p.tagline}</p>
+          </div>
+          <span class="platform-product-count" data-testid="platform-product-count">${visible.length}개 상품</span>
+        </div>
+        <div class="cat-chips platform-cat-chips">
+          ${cats.map((c) => `<button class="cat-chip ${activeCat === c ? 'active' : ''}" data-action="select-category" data-cat="${c}" data-testid="cat-chip">${c}</button>`).join('')}
+        </div>
+        <div class="platform-metrics-row">
+          <span class="pm-chip">${pid === 'lightning' ? `⚡ 단독판매 ${exclusiveCount}종` : `🏷 취급 상품 ${pool.length}종`}</span>
+          <span class="pm-chip">${pid === 'lightning' ? '🔵 클린 테크 UI · 에너지/성능 배지' : `🎨 ${p.en} 전용 테마`}</span>
+          <span class="pm-chip">🎁 ${state.eventMonth}월 ${getMonthTheme(state.eventMonth).name}</span>
+        </div>
+        <div class="product-grid platform-grid ${pid === 'lightning' ? 'lightning-grid' : ''}" data-testid="product-grid">
+          ${visible.map((x) => productCardHtml(x, pid)).join('')}
+        </div>
+        <p class="feed-footer-note">${p.name} 취급 상품 ${visible.length}종 · 플랫폼별 입점 상품과 쿠폰이 달라요.<br>모든 가격·할인·재고는 재미를 위한 가상 데이터입니다.</p>
+      </section>`;
+    }
+    mainEl.innerHTML = `${platformStripHtml()}${platformBannerHtml(pid)}${platformTabsHtml(pid)}${content}`;
+    scrollPlatformStripToActive();
   }
 
   function buildFeedItems(products) {
@@ -457,25 +641,37 @@
     return items;
   }
 
-  function productCardHtml(p) {
-    const best = productDisplayBest(p);
-    const rate = Math.max(0, Math.round((1 - best.final / p.msrp) * 100));
-    const anchorP = PLATFORMS[p.offers[0].pid];
+  function productCardHtml(p, contextPid = null) {
+    const offerCtx = contextPid ? getOffer(p, contextPid) : null;
+    const best = offerCtx
+      ? calcOfferPricing(offerCtx, getCState(p.id, offerCtx))
+      : productDisplayBest(p);
+    const displayPrice = best ? best.final : p.msrp;
+    const rate = Math.max(0, Math.round((1 - displayPrice / p.msrp) * 100));
+    const anchorP = PLATFORMS[offerCtx ? offerCtx.pid : p.offers[0].pid];
     const wished = state.wishlist.includes(p.id);
     const isNew = state.newProductId === p.id;
-    return `<article class="product-card ${isNew ? 'is-new' : ''}" data-action="open-product" data-id="${p.id}" data-testid="product-card">
+    const exclusive = p.exclusivePlatform;
+    const isLightningProduct = p.category === '가전' && Array.isArray(p.specs);
+    const showRange = !offerCtx && p.offers.length > 1;
+    const cartPid = offerCtx ? offerCtx.pid : p.offers[0].pid;
+    return `<article class="product-card ${isNew ? 'is-new' : ''} ${isLightningProduct ? 'tech-card' : ''} ${exclusive ? 'is-exclusive' : ''}" data-action="open-product" data-id="${p.id}" data-testid="product-card" data-exclusive="${exclusive || ''}">
       <div class="card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <span class="card-badge">${p.badge}</span>
+        ${exclusive ? `<span class="exclusive-badge" data-testid="exclusive-badge">${exclusive === 'lightning' ? '⚡ 번개전자 단독판매' : '단독판매'}</span>` : ''}
+        ${isLightningProduct ? `<span class="tech-energy-badge" data-testid="tech-energy-badge">${p.energy}</span>` : ''}
         <button class="card-heart ${wished ? 'active' : ''}" data-action="card-wish" data-id="${p.id}" aria-label="찜하기">${wished ? '♥' : '♡'}</button>
+        <button class="card-cart-btn" data-action="add-cart" data-id="${p.id}" data-pid="${cartPid}" data-testid="card-add-cart-btn" aria-label="장바구니 담기">🛒</button>
         ${isNew ? '<span class="new-flag">✨ 방금 생성</span>' : ''}
       </div>
       <div class="card-body">
         <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}<span class="cat-mini">${p.category}</span></div>
         <h3 class="card-title">${p.name}</h3>
         <p class="card-tagline">${p.tagline}</p>
-        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(best.final)}~</span></div>
-        <div class="card-subrow"><span class="msrp">정가 ${won(p.msrp)}</span><span class="compare-pill">${p.offers.length}개 몰 비교</span></div>
+        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}${showRange ? '~' : ''}</span></div>
+        <div class="card-subrow"><span class="msrp">정가 ${won(p.msrp)}</span><span class="compare-pill ${exclusive ? 'exclusive-pill' : ''}">${exclusive ? `⚡ ${PLATFORMS[exclusive].name} 단독판매` : `${p.offers.length}개 몰 비교`}</span></div>
+        ${isLightningProduct ? `<div class="tech-spec-row" data-testid="tech-spec-row">${p.specs.slice(0, 2).map((s) => `<span class="tech-spec-chip">${s}</span>`).join('')}<span class="tech-perf-chip" data-testid="tech-perf-badge">${p.perf}</span></div>` : ''}
         <div class="card-meta"><span class="star">★ ${p.rating}</span><span>(${num(p.reviews)})</span></div>
       </div>
     </article>`;
@@ -506,9 +702,14 @@
   }
 
   function renderShop() {
-    if (state.platformFilter === 'dept') {
+    if (state.activePlatform === 'dept') {
       if (app) app.classList.add('boutique-mode');
       renderBoutique();
+      return;
+    }
+    if (state.activePlatform !== 'all') {
+      if (app) app.classList.remove('boutique-mode');
+      renderPlatformPage(state.activePlatform);
       return;
     }
     if (app) app.classList.remove('boutique-mode');
@@ -516,11 +717,8 @@
     const net = state.monthlyIncome || (job ? job.payroll.net : 0);
     const ratio = net > 0 ? Math.round((state.spentThisMonth / net) * 100) : 0;
     let visible = allProducts().filter((p) => state.category === '전체' || p.category === state.category);
-    if (state.platformFilter !== 'all') {
-      visible = visible.filter((p) => p.offers.some((o) => o.pid === state.platformFilter));
-    }
     const feedItems = buildFeedItems(visible);
-    const activePlatform = state.platformFilter !== 'all' ? PLATFORMS[state.platformFilter] : null;
+    const activePlatform = null;
     const totalOffers = visible.reduce((s, p) => s + p.offers.length, 0);
 
     mainEl.innerHTML = `
@@ -572,7 +770,7 @@
       <div class="product-grid" data-testid="product-grid">
         ${feedItems.map((it) => it.type === 'ad' ? adCardHtml(it.product) : productCardHtml(it.product)).join('')}
       </div>
-      <p class="feed-footer-note">${visible.length}개 가상 브랜드 상품 · 5개 가상 몰 비교 · ${feedItems.filter((i) => i.type === 'ad').length}개 네이티브 광고(AD)<br>${CATALOG_META.note} · 모든 가격·할인·재고는 재미를 위한 가상 데이터입니다.</p>`;
+      <p class="feed-footer-note">${visible.length}개 가상 브랜드 상품 · 7개 가상 플랫폼 입점 · ${feedItems.filter((i) => i.type === 'ad').length}개 네이티브 광고(AD)<br>${CATALOG_META.note} · 모든 가격·할인·재고는 재미를 위한 가상 데이터입니다.</p>`;
   }
 
   /* ============================================================
@@ -610,41 +808,50 @@
     const best = productDisplayBest(product);
     const bestRate = Math.max(0, Math.round((1 - best.final / product.msrp) * 100));
     const wished = state.wishlist.includes(product.id);
+    const exclusiveId = product.exclusivePlatform || null;
+    const isExclusive = !!exclusiveId;
+    const hasSpecs = Array.isArray(product.specs) && product.specs.length > 0;
 
     const html = `
       <div class="sheet-backdrop" data-action="close-detail"></div>
-      <section class="detail-sheet" data-testid="detail-sheet" data-product-id="${product.id}">
+      <section class="detail-sheet ${hasSpecs ? 'tech-detail-sheet' : ''}" data-testid="detail-sheet" data-product-id="${product.id}" data-exclusive="${product.exclusivePlatform || ''}">
         <header class="detail-header">
           <button class="icon-btn" data-action="close-detail" aria-label="뒤로">←</button>
-          <div class="detail-header-title">가격비교 · 쿠폰 조합</div>
+          <div class="detail-header-title">${isExclusive ? '단독판매 · 쿠폰 조합' : '가격비교 · 쿠폰 조합'}</div>
           <button class="icon-btn ${wished ? 'wished' : ''}" data-action="detail-wish" id="detail-wish" aria-label="찜하기">${wished ? '♥' : '♡'}</button>
         </header>
         <div class="detail-scroll" id="detail-scroll">
           <div class="detail-hero">
             <img src="${product.imgWide || product.img}" alt="${product.name}">
             ${d.isAd ? `<div class="detail-hero-ad"><span class="ad-badge">AD</span><button class="ad-info-btn" data-action="ad-info" data-id="${product.id}">ⓘ</button></div>` : ''}
-            <span class="detail-hero-tag" id="detail-hero-tag">최대 ${bestRate}% 쿠폰가 · ${product.offers.length}개 몰 비교</span>
+            ${isExclusive ? `<span class="detail-exclusive-badge" data-testid="detail-exclusive-badge">${exclusiveId === 'lightning' ? '⚡ 번개전자 단독판매' : `${PLATFORMS[exclusiveId].name} 단독판매`}</span>` : ''}
+            <span class="detail-hero-tag" id="detail-hero-tag">${isExclusive ? `${platform.name} 단독판매 · 최대 ${bestRate}% 쿠폰가` : `최대 ${bestRate}% 쿠폰가 · ${product.offers.length}개 몰 비교`}</span>
           </div>
           <div class="detail-head">
             <div class="detail-brand" style="color:${platform.dark}"><i style="width:7px;height:7px;border-radius:50%;background:${platform.color};display:inline-block"></i>${product.brand} <span class="cat-pill">${product.category}</span>${d.isAd ? '<span class="sponsored-note">광고 상품</span>' : ''}</div>
             <h1 class="detail-title">${product.name}</h1>
             <p class="detail-tagline">${product.tagline}</p>
-            <div class="detail-rating"><b>★ ${product.rating}</b> · 리뷰 ${num(product.reviews)}개 · ${product.offers.length}개 몰 실시간 비교</div>
+            <div class="detail-rating"><b>★ ${product.rating}</b> · 리뷰 ${num(product.reviews)}개 · ${isExclusive ? '단독판매 상품' : `${product.offers.length}개 몰 실시간 비교`}</div>
             <div class="msrp-line"><span>정가 <s>${won(product.msrp)}</s></span><span class="msrp-save" id="msrp-save">최대 ${bestRate}% 할인 · ${won(Math.max(0, product.msrp - best.final))} 절약</span></div>
           </div>
           ${d.isAd ? `<div class="ad-disclosure"><span class="ad-badge">AD</span><span><b>${PLATFORMS[product.sponsor]?.name || '가상'} 광고 상품</b> · 상품 피드와 같은 카드 톤을 유지하되 좌상단 'AD' 배지와 정보 아이콘으로 광고임을 명시합니다. 가상의 광고이며 실제 판매·배송은 없습니다.</span></div>` : ''}
+          ${isExclusive ? `<div class="exclusive-banner" data-testid="exclusive-banner">⚡ <b>${platform.name} 단독판매</b> — 이 상품은 ${platform.name}에서만 구매할 수 있어요. 다른 몰 가격비교는 없습니다.</div>` : ''}
+          ${hasSpecs ? `<section class="tech-detail-panel" data-testid="tech-detail-panel">
+            <div class="tdp-head"><span class="tdp-tag">SPEC</span><span class="tech-energy-badge" data-testid="detail-energy-badge">${product.energy}</span><span class="tech-perf-chip" data-testid="detail-perf-badge">${product.perf}</span></div>
+            <div class="spec-grid">${product.specs.map((s) => `<span class="spec-chip" data-testid="spec-chip">${s}</span>`).join('')}</div>
+          </section>` : ''}
           <section class="compare-card">
-            <div class="section-head"><h2>몰별 가격비교</h2><span class="live-dot">실시간 최저가</span></div>
+            <div class="section-head"><h2>${isExclusive ? '단독판매 플랫폼' : `몰별 가격비교 (${product.offers.length}개 몰)`}</h2><span class="live-dot">${isExclusive ? '타 몰 없음' : '실시간 최저가'}</span></div>
             <div class="compare-table">
               <div class="compare-row compare-head"><span>몰</span><span>기본가</span><span>배송비</span><span>실질가</span></div>
               <div id="compare-body"></div>
             </div>
-            <div class="compare-note">💡 <b>기본가 최저</b> 몰이 쿠폰·카드 조합 후 <b>최종 1위</b>에서 밀려날 수 있어요!</div>
+            <div class="compare-note" id="compare-note" data-testid="compare-note">${isExclusive ? '⚡ 단독판매 상품은 해당 플랫폼에서만 구매할 수 있어 가격비교 타 몰이 없습니다.' : '💡 쿠폰은 각 플랫폼 이벤트 페이지에서 발급받아야 상품 상세에서 자동 적용됩니다.'}</div>
           </section>
           <section class="mall-panel" id="mall-panel" data-testid="mall-panel">
             <div class="mall-head" id="mall-head"></div>
             <div id="coupon-find"></div>
-            <div class="coupon-label"><span>쿠폰 · 카드 할인 조합</span><span>체크할수록 가격이 내려가요</span></div>
+            <div class="coupon-label"><span>${state.eventMonth}월 플랫폼 쿠폰 · 카드 할인</span><span>발급받은 쿠폰만 적용됩니다</span></div>
             <div class="coupon-list" id="coupon-list"></div>
           </section>
           <div class="detail-spacer"></div>
@@ -674,10 +881,11 @@
           <span class="offer-badges">
             ${isWinner ? '<em class="badge-crown" data-testid="winner-badge">👑 최종 1위</em>' : ''}
             ${isBaseMin ? '<em class="badge-base">기본가 최저</em>' : ''}
+            ${product.exclusivePlatform === offer.pid ? '<em class="badge-exclusive" data-testid="offer-exclusive">단독판매</em>' : ''}
           </span>
         </span>
         <span class="offer-base">${num(offer.price)}</span>
-        <span class="offer-ship">${offer.shipping ? num(offer.shipping) : '무료'}</span>
+        <span class="offer-ship" data-testid="offer-shipping" data-free="${pr.freeShipping}">${pr.shipping ? num(pr.shipping) : '무료'}</span>
         <span class="offer-real">
           <strong>${num(pr.final)}<em>원</em></strong>
           ${pr.discounts > 0 ? `<small>-${num(pr.discounts)}원</small>` : ''}
@@ -686,35 +894,44 @@
     }).join('');
   }
 
-  function mallHeadHtml(offer) {
+  function mallHeadHtml(offer, pr) {
     const p = PLATFORMS[offer.pid];
+    const shipText = pr.freeShipping
+      ? `무료배송 (${won(pr.freeThreshold)} 이상)`
+      : `배달비 ${won(pr.shipping)} · ${won(pr.remainingForFree)} 더 담으면 무료`;
     return `<div class="mall-title">${platformLogoSvg(offer.pid, 30)}<div><strong>${p.name} <span style="font-size:10px;font-weight:700;color:${p.color}">${p.en}</span></strong><small>${p.tagline}</small></div></div>
-      <div class="mall-price">기본가 ${won(offer.price)}<span>배송비 ${offer.shipping ? `+${won(offer.shipping)}` : '무료배송'}</span></div>`;
+      <div class="mall-price">기본가 ${won(offer.price)}<span data-testid="mall-ship-policy">${shipText}</span></div>`;
   }
 
-  function findWrapHtml(product, offer) {
-    const cs = getCState(product.id, offer);
-    const hidden = offer.hidden || [];
-    const remaining = hidden.filter((h) => !cs.unlocked.includes(h.id));
-    const allFound = remaining.length === 0;
-    const scanning = !!state.finding;
-    const label = allFound
-      ? `✓ 숨은 쿠폰 ${hidden.length}장 모두 찾음`
-      : scanning
-        ? `<span class="spinner"></span> 숨은 쿠폰을 뒤지는 중...`
-        : `🔍 숨은 쿠폰 찾기 <span class="remain">${remaining.length}장 숨음</span>`;
-    return `<button class="find-coupon-btn ${allFound ? 'done' : ''} ${scanning ? 'scanning' : ''}" data-action="find-coupon" data-testid="find-coupon-btn" ${allFound || scanning ? 'disabled' : ''}>${label}</button>`;
+  function couponIssueHtml(product, offer) {
+    const p = PLATFORMS[offer.pid];
+    const coupons = platformCouponsFor(offer.pid);
+    const theme = getMonthTheme(state.eventMonth);
+    if (!coupons.length) {
+      return `<div class="no-platform-coupon" data-testid="no-platform-coupon">🏛️ 메종 상상 백화점은 쿠폰 대신 <b>VIP 등급 우대</b>가 적용됩니다.</div>`;
+    }
+    const claimedN = coupons.filter((c) => isCouponClaimed(c.id)).length;
+    const unclaimed = coupons.length - claimedN;
+    return `<div class="event-coupon-cta-wrap" data-testid="event-coupon-cta-wrap">
+      <div class="event-coupon-cta-info">
+        <span class="ecc-month">${state.eventMonth}월 ${theme.emoji} ${theme.name}${theme.bigSale ? ' · 🔥 빅세일' : ''}</span>
+        <span class="ecc-count">${p.name} 쿠폰 ${claimedN}/${coupons.length} 발급됨</span>
+      </div>
+      ${unclaimed > 0
+        ? `<button class="go-event-coupon-btn" data-action="go-event-coupon" data-pid="${offer.pid}" data-testid="go-event-coupon-btn"><span class="gec-emoji">🎁</span><span class="gec-text">${p.name} 이벤트 페이지에서 쿠폰 받기 →</span><small>${unclaimed}장 미발급</small></button>`
+        : `<div class="all-claimed-note" data-testid="all-claimed-note">✓ ${state.eventMonth}월 ${p.name} 쿠폰 모두 발급됨</div>`}
+    </div>`;
   }
 
   function couponItemHtml(c, kind, cs, pr, pop) {
-    const checked = !!cs.checked[c.id];
+    const checked = cs.checked[c.id] !== false;
     const line = pr.lines.find((l) => l.id === c.id);
     const saved = line ? `-${won(line.amount)}` : '-0원';
-    const sub = kind === 'seller'
-      ? '판매자 제공 · 언제든 적용 가능'
-      : kind === 'card'
-        ? `${c.issuer || '가상 카드'} 제휴 · 상상페이 결제 시 즉시할인`
-        : '숨은 쿠폰 해금 완료 · 중복 적용 가능';
+    const sub = kind === 'card'
+      ? `${c.issuer || '가상 카드'} 제휴 · 상상페이 결제 시 즉시할인`
+      : kind === 'fixed'
+        ? '플랫폼 선착순 정액 쿠폰 · 중복 적용 가능'
+        : '플랫폼 이벤트 쿠폰 · 중복 적용 가능';
     return `<button class="coupon-item ${checked ? 'checked' : ''} ${pop ? 'pop' : ''}" data-action="toggle-coupon" data-cid="${c.id}" data-testid="coupon-item" data-coupon-id="${c.id}" data-kind="${kind}">
       <span class="checkbox">${checked ? '✓' : ''}</span>
       <span class="coupon-info">
@@ -729,23 +946,26 @@
     const cs = getCState(product.id, offer);
     const pr = calcOfferPricing(offer, cs);
     const popIds = state.popCouponIds || new Set();
+    const coupons = platformCouponsFor(offer.pid);
+    if (!coupons.length) return '';
     let html = '';
-    if (offer.seller) html += couponItemHtml(offer.seller, 'seller', cs, pr, popIds.has(offer.seller.id));
-    for (const h of (offer.hidden || [])) {
-      if (cs.unlocked.includes(h.id)) {
-        html += couponItemHtml(h, 'hidden', cs, pr, popIds.has(h.id));
+    for (const c of coupons) {
+      if (isCouponClaimed(c.id)) {
+        html += couponItemHtml(c, c.kind, cs, pr, popIds.has(c.id));
       } else {
-        html += `<div class="coupon-item locked" data-testid="locked-coupon"><span class="lock-ico">🔒</span><span>숨은 쿠폰 <span class="coupon-tag tag-hidden">???</span> — 위 버튼을 눌러 해금</span></div>`;
+        html += `<div class="coupon-item locked" data-testid="locked-coupon" data-coupon-id="${c.id}"><span class="lock-ico">🔒</span><span class="locked-info"><b>${c.label}</b><small>미발급 · ${PLATFORMS[offer.pid].name} 이벤트 페이지에서 받기</small></span></div>`;
       }
     }
-    if (offer.card) html += couponItemHtml(offer.card, 'card', cs, pr, popIds.has(offer.card.id));
     return html;
   }
 
   function bottomSummaryHtml(product, offer, pr, bump) {
-    const savings = Math.max(0, product.msrp - pr.final);
-    const rate = Math.max(0, Math.round((1 - pr.final / product.msrp) * 100));
-    const extra = Math.max(0, offer.price + offer.shipping - pr.final);
+    const savings = Math.max(0, product.msrp - pr.subtotal);
+    const rate = Math.max(0, Math.round((1 - pr.subtotal / product.msrp) * 100));
+    const extra = Math.max(0, pr.discounts);
+    const shipGuide = pr.freeShipping
+      ? `<div class="ship-guide free" data-testid="ship-guide" data-free="true">🚚 무료배송 · ${won(pr.freeThreshold)} 이상 구매</div>`
+      : `<div class="ship-guide" data-testid="ship-guide" data-free="false">🚚 배달비 ${won(pr.shipping)} · <b data-testid="free-ship-remaining">${won(pr.remainingForFree)}</b> 더 담으면 무료배송 (${won(pr.freeThreshold)} 이상)</div>`;
     return `
       <div class="summary-top">
         <span class="summary-label">최종 결제금액</span>
@@ -753,16 +973,20 @@
       </div>
       <div class="summary-price-row">
         <div class="final-price ${bump ? 'bump' : ''}" id="final-price" data-testid="final-price" data-value="${pr.final}">${num(pr.final)}<span>원</span></div>
-        <div class="summary-sub">정가 <s>${num(product.msrp)}원</s><br>몰가 ${num(offer.price)}원${offer.shipping ? ` + 배송 ${num(offer.shipping)}원` : ''}<br><b>쿠폰·카드 -${num(pr.discounts)}원</b></div>
+        <div class="summary-sub">정가 <s>${num(product.msrp)}원</s><br>몰가 ${num(offer.price)}원${pr.shipping ? ` + 배송 ${num(pr.shipping)}원` : ' + 무료배송'}<br><b>쿠폰·카드 -${num(pr.discounts)}원</b></div>
       </div>
       <div class="saving-meter"><i style="width:${Math.min(100, rate)}%"></i></div>
       <div class="summary-tags">
         <span data-testid="extra-saving">기본가 대비 추가 ${won(extra)} 할인</span>
         <span data-testid="applied-count">혜택 ${pr.lines.length}개 적용</span>
       </div>
-      <button class="pay-cta" data-action="open-pay" data-testid="checkout-btn">
-        <span>상상페이로 결제하기</span><strong>${num(pr.final)}원</strong>
-      </button>`;
+      ${shipGuide}
+      <div class="detail-actions-row">
+        <button class="cart-cta" data-action="add-cart" data-id="${product.id}" data-pid="${offer.pid}" data-testid="detail-add-cart-btn">🛒 장바구니 담기</button>
+        <button class="pay-cta" data-action="open-pay" data-testid="checkout-btn">
+          <span>상상페이로 결제하기</span><strong>${num(pr.final)}원</strong>
+        </button>
+      </div>`;
   }
 
   function updateDetailAll(opts = {}) {
@@ -778,12 +1002,21 @@
     const oldFinal = oldFinalEl ? Number(oldFinalEl.dataset.value) : null;
 
     const { entries, winnerPid } = computeOfferEntries(product);
+    const pr = calcOfferPricing(offer, getCState(product.id, offer));
     compareEl.innerHTML = compareRowsHtml(product, entries, winnerPid);
-    document.getElementById('mall-head').innerHTML = mallHeadHtml(offer);
-    document.getElementById('coupon-find').innerHTML = findWrapHtml(product, offer);
+    document.getElementById('mall-head').innerHTML = mallHeadHtml(offer, pr);
+    const noteEl = document.getElementById('compare-note');
+    if (noteEl) {
+      const shipNote = pr.freeShipping
+        ? `🚚 ${PLATFORMS[offer.pid].name} 배달비 무료 (${won(pr.freeThreshold)} 이상)`
+        : `🚚 ${PLATFORMS[offer.pid].name} 배달비 ${won(pr.shipping)} · ${won(pr.remainingForFree)} 더 담으면 무료배송 (${won(pr.freeThreshold)} 이상)`;
+      noteEl.innerHTML = product.exclusivePlatform
+        ? `⚡ 단독판매 상품 · ${shipNote}`
+        : `💡 쿠폰은 각 플랫폼 이벤트 페이지에서 발급 · ${shipNote}`;
+    }
+    document.getElementById('coupon-find').innerHTML = couponIssueHtml(product, offer);
     document.getElementById('coupon-list').innerHTML = couponListHtml(product, offer);
 
-    const pr = calcOfferPricing(offer, getCState(product.id, offer));
     const bump = oldFinal !== null && oldFinal !== pr.final;
     document.getElementById('detail-bottom').innerHTML = bottomSummaryHtml(product, offer, pr, bump);
 
@@ -814,40 +1047,16 @@
     const product = findProduct(d.productId);
     const offer = getOffer(product, d.pid);
     const cs = getCState(product.id, offer);
-    if (cid !== 'seller' && cid !== 'card' && !cs.unlocked.includes(cid)) return;
-    cs.checked[cid] = !cs.checked[cid];
+    const coupons = platformCouponsFor(offer.pid);
+    if (!coupons.some((c) => c.id === cid) || !isCouponClaimed(cid)) return;
+    const prevWinner = computeOfferEntries(product).winnerPid;
+    cs.checked[cid] = cs.checked[cid] === false;
     updateDetailAll({});
-  }
-
-  function findHiddenCoupons() {
-    const d = state.detail;
-    if (!d || state.finding) return;
-    const product = findProduct(d.productId);
-    const offer = getOffer(product, d.pid);
-    const cs = getCState(product.id, offer);
-    const remaining = (offer.hidden || []).filter((h) => !cs.unlocked.includes(h.id));
-    if (!remaining.length) return;
-    const prevWinnerPid = computeOfferEntries(product).winnerPid;
-    const targetProductId = product.id;
-    const targetPid = offer.pid;
-
-    state.finding = true;
-    updateDetailAll({});
-
-    setTimeout(() => {
-      remaining.forEach((h) => {
-        if (!cs.unlocked.includes(h.id)) cs.unlocked.push(h.id);
-        cs.checked[h.id] = true;
-      });
-      state.finding = false;
-      const stillOpen = state.detail && state.detail.productId === targetProductId && state.detail.pid === targetPid;
-      if (stillOpen) {
-        state.popCouponIds = new Set(remaining.map((h) => h.id));
-        updateDetailAll({ prevWinnerPid, notifyReversal: true, toastDelay: 750 });
-        burstConfetti(22);
-        toast(`🔍 숨은 쿠폰 ${remaining.length}장 발견! 바로 적용됐어요`, 'success');
-      }
-    }, 620);
+    const newWinner = computeOfferEntries(product).winnerPid;
+    if (newWinner !== prevWinner) {
+      const winEntry = computeOfferEntries(product).entries.find((e) => e.offer.pid === newWinner);
+      setTimeout(() => toast(`👑 최종 1위 역전! ${PLATFORMS[newWinner].name} ${won(winEntry.pr.final)}이 제일 싸요!`, 'crown'), 260);
+    }
   }
 
   function toggleWish(id) {
@@ -919,8 +1128,8 @@
     } else {
       const cs = getCState(product.id, offer);
       const pr = calcOfferPricing(offer, cs);
-      const savings = Math.max(0, product.msrp - pr.final);
-      const rate = Math.max(0, Math.round((1 - pr.final / product.msrp) * 100));
+      const savings = Math.max(0, product.msrp - pr.subtotal);
+      const rate = Math.max(0, Math.round((1 - pr.subtotal / product.msrp) * 100));
       const baseIncome = state.monthlyIncome || 0;
       const submitted = state.spentThisMonth + pr.final;
       const afterRatio = baseIncome > 0 ? Math.round((submitted / baseIncome) * 100) : 0;
@@ -937,7 +1146,8 @@
           </div>
           <div class="pay-breakdown">
             <div><span>몰 기본가 (${PLATFORMS[offer.pid].name})</span><span>${won(offer.price)}</span></div>
-            <div><span>배송비</span><span>${offer.shipping ? won(offer.shipping) : '0원 (무료배송)'}</span></div>
+            <div><span>배송비 <small>(${won(pr.freeThreshold)} 이상 무료)</small></span><span data-testid="pay-shipping">${pr.shipping ? won(pr.shipping) : '0원 (무료배송)'}</span></div>
+            ${pr.freeShipping ? '' : `<div class="pay-ship-guide" data-testid="pay-free-ship-guide">🚚 <b>${won(pr.remainingForFree)}</b> 더 담으면 무료배송 (배달비 ${won(pr.shipping)})</div>`}
             ${linesHtml}
             <div class="total"><span>총 할인 (${pr.lines.length}개 혜택)</span><span>-${won(pr.discounts)}</span></div>
           </div>
@@ -1018,12 +1228,14 @@
       platformName: PLATFORMS[offer.pid].name,
       msrp: product.msrp,
       basePrice: offer.price,
-      shipping: offer.shipping,
+      shipping: pr.shipping,
+      freeShipping: pr.freeShipping,
+      freeThreshold: pr.freeThreshold,
       discounts: pr.discounts,
       discountLines: pr.lines.map((l) => ({ ...l })),
       final: pr.final,
-      savings: Math.max(0, product.msrp - pr.final),
-      rate: Math.max(0, Math.round((1 - pr.final / product.msrp) * 100)),
+      savings: Math.max(0, product.msrp - pr.subtotal),
+      rate: Math.max(0, Math.round((1 - pr.subtotal / product.msrp) * 100)),
       monthlyIncome: state.monthlyIncome,
       spentAfter: state.spentThisMonth,
       spentRatio: state.monthlyIncome > 0 ? Math.round((state.spentThisMonth / state.monthlyIncome) * 100) : 0,
@@ -1206,6 +1418,307 @@
   }
 
   /* ============================================================
+     CART (플랫폼별 분리 장바구니 · 합산 결제 · 배달비 정책)
+     ============================================================ */
+  const CART_PLATFORMS = [...PLATFORM_ORDER, 'lightning'];
+  function cartBucket(pid) {
+    if (!state.cart[pid] || !Array.isArray(state.cart[pid])) state.cart[pid] = [];
+    return state.cart[pid];
+  }
+  function cartCount(pid = null) {
+    const keys = pid ? [pid] : CART_PLATFORMS;
+    let n = 0;
+    for (const k of keys) {
+      const list = state.cart[k];
+      if (Array.isArray(list)) list.forEach((it) => { n += Math.max(0, Number(it.qty) || 0); });
+    }
+    return n;
+  }
+  function addToCart(productId, pid, qty = 1) {
+    const product = findProduct(productId);
+    if (!product) return;
+    if (!pid || pid === 'dept' || product.isLuxury || !PLATFORMS[pid]) {
+      toast('백화점 상품은 장바구니 대신 VIP 즉시 결제만 이용할 수 있어요', 'info');
+      return;
+    }
+    const offer = getOffer(product, pid);
+    if (!offer) {
+      toast('이 플랫폼에서는 판매하지 않는 상품이에요', 'info');
+      return;
+    }
+    const bucket = cartBucket(pid);
+    const found = bucket.find((x) => x.productId === productId);
+    if (found) found.qty = Math.min(99, (Number(found.qty) || 0) + qty);
+    else bucket.push({ productId, qty: Math.max(1, qty) });
+    state.cartPlatform = pid;
+    persist();
+    renderNav();
+    refreshMainKeepScroll();
+    burstConfetti(8);
+    toast(`🛒 ${product.name} · ${PLATFORMS[pid].name} 장바구니에 담았어요`, 'success');
+  }
+  function changeCartQty(pid, productId, delta) {
+    const bucket = cartBucket(pid);
+    const idx = bucket.findIndex((x) => x.productId === productId);
+    if (idx < 0) return;
+    const next = (Number(bucket[idx].qty) || 1) + delta;
+    if (next <= 0) bucket.splice(idx, 1);
+    else bucket[idx].qty = Math.min(99, next);
+    persist();
+    renderNav();
+    refreshMainKeepScroll();
+  }
+  function removeCartItem(pid, productId) {
+    const bucket = cartBucket(pid);
+    const idx = bucket.findIndex((x) => x.productId === productId);
+    if (idx < 0) return;
+    bucket.splice(idx, 1);
+    persist();
+    renderNav();
+    refreshMainKeepScroll();
+    toast('장바구니에서 삭제했어요', 'info');
+  }
+  function calcCartPricing(pid) {
+    const bucket = cartBucket(pid);
+    const items = [];
+    let baseTotal = 0;
+    let listTotal = 0;
+    for (const it of bucket) {
+      const product = findProduct(it.productId);
+      const offer = product ? getOffer(product, pid) : null;
+      if (!product || !offer) continue;
+      const qty = Math.max(1, Number(it.qty) || 1);
+      const lineBase = offer.price * qty;
+      const lineMsrp = product.msrp * qty;
+      baseTotal += lineBase;
+      listTotal += lineMsrp;
+      items.push({ productId: it.productId, qty, product, offer, lineBase, lineMsrp });
+    }
+    const claimed = platformCouponsFor(pid).filter((c) => isCouponClaimed(c.id));
+    let subtotal = baseTotal;
+    const lines = [];
+    for (const c of claimed) {
+      if (subtotal <= 0) break;
+      let d = c.type === 'percent' ? Math.floor(subtotal * c.value / 100) : c.value;
+      if (c.cap != null) d = Math.min(d, c.cap);
+      d = Math.min(d, subtotal);
+      d = Math.floor(d / 10) * 10;
+      if (d <= 0) continue;
+      subtotal -= d;
+      lines.push({ id: c.id, kind: c.kind, label: c.label, amount: d });
+    }
+    const discounts = baseTotal - subtotal;
+    const ship = shippingFor(pid, baseTotal);
+    return {
+      pid, items, baseTotal, listTotal, subtotal, lines, discounts,
+      shipping: ship.shipping, freeShipping: ship.free, freeThreshold: ship.freeThreshold,
+      remainingForFree: ship.remaining, fee: ship.fee, final: subtotal + ship.shipping
+    };
+  }
+
+  function renderCart() {
+    let current = state.cartPlatform;
+    if (!CART_PLATFORMS.includes(current)) current = CART_PLATFORMS[0];
+    state.cartPlatform = current;
+    const pricing = calcCartPricing(current);
+    const totalCount = cartCount();
+    const p = PLATFORMS[current];
+    const tabsHtml = CART_PLATFORMS.map((pid) => {
+      const pl = PLATFORMS[pid];
+      const n = cartCount(pid);
+      return `<button class="cart-platform-tab ${current === pid ? 'active' : ''}" data-action="select-cart-platform" data-pid="${pid}" data-testid="cart-platform-tab" data-pid-test="${pid}" style="--pc:${pl.color};--pcs:${pl.soft};--pcd:${pl.dark}">${platformLogoSvg(pid, 16)}<span>${pl.name}</span>${n ? `<em class="cpt-badge" data-testid="cart-platform-badge">${n}</em>` : ''}</button>`;
+    }).join('');
+    let bodyHtml = '';
+    if (!pricing.items.length) {
+      bodyHtml = `<div class="empty-state" data-testid="cart-empty">
+        <div class="empty-emoji">🛒</div>
+        <h3>${p.name} 장바구니가 비었어요</h3>
+        <p>오픈마켓·번개전자 상품을 담아 한 번에 합산 결제해 보세요.<br>백화점 상품은 장바구니 대신 VIP 즉시 결제만 제공됩니다.</p>
+        <button class="primary-btn" data-action="go-shop">쇼핑하러 가기</button>
+      </div>`;
+    } else {
+      const shipGuide = pricing.freeShipping
+        ? `<div class="ship-guide free" data-testid="cart-ship-guide" data-free="true">🚚 무료배송 기준 충족! (${won(pricing.freeThreshold)} 이상)</div>`
+        : `<div class="ship-guide" data-testid="cart-ship-guide" data-free="false">🚚 <b data-testid="cart-free-remaining">${won(pricing.remainingForFree)}</b> 더 담으면 무료배송 · 배달비 ${won(pricing.shipping)} (${won(pricing.freeThreshold)} 이상 무료)</div>`;
+      bodyHtml = `
+        <div class="cart-platform-head" data-testid="cart-platform-head"><span class="cph-name">${platformLogoSvg(current, 22)}<b>${p.name}</b> 장바구니</span><span>${pricing.items.reduce((s, x) => s + x.qty, 0)}개 · ${pricing.items.length}종</span></div>
+        <div class="cart-items" data-testid="cart-items">
+          ${pricing.items.map((it) => `<article class="cart-item" data-testid="cart-item" data-id="${it.productId}" data-pid-test="${current}">
+            <div class="ci-img"><img src="${it.product.img}" alt="${it.product.name}"></div>
+            <div class="ci-info">
+              <div class="ci-brand">${it.product.brand}</div>
+              <div class="ci-name">${it.product.name}</div>
+              <div class="ci-price">${won(it.offer.price)}${it.product.exclusivePlatform === current ? '<em class="exclusive-mini">단독판매</em>' : ''}</div>
+              <div class="ci-qty-row">
+                <div class="qty-stepper">
+                  <button data-action="cart-qty" data-id="${it.productId}" data-pid="${current}" data-delta="-1" data-testid="cart-qty-minus" aria-label="수량 감소">−</button>
+                  <span data-testid="cart-qty">${it.qty}</span>
+                  <button data-action="cart-qty" data-id="${it.productId}" data-pid="${current}" data-delta="1" data-testid="cart-qty-plus" aria-label="수량 증가">+</button>
+                </div>
+                <button class="ci-remove" data-action="cart-remove" data-id="${it.productId}" data-pid="${current}" data-testid="cart-remove-btn">삭제</button>
+              </div>
+            </div>
+            <div class="ci-line-total" data-testid="cart-line-total">${won(it.lineBase)}</div>
+          </article>`).join('')}
+        </div>
+        <section class="cart-summary" data-testid="cart-summary">
+          <div class="cs-row"><span>상품 합계</span><span data-testid="cart-base-total">${won(pricing.baseTotal)}</span></div>
+          ${pricing.lines.map((l) => `<div class="cs-row minus"><span>${l.label}</span><span>-${won(l.amount)}</span></div>`).join('')}
+          ${pricing.lines.length ? `<div class="cs-row discount"><span>쿠폰·카드 할인</span><span data-testid="cart-discount-total">-${won(pricing.discounts)}</span></div>` : ''}
+          <div class="cs-row"><span>배달비 <small>(${p.name} · ${won(pricing.freeThreshold)} 이상 무료)</small></span><span data-testid="cart-shipping">${pricing.freeShipping ? '0원 (무료배송)' : won(pricing.shipping)}</span></div>
+          ${shipGuide}
+          <div class="cs-row total"><span>최종 결제금액</span><strong data-testid="cart-final-total">${won(pricing.final)}</strong></div>
+          ${pricing.lines.length ? '' : `<button class="cart-event-link" data-action="go-event-coupon" data-pid="${current}" data-testid="cart-event-link">🎁 ${p.name} 이벤트 페이지에서 쿠폰 받기 →</button>`}
+          <button class="cart-checkout-btn" data-action="open-cart-pay" data-testid="cart-checkout-btn">🛒 ${p.name} 합산 결제하기 · ${won(pricing.final)}</button>
+        </section>`;
+    }
+    mainEl.innerHTML = `<section class="cart-screen" data-testid="cart-screen">
+      <div class="cart-head"><h2>🛒 장바구니</h2><span data-testid="cart-total-count">${totalCount}개 담김</span></div>
+      <p class="cart-note">플랫폼별 장바구니가 분리되어 한 번에 한 플랫폼의 상품만 합산 결제됩니다.<br>백화점 상품은 장바구니에 담기지 않으며 VIP 즉시 결제만 제공됩니다.</p>
+      <div class="cart-platform-tabs" data-testid="cart-platform-tabs">${tabsHtml}</div>
+      ${bodyHtml}
+    </section>`;
+  }
+
+  function openCartPay() {
+    const pricing = calcCartPricing(state.cartPlatform);
+    if (!pricing.items.length) return;
+    state.cartPay = { platform: state.cartPlatform, successOrder: null };
+    renderCartPay();
+  }
+  function closeCartPay() {
+    state.cartPay = null;
+    hideLayer('pay-layer');
+  }
+  function renderCartPay() {
+    const cp = state.cartPay;
+    if (!cp) { hideLayer('pay-layer'); return; }
+    const p = PLATFORMS[cp.platform];
+    let bodyHtml = '';
+    if (cp.successOrder) {
+      const o = cp.successOrder;
+      bodyHtml = `<div class="pay-body">
+        <div class="pay-success" data-testid="cart-pay-success">
+          <div class="success-check">✓</div>
+          <h2>장바구니 합산 결제 완료!</h2>
+          <div class="success-amount" data-testid="cart-success-amount">${won(o.final)}</div>
+          <div class="success-save">🛒 ${o.platformName} · ${o.cartItems.reduce((s, x) => s + x.qty, 0)}개 상품 · 배달비 ${o.shipping ? won(o.shipping) : '무료'}</div>
+          <div class="pay-metric" style="text-align:left"><div class="pay-metric-head"><span>이번 달 월급 소진</span><strong>${o.spentRatio}%</strong></div><div class="pay-meter"><i style="width:${Math.min(100, o.spentRatio)}%"></i></div><small>이번 달 월급 ${won(o.monthlyIncome)} 중 ${won(o.spentAfter)} 사용 · 남은 잔액 ${won(state.balance)}</small></div>
+          <div class="success-receipt-mini">주문번호 ${o.id} · ${o.platformName} · 상상페이 머니</div>
+          <div class="success-actions">
+            <button class="primary-btn" data-action="pay-go-orders" data-testid="cart-go-orders-btn">주문내역·영수증 보기</button>
+            <button class="ghost-btn" data-action="close-all" data-testid="cart-continue-btn">계속 쇼핑하기</button>
+          </div>
+        </div>
+      </div>`;
+    } else {
+      const pricing = calcCartPricing(cp.platform);
+      if (!pricing.items.length) { state.cartPay = null; hideLayer('pay-layer'); return; }
+      const insufficient = state.balance < pricing.final;
+      const shortfall = pricing.final - state.balance;
+      const afterBalance = state.balance - pricing.final;
+      const baseIncome = state.monthlyIncome || 0;
+      const submitted = state.spentThisMonth + pricing.final;
+      const afterRatio = baseIncome > 0 ? Math.round((submitted / baseIncome) * 100) : 0;
+      const itemsHtml = pricing.items.map((it) => `<div class="cart-pay-item"><span>${it.product.name} × ${it.qty}</span><span>${won(it.lineBase)}</span></div>`).join('');
+      const linesHtml = pricing.lines.map((l) => `<div class="minus"><span>${l.label}</span><span>-${won(l.amount)}</span></div>`).join('');
+      bodyHtml = `<div class="pay-body" id="cart-pay-body">
+        <div class="pay-amount-box">
+          <div class="pay-merchant">${p.name} 장바구니 합산 결제 · ${pricing.items.length}종</div>
+          <div class="pay-amount" data-testid="cart-pay-amount">${won(pricing.final)}</div>
+          <div class="pay-save-pill">${pricing.lines.length ? `쿠폰·카드 ${won(pricing.discounts)} 할인 · ` : ''}배달비 ${pricing.shipping ? won(pricing.shipping) : '무료'}</div>
+        </div>
+        <div class="pay-breakdown cart-pay-breakdown" data-testid="cart-pay-breakdown">
+          ${itemsHtml}
+          <div><span>상품 합계</span><span>${won(pricing.baseTotal)}</span></div>
+          ${linesHtml}
+          <div><span>배달비 <small>(${won(pricing.freeThreshold)} 이상 무료)</small></span><span data-testid="cart-pay-shipping">${pricing.shipping ? won(pricing.shipping) : '0원 (무료배송)'}</span></div>
+          ${pricing.freeShipping ? '' : `<div class="pay-ship-guide" data-testid="cart-pay-free-ship-guide">🚚 <b>${won(pricing.remainingForFree)}</b> 더 담으면 무료배송 (배달비 ${won(pricing.shipping)})</div>`}
+          <div class="total"><span>총 할인 (${pricing.lines.length}개 혜택)</span><span>-${won(pricing.discounts)}</span></div>
+        </div>
+        <div class="pay-method">
+          <span class="pay-method-icon">💳</span>
+          <div><strong>상상페이 머니</strong><small>잔액 ${won(state.balance)} → 결제 후 ${won(Math.max(0, afterBalance))}${insufficient ? ` (${won(shortfall)} 부족)` : ''}</small></div>
+          <span class="pay-method-check">✓</span>
+        </div>
+        <div class="pay-metric"><div class="pay-metric-head"><span>이번 달 월급 소진 (결제 후)</span><strong>${afterRatio}%</strong></div><div class="pay-meter"><i style="width:${Math.min(100, afterRatio)}%"></i></div><small>이번 달 월급 ${won(baseIncome)} 중 ${won(submitted)} 사용 예정</small></div>
+        ${insufficient ? `<div class="pay-warning" data-testid="cart-pay-insufficient">잔액이 ${won(shortfall)} 부족해요.</div>` : ''}
+        <button class="pay-confirm-btn ${insufficient ? 'disabled' : ''}" data-action="${insufficient ? 'go-wallet-from-pay' : 'confirm-cart-pay'}" data-testid="cart-pay-confirm-btn">${insufficient ? '잔액 부족 · 월급 받으러 가기' : `${p.name} 합산 결제 · ${won(pricing.final)}`}</button>
+      </div>`;
+    }
+    const html = `<div class="modal-backdrop sheet-backdrop" data-action="close-cart-pay"></div>
+      <section class="pay-sheet" data-testid="cart-pay-sheet">
+        <div class="sheet-handle"></div>
+        <header class="pay-header"><div class="pay-brand"><span class="pay-brand-mark">S</span>상상페이 장바구니 결제</div><button class="icon-btn" data-action="${cp.successOrder ? 'close-all' : 'close-cart-pay'}" aria-label="닫기">✕</button></header>
+        ${bodyHtml}
+      </section>`;
+    showLayer('pay-layer', html);
+  }
+  function confirmCartPay() {
+    if (!state.cartPay || state.cartPay.successOrder || state.paying) return;
+    const pid = state.cartPay.platform;
+    const pricing = calcCartPricing(pid);
+    if (!pricing.items.length) return;
+    if (state.balance < pricing.final) { renderCartPay(); return; }
+    state.paying = true;
+    const btn = document.querySelector('#pay-layer [data-action="confirm-cart-pay"]');
+    if (btn) btn.innerHTML = '<span class="btn-spinner"></span> 장바구니 합산 결제 진행 중...';
+    setTimeout(() => { completeCartPurchase(pid); }, 760);
+  }
+  function completeCartPurchase(pid) {
+    if (!state.cartPay || state.cartPay.successOrder) { state.paying = false; return; }
+    const pricing = calcCartPricing(pid);
+    if (!pricing.items.length) { state.paying = false; return; }
+    if (state.balance < pricing.final) { state.paying = false; renderCartPay(); return; }
+    state.balance -= pricing.final;
+    state.spentThisMonth += pricing.final;
+    const first = pricing.items[0];
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const seq = state.orders.length + 1;
+    const totalQty = pricing.items.reduce((s, x) => s + x.qty, 0);
+    const order = {
+      id: `SS-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${String(seq).padStart(4, '0')}`,
+      createdAt: Date.now(),
+      productId: first.productId,
+      name: first.product.name + (pricing.items.length > 1 ? ` 외 ${pricing.items.length - 1}종` : ` × ${first.qty}`),
+      brand: first.product.brand,
+      img: first.product.img,
+      category: first.product.category,
+      isAd: false,
+      isCartOrder: true,
+      cartItems: pricing.items.map((it) => ({ productId: it.productId, name: it.product.name, brand: it.product.brand, img: it.product.img, qty: it.qty, unitPrice: it.offer.price, lineBase: it.lineBase })),
+      platform: pid,
+      platformName: PLATFORMS[pid].name,
+      msrp: pricing.listTotal,
+      basePrice: pricing.baseTotal,
+      shipping: pricing.shipping,
+      freeShipping: pricing.freeShipping,
+      freeThreshold: pricing.freeThreshold,
+      discounts: pricing.discounts,
+      discountLines: pricing.lines.map((l) => ({ ...l })),
+      final: pricing.final,
+      savings: Math.max(0, pricing.listTotal - pricing.subtotal),
+      rate: Math.max(0, Math.round((1 - pricing.subtotal / pricing.listTotal) * 100)),
+      monthlyIncome: state.monthlyIncome,
+      spentAfter: state.spentThisMonth,
+      spentRatio: state.monthlyIncome > 0 ? Math.round((state.spentThisMonth / state.monthlyIncome) * 100) : 0,
+      method: '상상페이 머니',
+      delivery: { progress: 0, at: Date.now(), speed: 1 }
+    };
+    state.orders.unshift(order);
+    state.cart[pid] = [];
+    state.paying = false;
+    state.cartPay.successOrder = order;
+    persist();
+    renderHeader();
+    renderNav();
+    renderMain();
+    renderCartPay();
+    burstConfetti(34);
+  }
+
+  /* ============================================================
      ORDERS TAB
      ============================================================ */
   function orderCardHtml(order) {
@@ -1219,12 +1732,17 @@
     }).join('');
     const optionText = order.isLuxury
       ? `VIP ${order.vipTierBefore || 'CLASSIC'} 결제${order.vipPromoted ? ` → ${order.vipTierAfter} 승급` : ''}`
-      : order.discountLines && order.discountLines.length
-        ? order.discountLines.map((l) => l.label).join(' + ')
-        : '기본가 구매';
+      : order.isCartOrder
+        ? `장바구니 합산 ${order.cartItems.length}종 · ${order.cartItems.reduce((s, x) => s + x.qty, 0)}개${order.discountLines && order.discountLines.length ? ' · ' + order.discountLines.map((l) => l.label).join(' + ') : ''}`
+        : order.discountLines && order.discountLines.length
+          ? order.discountLines.map((l) => l.label).join(' + ')
+          : '기본가 구매';
     const discountRows = (order.discountLines || []).map((l) =>
       `<div class="receipt-row minus"><span>${l.label}</span><span>-${won(l.amount)}</span></div>`
     ).join('');
+    const cartItemRows = order.isCartOrder && Array.isArray(order.cartItems)
+      ? order.cartItems.map((it) => `<div class="receipt-row cart-receipt-item"><span>${it.name} × ${it.qty}</span><span>${won(it.lineBase)}</span></div>`).join('')
+      : '';
     return `<article class="order-card" data-testid="order-card" data-order-id="${order.id}">
       <div class="order-meta">
         <span>${fmtDate(order.createdAt)} · 주문번호 <b>${order.id}</b></span>
@@ -1233,7 +1751,7 @@
       <div class="order-product">
         <img src="${order.img}" alt="${order.name}">
         <div class="op-info">
-          <div class="op-mall">${platformLogoSvg(order.platform, 16)}${order.platformName}${order.isAd ? ' · 광고 상품' : ''}${order.isLuxury ? ' · VIP 살롱' : ''}</div>
+          <div class="op-mall">${platformLogoSvg(order.platform, 16)}${order.platformName}${order.isAd ? ' · 광고 상품' : ''}${order.isLuxury ? ' · VIP 살롱' : ''}${order.isCartOrder ? ' · 장바구니 합산' : ''}</div>
           <div class="op-name">${order.name}</div>
           <div class="op-opt">${optionText}</div>
         </div>
@@ -1249,6 +1767,7 @@
         <div class="receipt-title">영수증 상세 <span>정가 대비 ${won(order.savings)} 절약 · ${order.rate}% 할인</span></div>
         <div class="receipt-row"><span>정가 (소비자가)</span><span>${won(order.msrp)}</span></div>
         <div class="receipt-row"><span>${order.platformName} 기본가</span><span>${won(order.basePrice)}</span></div>
+        ${cartItemRows}
         <div class="receipt-row"><span>배송비</span><span>${order.shipping ? won(order.shipping) : '0원 (무료배송)'}</span></div>
         ${discountRows}
         <div class="receipt-row final"><span>최종 결제금액</span><span data-testid="receipt-final">${won(order.final)}</span></div>
@@ -1311,11 +1830,12 @@
     state.newProductId = product.id;
     state.tab = 'shop';
     state.category = '전체';
-    state.platformFilter = 'all';
+    state.activePlatform = 'all';
+    state.platformTab = 'home';
     persist();
     renderHeader();
     renderNav();
-    renderShop();
+    renderMain();
     mainEl.scrollTop = 0;
     burstConfetti(26);
     toast(`✨ 새 가상 브랜드 '${product.brand}' 탄생! ${product.name}`, 'success');
@@ -1329,11 +1849,21 @@
      메종 상상 백화점 (BOUTIQUE · GOURMET · VIP SALON)
      ============================================================ */
   function renderBoutique() {
+    if (state.platformTab === 'event') {
+      mainEl.innerHTML = `${platformStripHtml()}${platformBannerHtml('dept')}${platformTabsHtml('dept')}${renderEventPageHtml('dept')}`;
+      return;
+    }
+    if (state.luxuryHouse) {
+      renderLuxuryHouseHall(state.luxuryHouse);
+      return;
+    }
     const vip = vipTierInfo(state.vipSpent);
     const filter = state.boutiqueFilter || 'all';
     const items = LUXURY_PRODUCTS.filter((p) => filter === 'all' || p.line === filter);
     mainEl.innerHTML = `
       ${platformStripHtml()}
+      ${platformBannerHtml('dept')}
+      ${platformTabsHtml('dept')}
       <section class="boutique" data-testid="boutique-screen">
         <header class="boutique-hero">
           <div class="bh-eyebrow">MAISON SANGSANG · DEPARTMENT STORE</div>
@@ -1359,6 +1889,20 @@
           </div>
           <button class="vip-fund-btn" data-action="vip-fund" data-testid="vip-fund-btn">＋ 상상페이 1,000만원 가상 충전</button>
         </section>
+        <section class="lux-houses" data-testid="luxury-houses">
+          <div class="section-head lux-houses-head"><h2>🏛️ 명품 브랜드관</h2><span class="live-dot">4개 가상 패러디 메종</span></div>
+          <div class="lux-house-grid">
+            ${LUXURY_HOUSE_ORDER.map((hid) => {
+              const h = LUXURY_HOUSES[hid];
+              const count = LUXURY_PRODUCTS.filter((x) => x.house === hid).length;
+              return `<button class="luxury-house-card" data-action="open-luxury-house" data-house="${hid}" data-testid="luxury-house-card" style="--hc:${h.color};--hca:${h.accent};--hcs:${h.soft};--hcd:${h.dark}">
+                <span class="lhc-monogram">${h.monogram}</span>
+                <span class="lhc-info"><b>${h.name} <em>${h.en}</em></b><small>${h.tagline} · ${h.motif}</small><span>${h.signature} · ${count}개 아이템</span></span>
+                <span class="lhc-arrow">→</span>
+              </button>`;
+            }).join('')}
+          </div>
+        </section>
         <div class="boutique-filter-row">
           <div class="cat-chips lux-filter">
             ${[['all', '전체'], ['boutique', '부티크(명품)'], ['gourmet', '고메(식품관)']].map(([k, l]) => `<button class="cat-chip lux-chip ${filter === k ? 'active' : ''}" data-action="lux-filter" data-line="${k}" data-testid="lux-filter-chip">${l}</button>`).join('')}
@@ -1368,25 +1912,51 @@
         <div class="product-grid lux-grid" data-testid="lux-grid">
           ${items.map(luxuryCardHtml).join('')}
         </div>
-        <p class="feed-footer-note lux-note">메종 상상 백화점은 가상의 럭셔리 백화점 시뮬레이션입니다.<br>모든 브랜드·가격·재고는 가상 데이터이며 쿠폰 대신 VIP 등급 우대가 적용됩니다.</p>
+        <p class="feed-footer-note lux-note">메종 상상 백화점은 가상의 럭셔리 백화점 시뮬레이션입니다.<br>모든 상품은 백화점 100% 단독 판매 · 배달비 10,000원 (400,000원 이상 무료배송) · 쿠폰 대신 VIP 등급 우대가 적용됩니다.</p>
       </section>`;
-    requestAnimationFrame(() => {
-      const strip = mainEl.querySelector('.platform-strip');
-      if (strip) strip.scrollLeft = strip.scrollWidth;
-    });
+    scrollPlatformStripToActive();
+  }
+
+  function renderLuxuryHouseHall(hid) {
+    const h = LUXURY_HOUSES[hid];
+    if (!h) { state.luxuryHouse = null; renderBoutique(); return; }
+    const products = LUXURY_PRODUCTS.filter((p) => p.house === hid);
+    mainEl.innerHTML = `
+      ${platformStripHtml()}
+      ${platformBannerHtml('dept')}
+      ${platformTabsHtml('dept')}
+      <section class="house-screen house-${hid}" data-testid="luxury-house-screen" data-house="${hid}" style="--hc:${h.color};--hca:${h.accent};--hcs:${h.soft};--hcd:${h.dark}">
+        <header class="house-hero">
+          <button class="house-back-btn" data-action="close-luxury-house" data-testid="house-back-btn">← 백화점 홈</button>
+          <div class="house-emblem" data-testid="house-monogram">${h.monogram}</div>
+          <div class="house-eyebrow">MAISON ${h.en} · ${h.origin} · ${h.founded}</div>
+          <h1 class="house-title" data-testid="house-title">${h.name} <em>${h.en}</em></h1>
+          <p class="house-tagline" data-testid="house-tagline">${h.tagline} — ${h.motif}</p>
+          <p class="house-history" data-testid="house-history">${h.history}</p>
+          <div class="house-meta-row"><span>시그니처 ${h.signature}</span><span>컬렉션 ${products.length}종</span><span>100% 백화점 단독</span></div>
+        </header>
+        <div class="house-collection-head"><h2>${h.name} 전용 컬렉션</h2><span data-testid="house-product-count">${products.length}개 아이템</span></div>
+        <div class="product-grid lux-grid house-grid" data-testid="luxury-house-grid">
+          ${products.map(luxuryCardHtml).join('')}
+        </div>
+        <p class="feed-footer-note lux-note">이 화면은 가상 패러디 명품 하우스 '${h.en}'의 브랜드관입니다.<br>실제 브랜드·로고와 무관하며 모든 상품·가격은 가상 데이터입니다.</p>
+      </section>`;
+    scrollPlatformStripToActive();
   }
 
   function luxuryCardHtml(p) {
     const vip = vipTierInfo(state.vipSpent);
     const finalPrice = vipPrice(p.price, vip.cur.rate);
-    return `<article class="product-card lux-card ${p.line}" data-action="open-luxury" data-id="${p.id}" data-testid="luxury-card" data-line="${p.line}">
+    const house = LUXURY_HOUSES[p.house] || LUXURY_HOUSES.belluton;
+    return `<article class="product-card lux-card ${p.line}" data-action="open-luxury" data-id="${p.id}" data-testid="luxury-card" data-line="${p.line}" data-house="${p.house}">
       <div class="card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <span class="lux-line-badge">${p.line === 'gourmet' ? '고메 식품관' : '부티크'}</span>
+        <span class="lux-house-emblem" style="background:${house.color};color:${house.accent};border-color:${house.accent}">${house.monogram}</span>
         <span class="lux-ribbon">🎁</span>
       </div>
       <div class="card-body">
-        <div class="card-brand lux-brand"><i></i>${p.brand}</div>
+        <div class="card-brand lux-brand"><i style="background:${house.accent}"></i>${p.brand} <span class="lux-house-en">${house.en}</span></div>
         <h3 class="card-title">${p.name}</h3>
         <p class="card-tagline">${p.tagline}</p>
         <div class="lux-price-row">
@@ -1394,6 +1964,7 @@
           <span class="lux-price" data-testid="lux-price">${won(finalPrice)}</span>
         </div>
         <div class="lux-meta"><span>${vip.cur.rate > 0 ? `VIP ${vip.cur.name} ${vip.cur.rate}% 우대 적용가` : 'CLASSIC 기본가 · 등급 달성 시 우대'}</span><span class="lux-star">★ ${p.rating}</span></div>
+        <div class="lux-ship-note">🚚 ${p.price >= 400000 ? '무료배송 (40만원 이상)' : '배달비 10,000원 · 40만원 이상 무료'}</div>
       </div>
     </article>`;
   }
@@ -1417,6 +1988,9 @@
     const vip = vipTierInfo(state.vipSpent);
     const finalPrice = vipPrice(p.price, vip.cur.rate);
     const vipDisc = p.price - finalPrice;
+    const shipInfo = shippingFor('dept', p.price);
+    const totalDue = finalPrice + shipInfo.shipping;
+    const house = LUXURY_HOUSES[p.house] || LUXURY_HOUSES.belluton;
     const wished = state.wishlist.includes(p.id);
     const after = vipTierInfo(state.vipSpent + finalPrice);
     const willPromote = after.index > vip.index;
@@ -1428,20 +2002,21 @@
       <section class="detail-sheet luxury-sheet" data-testid="luxury-sheet" data-product-id="${p.id}">
         <header class="detail-header luxury-header">
           <button class="icon-btn" data-action="close-detail" aria-label="뒤로">←</button>
-          <div class="detail-header-title">메종 상상 백화점 · VIP 살롱</div>
+          <div class="detail-header-title">${house.name} ${house.en} · 메종 상상 백화점</div>
           <button class="icon-btn ${wished ? 'wished' : ''}" data-action="detail-wish" aria-label="찜하기">${wished ? '♥' : '♡'}</button>
         </header>
         <div class="detail-scroll luxury-scroll" id="detail-scroll">
           <div class="luxury-hero">
             <img src="${p.imgWide || p.img}" alt="${p.name}">
+            <span class="luxury-house-tag" data-testid="luxury-detail-house" style="background:${house.color};color:${house.accent};border-color:${house.accent}">${house.monogram} · ${house.en}</span>
             <span class="luxury-ribbon-badge">🎁 ${p.line === 'gourmet' ? '프리미엄 보냉 배송' : '전용 기프트 포장'}</span>
             <span class="luxury-line-tag">${p.line === 'gourmet' ? 'GOURMET 고메 식품관' : 'BOUTIQUE 부티크'}</span>
           </div>
           <div class="luxury-head">
-            <div class="luxury-brand">${p.brand}</div>
+            <div class="luxury-brand">${house.name} ${house.en} · ${p.brand}</div>
             <h1 class="luxury-title">${p.name}</h1>
             <p class="luxury-tagline">${p.tagline}</p>
-            <div class="luxury-rating">★ ${p.rating} · 리뷰 ${num(p.reviews)}개 · VIP 살롱 한정</div>
+            <div class="luxury-rating">★ ${p.rating} · 리뷰 ${num(p.reviews)}개 · VIP 살롱 한정 · 100% 백화점 단독</div>
           </div>
           <section class="luxury-vip-card" data-testid="luxury-vip-card" data-tier="${vip.cur.id}" style="--tc:${vip.cur.color}">
             <div class="lvc-top"><span>MY VIP BENEFIT</span><span class="vip-tier-badge" data-testid="luxury-vip-tier">${vip.cur.name}</span></div>
@@ -1449,7 +2024,10 @@
             <div class="lvc-price-rows">
               <div><span>백화점 정가</span><span>${won(p.price)}</span></div>
               <div class="disc"><span>VIP ${vip.cur.name} ${vip.cur.rate}% 우대</span><span data-testid="luxury-vip-discount">${vipDisc > 0 ? '-' + won(vipDisc) : '-0원'}</span></div>
-              <div class="total"><span>VIP 우대 적용가</span><strong data-testid="luxury-final-price" data-value="${finalPrice}">${won(finalPrice)}</strong></div>
+              <div><span>VIP 우대 적용가</span><strong data-testid="luxury-vip-price" data-value="${finalPrice}">${won(finalPrice)}</strong></div>
+              <div><span>배달비 <small>(40만원 이상 무료)</small></span><span data-testid="luxury-shipping">${shipInfo.free ? '0원 (무료배송)' : won(shipInfo.shipping)}</span></div>
+              ${shipInfo.free ? '' : `<div class="ship-guide" data-testid="luxury-ship-guide">🚚 <b>${won(shipInfo.remaining)}</b> 더 담으면 무료배송 (배달비 ${won(shipInfo.shipping)})</div>`}
+              <div class="total"><span>총 결제금액 (배송비 포함)</span><strong data-testid="luxury-final-price" data-value="${totalDue}">${won(totalDue)}</strong></div>
             </div>
             <div class="lvc-gauge-row"><span>누적 실적 ${won(state.vipSpent)}</span><span>${vip.next ? `${vip.next.name}까지 <b data-testid="luxury-vip-remain">${won(vip.remain)}</b>` : '최고 등급 ROYAL BLACK'}</span></div>
             <div class="vip-gauge"><i data-testid="luxury-vip-gauge" style="width:${Math.round(vip.progress * 100)}%"></i></div>
@@ -1457,11 +2035,11 @@
             <div class="lvc-buy-hint" data-testid="luxury-vip-forecast">이 상품 결제 시 누적 실적 ${won(state.vipSpent + finalPrice)}${willPromote ? ` · 👑 ${after.cur.name} 승급 예정!` : vip.next ? ` · ${vip.next.name}까지 ${won(Math.max(0, vip.next.min - state.vipSpent - finalPrice))} 남음` : ' · ROYAL BLACK 유지'}</div>
           </section>
           <ul class="luxury-perks" data-testid="luxury-perks">${vip.cur.perks.map((x) => `<li>✦ ${x}</li>`).join('')}</ul>
-          <div class="luxury-disclaimer">백화점 상품은 가격비교·숨은 쿠폰·선착순 쿠폰을 사용하지 않습니다. 누적 구매 실적에 따른 VIP 등급 우대와 전용 배송(발렛·화이트글러브)만 적용됩니다.</div>
+          <div class="luxury-disclaimer">백화점 상품은 다른 플랫폼에서 판매하지 않는 100% 백화점 단독 상품이며, 가격비교·플랫폼 쿠폰을 사용하지 않습니다. 누적 구매 실적에 따른 VIP 등급 우대와 전용 배송(발렛·화이트글러브), 배달비 10,000원(400,000원 이상 무료배송)이 적용됩니다.</div>
           <div class="detail-spacer"></div>
         </div>
         <div class="luxury-bottom" id="luxury-bottom">
-          <div class="luxury-bottom-price"><span>VIP 우대 적용가</span><strong>${won(finalPrice)}</strong></div>
+          <div class="luxury-bottom-price"><span>총 결제금액 (VIP 우대 + 배송비)</span><strong data-testid="luxury-bottom-total">${won(totalDue)}</strong></div>
           <button class="luxury-pay-btn" data-action="open-vip-pay" data-id="${p.id}" data-testid="vip-checkout-btn">상상페이 VIP 결제</button>
         </div>
       </section>`;
@@ -1490,6 +2068,8 @@
     const vip = vipTierInfo(state.vipSpent);
     const finalPrice = vipPrice(p.price, vip.cur.rate);
     const vipDisc = p.price - finalPrice;
+    const shipInfo = shippingFor('dept', p.price);
+    const totalDue = finalPrice + shipInfo.shipping;
     let bodyHtml = '';
     if (vp.successOrder) {
       const o = vp.successOrder;
@@ -1500,7 +2080,7 @@
             <div class="success-check vip-check">✓</div>
             <h2>VIP 결제 완료</h2>
             <div class="success-amount" data-testid="vip-success-amount">${won(o.final)}</div>
-            <div class="success-save vip-save">${o.vipRate > 0 ? `VIP ${o.vipTierBefore} ${o.vipRate}% 우대 ${won(o.savings)} 적용` : 'CLASSIC 기본가 결제 · VIP 실적 적립'}</div>
+            <div class="success-save vip-save">${o.vipRate > 0 ? `VIP ${o.vipTierBefore} ${o.vipRate}% 우대 ${won(o.savings)} 적용` : 'CLASSIC 기본가 결제 · VIP 실적 적립'} · 배달비 ${o.shipping ? won(o.shipping) : '무료'}</div>
             <div class="vip-result-card" data-testid="vip-result-card">
               <div class="vrc-row"><span>VIP 누적 구매 실적</span><strong data-testid="vip-spent-after">${won(state.vipSpent)}</strong></div>
               <div class="vrc-row"><span>현재 등급</span><span class="vip-tier-badge" data-testid="vip-tier-after" style="--tc:${after.cur.color}">${after.cur.name}</span></div>
@@ -1518,22 +2098,24 @@
           </div>
         </div>`;
     } else {
-      const insufficient = state.balance < finalPrice;
-      const shortfall = finalPrice - state.balance;
-      const afterBalance = state.balance - finalPrice;
+      const insufficient = state.balance < totalDue;
+      const shortfall = totalDue - state.balance;
+      const afterBalance = state.balance - totalDue;
       const after = vipTierInfo(state.vipSpent + finalPrice);
       const willPromote = after.index > vip.index;
       bodyHtml = `
         <div class="pay-body vip-body" id="vip-pay-body">
           <div class="pay-amount-box vip-amount-box">
             <div class="pay-merchant">${p.name} · 메종 상상 백화점</div>
-            <div class="pay-amount" data-testid="vip-pay-amount">${won(finalPrice)}</div>
+            <div class="pay-amount" data-testid="vip-pay-amount">${won(totalDue)}</div>
             <div class="pay-save-pill vip-pill">${vip.cur.name} 등급 · 상시 ${vip.cur.rate}% VIP 우대</div>
           </div>
           <div class="pay-breakdown vip-breakdown">
             <div><span>백화점 정가</span><span>${won(p.price)}</span></div>
             <div><span>VIP ${vip.cur.name} ${vip.cur.rate}% 우대</span><span>${vipDisc > 0 ? '-' + won(vipDisc) : '-0원'}</span></div>
-            <div class="total"><span>VIP 우대 적용가</span><span>${won(finalPrice)}</span></div>
+            <div><span>배달비 <small>(40만원 이상 무료)</small></span><span data-testid="vip-pay-shipping">${shipInfo.free ? '0원 (무료배송)' : won(shipInfo.shipping)}</span></div>
+            ${shipInfo.free ? '' : `<div class="pay-ship-guide" data-testid="vip-pay-free-ship-guide">🚚 <b>${won(shipInfo.remaining)}</b> 더 담으면 무료배송 (배달비 ${won(shipInfo.shipping)})</div>`}
+            <div class="total"><span>총 결제금액 (배송비 포함)</span><span>${won(totalDue)}</span></div>
           </div>
           <div class="vip-pay-tier-card" data-testid="vip-pay-tier-card" style="--tc:${vip.cur.color}">
             <div class="vpt-top"><span>MY VIP TIER</span><span class="vip-tier-badge" data-testid="vip-pay-tier">${vip.cur.name}</span></div>
@@ -1551,7 +2133,7 @@
             <span class="pay-method-check">✓</span>
           </div>
           ${insufficient ? `<div class="pay-warning" data-testid="vip-pay-insufficient">잔액이 ${won(shortfall)} 부족해요. 아래 버튼으로 가상 충전을 해 주세요.</div>` : ''}
-          <button class="pay-confirm-btn vip-confirm-btn ${insufficient ? 'disabled' : ''}" data-action="${insufficient ? 'vip-fund-from-pay' : 'confirm-vip-pay'}" data-testid="vip-pay-confirm-btn">${insufficient ? '잔액 부족 · 1,000만원 가상 충전하기' : `상상페이 VIP 결제 · ${won(finalPrice)}`}</button>
+          <button class="pay-confirm-btn vip-confirm-btn ${insufficient ? 'disabled' : ''}" data-action="${insufficient ? 'vip-fund-from-pay' : 'confirm-vip-pay'}" data-testid="vip-pay-confirm-btn">${insufficient ? '잔액 부족 · 1,000만원 가상 충전하기' : `상상페이 VIP 결제 · ${won(totalDue)}`}</button>
         </div>`;
     }
     const html = `
@@ -1573,7 +2155,8 @@
     if (!p) return;
     const vip = vipTierInfo(state.vipSpent);
     const finalPrice = vipPrice(p.price, vip.cur.rate);
-    if (state.balance < finalPrice) { renderVipPay(); return; }
+    const totalDue = finalPrice + shippingFor('dept', p.price).shipping;
+    if (state.balance < totalDue) { renderVipPay(); return; }
     state.paying = true;
     const btn = document.querySelector('#pay-layer [data-action="confirm-vip-pay"]');
     if (btn) {
@@ -1589,9 +2172,11 @@
     if (!p) { state.paying = false; return; }
     const vip = vipTierInfo(state.vipSpent);
     const finalPrice = vipPrice(p.price, vip.cur.rate);
-    if (state.balance < finalPrice) { state.paying = false; renderVipPay(); return; }
-    state.balance -= finalPrice;
-    state.spentThisMonth += finalPrice;
+    const shipInfo = shippingFor('dept', p.price);
+    const totalDue = finalPrice + shipInfo.shipping;
+    if (state.balance < totalDue) { state.paying = false; renderVipPay(); return; }
+    state.balance -= totalDue;
+    state.spentThisMonth += totalDue;
     state.vipSpent += finalPrice;
     const after = vipTierInfo(state.vipSpent);
     const vipDisc = p.price - finalPrice;
@@ -1613,10 +2198,14 @@
       platformName: '메종 상상 백화점',
       msrp: p.price,
       basePrice: p.price,
-      shipping: 0,
+      shipping: shipInfo.shipping,
+      freeShipping: shipInfo.free,
+      freeThreshold: shipInfo.freeThreshold,
+      house: p.house,
+      houseName: p.houseName,
       discounts: vipDisc,
       discountLines: vipDisc > 0 ? [{ id: 'vip', kind: 'vip', label: `VIP ${vip.cur.name} ${vip.cur.rate}% 우대`, amount: vipDisc }] : [],
-      final: finalPrice,
+      final: totalDue,
       savings: vipDisc,
       rate: vip.cur.rate,
       vipTierBefore: vip.cur.name,
@@ -2027,6 +2616,66 @@
   }
 
   /* ============================================================
+     플랫폼 이벤트 · 쿠폰 발급 · 월 선택
+     ============================================================ */
+  function findCurrentCoupon(cid) {
+    const pids = [...PLATFORM_ORDER, 'lightning'];
+    for (const pid of pids) {
+      const c = platformCouponsFor(pid).find((x) => x.id === cid);
+      if (c) return { pid, coupon: c };
+    }
+    return null;
+  }
+
+  function claimCoupon(cid) {
+    const found = findCurrentCoupon(cid);
+    if (!found || isCouponClaimed(cid)) return;
+    state.claimedCoupons[cid] = true;
+    persist();
+    refreshMainKeepScroll();
+    burstConfetti(10);
+    toast(`🎁 ${found.coupon.label} 발급 완료! 상품 상세에서 자동 적용돼요`, 'success');
+  }
+
+  function claimAllCoupons(pid) {
+    const coupons = platformCouponsFor(pid);
+    const fresh = coupons.filter((c) => !isCouponClaimed(c.id));
+    if (!fresh.length) return;
+    fresh.forEach((c) => { state.claimedCoupons[c.id] = true; });
+    persist();
+    refreshMainKeepScroll();
+    burstConfetti(20);
+    toast(`🎁 ${PLATFORMS[pid].name} ${state.eventMonth}월 쿠폰 ${fresh.length}장 모두 발급!`, 'success');
+  }
+
+  function setEventMonth(month) {
+    const m = Number(month);
+    if (!(m >= 1 && m <= 12)) return;
+    state.eventMonth = m;
+    persist();
+    renderMain();
+    mainEl.scrollTop = 0;
+    const th = getMonthTheme(m);
+    toast(`${th.emoji} ${m}월 ${th.name}${th.bigSale ? ' · 🔥 빅세일 쿠폰 UP' : ''}`, 'info');
+  }
+
+  function openPlatformEvent(pid) {
+    if (!PLATFORMS[pid]) return;
+    state.detail = null;
+    state.finding = false;
+    hideLayer('detail-layer');
+    state.tab = 'shop';
+    state.activePlatform = pid;
+    state.platformTab = 'event';
+    state.luxuryHouse = null;
+    state.category = '전체';
+    renderHeader();
+    renderNav();
+    renderMain();
+    mainEl.scrollTop = 0;
+  }
+
+  /* ============================================================
      EVENT DELEGATION
      ============================================================ */
   function handleAction(action, target, event) {
@@ -2044,17 +2693,40 @@
         switchTab('orders');
         break;
       case 'select-platform': {
-        state.platformFilter = target.dataset.pid;
-        renderShop();
+        state.activePlatform = target.dataset.pid;
+        state.platformTab = 'home';
+        state.luxuryHouse = null;
+        state.category = '전체';
+        renderNav();
+        renderMain();
         mainEl.scrollTop = 0;
         break;
       }
       case 'select-category': {
         state.category = target.dataset.cat;
-        renderShop();
+        renderMain();
         mainEl.scrollTop = 0;
         break;
       }
+      case 'platform-tab': {
+        state.platformTab = target.dataset.ptab === 'event' ? 'event' : 'home';
+        state.luxuryHouse = null;
+        renderMain();
+        mainEl.scrollTop = 0;
+        break;
+      }
+      case 'select-event-month':
+        setEventMonth(target.dataset.month);
+        break;
+      case 'go-event-coupon':
+        openPlatformEvent(target.dataset.pid);
+        break;
+      case 'claim-coupon':
+        claimCoupon(target.dataset.cid);
+        break;
+      case 'claim-all-coupons':
+        claimAllCoupons(target.dataset.pid);
+        break;
       case 'generate':
         handleGenerate();
         break;
@@ -2087,9 +2759,6 @@
       case 'select-offer':
         selectOffer(target.dataset.pid);
         break;
-      case 'find-coupon':
-        findHiddenCoupons();
-        break;
       case 'toggle-coupon':
         toggleCoupon(target.dataset.cid);
         break;
@@ -2106,6 +2775,7 @@
         state.detail = null;
         state.pay = null;
         state.vipPay = null;
+        state.cartPay = null;
         state.finding = false;
         hideLayer('pay-layer');
         hideLayer('detail-layer');
@@ -2117,6 +2787,7 @@
         state.detail = null;
         state.pay = null;
         state.vipPay = null;
+        state.cartPay = null;
         state.finding = false;
         hideLayer('pay-layer');
         hideLayer('detail-layer');
@@ -2128,17 +2799,26 @@
         state.detail = null;
         state.pay = null;
         state.vipPay = null;
+        state.cartPay = null;
         state.finding = false;
         hideLayer('pay-layer');
         hideLayer('detail-layer');
+        state.tab = 'shop';
+        state.activePlatform = 'all';
+        state.platformTab = 'home';
+        state.luxuryHouse = null;
+        state.category = '전체';
         renderHeader();
         renderNav();
-        refreshMainKeepScroll();
+        renderMain();
+        mainEl.scrollTop = 0;
         break;
       }
       case 'go-wallet-from-pay': {
         state.detail = null;
         state.pay = null;
+        state.vipPay = null;
+        state.cartPay = null;
         state.finding = false;
         hideLayer('pay-layer');
         hideLayer('detail-layer');
@@ -2146,6 +2826,42 @@
         toast('💸 월급을 받은 뒤 다시 결제해 주세요', 'info');
         break;
       }
+      /* ---- 장바구니 ---- */
+      case 'add-cart':
+        addToCart(target.dataset.id, target.dataset.pid || state.cartPlatform, 1);
+        break;
+      case 'select-cart-platform':
+        state.cartPlatform = target.dataset.pid;
+        persist();
+        renderMain();
+        mainEl.scrollTop = 0;
+        break;
+      case 'cart-qty':
+        changeCartQty(target.dataset.pid, target.dataset.id, Number(target.dataset.delta) || 0);
+        break;
+      case 'cart-remove':
+        removeCartItem(target.dataset.pid, target.dataset.id);
+        break;
+      case 'open-cart-pay':
+        openCartPay();
+        break;
+      case 'close-cart-pay':
+        closeCartPay();
+        break;
+      case 'confirm-cart-pay':
+        confirmCartPay();
+        break;
+      /* ---- 명품 브랜드관 ---- */
+      case 'open-luxury-house':
+        state.luxuryHouse = target.dataset.house;
+        renderMain();
+        mainEl.scrollTop = 0;
+        break;
+      case 'close-luxury-house':
+        state.luxuryHouse = null;
+        renderMain();
+        mainEl.scrollTop = 0;
+        break;
       case 'open-jobs':
         state.jobModal = { mode: 'change', selectedId: state.jobId || 'newbie' };
         renderJobModal();
@@ -2236,8 +2952,10 @@
     });
 
     app.addEventListener('change', (e) => {
-      const t = e.target && e.target.closest ? e.target.closest('[data-action="change-dest"]') : null;
-      if (t) changeDestination(t.value);
+      const dest = e.target && e.target.closest ? e.target.closest('[data-action="change-dest"]') : null;
+      if (dest) { changeDestination(dest.value); return; }
+      const evm = e.target && e.target.closest ? e.target.closest('[data-action="change-event-month"]') : null;
+      if (evm) { setEventMonth(evm.value); return; }
     });
 
     setInterval(tickOrders, 1000);
