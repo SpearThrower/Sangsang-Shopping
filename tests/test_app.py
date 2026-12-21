@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v6 — Playwright(390×844) 전체 검증 + 스크린샷 17장.
+"""상상 쇼핑 모바일 웹앱(PWA) v7 — Playwright(390×844) 전체 검증 + 스크린샷 26장.
 
 검증 범위
   1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 5탭(쇼핑/🏛️ 백화점/🛒 장바구니/월급·지갑/주문내역)
@@ -14,12 +14,21 @@
   9) 백화점 VIP · 명품 브랜드관 4곳 별도 UI(시그니처 컬러·히스토리·전용 컬렉션) · 명품 배달비(10,000원/40만원 무료)
  10) 플랫폼별 분리 장바구니(6개 서브탭 · 수량 조절 · 배지 · 백화점 제외) · 합산 결제 · 배달비 3천/4만·5천/10만
  11) 단일 결제 · 상상페이 · 주문/영수증 · 국내/해외 배송 지도 · 월급·지갑 · 잔액 부족 차단 · 새로고침 영속성
- 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v6
+ 12) 콘솔/페이지 에러 0 · 실패 요청 0 · 서비스 워커 is-cache-v7
+
+v7 추가 검증
+ 13) 포털(전체) ↔ 개별 쇼핑몰 독립 사이트 전환(← 상상 포털 · 몰 전용 상단바/내비 · 포털 칩 제거 · 테마 배경)
+ 14) 몰별 완전히 다른 상품란 레이아웃(쿠빵 1열 로켓 리스트 · 초록장터 스토어 2열 · 12번지 타임딜 · 옷신사 3:4 룩북 ·
+     알리바나 3열 콤팩트 타일 · 번개전자 1열 스펙 비교 테크 카드)
+ 15) 몰별 독립 가상 판매량과 실시간 랭킹(5초 자동 갱신 · ↻ 지금 갱신 · 1위/2위/3위 · ▲▼ 순위 변동 · 모달 열림 시 갱신 유지)
+ 16) 가상 리뷰·별점 시스템(몰별로 다른 평균/분포/리뷰 3~6개 · 별점 선택 + 한줄 리뷰 작성 localStorage 저장)
+ 17) 백화점(dept) 카드·브랜드관·상세에 별점/리뷰 0건(완전 제외)
 """
 import functools
 import http.server
 import json
 import os
+import re
 import sys
 import threading
 from datetime import datetime
@@ -67,6 +76,10 @@ def layer_closed(page, layer_id):
 
 
 def open_platform(page, pid):
+    # v7: 개별 쇼핑몰은 독립 사이트(포털 칩 없음) → 포털로 먼저 복귀
+    if page.locator('[data-testid="mall-header"]').count() > 0:
+        page.locator('[data-testid="back-to-portal"]').click()
+        page.wait_for_timeout(340)
     if pid == 'all':
         page.locator('[data-testid="platform-chip-all"]').click()
     elif pid == 'dept':
@@ -356,56 +369,131 @@ def main():
         check(page.locator('.platform-chip').count() == 8, '상단 플랫폼 칩 8개(전체 + 7개 플랫폼)')
         check(page.locator('.platform-chip .plogo').count() == 7, '7개 플랫폼 자체 SVG 로고 심볼 렌더링')
         platform_ids_seen = {}
+        mall_orders_seen = {}
+        mall_nav_sigs = {}
+        layout_expect = {
+            'coupbang': 'rocket-list', 'nava': 'store-grid', '12st': 'timedeal-list',
+            'otsinsa': 'lookbook-grid', 'alibana': 'ali-tile-grid', 'lightning': 'tech-list',
+        }
         for pid in ['coupbang', 'nava', '12st', 'otsinsa', 'alibana', 'dept', 'lightning']:
             open_platform(page, pid)
             meta = platform_meta[pid]
             check(page.get_attribute('#app', 'data-platform') == pid, f'{pid}: #app data-platform={pid}')
+            # v7: 진짜 별도 쇼핑몰 홈페이지 진입 (포털 상단바·플랫폼 칩 완전히 사라짐)
+            check(page.locator('[data-testid="mall-header"]').count() == 1 and page.get_attribute('[data-testid="mall-header"]', 'data-platform') == pid,
+                  f'{pid}: 독립 몰 전용 상단바(mall-header) 표시')
+            check(page.locator('[data-testid="back-to-portal"]').count() == 1 and '상상 포털' in page.inner_text('[data-testid="back-to-portal"]'),
+                  f'{pid}: ← 상상 포털 복귀 버튼 표시')
+            check(meta['name'] in page.inner_text('[data-testid="mall-name"]') and page.locator('[data-testid="mall-brand"] .plogo').count() == 1,
+                  f'{pid}: 몰 로고 + 브랜드명 {meta["name"]} 표시')
+            check(page.locator('#app-header .brand').count() == 0 and page.locator('[data-testid="platform-strip"]').count() == 0 and page.locator('.platform-chip').count() == 0,
+                  f'{pid}: 포털 "상상 쇼핑" 상단바·플랫폼 칩 사라짐')
+            check(page.locator('[data-testid="mall-nav"]').count() == 1 and page.get_attribute('[data-testid="mall-nav"]', 'data-platform') == pid,
+                  f'{pid}: 몰 고유 내비게이션(mall-nav) 표시')
+            mall_nav_sigs[pid] = '|'.join(page.locator('[data-testid="mall-nav"] .mall-nav-item').all_inner_texts())
+            check(page.locator('[data-testid="mall-site"]').count() == 1 and page.get_attribute('[data-testid="mall-site"]', 'data-platform') == pid,
+                  f'{pid}: 독립 몰 페이지 래퍼(mall-site) data-platform={pid}')
             banner = page.locator(f'[data-testid="platform-banner"][data-platform="{pid}"]')
             check(banner.count() == 1 and meta['name'] in banner.inner_text(), f'{pid}: 전용 헤더 배너에 {meta["name"]} 표시')
             plat_var = page.evaluate("getComputedStyle(document.getElementById('app')).getPropertyValue('--plat').trim()")
             check(plat_var.lower() == meta['color'].lower(), f'{pid}: 테마 CSS 변수 --plat={plat_var}')
+            app_bg = page.evaluate("getComputedStyle(document.getElementById('app')).backgroundColor")
+            check(app_bg not in ('rgba(0, 0, 0, 0)', 'rgb(243, 244, 246)'), f'{pid}: 몰 테마 전체 배경 적용 ({app_bg})')
             check(page.locator('[data-testid="platform-tabs"]').count() == 1 and page.locator('[data-testid="platform-tab-home"]').count() == 1 and page.locator('[data-testid="platform-tab-event"]').count() == 1,
                   f'{pid}: 플랫폼 내부 탭(홈/상품 · 🎁 이벤트/쿠폰) 존재')
             if pid == 'dept':
                 check(page.locator('[data-testid="boutique-screen"]').count() == 1 and page.locator('[data-testid="vip-card"]').count() == 1, 'dept: 메종 상상 백화점 VIP 카드 화면')
                 check(page.locator('[data-testid="luxury-house-card"]').count() == 4 and page.locator('[data-testid="luxury-card"]').count() == 19, 'dept: 명품 브랜드관 4곳 + 럭셔리 19종')
                 check(page.locator('[data-testid="luxury-card"] [data-testid="card-add-cart-btn"]').count() == 0, 'dept: 백화점 카드는 장바구니 담기 버튼 없음')
+                check(page.locator('[data-testid="luxury-card"] .lux-star').count() == 0 and page.locator('[data-testid="luxury-card"] [data-testid="card-rating"]').count() == 0
+                      and all('★' not in t and '리뷰' not in t for t in page.locator('[data-testid="luxury-card"]').all_inner_texts()),
+                      'dept: 백화점 카드에 별점·리뷰 표시 0건 (완전 제외)')
                 check('active' in page.locator('[data-testid="nav-dept"]').get_attribute('class'), 'dept: 하단 🏛️ 백화점 탭 활성화')
-            elif pid == 'lightning':
-                check(page.locator('[data-testid="platform-home"]').count() == 1 and '번개전자' in page.inner_text('[data-testid="platform-title"]'), 'lightning: 번개전자 전용 홈')
-                check(page.locator('[data-testid="platform-home"] [data-testid="product-card"]').count() == 20, 'lightning: 전자기기·가전 20종만 취급')
-                cats = page.locator('[data-testid="platform-home"] [data-testid="product-card"] .cat-mini').all_inner_texts()
-                check(all(c == '가전' for c in cats), 'lightning: 모든 상품 카테고리 가전')
-                check(page.locator('[data-testid="platform-home"] .tech-card').count() == 20 and page.locator('[data-testid="platform-home"] [data-testid="tech-energy-badge"]').count() == 20 and page.locator('[data-testid="platform-home"] [data-testid="tech-perf-badge"]').count() == 20,
-                      'lightning: 클린/테크 UI(스펙 태그 · 에너지/성능 배지)')
-                check(page.locator('[data-testid="platform-home"] [data-testid="exclusive-badge"]').count() == 10, 'lightning: 단독판매 10종 배지')
-                check('⚡' in banner.inner_text() and '번개전자' in banner.inner_text(), 'lightning: 번개 심볼·블루 테마 배너')
-                wait_toasts_clear(page)
-                shot_lh = os.path.join(SHOTS, '11-lightning-home.png')
-                page.screenshot(path=shot_lh)
-                shots_to_verify.append(shot_lh)
-            elif pid == 'otsinsa':
-                check(page.locator('[data-testid="platform-home"] [data-testid="product-card"]').count() == 15, 'otsinsa: 옷신사 판매 상품 15종')
-                cats = page.locator('[data-testid="platform-home"] [data-testid="product-card"] .cat-mini').all_inner_texts()
-                check(all(c == '패션' for c in cats), 'otsinsa: 모든 상품 패션(의류) 전용')
-                check(page.locator('[data-testid="platform-home"] [data-testid="exclusive-badge"]').count() == 12, 'otsinsa: 단독판매 12종(80%) 배지')
-                wait_toasts_clear(page)
-                shot_ot = os.path.join(SHOTS, '14-otsinsa-exclusive.png')
-                page.screenshot(path=shot_ot)
-                shots_to_verify.append(shot_ot)
             else:
+                expected_layout = layout_expect[pid]
+                plist = page.locator('[data-testid="product-list"]')
+                check(plist.count() == 1 and plist.get_attribute('data-layout') == expected_layout and plist.get_attribute('data-platform') == pid,
+                      f'{pid}: 몰 전용 상품란 레이아웃 data-layout={expected_layout}')
                 cards = page.locator('[data-testid="platform-home"] [data-testid="product-card"]').count()
                 check(cards == platform_counts[pid], f'{pid}: 전용 상품 목록 {cards}종 (데이터 기준 {platform_counts[pid]}종)')
-                if pid == 'nava':
-                    check(page.locator('[data-testid="nava-search"]').count() == 1, 'nava: 검색·스토어 장터 검색바 UI')
-                if pid == '12st':
-                    check(page.locator('[data-testid="time-deal-row"]').count() == 1, '12st: 오늘의 특가·타임딜 UI')
+                check(page.locator('[data-testid="ranking-bar"]').count() == 1 and '실시간 판매 랭킹 반영 중' in page.inner_text('[data-testid="live-ranking-indicator"]'),
+                      f'{pid}: 🔥 실시간 판매 랭킹 반영 중 표시')
+                check(page.locator('[data-testid="refresh-ranking-btn"]').count() == 1 and '지금 갱신' in page.inner_text('[data-testid="refresh-ranking-btn"]'),
+                      f'{pid}: ↻ 지금 갱신 수동 갱신 버튼')
+                first3 = [t.strip() for t in page.locator('[data-testid="product-list"] [data-testid="rank-badge"]').all_inner_texts()[:3]]
+                check(first3 == ['1위', '2위', '3위'], f'{pid}: 상위 3개 1위/2위/3위 랭킹 배지 {first3}')
+                check(page.locator('[data-testid="product-list"] [data-testid="rank-delta"]').count() == cards and page.locator('[data-testid="product-list"] [data-testid="sales-count"]').count() == cards,
+                      f'{pid}: 카드마다 순위 변동(▲/▼) 배지 · 판매량 표시')
                 if pid == 'coupbang':
-                    check('내일 아침' in banner.inner_text(), 'coupbang: 내일 아침 가상배송 특화 배너')
-                if pid == 'alibana':
+                    check(page.locator('.rocket-card').count() == cards, 'coupbang: 1열 가로형 로켓 리스트 카드')
+                    check(page.evaluate("getComputedStyle(document.querySelector('[data-testid=\"product-list\"]')).flexDirection") == 'column' and page.locator('[data-testid="rocket-deal-strip"]').count() == 1,
+                          'coupbang: 1열 세로 리스트 + 상단 로켓 특가 스트립')
+                    check(page.locator('.rocket-card [data-testid="rocket-badge"]').count() == cards and all('내일 아침' in t for t in page.locator('.rocket-badge').all_inner_texts()),
+                          'coupbang: 모든 카드에 🚀 내일 아침 가상배송 배지')
+                    card_geo = page.evaluate("() => { const c = document.querySelector('.rocket-card'); const r = c.getBoundingClientRect(); return {w: r.width, h: r.height, thumb: c.querySelector('.rocket-thumb').getBoundingClientRect().width}; }")
+                    check(card_geo['thumb'] >= 90 and card_geo['w'] > card_geo['thumb'] * 2, f'coupbang: 좌측 대형 썸네일 + 우측 정보 가로 배치 {card_geo}')
+                    check(page.locator('.rocket-add').count() == cards and '내일 아침' in banner.inner_text(), 'coupbang: 바로 담기 버튼 · 내일 아침 가상배송 특화 배너')
+                elif pid == 'nava':
+                    check(page.locator('.store-card').count() == cards and page.locator('[data-testid="nplus-badge"]').count() == cards and page.locator('[data-testid="store-name"]').count() == cards,
+                          'nava: 스토어형 2열 카드(스토어명 · N+ 가상포인트 적립 배지)')
+                    cols = page.evaluate("getComputedStyle(document.querySelector('[data-testid=\"product-list\"]')).gridTemplateColumns.split(' ').length")
+                    check(cols == 2, f'nava: 상품란 2열 그리드 (columns={cols})')
+                    check(page.locator('[data-testid="nava-search"]').count() == 1 and page.locator('[data-testid="nava-search"] input').count() == 1, 'nava: 상단 큼직한 네이버 그린 검색바 UI')
+                    check(page.locator('[data-testid="card-review-count"]').count() == cards, 'nava: 카드마다 리뷰 수 강조')
+                elif pid == '12st':
+                    check(page.locator('.timedeal-card').count() == cards and page.locator('[data-testid="timedeal-bar"]').count() == 1 and page.locator('[data-testid="time-deal-row"]').count() == 1,
+                          '12st: 타임딜 카운트다운 바 + 긴급 특가 랭킹 카드')
+                    cols = page.evaluate("getComputedStyle(document.querySelector('[data-testid=\"product-list\"]')).gridTemplateColumns.split(' ').length")
+                    check(cols == 2, f'12st: 긴급 특가 카드 2열 그리드 (columns={cols})')
+                    t1 = page.inner_text('[data-testid="deal-timer"]')
+                    check(re.match(r'^\d{2}:\d{2}$', t1) is not None, f'12st: 타임딜 카운트다운 타이머 표시 {t1}')
+                    page.wait_for_timeout(1150)
+                    t2 = page.inner_text('[data-testid="deal-timer"]')
+                    check(t2 != t1, f'12st: 타임딜 카운트다운 실시간 감소 {t1} → {t2}')
+                    check(page.locator('.timedeal-card [data-testid="card-deal-timer"]').count() == cards and page.locator('.timedeal-card .td-rate-big').count() == cards,
+                          '12st: 카드마다 할인율 강조·남은 시간 표시')
+                elif pid == 'otsinsa':
+                    check(page.locator('.lookbook-card').count() == cards, 'otsinsa: 패션 룩북형 화보 카드')
+                    cols = page.evaluate("getComputedStyle(document.querySelector('[data-testid=\"product-list\"]')).gridTemplateColumns.split(' ').length")
+                    check(cols == 2, f'otsinsa: 룩북 2열 그리드 (columns={cols})')
+                    ratio = page.evaluate("() => { const r = document.querySelector('.lookbook-media').getBoundingClientRect(); return r.width / r.height; }")
+                    check(abs(ratio - 0.75) < 0.03, f'otsinsa: 3:4 비율 세로 화보 사진 (ratio={ratio:.3f})')
+                    cats = page.locator('[data-testid="product-list"] .cat-mini').all_inner_texts()
+                    check(all(c == '패션' for c in cats) and len(cats) == cards, 'otsinsa: 모든 상품 패션(의류) 전용')
+                    check(page.locator('[data-testid="exclusive-badge"]').count() == 12 and page.locator('[data-testid="lookbook-exclusive-tag"]').count() == 12,
+                          'otsinsa: 단독 태그 12종(80%) 배지')
+                    check(page.locator('.lookbook-brand b').count() == cards and all(t == 'OTSINSA' for t in page.locator('.lookbook-brand b').all_inner_texts()),
+                          'otsinsa: 영문/한글 브랜드 타이포그래피')
+                    wait_toasts_clear(page)
+                    shot_ot = os.path.join(SHOTS, '14-otsinsa-exclusive.png')
+                    page.screenshot(path=shot_ot)
+                    shots_to_verify.append(shot_ot)
+                elif pid == 'alibana':
+                    check(page.locator('.ali-tile').count() == cards and page.locator('[data-testid="ali-overseas-badge"]').count() == cards, 'alibana: ✈️ 해외직구 콤팩트 타일')
+                    cols = page.evaluate("getComputedStyle(document.querySelector('[data-testid=\"product-list\"]')).gridTemplateColumns.split(' ').length")
+                    check(cols == 3, f'alibana: 3열 콤팩트 직구 타일 그리드 (columns={cols})')
+                    sales_txts = page.locator('[data-testid="product-list"] .ali-sales').all_inner_texts()
+                    check(len(sales_txts) == cards and any('만+개 판매' in t for t in sales_txts) and all('판매' in t for t in sales_txts),
+                          f'alibana: 누적 판매량(1.4만+개 판매) 강조 {sales_txts[:3]}')
                     check('글로벌 직구' in banner.inner_text(), 'alibana: 글로벌 직구 특가 배너')
-            if pid != 'dept':
+                elif pid == 'lightning':
+                    check('번개전자' in page.inner_text('[data-testid="platform-title"]'), 'lightning: 번개전자 전용 홈')
+                    check(cards == 20, 'lightning: 전자기기·가전 20종만 취급')
+                    cats = page.locator('[data-testid="product-list"] .cat-mini').all_inner_texts()
+                    check(all(c == '가전' for c in cats) and len(cats) == 20, 'lightning: 모든 상품 카테고리 가전')
+                    check(page.locator('.spec-card.tech-card').count() == 20 and page.locator('[data-testid="tech-energy-badge"]').count() == 20 and page.locator('[data-testid="tech-perf-badge"]').count() == 20 and page.locator('[data-testid="perf-bar"]').count() == 20,
+                          'lightning: 1열 스펙 비교 카드(성능 점수 바 · 에너지/성능 배지)')
+                    check(page.locator('[data-testid="perf-bar"] i').count() == 20, 'lightning: 카드마다 성능 점수 바')
+                    check(page.locator('[data-testid="exclusive-badge"]').count() == 10, 'lightning: ⚡ 번개전자 단독 10종 배지')
+                    spec_counts = page.locator('.spec-card .tech-spec-row .tech-spec-chip').evaluate_all("els => els.map(e => e.parentElement.children.length)")
+                    check(len(spec_counts) == 60 and all(c == 3 for c in spec_counts), 'lightning: 카드마다 주요 스펙 칩 3개')
+                    check('⚡' in banner.inner_text() and '번개전자' in banner.inner_text(), 'lightning: 번개 심볼·블루 테마 배너')
+                    wait_toasts_clear(page)
+                    shot_lh = os.path.join(SHOTS, '11-lightning-home.png')
+                    page.screenshot(path=shot_lh)
+                    shots_to_verify.append(shot_lh)
                 platform_ids_seen[pid] = page.locator('[data-testid="platform-home"] [data-testid="product-card"]').evaluate_all("els => els.map(e => e.dataset.id)")
+                mall_orders_seen[pid] = page.locator('[data-testid="product-list"] [data-testid="product-card"]').evaluate_all("els => els.map(e => e.dataset.id)")
             # 이벤트/쿠폰 탭 확인
             page.locator('[data-testid="platform-tab-event"]').click()
             page.wait_for_timeout(260)
@@ -418,7 +506,12 @@ def main():
             page.locator('[data-testid="platform-tab-home"]').click()
             page.wait_for_timeout(240)
         check(len(set(tuple(sorted(v)) for v in platform_ids_seen.values())) >= 6, '플랫폼마다 고유 상품 목록(입점 상품 구성이 서로 다름)')
-        open_platform(page, 'all')
+        check(len(set(tuple(v) for v in mall_orders_seen.values())) >= 5, '몰마다 초기 상품 노출 순서(판매량 랭킹)가 서로 다름')
+        check(len(set(mall_nav_sigs.values())) == 7, f'몰마다 고유 내비게이션 구성 7종: {mall_nav_sigs}')
+        page.locator('[data-testid="back-to-portal"]').click()
+        page.wait_for_timeout(340)
+        check(page.locator('#app-header .brand-title').inner_text() == '상상 쇼핑' and page.locator('[data-testid="mall-header"]').count() == 0 and page.locator('.platform-chip').count() == 8,
+              '← 상상 포털 복귀: 포털 상단바·플랫폼 칩 8개 복원 · 몰 헤더 사라짐')
         check(page.locator('[data-testid="product-card"]').count() == 79 and page.locator('[data-testid="platform-banner"]').count() == 0, '전체 피드 복귀: 79종 · 플랫폼 배너 없음')
 
         # ------------------------------------------------------------
@@ -991,7 +1084,256 @@ def main():
         check(saved['balance'] == 1000 and len(saved['orders']) == 5, '결제 차단: 잔액 1,000원 유지 · 주문 5건 그대로')
 
         # ------------------------------------------------------------
-        print('\n[13] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v6) · 스크린샷')
+        print('\n[13] v7: 몰별 독립 사이트 · 실시간 판매 랭킹 · 가상 리뷰/별점(백화점 제외)')
+        page.locator('[data-testid="nav-shop"]').click()
+        page.wait_for_timeout(340)
+        check(page.locator('#app-header .brand-title').inner_text() == '상상 쇼핑' and page.locator('[data-testid="platform-strip"]').count() == 1,
+              '쇼핑 탭 복귀 → 상상 포털(상상 쇼핑 상단바·플랫폼 칩·통합 피드) 표시')
+
+        # --- 몰별 독립 가상 판매량 · 상품 순서 + 이미지 로드 + 스크린샷 ---
+        sales_probe = {}
+        for pid, shot_name in [
+            ('coupbang', '18-coupbang-site.png'),
+            ('nava', '23-nava-store.png'),
+            ('12st', '24-12st-timedeal.png'),
+            ('otsinsa', '19-otsinsa-lookbook.png'),
+            ('alibana', '20-alibana-site.png'),
+            ('lightning', '25-lightning-tech.png'),
+        ]:
+            open_platform(page, pid)
+            wait_toasts_clear(page)
+            page.evaluate("document.getElementById('main').scrollTop = 0")
+            page.wait_for_timeout(180)
+            info = page.evaluate("""(pid) => {
+                const cards = Array.from(document.querySelectorAll('[data-testid="product-list"] [data-testid="product-card"]'));
+                const firstImg = cards[0].querySelector('img');
+                return {
+                    pid,
+                    count: cards.length,
+                    order: cards.map(c => c.dataset.id),
+                    ranks: cards.slice(0, 5).map(c => c.querySelector('[data-testid="rank-badge"]').textContent.trim()),
+                    deltas: cards.slice(0, 5).map(c => c.querySelector('[data-testid="rank-delta"]').textContent.trim()),
+                    all: cards.map(c => [c.dataset.id, Number(c.dataset.sales)]),
+                    firstImgOk: firstImg.complete && firstImg.naturalWidth > 0,
+                    updated: document.querySelector('[data-testid="ranking-updated"]').textContent,
+                };
+            }""", pid)
+            sales_probe[pid] = info
+            check(info['count'] > 0 and info['ranks'][:3] == ['1위', '2위', '3위'], f"{pid}: 판매량순 랭킹 상위 3개 {info['ranks'][:3]}")
+            check(all(r == '–' or re.match(r'^[▲▼]\d+$', r) is not None for r in info['deltas']), f"{pid}: 순위 변동 배지(▲N/▼N/–) 표시 {info['deltas']}")
+            check(re.match(r'^\d{2}:\d{2}:\d{2} 갱신$', info['updated']) is not None, f"{pid}: 실시간 랭킹 갱신 시각 {info['updated']}")
+            page.evaluate("""async () => {
+                const m = document.getElementById('main');
+                const step = Math.max(260, Math.floor(m.clientHeight * 0.7));
+                const end = m.scrollHeight;
+                for (let y = 0; y <= end; y += step) { m.scrollTop = y; await new Promise(r => setTimeout(r, 60)); }
+                m.scrollTop = 0; await new Promise(r => setTimeout(r, 160));
+            }""")
+            page.wait_for_function("[...document.querySelectorAll('[data-testid=\"product-list\"] img')].every(i => i.complete && i.naturalWidth > 0)", timeout=15000)
+            img_res = page.evaluate("""() => {
+                const imgs = Array.from(document.querySelectorAll('[data-testid="product-list"] img'));
+                return {count: imgs.length, bad: imgs.filter(i => !i.complete || i.naturalWidth === 0).map(i => i.getAttribute('src'))};
+            }""")
+            check(img_res['count'] == info['count'] and len(img_res['bad']) == 0, f"{pid}: 상품 이미지 {img_res['count']}개 모두 naturalWidth>0")
+            wait_toasts_clear(page)
+            page.wait_for_timeout(150)
+            shot_path = os.path.join(SHOTS, shot_name)
+            page.screenshot(path=shot_path)
+            shots_to_verify.append(shot_path)
+
+        cb_map = dict(sales_probe['coupbang']['all'])
+        nv_map = dict(sales_probe['nava']['all'])
+        common_ids = [k for k in cb_map if k in nv_map]
+        check(len(common_ids) >= 3 and all(cb_map[k] != nv_map[k] for k in common_ids),
+              f'같은 상품이라도 몰마다 독립된 가상 판매량: {[(k, cb_map[k], nv_map[k]) for k in common_ids[:3]]}')
+        check(len(set(tuple(v['order']) for v in sales_probe.values())) == 6, '6개 몰의 초기 판매량 랭킹 순서가 모두 다름')
+
+        # --- ↻ 지금 갱신 수동 버튼: 실시간 순위 역전/변동 ---
+        open_platform(page, 'coupbang')
+        wait_toasts_clear(page)
+        def coup_snapshot():
+            return page.evaluate("""() => Array.from(document.querySelectorAll('[data-testid="product-list"] [data-testid="product-card"]')).map(c => ({
+                id: c.dataset.id,
+                rank: c.querySelector('[data-testid="rank-badge"]').textContent.trim(),
+                delta: c.querySelector('[data-testid="rank-delta"]').textContent.trim(),
+                sales: Number(c.dataset.sales),
+            }))""")
+        before = coup_snapshot()
+        changed = False
+        changed_delta = False
+        for attempt in range(10):
+            page.locator('[data-testid="refresh-ranking-btn"]').click()
+            page.wait_for_timeout(170)
+            now = coup_snapshot()
+            if [x['id'] for x in now] != [x['id'] for x in before]:
+                changed = True
+            if any(re.match(r'^[▲▼]', x['delta']) for x in now) and any(x['delta'] != y['delta'] for x, y in zip(now, before)):
+                changed_delta = True
+            if changed and changed_delta:
+                break
+        check(changed, f'↻ 지금 갱신 → 쿠빵 상품 노출 순서 실시간 변경 (시도 {attempt + 1}회)')
+        check(changed_delta, '↻ 지금 갱신 → 순위 변동 ▲/▼ 배지 갱신')
+        after = now
+        before_map = {x['id']: x['sales'] for x in before}
+        after_map = {x['id']: x['sales'] for x in after}
+        check(all(after_map[k] > before_map[k] for k in after_map if k in before_map), '갱신 시 모든 상품의 가상 판매량이 증가')
+        ranks_now = [t.strip() for t in page.locator('[data-testid="product-list"] [data-testid="rank-badge"]').all_inner_texts()]
+        check(ranks_now[:5] == [f'{i}위' for i in range(1, 6)], f'갱신 후 DOM 순서 = 판매량 순위 1..5위 {ranks_now[:5]}')
+        check(all(a['sales'] >= b['sales'] for a, b in zip(after, after[1:])), '갱신 후 카드가 판매량 내림차순으로 재정렬됨')
+
+        # --- 5초 자동 타이머 실시간 갱신 ---
+        upd1 = page.inner_text('[data-testid="ranking-updated"]')
+        sales1 = page.evaluate("Number(document.querySelector('[data-testid=\"product-list\"] [data-testid=\"product-card\"]').dataset.sales)")
+        page.wait_for_timeout(5600)
+        upd2 = page.inner_text('[data-testid="ranking-updated"]')
+        sales2 = page.evaluate("Number(document.querySelector('[data-testid=\"product-list\"] [data-testid=\"product-card\"]').dataset.sales)")
+        check(upd2 != upd1 and sales2 > sales1, f'5초 자동 타이머: 실시간 판매 랭킹 갱신 {upd1} → {upd2}, 판매량 {sales1:,} → {sales2:,}')
+
+        # --- 상세 모달 열림 중에는 목록이 튀지 않도록 갱신 보류 ---
+        modal_pid = after[0]['id']
+        open_product_detail(page, modal_pid)
+        order_in_modal = page.evaluate("Array.from(document.querySelectorAll('[data-testid=\"product-list\"] [data-testid=\"product-card\"]')).map(c => c.dataset.id)")
+        page.wait_for_timeout(5400)
+        order_after_wait = page.evaluate("Array.from(document.querySelectorAll('[data-testid=\"product-list\"] [data-testid=\"product-card\"]')).map(c => c.dataset.id)")
+        check(order_after_wait == order_in_modal and page.locator('#detail-layer.active [data-testid="detail-sheet"]').count() == 1,
+              '상세 모달 열림 중에는 상품 목록 순서가 튀지 않음(갱신 보류)')
+        close_detail(page)
+        page.wait_for_timeout(300)
+
+        # --- 가상 리뷰 & 별점 (오픈마켓 + 번개전자) ---
+        open_platform(page, 'coupbang')
+        wait_toasts_clear(page)
+        cb_first = page.locator('[data-testid="product-list"] [data-testid="product-card"]').first
+        cb_id = cb_first.get_attribute('data-id')
+        cb_first.locator('.card-title').click()
+        page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000)
+        page.wait_for_timeout(420)
+        check(page.locator('[data-testid="review-section"]').count() == 1 and page.get_attribute('[data-testid="review-section"]', 'data-pid') == 'coupbang',
+              f'쿠빵 상품 상세({cb_id}): 리뷰·별점 섹션 표시')
+        avg_cb = page.inner_text('[data-testid="review-avg"] strong')
+        count_cb = page.inner_text('[data-testid="review-count"]')
+        n_items_cb = page.locator('[data-testid="review-item"]').count()
+        check(re.match(r'^\d\.\d$', avg_cb) is not None and 3.5 <= float(avg_cb) <= 5.0, f'별점 평균 표시: {avg_cb}')
+        check(3 <= n_items_cb <= 6, f'가상 리뷰 3~6개 표시 ({n_items_cb}개)')
+        check(page.locator('[data-testid="review-dist-row"]').count() == 5, '5점~1점 분포 바 5단계 표시')
+        dist_sum = page.evaluate("Array.from(document.querySelectorAll('[data-testid=\"review-dist-row\"]')).reduce((s, r) => s + Number(r.dataset.pct), 0)")
+        check(97 <= dist_sum <= 103, f'별점 분포 합계 ≈ 100% ({dist_sum}%)')
+        check(page.locator('[data-testid="review-mall-badge"]').count() == n_items_cb and page.locator('[data-testid="review-helpful"]').count() == n_items_cb
+              and all('쿠빵 구매' in t for t in page.locator('[data-testid="review-mall-badge"]').all_inner_texts()),
+              '리뷰 카드: 작성자·날짜·구매몰·도움됨 👍 카운터 표시 (모두 쿠빵 구매)')
+        first_rv_txt = page.locator('[data-testid="review-item"]').first.inner_text()
+        check('도움돼요' in first_rv_txt and re.search(r'2026\.(11|12)\.\d{2}', first_rv_txt) is not None, '리뷰 날짜·도움돼요 카운터 표시')
+        check(page.locator('[data-testid="review-photo-badge"]').count() >= 1, '포토리뷰 배지 포함')
+
+        page.locator('[data-testid="review-star"][data-star="4"]').click()
+        page.wait_for_timeout(120)
+        check(page.locator('[data-testid="review-star-picker"]').get_attribute('data-selected') == '4' and page.inner_text('[data-testid="review-star-label"]') == '4점'
+              and page.locator('[data-testid="review-star"].active').count() == 4, '별점 선택기: 4점 선택 반영(활성 별 4개)')
+        review_msg = '배송 빠르고 상품 상태 아주 좋아요!'
+        page.fill('#review-root [data-testid="review-input"]', review_msg)
+        page.locator('[data-testid="review-submit"]').click()
+        page.wait_for_timeout(400)
+        check(page.locator('[data-testid="review-item"]').count() == n_items_cb + 1 and page.locator('[data-testid="review-item"][data-mine="true"]').count() == 1,
+              '별점 선택 + 한줄 리뷰 작성 → 내 리뷰 추가')
+        mine = page.locator('[data-testid="review-item"][data-mine="true"]').first
+        check(review_msg in mine.inner_text() and '내가 쓴 리뷰' in mine.inner_text() and mine.get_attribute('data-rating') == '4',
+              '내 리뷰 카드: 내용·내가 쓴 리뷰 배지·선택 별점 4')
+        saved = read_saved(page)
+        rk = f'coupbang|{cb_id}'
+        check(rk in saved.get('userReviews', {}) and saved['userReviews'][rk][0]['text'] == review_msg and saved['userReviews'][rk][0]['rating'] == 4,
+              f'작성 리뷰 localStorage 저장 ({rk})')
+        check(page.inner_text('[data-testid="review-count"]') != count_cb, f'작성 후 리뷰 수 증가 {count_cb} → {page.inner_text("[data-testid=review-count]")}')
+        page.evaluate("""() => {
+            const sc = document.getElementById('detail-scroll');
+            const sec = document.querySelector('[data-testid="review-section"]');
+            sc.scrollTop += Math.round(sec.getBoundingClientRect().top - sc.getBoundingClientRect().top - 4);
+        }""")
+        page.wait_for_timeout(360)
+        wait_toasts_clear(page)
+        shot_rev = os.path.join(SHOTS, '21-product-reviews.png')
+        page.screenshot(path=shot_rev)
+        shots_to_verify.append(shot_rev)
+        close_detail(page)
+
+        def read_review_section():
+            return page.evaluate("""() => ({
+                pid: document.querySelector('[data-testid="review-section"]').dataset.pid,
+                avg: document.querySelector('[data-testid="review-avg"] strong').textContent.trim(),
+                count: document.querySelector('[data-testid="review-count"]').textContent.trim(),
+                texts: Array.from(document.querySelectorAll('[data-testid="review-item"] .rv-text')).map(e => e.textContent),
+                mallBadges: Array.from(document.querySelectorAll('[data-testid="review-mall-badge"]')).map(e => e.textContent),
+            })""")
+        open_platform(page, 'coupbang')
+        page.locator('[data-testid="product-list"] [data-testid="product-card"][data-id="p1"] .card-title').first.click()
+        page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000)
+        page.wait_for_timeout(380)
+        p1_cb = read_review_section()
+        check(p1_cb['pid'] == 'coupbang' and all('쿠빵' in m for m in p1_cb['mallBadges']), 'p1 쿠빵 상세: 쿠빵 리뷰 표시')
+        close_detail(page)
+        open_platform(page, 'nava')
+        page.locator('[data-testid="product-list"] [data-testid="product-card"][data-id="p1"] .card-title').first.click()
+        page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000)
+        page.wait_for_timeout(380)
+        p1_nv = read_review_section()
+        check(p1_nv['pid'] == 'nava' and all('초록장터' in m for m in p1_nv['mallBadges']), 'p1 초록장터 상세: 초록장터 리뷰 표시')
+        check(p1_cb['texts'] != p1_nv['texts'] and (p1_cb['avg'] != p1_nv['avg'] or p1_cb['count'] != p1_nv['count']),
+              f'같은 상품 p1도 몰마다 리뷰·별점이 다름 (쿠빵 {p1_cb["avg"]}/{p1_cb["count"]} vs 초록장터 {p1_nv["avg"]}/{p1_nv["count"]})')
+        close_detail(page)
+
+        open_platform(page, 'lightning')
+        page.locator('[data-testid="product-list"] [data-testid="product-card"][data-id="elec2"] .card-title').first.click()
+        page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000)
+        page.wait_for_timeout(380)
+        check(page.locator('[data-testid="review-section"]').count() == 1 and page.get_attribute('[data-testid="review-section"]', 'data-pid') == 'lightning' and page.locator('[data-testid="review-item"]').count() >= 3,
+              '번개전자 상품(elec2) 상세에도 별점·리뷰 3~6개 표시')
+        check('번개전자' in page.inner_text('[data-testid="review-mall-pill"]'), '번개전자 리뷰 배지 표시')
+        close_detail(page)
+
+        # --- 백화점(dept)은 리뷰·별점 완전 제외 ---
+        page.locator('[data-testid="nav-dept"]').click()
+        page.wait_for_timeout(500)
+        wait_toasts_clear(page)
+        page.evaluate("document.getElementById('main').scrollTop = 0")
+        page.wait_for_timeout(200)
+        check(page.locator('[data-testid="mall-header"]').count() == 1 and '메종 상상 백화점' in page.inner_text('[data-testid="mall-name"]'),
+              '백화점 탭 → 독립 메종 상상 백화점 사이트')
+        check(page.locator('[data-testid="luxury-card"] [data-testid="card-rating"]').count() == 0 and page.locator('[data-testid="luxury-card"] .lux-star').count() == 0,
+              '백화점 상품 카드 별점·리뷰 0건')
+        check(all('★' not in t and '리뷰' not in t for t in page.locator('[data-testid="luxury-card"]').all_inner_texts()), '백화점 카드 텍스트에 ★·리뷰 없음')
+        page.evaluate("""() => {
+            const m = document.getElementById('main');
+            const grid = document.querySelector('[data-testid="lux-grid"]');
+            if (grid) m.scrollTop += Math.round(grid.getBoundingClientRect().top - m.getBoundingClientRect().top - 70);
+        }""")
+        page.wait_for_timeout(320)
+        shot_dept2 = os.path.join(SHOTS, '22-dept-no-reviews.png')
+        page.screenshot(path=shot_dept2)
+        shots_to_verify.append(shot_dept2)
+        page.locator('[data-testid="luxury-house-card"][data-house="chanelia"]').click()
+        page.wait_for_timeout(380)
+        check(page.locator('[data-testid="luxury-house-grid"] [data-testid="luxury-card"]').count() >= 4
+              and all('★' not in t and '리뷰' not in t for t in page.locator('[data-testid="luxury-house-grid"] [data-testid="luxury-card"]').all_inner_texts())
+              and page.locator('[data-testid="luxury-house-grid"] [data-testid="card-rating"]').count() == 0,
+              '백화점 명품 브랜드관 카드도 별점·리뷰 0건')
+        page.locator('[data-testid="house-back-btn"]').click()
+        page.wait_for_timeout(340)
+        open_luxury_detail(page, 'lux9')
+        sheet_txt = page.inner_text('[data-testid="luxury-sheet"]')
+        check(page.locator('[data-testid="review-section"]').count() == 0 and page.locator('[data-testid="review-avg"]').count() == 0 and page.locator('[data-testid="review-form"]').count() == 0,
+              '백화점 상품 상세: 리뷰·별점·리뷰 작성 영역 0건')
+        check('★' not in sheet_txt and '리뷰' not in sheet_txt and '별점' not in sheet_txt, '백화점 상세 텍스트에 별점/리뷰 문구 없음')
+        wait_toasts_clear(page)
+        shot_dept_detail = os.path.join(SHOTS, '26-dept-detail-clean.png')
+        page.screenshot(path=shot_dept_detail)
+        shots_to_verify.append(shot_dept_detail)
+        page.locator('.luxury-header [data-action="close-detail"]').click()
+        layer_closed(page, 'detail-layer')
+        page.wait_for_timeout(420)
+        page.locator('[data-testid="nav-shop"]').click()
+        page.wait_for_timeout(340)
+
+        # ------------------------------------------------------------
+        print('\n[14] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v7) · 스크린샷')
         page.wait_for_timeout(400)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -1004,12 +1346,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v6')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v7')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v6')) {
-                const c = await caches.open('is-cache-v6');
+            if (keys.includes('is-cache-v7')) {
+                const c = await caches.open('is-cache-v7');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -1021,7 +1363,7 @@ def main():
             }
             return {keys, photoCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
         }""")
-        check('is-cache-v6' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v6 교체: {sw_info["keys"]}')
+        check('is-cache-v7' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v7 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")
@@ -1031,7 +1373,7 @@ def main():
         for s in shots_to_verify:
             check(os.path.isfile(s) and os.path.getsize(s) > 20000, f'스크린샷 저장 확인: {os.path.relpath(s, ROOT)} ({os.path.getsize(s) if os.path.isfile(s) else 0} bytes)')
         pngs = sorted(f for f in os.listdir(SHOTS) if f.endswith('.png'))
-        check(len(pngs) == 17, f'screenshots/ 폴더에 17장 저장: {pngs}')
+        check(len(pngs) == 26, f'screenshots/ 폴더에 26장 저장: {pngs}')
 
         ctx.close()
         browser.close()

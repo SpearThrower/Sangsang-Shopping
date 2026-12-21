@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-21T11:35:42",
+  "ran_at": "2026-12-21T12:00:11",
   "viewport": "390x844 @2x",
-  "checks_passed": 375,
+  "checks_passed": 546,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -14,7 +14,7 @@
   },
   "sw_cache": {
     "keys": [
-      "is-cache-v6"
+      "is-cache-v7"
     ],
     "photoCount": 102,
     "total": 119,
@@ -42,7 +42,16 @@
     "screenshots/03-sangssangpay.png",
     "screenshots/05-delivery-domestic.png",
     "screenshots/06-delivery-overseas.png",
-    "screenshots/04-salary-payslip.png"
+    "screenshots/04-salary-payslip.png",
+    "screenshots/18-coupbang-site.png",
+    "screenshots/23-nava-store.png",
+    "screenshots/24-12st-timedeal.png",
+    "screenshots/19-otsinsa-lookbook.png",
+    "screenshots/20-alibana-site.png",
+    "screenshots/25-lightning-tech.png",
+    "screenshots/21-product-reviews.png",
+    "screenshots/22-dept-no-reviews.png",
+    "screenshots/26-dept-detail-clean.png"
   ],
   "failures": []
 }

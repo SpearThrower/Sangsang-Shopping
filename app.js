@@ -52,6 +52,7 @@
     luxuryHouse: null,
     cart: {},
     cartPlatform: 'coupbang',
+    userReviews: {},
     // ephemeral UI state
     detail: null,
     pay: null,
@@ -65,7 +66,8 @@
     finding: false,
     paying: false,
     newProductId: null,
-    resetArmed: false
+    resetArmed: false,
+    reviewDraftRating: 5
   };
 
   let app, mainEl, headerEl, navEl, overlayRoot, toastRoot;
@@ -118,6 +120,7 @@
       state.cart = saved.cart && typeof saved.cart === 'object' ? saved.cart : {};
       const cp = saved.cartPlatform;
       state.cartPlatform = ([...PLATFORM_ORDER, 'lightning'].includes(cp)) ? cp : 'coupbang';
+      state.userReviews = saved.userReviews && typeof saved.userReviews === 'object' && !Array.isArray(saved.userReviews) ? saved.userReviews : {};
       let migrated = false;
       if (Array.isArray(saved.generated)) {
         /* 기존 저장 생성 상품(photo 없음 · data:image/svg…)도 GEN_ITEMS 매칭으로 실사 사진 경로에 자동 마이그레이션 */
@@ -168,6 +171,7 @@
         claimedCoupons: state.claimedCoupons,
         cart: state.cart,
         cartPlatform: state.cartPlatform,
+        userReviews: state.userReviews,
         generated: state.generated.map((g) => {
           const copy = { ...g };
           delete copy.img;
@@ -303,6 +307,470 @@
     const p = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} · ${p(d.getHours())}:${p(d.getMinutes())}`;
   }
+
+  /* ============================================================
+     v7: 쇼핑몰별 독립 사이트 · 실시간 가상 판매량 랭킹 · 가상 리뷰/별점
+     (백화점 dept는 리뷰·별점 시스템에서 완전 제외)
+     ============================================================ */
+  const RANKED_MALLS = ['coupbang', 'nava', '12st', 'otsinsa', 'alibana', 'lightning'];
+  const REVIEW_MALLS = RANKED_MALLS;
+  const SALES_TICK_MS = 5000;
+  const MALL_LAYOUTS = {
+    coupbang: { list: 'rocket-list', label: '1열 로켓 가로형 리스트' },
+    nava: { list: 'store-grid', label: '스토어형 2열 카드' },
+    '12st': { list: 'timedeal-list', label: '긴급 타임딜 랭킹 카드' },
+    otsinsa: { list: 'lookbook-grid', label: '패션 룩북 2열 화보 카드' },
+    alibana: { list: 'ali-tile-grid', label: '콤팩트 3열 직구 타일' },
+    lightning: { list: 'tech-list', label: '1열 스펙 비교 테크 카드' }
+  };
+  const SALES_MALL_MULT = { coupbang: 1.5, nava: 1.25, '12st': 0.95, otsinsa: 0.55, alibana: 1.9, lightning: 0.75 };
+  const salesState = { malls: {}, updatedAt: 0 };
+  let lastMainScrollAt = 0;
+  let pendingRankRefreshTimer = null;
+  let dealEndsAt = Date.now() + 5 * 60 * 1000 + 23 * 1000;
+
+  function hashStr(s) {
+    let h = 2166136261;
+    const str = String(s);
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function seeder(seed) {
+    return function () {
+      let t = seed += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function formatClock(ts) {
+    const d = new Date(ts || Date.now());
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  }
+  function todayDotDate() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
+  }
+
+  /* ---------- 몰별 실시간 가상 판매량 & 동적 순위 ---------- */
+  function mallProductPool(pid) {
+    return allProducts().filter((p) => p.offers.some((o) => o.pid === pid));
+  }
+  function ensureSalesForMall(pid) {
+    if (!RANKED_MALLS.includes(pid)) return null;
+    if (!salesState.malls[pid]) salesState.malls[pid] = {};
+    const map = salesState.malls[pid];
+    const pool = mallProductPool(pid);
+    const fresh = [];
+    for (const p of pool) {
+      if (map[p.id]) continue;
+      const r = seeder(hashStr(`${pid}|${p.id}|sales-v1`));
+      const mult = SALES_MALL_MULT[pid] || 1;
+      const base = Math.round((2800 + r() * 8600) * mult);
+      const baseDelta = Math.max(6, Math.round(base * (0.006 + r() * 0.016)));
+      const momentum = 0.35 + r() * 1.9;
+      const opening = Math.round(base * (0.82 + r() * 0.36));
+      const recentDelta = Math.round(baseDelta * (0.7 + r() * 0.9));
+      map[p.id] = { salesCount: base, opening, momentum, baseDelta, recentDelta, rank: 0, rankDelta: 0, initialized: false };
+      fresh.push(p.id);
+    }
+    if (fresh.length) {
+      const ids = Object.keys(map);
+      const bySales = [...ids].sort((a, b) => map[b].salesCount - map[a].salesCount || (a < b ? -1 : 1));
+      const byOpen = [...ids].sort((a, b) => map[b].opening - map[a].opening || (a < b ? -1 : 1));
+      const openRank = {};
+      byOpen.forEach((id, i) => { openRank[id] = i + 1; });
+      bySales.forEach((id, i) => {
+        const e = map[id];
+        const nr = i + 1;
+        if (!e.initialized) {
+          e.rank = nr;
+          e.rankDelta = openRank[id] - nr;
+          e.initialized = true;
+        } else if (fresh.includes(id)) {
+          e.rank = nr;
+          e.rankDelta = openRank[id] - nr;
+        }
+      });
+    }
+    return map;
+  }
+  function initSalesState() {
+    for (const pid of RANKED_MALLS) ensureSalesForMall(pid);
+    salesState.updatedAt = Date.now();
+  }
+  function getSalesInfo(pid, productId) {
+    const map = ensureSalesForMall(pid);
+    return map ? (map[productId] || null) : null;
+  }
+  function tickSalesRanking(manual = false) {
+    const r = Math.random;
+    for (const pid of RANKED_MALLS) {
+      const map = ensureSalesForMall(pid);
+      if (!map) continue;
+      const prev = {};
+      for (const id in map) prev[id] = map[id].rank || 0;
+      for (const id in map) {
+        const e = map[id];
+        let delta = Math.round(e.baseDelta * e.momentum * (0.45 + r() * 1.35));
+        if (manual && r() < 0.4) delta += Math.round(e.baseDelta * (2.2 + r() * 4.5));
+        delta = Math.max(1, delta);
+        e.salesCount += delta;
+        e.recentDelta = delta;
+      }
+      const ids = Object.keys(map);
+      const sorted = [...ids].sort((a, b) => map[b].salesCount - map[a].salesCount || (a < b ? -1 : 1));
+      sorted.forEach((id, i) => {
+        const e = map[id];
+        const nr = i + 1;
+        e.rankDelta = prev[id] ? prev[id] - nr : 0;
+        e.rank = nr;
+      });
+    }
+    salesState.updatedAt = Date.now();
+    refreshMallRankingDom(manual);
+  }
+  function sortByMallRank(pid, products) {
+    const map = ensureSalesForMall(pid);
+    return [...products].sort((a, b) => {
+      const ea = map ? map[a.id] : null;
+      const eb = map ? map[b.id] : null;
+      const ra = ea ? ea.rank : 9999;
+      const rb = eb ? eb.rank : 9999;
+      return ra - rb || (a.id < b.id ? -1 : 1);
+    });
+  }
+  function fmtSalesCount(n) {
+    const v = Math.max(0, Number(n) || 0);
+    if (v >= 10000) return `${(Math.floor(v / 1000) / 10).toFixed(1)}만+개 판매`;
+    return `${num(v)}개 판매`;
+  }
+  function rankBadgeHtml(ri) {
+    if (!ri) return '';
+    const cls = ri.rank <= 3 ? `rank-top rank-${ri.rank}` : 'rank-normal';
+    const deltaCls = ri.rankDelta > 0 ? 'up' : ri.rankDelta < 0 ? 'down' : 'same';
+    const deltaTxt = ri.rankDelta > 0 ? `▲${ri.rankDelta}` : ri.rankDelta < 0 ? `▼${Math.abs(ri.rankDelta)}` : '–';
+    return `<span class="rank-wrap"><span class="rank-badge ${cls}" data-testid="rank-badge">${ri.rank}위</span><span class="rank-delta ${deltaCls}" data-testid="rank-delta" data-delta="${ri.rankDelta}">${deltaTxt}</span></span>`;
+  }
+  function activeOverlayOpen() {
+    return !!(state.detail || state.pay || state.vipPay || state.cartPay || state.tracking || state.jobModal || state.adInfo);
+  }
+  function refreshMallRankingDom(force = false) {
+    const pid = state.activePlatform;
+    if (state.tab !== 'shop' || !RANKED_MALLS.includes(pid) || state.platformTab !== 'home') return;
+    if (activeOverlayOpen()) return;
+    if (!force && Date.now() - lastMainScrollAt < 1100) {
+      if (!pendingRankRefreshTimer) {
+        pendingRankRefreshTimer = setTimeout(() => { pendingRankRefreshTimer = null; refreshMallRankingDom(false); }, 1300);
+      }
+      return;
+    }
+    const listEl = mainEl.querySelector('[data-testid="product-list"]');
+    if (!listEl) return;
+    const pool = mallProductPool(pid);
+    const cats = ['전체', ...Array.from(new Set(pool.map((x) => x.category)))];
+    const activeCat = cats.includes(state.category) ? state.category : '전체';
+    const visible = pool.filter((x) => activeCat === '전체' || x.category === activeCat);
+    listEl.innerHTML = sortByMallRank(pid, visible).map((x) => mallCardHtml(pid, x)).join('');
+    listEl.classList.remove('ranking-refresh');
+    void listEl.offsetWidth;
+    listEl.classList.add('ranking-refresh');
+    const upd = mainEl.querySelector('[data-testid="ranking-updated"]');
+    if (upd) upd.textContent = `${formatClock(salesState.updatedAt)} 갱신`;
+  }
+  function fmtMMSS(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+  function updateDealTimers() {
+    if (Date.now() >= dealEndsAt) dealEndsAt = Date.now() + 5 * 60 * 1000;
+    const txt = fmtMMSS(dealEndsAt - Date.now());
+    document.querySelectorAll('.js-deal-timer').forEach((el) => { el.textContent = txt; });
+  }
+
+  /* ---------- 몰별 가상 리뷰 & 별점 (백화점 dept 제외) ---------- */
+  const REVIEW_AUTHORS = ['김*연', '이**', '박*진', '최*호', '윤*서', 'w**n_92', 'j**n.k', 'm**o_life', '쇼핑**', 'u***8', '한*림', '오*비', '정*우', '강*민', 's***y_shop', '리뷰왕**', 'b**n_11', 'k**i_home'];
+  const REVIEW_TEMPLATES = {
+    '테크': [
+      '{mall}에서 빠르게 받았어요. {feat} 기능이 기대 이상이고 {brand} 믿고 산 보람 있어요.',
+      '가격 대비 만족도 최고입니다. 특히 {feat2} 쪽이 실사용에서 확실히 체감돼요.',
+      '포장 꼼꼼하게 왔고 작동도 문제없어요. {feat} 설명 그대로입니다.',
+      '디자인이 깔끔해서 책상 위에 두기 좋아요. 배송이 하루 늦은 것만 빼면 만족!',
+      '재구매했어요. 이전에 쓴 다른 브랜드보다 {feat} 성능이 안정적입니다.',
+      '선물용으로 샀는데 받는 분이 아주 좋아하셨어요. 초기 설정도 어렵지 않았습니다.',
+      '가성비 따지다가 골랐는데 {feat2} 덕분에 쓸수록 만족스러워요.',
+      '무게나 마감이 사진과 거의 같아요. 단점은 설명서가 조금 불친절한 정도?'
+    ],
+    '패션': [
+      '핏이 정말 예쁘고 재질도 기대 이상이에요. {feat} 설명 그대로입니다.',
+      '평소 입는 사이즈로 주문했는데 딱 맞아요. {brand} 옷은 역시 실패가 없네요.',
+      '세탁 한 번 했는데 보풀 없이 깔끔해요. 오래 입을 수 있을 것 같습니다.',
+      '색감이 화면이랑 비슷하고 촉감도 부드러워요. 데일리로 입기 좋아요.',
+      '{mall} 배송이 빨라서 주말에 바로 입었어요. {feat2} 포인트도 마음에 듭니다.',
+      '마감이 꼼꼼하고 선이 예뻐서 사진보다 실물이 낫다는 말이 맞네요.',
+      '가격대가 있지만 그만큼 퀄리티가 좋습니다. 코디하기도 쉬워요.',
+      '배송 포장도 깔끔했어요. 한 가지 아쉬운 건 배송이 하루 늦었다는 점뿐입니다.'
+    ],
+    '식품': [
+      '맛있어요. {feat}라서 그런지 부담 없이 잘 먹고 있습니다.',
+      '포장도 꼼꼼하고 유통기한도 넉넉해요. 재구매 의사 있어요.',
+      '가족들이 다 좋아해서 금방 먹었습니다. 양도 많고 가성비 좋아요.',
+      '아침 대용으로 먹기 딱 좋아요. {feat2} 덕분에 씹는 맛도 살아 있습니다.',
+      '{mall}에서 사면 배송이 빨라서 편해요. 맛도 깔끔하고 달지 않습니다.',
+      '한 번 먹어보고 반해서 두 번째 주문했어요. 포장도 개별 포장이라 위생적이에요.',
+      '가격이 부담 없어서 자주 살 것 같아요. 다만 양이 조금 아쉽다는 분도 있을 듯.',
+      '선물 세트로도 좋고 집에서 먹기에도 좋습니다. 아이도 잘 먹어요.'
+    ],
+    '리빙': [
+      '조립은 조금 걸렸지만 완성하고 나니 만족스러워요. {feat} 좋습니다.',
+      '방 크기에 딱 맞고 디자인도 깔끔해요. {brand} 제품은 마감이 좋네요.',
+      '배송 받자마자 써봤는데 사진과 똑같아요. {feat2} 기능이 특히 편해요.',
+      '집 분위기가 한층 깔끔해졌어요. 가격 생각하면 꽤 괜찮은 선택이었습니다.',
+      '포장이 꼼꼼했고 파손 없이 잘 왔어요. 설명서도 따라 하기 쉽게 되어 있어요.',
+      '쓸수록 만족스러워요. 무게감도 적당하고 마감도 튼튼합니다.',
+      '가성비 좋은 제품 찾다가 샀는데 기대 이상이에요. 재구매나 선물도 고려 중입니다.',
+      '배송은 하루 늦었지만 제품 상태는 아주 좋았어요. 크기 미리 재보고 사길 추천!'
+    ],
+    '가전': [
+      '설치 기사님도 친절하셨고 작동음도 조용해요. {feat} 실사용 만족합니다.',
+      '전기세 부담 적고 성능은 기대 이상이에요. {perf} 스펙 그대로입니다.',
+      '배송부터 설치까지 빠르게 끝났습니다. {feat2} 기능이 특히 좋아요.',
+      '며칠 써보니 확실히 편합니다. {brand} 제품은 AS도 믿음이 가네요.',
+      '사이즈가 커서 걱정했는데 오히려 만족도가 더 높아요. 작동 소음도 적습니다.',
+      '스펙을 꼼꼼히 비교하고 골랐는데 {feat} 성능이 확실히 체감됩니다.',
+      '부모님 댁에 설치해 드렸는데 아주 만족해하세요. 설명도 쉬웠어요.',
+      '가격대가 있지만 오래 쓸 거 생각하면 합리적입니다. 에너지 등급도 마음에 들어요.'
+    ]
+  };
+  const reviewCache = new Map();
+  function generateMallReviews(pid, product) {
+    const key = `${pid}|${product.id}`;
+    if (reviewCache.has(key)) return reviewCache.get(key);
+    const rand = seeder(hashStr(`${pid}|${product.id}|reviews-v1`));
+    const mall = PLATFORMS[pid];
+    const count = 3 + Math.floor(rand() * 4);
+    const cat = REVIEW_TEMPLATES[product.category] ? product.category : '리빙';
+    const tpls = REVIEW_TEMPLATES[cat];
+    const parts = String(product.tagline || '').split('·').map((s) => s.trim()).filter(Boolean);
+    const tokens = {
+      feat: parts[0] || product.category || '기본 기능',
+      feat2: parts[1] || parts[0] || product.brand || '마감',
+      brand: product.brand || '브랜드',
+      mall: mall ? mall.name : '상상 쇼핑',
+      perf: product.perf || parts[0] || '성능'
+    };
+    const list = [];
+    const used = new Set();
+    for (let i = 0; i < count; i++) {
+      let idx = Math.floor(rand() * tpls.length);
+      let guard = 0;
+      while (used.has(idx) && guard < tpls.length) { idx = (idx + 1) % tpls.length; guard++; }
+      used.add(idx);
+      const roll = rand();
+      const rating = roll < 0.70 ? 5 : roll < 0.93 ? 4 : 3;
+      const author = REVIEW_AUTHORS[Math.floor(rand() * REVIEW_AUTHORS.length)];
+      const month = rand() < 0.35 ? 11 : 12;
+      const day = month === 11 ? 10 + Math.floor(rand() * 20) : 1 + Math.floor(rand() * 20);
+      const date = `2026.${String(month).padStart(2, '0')}.${String(day).padStart(2, '0')}`;
+      const text = tpls[idx]
+        .replace(/\{feat2\}/g, tokens.feat2)
+        .replace(/\{feat\}/g, tokens.feat)
+        .replace(/\{brand\}/g, tokens.brand)
+        .replace(/\{mall\}/g, tokens.mall)
+        .replace(/\{perf\}/g, tokens.perf);
+      const helpful = Math.floor(rand() * 120 * (rating === 5 ? 1 : 0.45));
+      const photo = rand() < 0.34;
+      list.push({ id: `${pid}-${product.id}-rv${i}`, author, date, rating, text, helpful, photo, verified: true });
+    }
+    reviewCache.set(key, list);
+    return list;
+  }
+  function getMallReviewSummary(pid, product) {
+    if (!product || pid === 'dept' || !REVIEW_MALLS.includes(pid)) return null;
+    const rand = seeder(hashStr(`${pid}|${product.id}|summary-v1`));
+    const virtual = generateMallReviews(pid, product);
+    const baseAvg = Math.min(4.9, Math.max(3.9, (Number(product.rating) || 4.5) + (rand() * 0.24 - 0.12)));
+    const avg0 = Math.round(baseAvg * 10) / 10;
+    const scale = 0.32 + rand() * 0.68;
+    const baseCount = Math.max(18, Math.round((Number(product.reviews) || 120) * scale));
+    const mine = (state.userReviews && state.userReviews[`${pid}|${product.id}`]) || [];
+    const totalMineSum = mine.reduce((s, r) => s + (Number(r.rating) || 5), 0);
+    const totalCount = baseCount + mine.length;
+    const avg = Math.round(((avg0 * baseCount + totalMineSum) / totalCount) * 10) / 10;
+    let p5 = Math.max(46, Math.min(88, Math.round(50 + (avg0 - 4.0) * 48 + (rand() * 5 - 2.5))));
+    let p4 = Math.max(6, Math.round((100 - p5) * 0.60));
+    let p3 = Math.max(1, Math.round((100 - p5 - p4) * 0.62));
+    let p2 = Math.max(0, Math.round((100 - p5 - p4 - p3) * 0.58));
+    let p1 = Math.max(0, 100 - p5 - p4 - p3 - p2);
+    if (mine.length) {
+      const counts = [p1, p2, p3, p4, p5].map((pc) => Math.round(pc * baseCount / 100));
+      mine.forEach((rv) => { const st = Math.max(1, Math.min(5, Number(rv.rating) || 5)); counts[st - 1] += 1; });
+      const sum = counts.reduce((a, b) => a + b, 0) || 1;
+      const pcts = counts.map((c) => Math.round(c / sum * 100));
+      pcts[4] = Math.max(0, pcts[4] + (100 - pcts.reduce((a, b) => a + b, 0)));
+      [p1, p2, p3, p4, p5] = pcts;
+    }
+    const mallName = PLATFORMS[pid] ? PLATFORMS[pid].name : '';
+    return {
+      pid, avg, count: totalCount, baseCount,
+      dist: [
+        { star: 5, pct: p5 }, { star: 4, pct: p4 }, { star: 3, pct: p3 }, { star: 2, pct: p2 }, { star: 1, pct: p1 }
+      ],
+      reviews: [
+        ...mine.map((r, i) => ({ ...r, id: r.id || `${pid}-${product.id}-mine${i}`, author: '나', mine: true, mallName, photo: !!r.photo, helpful: Number(r.helpful) || 0 })),
+        ...virtual.map((r) => ({ ...r, mallName }))
+      ],
+      virtualReviews: virtual
+    };
+  }
+  function mallRatingInfo(pid, product) {
+    const rs = getMallReviewSummary(pid, product);
+    return rs ? { avg: rs.avg, count: rs.count } : null;
+  }
+  function reviewStarsHtml(rating) {
+    const r = Math.round(Number(rating) || 0);
+    return `<span class="rv-stars" aria-label="${r}점">${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= r ? 'on' : 'off'}">★</span>`).join('')}</span>`;
+  }
+  function reviewSectionHtml(product, offer) {
+    const pid = offer.pid;
+    const rs = getMallReviewSummary(pid, product);
+    if (!rs) return '';
+    const p = PLATFORMS[pid];
+    const draft = Math.max(1, Math.min(5, Number(state.reviewDraftRating) || 5));
+    const items = rs.reviews.map((r) => `<article class="review-item ${r.mine ? 'mine' : ''}" data-testid="review-item" data-rating="${r.rating}" data-mine="${r.mine ? 'true' : 'false'}">
+        <div class="rv-head"><span class="rv-avatar" style="background:${r.mine ? '#ff3d71' : p.soft};color:${r.mine ? '#fff' : p.dark}">${r.mine ? '나' : r.author.charAt(0)}</span><span class="rv-author">${r.author}${r.mine ? ' <em data-testid="review-mine-badge">내가 쓴 리뷰</em>' : ''}</span><span class="rv-date">${r.date}</span></div>
+        <div class="rv-sub"><span class="rv-badge" data-testid="review-mall-badge" style="background:${p.soft};color:${p.dark}">${p.name} 구매</span>${reviewStarsHtml(r.rating)}${r.photo ? '<span class="rv-photo-badge" data-testid="review-photo-badge">📷 포토리뷰</span>' : ''}${r.verified ? '<span class="rv-verified">구매확정</span>' : ''}</div>
+        <p class="rv-text">${r.text}</p>
+        <div class="rv-foot"><span data-testid="review-helpful">👍 도움돼요 ${num(r.helpful)}</span></div>
+      </article>`).join('');
+    return `<section class="review-section" data-testid="review-section" data-pid="${pid}" data-product-id="${product.id}">
+      <div class="review-head"><h2>⭐ 상품 리뷰</h2><span class="review-mall-pill" data-testid="review-mall-pill" style="background:${p.soft};color:${p.dark}">${p.name} 리뷰</span><span class="review-count" data-testid="review-count">총 ${num(rs.count)}개</span></div>
+      <div class="review-summary" data-testid="review-summary">
+        <div class="review-avg" data-testid="review-avg"><strong>${rs.avg.toFixed(1)}</strong><span>★</span><small>5점 만점<br>별점 평균</small></div>
+        <div class="review-bars" data-testid="review-dist">${rs.dist.map((d) => `<div class="rb-row" data-testid="review-dist-row" data-star="${d.star}" data-pct="${d.pct}"><span class="rb-star">${d.star}점</span><div class="rb-track"><i style="width:${d.pct}%"></i></div><span class="rb-pct">${d.pct}%</span></div>`).join('')}</div>
+      </div>
+      <div class="review-list" data-testid="review-list">${items}</div>
+      <div class="review-write" data-testid="review-form">
+        <div class="rw-title">✏️ ${p.name} 상품 리뷰 작성</div>
+        <div class="rw-stars" data-testid="review-star-picker" data-selected="${draft}">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="rw-star ${i <= draft ? 'active' : ''}" data-action="pick-review-star" data-star="${i}" data-testid="review-star" aria-label="${i}점">★</button>`).join('')}<span class="rw-star-label" data-testid="review-star-label">${draft}점</span></div>
+        <div class="rw-input-row"><input type="text" class="rw-input" data-testid="review-input" maxlength="60" placeholder="한 줄 리뷰를 남겨 보세요 (최대 60자)"><button type="button" class="rw-submit" data-action="submit-review" data-testid="review-submit">등록</button></div>
+        <small class="rw-note">작성한 리뷰는 이 브라우저(localStorage)에 저장되고 ${p.name} 별점에 바로 반영돼요. 가상 리뷰와 함께 상품 상세에만 표시됩니다.</small>
+      </div>
+    </section>`;
+  }
+  function renderReviewRoot() {
+    const d = state.detail;
+    const root = document.getElementById('review-root');
+    if (!d || !root) return;
+    const product = findProduct(d.productId);
+    const offer = product ? getOffer(product, d.pid) : null;
+    if (!product || !offer || offer.pid === 'dept') { root.innerHTML = ''; return; }
+    root.innerHTML = reviewSectionHtml(product, offer);
+  }
+  function pickReviewStar(n) {
+    const star = Math.max(1, Math.min(5, Number(n) || 5));
+    state.reviewDraftRating = star;
+    document.querySelectorAll('#review-root [data-testid="review-star"]').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.star) <= star);
+    });
+    const picker = document.querySelector('#review-root [data-testid="review-star-picker"]');
+    if (picker) picker.dataset.selected = String(star);
+    const label = document.querySelector('#review-root [data-testid="review-star-label"]');
+    if (label) label.textContent = `${star}점`;
+  }
+  function submitReview() {
+    const d = state.detail;
+    if (!d) return;
+    const product = findProduct(d.productId);
+    const offer = product ? getOffer(product, d.pid) : null;
+    if (!product || !offer || offer.pid === 'dept') return;
+    const input = document.querySelector('#review-root [data-testid="review-input"]');
+    const text = input ? String(input.value || '').trim() : '';
+    if (!text) { toast('리뷰 내용을 한 줄 입력해 주세요', 'info'); return; }
+    const rating = Math.max(1, Math.min(5, Number(state.reviewDraftRating) || 5));
+    const key = `${offer.pid}|${product.id}`;
+    if (!state.userReviews[key]) state.userReviews[key] = [];
+    state.userReviews[key].unshift({ id: `ur-${Date.now()}`, rating, text: text.slice(0, 60), date: todayDotDate(), helpful: 0, mine: true });
+    state.reviewDraftRating = 5;
+    persist();
+    renderReviewRoot();
+    const rs = getMallReviewSummary(offer.pid, product);
+    const scoreEl = document.querySelector('[data-testid="detail-rating-score"]');
+    const countEl = document.querySelector('[data-testid="detail-rating-count"]');
+    if (scoreEl && rs) scoreEl.textContent = `★ ${rs.avg.toFixed(1)}`;
+    if (countEl && rs) countEl.textContent = `리뷰 ${num(rs.count)}개`;
+    toast(`⭐ ${PLATFORMS[offer.pid].name} 리뷰 등록 완료!`, 'success');
+  }
+
+  /* ---------- 쇼핑몰별 독립 헤더·내비게이션 ---------- */
+  function portalHeaderHtml() {
+    return `
+      <button class="brand" data-action="go-shop" aria-label="상상 쇼핑 홈">
+        <span class="brand-mark">${brandMarkSvg()}</span>
+        <span class="brand-text">
+          <span class="brand-title">상상 쇼핑</span>
+          <span class="brand-sub">가상 멀티플랫폼</span>
+        </span>
+      </button>
+      <button class="wallet-chip" data-action="go-wallet" data-testid="wallet-chip">
+        <span class="wallet-chip-label">상상페이 잔액</span>
+        <span class="wallet-chip-balance" data-testid="header-balance">${won(state.balance)}</span>
+      </button>`;
+  }
+  function mallHeaderHtml(pid) {
+    const p = PLATFORMS[pid];
+    return `<div class="mall-header-inner" data-testid="mall-header" data-platform="${pid}">
+      <button type="button" class="mall-portal-back" data-action="back-to-portal" data-testid="back-to-portal" aria-label="상상 포털로 돌아가기">← 상상 포털</button>
+      <span class="mall-header-brand" data-testid="mall-brand">
+        <span class="mall-logo">${platformLogoSvg(pid, 28)}</span>
+        <span class="mall-names">
+          <strong class="mall-name" data-testid="mall-name">${p.emoji} ${p.name}</strong>
+          <small class="mall-en">${p.en}</small>
+        </span>
+      </span>
+      <button type="button" class="wallet-chip mall-wallet-chip" data-action="go-wallet" data-testid="mall-wallet-chip" aria-label="상상페이 잔액">
+        <span class="wallet-chip-label">상상페이</span>
+        <span class="wallet-chip-balance" data-testid="header-balance">${won(state.balance)}</span>
+      </button>
+    </div>`;
+  }
+  function mallNavHtml(pid) {
+    const p = PLATFORMS[pid];
+    const navs = {
+      coupbang: ['🚀 로켓배송', '⚡ 로켓특가', '🏆 실시간 랭킹', '🎁 이벤트'],
+      nava: ['🔎 검색', '🏪 스토어', '⭐ 리뷰', '🎁 이벤트'],
+      '12st': ['⏰ 타임딜', '🔥 긴급특가', '🏆 랭킹', '🎁 이벤트'],
+      otsinsa: ['LOOKBOOK', 'OUTER', 'KNIT', 'ONLY 단독'],
+      alibana: ['✈️ 해외직구', '🔥 초특가', '🏆 랭킹', '🎁 이벤트'],
+      lightning: ['⚡ 스펙랩', 'PC·노트북', 'TV·가전', '랭킹'],
+      dept: ['부티크', '고메', '명품 브랜드관', 'VIP 살롱']
+    };
+    const items = navs[pid] || [];
+    let search = '';
+    if (pid === 'nava') {
+      search = `<div class="nava-search mall-searchbar" data-testid="nava-search" role="search"><span class="ns-ico">🔎</span><input class="ns-input" type="text" placeholder="초록장터에서 검색하면 다 나와요" aria-label="초록장터 검색" readonly><span class="ns-btn">검색</span></div>`;
+    } else if (pid === 'alibana') {
+      search = `<div class="ali-searchbar mall-searchbar" data-testid="mall-search" role="search"><span>✈️</span><input type="text" placeholder="전 세계 직구 특가 검색" aria-label="알리바나 검색" readonly><span class="ms-btn">검색</span></div>`;
+    } else if (pid === 'lightning') {
+      search = `<div class="tech-searchbar mall-searchbar" data-testid="mall-search" role="search"><span>⚡</span><input type="text" placeholder="번개전자 스펙으로 검색" aria-label="번개전자 검색" readonly><span class="ms-btn">검색</span></div>`;
+    } else if (pid === 'coupbang') {
+      search = `<div class="rocket-searchbar mall-searchbar" data-testid="mall-search" role="search"><span>🚀</span><input type="text" placeholder="로켓배송 상품 검색" aria-label="쿠빵 검색" readonly><span class="ms-btn">검색</span></div>`;
+    }
+    return `<nav class="mall-nav mall-nav-${pid}" data-testid="mall-nav" data-platform="${pid}" aria-label="${p.name} 내비게이션">
+      ${search}
+      <div class="mall-nav-items">${items.map((x, i) => `<span class="mall-nav-item ${i === 0 ? 'active' : ''}">${x}</span>`).join('')}</div>
+    </nav>`;
+  }
+  function rankingBarHtml(pid) {
+    const updated = salesState.updatedAt ? formatClock(salesState.updatedAt) : formatClock(Date.now());
+    return `<div class="ranking-bar" data-testid="ranking-bar" data-platform="${pid}">
+      <span class="rb-live" data-testid="live-ranking-indicator"><i class="rb-pulse"></i>🔥 실시간 판매 랭킹 반영 중</span>
+      <span class="rb-updated" data-testid="ranking-updated">${updated} 갱신</span>
+      <button type="button" class="rb-refresh" data-action="refresh-ranking" data-testid="refresh-ranking-btn">↻ 지금 갱신</button>
+    </div>`;
+  }
   /* ---------- icons ---------- */
   function brandMarkSvg() {
     return `<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
@@ -387,18 +855,17 @@
      HEADER / NAV / MAIN
      ============================================================ */
   function renderHeader() {
-    headerEl.innerHTML = `
-      <button class="brand" data-action="go-shop" aria-label="상상 쇼핑 홈">
-        <span class="brand-mark">${brandMarkSvg()}</span>
-        <span class="brand-text">
-          <span class="brand-title">상상 쇼핑</span>
-          <span class="brand-sub">가상 멀티플랫폼</span>
-        </span>
-      </button>
-      <button class="wallet-chip" data-action="go-wallet" data-testid="wallet-chip">
-        <span class="wallet-chip-label">상상페이 잔액</span>
-        <span class="wallet-chip-balance" data-testid="header-balance">${won(state.balance)}</span>
-      </button>`;
+    const onShop = state.tab === 'shop';
+    const pid = onShop ? state.activePlatform : 'all';
+    if (pid !== 'all' && PLATFORMS[pid]) {
+      headerEl.classList.add('mall-header');
+      headerEl.setAttribute('data-mall', pid);
+      headerEl.innerHTML = mallHeaderHtml(pid);
+    } else {
+      headerEl.classList.remove('mall-header');
+      headerEl.removeAttribute('data-mall');
+      headerEl.innerHTML = portalHeaderHtml();
+    }
   }
 
   function renderNav() {
@@ -453,6 +920,7 @@
     } else {
       state.tab = tab;
     }
+    renderHeader();
     renderMain();
     renderNav();
     mainEl.scrollTop = 0;
@@ -512,8 +980,6 @@
         </div>
         ${pid === 'lightning' ? '<span class="pb-bolt" aria-hidden="true">⚡</span>' : `<span class="pb-emoji" aria-hidden="true">${p.emoji}</span>`}
       </div>
-      ${pid === 'nava' ? `<div class="nava-search" data-testid="nava-search"><span class="ns-ico">🔎</span><span class="ns-place">${p.name}에서 검색하면 다 나와요</span><span class="ns-btn">검색</span></div>` : ''}
-      ${pid === '12st' ? `<div class="time-deal-row" data-testid="time-deal-row"><span class="td-chip">⏰ 오늘의 특가 타임딜</span><span class="td-note">매시간 새로운 딜이 열려요</span></div>` : ''}
       <div class="pb-chips">${chips}</div>
     </header>`;
   }
@@ -584,41 +1050,258 @@
     });
   }
 
-  function renderPlatformPage(pid) {
+  /* ---------- v7: 쇼핑몰별 완전히 다른 상품란 UI & 독립 홈 ---------- */
+  function mallHomeTitle(pid) {
+    const map = {
+      coupbang: '🚀 쿠빵 실시간 랭킹',
+      nava: '🏪 초록장터 스토어 상품',
+      '12st': '⏰ 12번지 긴급 타임딜 랭킹',
+      otsinsa: '🖤 옷신사 룩북 컬렉션',
+      alibana: '✈️ 알리바나 해외직구 타일',
+      lightning: '⚡ 번개전자 스펙 비교'
+    };
+    return map[pid] || `${PLATFORMS[pid].name} 전용 홈`;
+  }
+  function mallHomeSub(pid) {
+    const map = {
+      coupbang: '판매량순 로켓 랭킹이 실시간으로 바뀌어요',
+      nava: '스토어별 인기 상품을 판매량순으로 보여드려요',
+      '12st': '남은 시간 안에 담아야 하는 긴급 특가 랭킹',
+      otsinsa: '에디토리얼 룩북으로 보는 옷신사 컬렉션',
+      alibana: '해외직구 초특가 타일 · 누적 판매량 실시간 반영',
+      lightning: '스펙과 성능 점수로 비교하는 번개전자 랭킹'
+    };
+    return map[pid] || PLATFORMS[pid].tagline;
+  }
+  function mallSpecialStripHtml(pid, visible) {
+    if (pid === 'coupbang') {
+      const deals = [...visible].sort((a, b) => {
+        const oa = getOffer(a, 'coupbang');
+        const ob = getOffer(b, 'coupbang');
+        const ra = oa ? 1 - oa.price / a.msrp : 0;
+        const rb = ob ? 1 - ob.price / b.msrp : 0;
+        return rb - ra;
+      }).slice(0, 5);
+      return `<div class="rocket-deal-strip" data-testid="rocket-deal-strip">
+        <span class="rocket-deal-chip deal-head">🚀 로켓 특가</span>
+        ${deals.map((d) => {
+          const o = getOffer(d, 'coupbang');
+          const rt = o ? Math.max(0, Math.round((1 - o.price / d.msrp) * 100)) : 0;
+          return `<button type="button" class="rocket-deal-chip" data-action="open-product" data-id="${d.id}" data-ctx-pid="coupbang">${d.name.split(' ').slice(-1)[0]} <small>${rt}%</small></button>`;
+        }).join('')}
+      </div>`;
+    }
+    if (pid === '12st') {
+      return `<div class="timedeal-bar" data-testid="timedeal-bar">
+        <div class="time-deal-row" data-testid="time-deal-row"><span class="td-chip">⏰ 오늘의 특가 타임딜</span><span class="td-note">매시간 새로운 딜이 열려요</span></div>
+        <span class="td-caption">종료까지</span><span class="deal-timer js-deal-timer" data-testid="deal-timer">--:--</span>
+      </div>`;
+    }
+    if (pid === 'otsinsa') {
+      return `<div class="lookbook-masthead" data-testid="lookbook-masthead"><span>OTSINSA</span><b>WINTER 26 LOOKBOOK</b><small>ONLY 단독 · 에디토리얼 셀렉션</small></div>`;
+    }
+    if (pid === 'alibana') {
+      return `<div class="ali-promo-strip" data-testid="ali-promo-strip"><span>✈️ 해외직구</span><b>초특가 타일</b><small>3열 콤팩트 타일 · 1.4만+개 판매</small></div>`;
+    }
+    if (pid === 'nava') {
+      return `<div class="nava-tag-strip" data-testid="nava-tag-strip"><span>🏪 스토어형 2열 카드</span><span>N+ 가상포인트 적립</span><span>⭐ 리뷰 수 강조</span></div>`;
+    }
+    if (pid === 'lightning') {
+      return `<div class="tech-strip" data-testid="tech-strip"><span>⚡ 번개전자 단독</span><span>📊 성능 점수 바</span><span>🔋 에너지 1등급 배지</span><span>🛠 AS 3년</span></div>`;
+    }
+    return '';
+  }
+
+  function coupbangCardHtml(p, card) {
+    const { displayPrice, rate, anchorP } = card;
+    const ri = card.ri;
+    const rt = card.rating;
+    return `<article class="product-card rocket-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="coupbang" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-layout="rocket-line">
+      <div class="rocket-thumb">
+        <img src="${p.img}" alt="${p.name}" loading="lazy">
+        <span class="card-badge">${p.badge}</span>
+      </div>
+      <div class="rocket-body">
+        <div class="rocket-top">${rankBadgeHtml(ri)}<span class="rocket-delivery-badge" data-testid="rocket-badge">🚀 내일 아침 가상배송</span>${p.exclusivePlatform === 'coupbang' ? '<span class="exclusive-badge inline-exclusive" data-testid="exclusive-badge">단독판매</span>' : ''}</div>
+        <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}<span class="cat-mini">${p.category}</span></div>
+        <h3 class="card-title">${p.name}</h3>
+        <div class="rocket-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="rocket-add" data-action="add-cart" data-id="${p.id}" data-pid="coupbang" data-testid="card-add-cart-btn">바로 담기</button></div>
+        <div class="sales-meta"><span class="sales-count" data-testid="sales-count">${fmtSalesCount(ri.salesCount)}</span><span class="sales-delta" data-testid="sales-delta">+${num(ri.recentDelta)}</span>${rt ? `<span class="card-meta" data-testid="card-rating"><span class="star">★ ${rt.avg.toFixed(1)}</span><span>리뷰 ${num(rt.count)}</span></span>` : ''}</div>
+      </div>
+    </article>`;
+  }
+
+  function navaCardHtml(p, card) {
+    const { displayPrice, rate, anchorP } = card;
+    const ri = card.ri;
+    const rt = card.rating;
+    return `<article class="product-card store-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="nava" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-layout="store-card">
+      <div class="store-media card-media">
+        <img src="${p.img}" alt="${p.name}" loading="lazy">
+        <span class="card-badge">${p.badge}</span>
+        ${rankBadgeHtml(ri)}
+      </div>
+      <div class="card-body">
+        <div class="store-name" data-testid="store-name"><i></i>${p.brand} <em>공식스토어</em></div>
+        <h3 class="card-title">${p.name}</h3>
+        <p class="card-tagline">${p.tagline}</p>
+        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span></div>
+        <span class="nplus-badge" data-testid="nplus-badge">N+ 가상포인트 적립</span>
+        <div class="store-review-row" data-testid="card-review"><span class="star">★ ${rt ? rt.avg.toFixed(1) : '-'}</span><b data-testid="card-review-count">리뷰 ${rt ? num(rt.count) : '0'}</b></div>
+        <div class="sales-meta"><span class="sales-count" data-testid="sales-count">${fmtSalesCount(ri.salesCount)}</span><span class="sales-delta" data-testid="sales-delta">+${num(ri.recentDelta)}</span><span class="cat-mini">${p.category}</span></div>
+      </div>
+    </article>`;
+  }
+
+  function timedealCardHtml(p, card) {
+    const { displayPrice, rate, anchorP } = card;
+    const ri = card.ri;
+    const rt = card.rating;
+    return `<article class="product-card timedeal-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="12st" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-layout="timedeal-card">
+      <div class="card-media timedeal-media">
+        <img src="${p.img}" alt="${p.name}" loading="lazy">
+        <span class="card-badge">${p.badge}</span>
+        ${rankBadgeHtml(ri)}
+        <span class="td-rate-big">${rate}%<small>OFF</small></span>
+      </div>
+      <div class="card-body">
+        <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}<span class="cat-mini">${p.category}</span></div>
+        <h3 class="card-title">${p.name}</h3>
+        <div class="card-price-row"><span class="price">${won(displayPrice)}</span></div>
+        <div class="td-card-timer" data-testid="card-deal-timer">⏰ 종료까지 <b class="js-deal-timer">--:--</b></div>
+        <div class="sales-meta"><span class="sales-count" data-testid="sales-count">${fmtSalesCount(ri.salesCount)}</span><span class="sales-delta" data-testid="sales-delta">+${num(ri.recentDelta)}</span>${rt ? `<span class="card-meta" data-testid="card-rating"><span class="star">★ ${rt.avg.toFixed(1)}</span><span>리뷰 ${num(rt.count)}</span></span>` : ''}</div>
+      </div>
+    </article>`;
+  }
+
+  function lookbookCardHtml(p, card) {
+    const { displayPrice, anchorP, ri } = card;
+    const rt = card.rating;
+    const excl = p.exclusivePlatform === 'otsinsa';
+    return `<article class="product-card lookbook-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="otsinsa" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-layout="lookbook-card">
+      <div class="lookbook-media">
+        <img src="${p.img}" alt="${p.name}" loading="lazy">
+        ${rankBadgeHtml(ri)}
+        <span class="lookbook-badge">${p.badge}</span>
+        ${excl ? '<span class="exclusive-badge lookbook-exclusive" data-testid="exclusive-badge"><span data-testid="lookbook-exclusive-tag">단독</span></span>' : ''}
+      </div>
+      <div class="lookbook-body">
+        <div class="lookbook-brand"><b>OTSINSA</b><span class="cat-mini">${p.category}</span></div>
+        <h3 class="card-title">${p.name}</h3>
+        <div class="lookbook-price-row"><span class="price">${won(displayPrice)}</span><span class="msrp">${won(p.msrp)}</span></div>
+        <div class="lookbook-meta"><span class="star">★ ${rt ? rt.avg.toFixed(1) : '-'}</span><span>리뷰 ${rt ? num(rt.count) : '0'}</span><span class="lookbook-buy" style="color:${anchorP.color}">${p.brand}</span></div>
+        <div class="sales-meta"><span class="sales-count" data-testid="sales-count">${fmtSalesCount(ri.salesCount)}</span><span class="sales-delta" data-testid="sales-delta">+${num(ri.recentDelta)}</span></div>
+      </div>
+    </article>`;
+  }
+
+  function alibanaCardHtml(p, card) {
+    const { displayPrice, rate, ri } = card;
+    const rt = card.rating;
+    return `<article class="product-card ali-tile" data-action="open-product" data-id="${p.id}" data-ctx-pid="alibana" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-layout="ali-tile">
+      <div class="ali-media">
+        <img src="${p.img}" alt="${p.name}" loading="lazy">
+        <span class="ali-overseas" data-testid="ali-overseas-badge">✈️ 해외직구</span>
+        ${rankBadgeHtml(ri)}
+      </div>
+      <div class="ali-body">
+        <h3 class="card-title">${p.name}</h3>
+        <div class="ali-price-row"><span class="price">${won(displayPrice)}</span><span class="rate">${rate}%</span></div>
+        <div class="ali-sales" data-testid="sales-count">${fmtSalesCount(ri.salesCount)}</div>
+        <div class="ali-meta"><span class="star">★ ${rt ? rt.avg.toFixed(1) : '-'}</span><span>리뷰 ${rt ? num(rt.count) : '0'}</span></div>
+      </div>
+    </article>`;
+  }
+
+  function lightningCardHtml(p, card) {
+    const { displayPrice, rate, anchorP, ri } = card;
+    const rt = card.rating;
+    const specs = Array.isArray(p.specs) ? p.specs.slice(0, 3) : [];
+    const perfNum = parseFloat(String(p.perf || '').replace(/[^0-9.]/g, '')) || 9.0;
+    const perfPct = Math.max(10, Math.min(100, Math.round(perfNum * 10)));
+    const excl = p.exclusivePlatform === 'lightning';
+    return `<article class="product-card tech-card spec-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="lightning" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-layout="tech-card">
+      <div class="spec-media">
+        <img src="${p.img}" alt="${p.name}" loading="lazy">
+        ${rankBadgeHtml(ri)}
+        <span class="tech-energy-badge" data-testid="tech-energy-badge">${p.energy || '에너지 1등급'}</span>
+        ${excl ? '<span class="exclusive-badge" data-testid="exclusive-badge">⚡ 번개전자 단독</span>' : ''}
+      </div>
+      <div class="spec-body">
+        <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}<span class="cat-mini">${p.category}</span></div>
+        <h3 class="card-title">${p.name}</h3>
+        <p class="card-tagline">${p.tagline}</p>
+        <div class="tech-spec-row" data-testid="tech-spec-row">${specs.map((s) => `<span class="tech-spec-chip">${s}</span>`).join('')}</div>
+        <div class="perf-row"><span class="tech-perf-chip" data-testid="tech-perf-badge">${p.perf || '성능 9.0'}</span><div class="perf-bar" data-testid="perf-bar"><i style="width:${perfPct}%"></i></div></div>
+        <div class="spec-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="spec-cart" data-action="add-cart" data-id="${p.id}" data-pid="lightning" data-testid="card-add-cart-btn">🛒 담기</button></div>
+        <div class="sales-meta"><span class="sales-count" data-testid="sales-count">${fmtSalesCount(ri.salesCount)}</span><span class="sales-delta" data-testid="sales-delta">+${num(ri.recentDelta)}</span>${rt ? `<span class="card-meta" data-testid="card-rating"><span class="star">★ ${rt.avg.toFixed(1)}</span><span>리뷰 ${num(rt.count)}</span></span>` : ''}</div>
+      </div>
+    </article>`;
+  }
+
+  function mallCardHtml(pid, product) {
+    const offer = getOffer(product, pid);
+    const pr = offer ? calcOfferPricing(offer, getCState(product.id, offer)) : productDisplayBest(product);
+    const displayPrice = pr ? pr.final : product.msrp;
+    const rate = Math.max(0, Math.round((1 - displayPrice / product.msrp) * 100));
+    const card = {
+      pid, offer, displayPrice, rate, anchorP: PLATFORMS[pid],
+      ri: getSalesInfo(pid, product.id) || { rank: 9999, rankDelta: 0, salesCount: 0, recentDelta: 0 },
+      rating: mallRatingInfo(pid, product)
+    };
+    if (pid === 'coupbang') return coupbangCardHtml(product, card);
+    if (pid === 'nava') return navaCardHtml(product, card);
+    if (pid === '12st') return timedealCardHtml(product, card);
+    if (pid === 'otsinsa') return lookbookCardHtml(product, card);
+    if (pid === 'alibana') return alibanaCardHtml(product, card);
+    if (pid === 'lightning') return lightningCardHtml(product, card);
+    return productCardHtml(product, pid);
+  }
+
+  function renderMallHomeHtml(pid, pool, cats, activeCat, visible) {
     const p = PLATFORMS[pid];
-    const pool = allProducts().filter((x) => x.offers.some((o) => o.pid === pid));
+    const exclusiveCount = visible.filter((x) => x.exclusivePlatform === pid).length;
+    const layout = MALL_LAYOUTS[pid] || { list: 'mall-list', label: '기본 상품 목록' };
+    const ranked = sortByMallRank(pid, visible);
+    const totalSales = ranked.reduce((s, x) => { const e = getSalesInfo(pid, x.id); return s + (e ? e.salesCount : 0); }, 0);
+    return `<section class="platform-home platform-home-${pid}" data-testid="platform-home" data-layout="${layout.list}">
+      ${platformBannerHtml(pid)}
+      ${rankingBarHtml(pid)}
+      ${mallSpecialStripHtml(pid, visible)}
+      <div class="platform-home-head">
+        <div>
+          <h2 class="platform-home-title" data-testid="platform-title">${mallHomeTitle(pid)}</h2>
+          <p class="platform-home-sub">${mallHomeSub(pid)}</p>
+        </div>
+        <span class="platform-product-count" data-testid="platform-product-count">${visible.length}개 상품</span>
+      </div>
+      <div class="cat-chips platform-cat-chips">
+        ${cats.map((c) => `<button class="cat-chip ${activeCat === c ? 'active' : ''}" data-action="select-category" data-cat="${c}" data-testid="cat-chip">${c}</button>`).join('')}
+      </div>
+      <div class="platform-metrics-row">
+        <span class="pm-chip">${pid === 'lightning' ? `⚡ 단독판매 ${exclusiveCount}종` : `🏷 취급 상품 ${pool.length}종`}</span>
+        <span class="pm-chip">${pid === 'lightning' ? '🔵 클린 테크 UI · 에너지/성능 배지' : `🎨 ${p.en} 전용 테마`}</span>
+        <span class="pm-chip">🎨 레이아웃: ${layout.label}</span>
+        <span class="pm-chip">🛒 누적 가상판매 ${num(totalSales)}건</span>
+        <span class="pm-chip">🎁 ${state.eventMonth}월 ${getMonthTheme(state.eventMonth).name}</span>
+      </div>
+      <div class="mall-product-list ${layout.list}" data-testid="product-list" data-layout="${layout.list}" data-platform="${pid}">
+        ${ranked.map((x) => mallCardHtml(pid, x)).join('')}
+      </div>
+      <p class="feed-footer-note">${p.name} 취급 상품 ${visible.length}종 · 실시간 판매량 랭킹은 5초마다 갱신되는 가상 데이터입니다.<br>모든 가격·할인·재고·운영은 재미를 위한 가상 데이터입니다.</p>
+    </section>`;
+  }
+
+  function renderPlatformPage(pid) {
+    const pool = mallProductPool(pid);
     const cats = ['전체', ...Array.from(new Set(pool.map((x) => x.category)))];
     const activeCat = cats.includes(state.category) ? state.category : '전체';
     const visible = pool.filter((x) => activeCat === '전체' || x.category === activeCat);
     let content = '';
-    if (state.platformTab === 'event') {
-      content = renderEventPageHtml(pid);
-    } else {
-      const exclusiveCount = visible.filter((x) => x.exclusivePlatform === pid).length;
-      content = `<section class="platform-home" data-testid="platform-home">
-        <div class="platform-home-head">
-          <div>
-            <h2 class="platform-home-title" data-testid="platform-title">${pid === 'lightning' ? '⚡ 번개전자 전용 홈' : `${p.name} 전용 홈`}</h2>
-            <p class="platform-home-sub">${p.tagline}</p>
-          </div>
-          <span class="platform-product-count" data-testid="platform-product-count">${visible.length}개 상품</span>
-        </div>
-        <div class="cat-chips platform-cat-chips">
-          ${cats.map((c) => `<button class="cat-chip ${activeCat === c ? 'active' : ''}" data-action="select-category" data-cat="${c}" data-testid="cat-chip">${c}</button>`).join('')}
-        </div>
-        <div class="platform-metrics-row">
-          <span class="pm-chip">${pid === 'lightning' ? `⚡ 단독판매 ${exclusiveCount}종` : `🏷 취급 상품 ${pool.length}종`}</span>
-          <span class="pm-chip">${pid === 'lightning' ? '🔵 클린 테크 UI · 에너지/성능 배지' : `🎨 ${p.en} 전용 테마`}</span>
-          <span class="pm-chip">🎁 ${state.eventMonth}월 ${getMonthTheme(state.eventMonth).name}</span>
-        </div>
-        <div class="product-grid platform-grid ${pid === 'lightning' ? 'lightning-grid' : ''}" data-testid="product-grid">
-          ${visible.map((x) => productCardHtml(x, pid)).join('')}
-        </div>
-        <p class="feed-footer-note">${p.name} 취급 상품 ${visible.length}종 · 플랫폼별 입점 상품과 쿠폰이 달라요.<br>모든 가격·할인·재고는 재미를 위한 가상 데이터입니다.</p>
-      </section>`;
-    }
-    mainEl.innerHTML = `${platformStripHtml()}${platformBannerHtml(pid)}${platformTabsHtml(pid)}${content}`;
-    scrollPlatformStripToActive();
+    if (state.platformTab === 'event') content = renderEventPageHtml(pid);
+    else content = renderMallHomeHtml(pid, pool, cats, activeCat, visible);
+    mainEl.innerHTML = `<div class="mall-site mall-site-${pid}" data-testid="mall-site" data-platform="${pid}">${mallNavHtml(pid)}${platformTabsHtml(pid)}${content}</div>`;
+    updateDealTimers();
   }
 
   function buildFeedItems(products) {
@@ -787,6 +1470,7 @@
     const offer = getOffer(product, wantPid) || product.offers[0];
     state.detail = { productId: product.id, pid: offer.pid, isAd: isAdProduct(product.id) };
     state.finding = false;
+    state.reviewDraftRating = 5;
     getCState(product.id, offer);
     state.popCouponIds = new Set();
     renderDetail();
@@ -796,6 +1480,7 @@
     state.detail = null;
     state.finding = false;
     hideLayer('detail-layer');
+    setTimeout(() => { refreshMallRankingDom(true); }, 80);
   }
 
   function renderDetail() {
@@ -811,6 +1496,10 @@
     const exclusiveId = product.exclusivePlatform || null;
     const isExclusive = !!exclusiveId;
     const hasSpecs = Array.isArray(product.specs) && product.specs.length > 0;
+    const rs = getMallReviewSummary(offer.pid, product);
+    const ratingLine = rs
+      ? `<b data-testid="detail-rating-score">★ ${rs.avg.toFixed(1)}</b> · <span data-testid="detail-rating-count">리뷰 ${num(rs.count)}개</span> · ${PLATFORMS[offer.pid].name} 기준`
+      : '백화점 VIP 상품';
 
     const html = `
       <div class="sheet-backdrop" data-action="close-detail"></div>
@@ -831,7 +1520,7 @@
             <div class="detail-brand" style="color:${platform.dark}"><i style="width:7px;height:7px;border-radius:50%;background:${platform.color};display:inline-block"></i>${product.brand} <span class="cat-pill">${product.category}</span>${d.isAd ? '<span class="sponsored-note">광고 상품</span>' : ''}</div>
             <h1 class="detail-title">${product.name}</h1>
             <p class="detail-tagline">${product.tagline}</p>
-            <div class="detail-rating"><b>★ ${product.rating}</b> · 리뷰 ${num(product.reviews)}개 · ${isExclusive ? '단독판매 상품' : `${product.offers.length}개 몰 실시간 비교`}</div>
+            <div class="detail-rating" id="detail-rating" data-testid="detail-rating">${ratingLine} · ${isExclusive ? '단독판매 상품' : `${product.offers.length}개 몰 실시간 비교`}</div>
             <div class="msrp-line"><span>정가 <s>${won(product.msrp)}</s></span><span class="msrp-save" id="msrp-save">최대 ${bestRate}% 할인 · ${won(Math.max(0, product.msrp - best.final))} 절약</span></div>
           </div>
           ${d.isAd ? `<div class="ad-disclosure"><span class="ad-badge">AD</span><span><b>${PLATFORMS[product.sponsor]?.name || '가상'} 광고 상품</b> · 상품 피드와 같은 카드 톤을 유지하되 좌상단 'AD' 배지와 정보 아이콘으로 광고임을 명시합니다. 가상의 광고이며 실제 판매·배송은 없습니다.</span></div>` : ''}
@@ -854,6 +1543,7 @@
             <div class="coupon-label"><span>${state.eventMonth}월 플랫폼 쿠폰 · 카드 할인</span><span>발급받은 쿠폰만 적용됩니다</span></div>
             <div class="coupon-list" id="coupon-list"></div>
           </section>
+          <div id="review-root"></div>
           <div class="detail-spacer"></div>
         </div>
         <div class="detail-bottom" id="detail-bottom"></div>
@@ -1019,6 +1709,13 @@
 
     const bump = oldFinal !== null && oldFinal !== pr.final;
     document.getElementById('detail-bottom').innerHTML = bottomSummaryHtml(product, offer, pr, bump);
+
+    const rs = getMallReviewSummary(offer.pid, product);
+    const ratingEl = document.getElementById('detail-rating');
+    if (ratingEl && rs) {
+      ratingEl.innerHTML = `<b data-testid="detail-rating-score">★ ${rs.avg.toFixed(1)}</b> · <span data-testid="detail-rating-count">리뷰 ${num(rs.count)}개</span> · ${PLATFORMS[offer.pid].name} 기준 · ${product.exclusivePlatform ? '단독판매 상품' : `${product.offers.length}개 몰 실시간 비교`}`;
+    }
+    if (document.getElementById('review-root')) renderReviewRoot();
 
     state.popCouponIds = new Set();
 
@@ -1850,7 +2547,7 @@
      ============================================================ */
   function renderBoutique() {
     if (state.platformTab === 'event') {
-      mainEl.innerHTML = `${platformStripHtml()}${platformBannerHtml('dept')}${platformTabsHtml('dept')}${renderEventPageHtml('dept')}`;
+      mainEl.innerHTML = `<div class="mall-site mall-site-dept" data-testid="mall-site" data-platform="dept">${mallNavHtml('dept')}${platformBannerHtml('dept')}${platformTabsHtml('dept')}${renderEventPageHtml('dept')}</div>`;
       return;
     }
     if (state.luxuryHouse) {
@@ -1860,8 +2557,8 @@
     const vip = vipTierInfo(state.vipSpent);
     const filter = state.boutiqueFilter || 'all';
     const items = LUXURY_PRODUCTS.filter((p) => filter === 'all' || p.line === filter);
-    mainEl.innerHTML = `
-      ${platformStripHtml()}
+    mainEl.innerHTML = `<div class="mall-site mall-site-dept" data-testid="mall-site" data-platform="dept">
+      ${mallNavHtml('dept')}
       ${platformBannerHtml('dept')}
       ${platformTabsHtml('dept')}
       <section class="boutique" data-testid="boutique-screen">
@@ -1913,16 +2610,16 @@
           ${items.map(luxuryCardHtml).join('')}
         </div>
         <p class="feed-footer-note lux-note">메종 상상 백화점은 가상의 럭셔리 백화점 시뮬레이션입니다.<br>모든 상품은 백화점 100% 단독 판매 · 배달비 10,000원 (400,000원 이상 무료배송) · 쿠폰 대신 VIP 등급 우대가 적용됩니다.</p>
-      </section>`;
-    scrollPlatformStripToActive();
+      </section>
+    </div>`;
   }
 
   function renderLuxuryHouseHall(hid) {
     const h = LUXURY_HOUSES[hid];
     if (!h) { state.luxuryHouse = null; renderBoutique(); return; }
     const products = LUXURY_PRODUCTS.filter((p) => p.house === hid);
-    mainEl.innerHTML = `
-      ${platformStripHtml()}
+    mainEl.innerHTML = `<div class="mall-site mall-site-dept" data-testid="mall-site" data-platform="dept">
+      ${mallNavHtml('dept')}
       ${platformBannerHtml('dept')}
       ${platformTabsHtml('dept')}
       <section class="house-screen house-${hid}" data-testid="luxury-house-screen" data-house="${hid}" style="--hc:${h.color};--hca:${h.accent};--hcs:${h.soft};--hcd:${h.dark}">
@@ -1940,8 +2637,8 @@
           ${products.map(luxuryCardHtml).join('')}
         </div>
         <p class="feed-footer-note lux-note">이 화면은 가상 패러디 명품 하우스 '${h.en}'의 브랜드관입니다.<br>실제 브랜드·로고와 무관하며 모든 상품·가격은 가상 데이터입니다.</p>
-      </section>`;
-    scrollPlatformStripToActive();
+      </section>
+    </div>`;
   }
 
   function luxuryCardHtml(p) {
@@ -1963,7 +2660,7 @@
           ${vip.cur.rate > 0 ? `<span class="lux-orig">${won(p.price)}</span>` : ''}
           <span class="lux-price" data-testid="lux-price">${won(finalPrice)}</span>
         </div>
-        <div class="lux-meta"><span>${vip.cur.rate > 0 ? `VIP ${vip.cur.name} ${vip.cur.rate}% 우대 적용가` : 'CLASSIC 기본가 · 등급 달성 시 우대'}</span><span class="lux-star">★ ${p.rating}</span></div>
+        <div class="lux-meta"><span>${vip.cur.rate > 0 ? `VIP ${vip.cur.name} ${vip.cur.rate}% 우대 적용가` : 'CLASSIC 기본가 · 등급 달성 시 우대'}</span><span class="lux-vip-note">백화점 단독</span></div>
         <div class="lux-ship-note">🚚 ${p.price >= 400000 ? '무료배송 (40만원 이상)' : '배달비 10,000원 · 40만원 이상 무료'}</div>
       </div>
     </article>`;
@@ -2016,7 +2713,7 @@
             <div class="luxury-brand">${house.name} ${house.en} · ${p.brand}</div>
             <h1 class="luxury-title">${p.name}</h1>
             <p class="luxury-tagline">${p.tagline}</p>
-            <div class="luxury-rating">★ ${p.rating} · 리뷰 ${num(p.reviews)}개 · VIP 살롱 한정 · 100% 백화점 단독</div>
+            <div class="luxury-meta-line">VIP 살롱 한정 · 100% 백화점 단독</div>
           </div>
           <section class="luxury-vip-card" data-testid="luxury-vip-card" data-tier="${vip.cur.id}" style="--tc:${vip.cur.color}">
             <div class="lvc-top"><span>MY VIP BENEFIT</span><span class="vip-tier-badge" data-testid="luxury-vip-tier">${vip.cur.name}</span></div>
@@ -2697,11 +3394,33 @@
         state.platformTab = 'home';
         state.luxuryHouse = null;
         state.category = '전체';
+        renderHeader();
         renderNav();
         renderMain();
         mainEl.scrollTop = 0;
         break;
       }
+      case 'back-to-portal': {
+        state.activePlatform = 'all';
+        state.platformTab = 'home';
+        state.luxuryHouse = null;
+        state.category = '전체';
+        renderHeader();
+        renderNav();
+        renderMain();
+        mainEl.scrollTop = 0;
+        break;
+      }
+      case 'refresh-ranking': {
+        tickSalesRanking(true);
+        break;
+      }
+      case 'pick-review-star':
+        pickReviewStar(target.dataset.star);
+        break;
+      case 'submit-review':
+        submitReview();
+        break;
       case 'select-category': {
         state.category = target.dataset.cat;
         renderMain();
@@ -2738,7 +3457,7 @@
         break;
       }
       case 'open-product':
-        openProduct(target.dataset.id);
+        openProduct(target.dataset.id, target.dataset.ctxPid || null);
         break;
       case 'ad-info':
         openAdInfo(target.dataset.id);
@@ -2958,7 +3677,11 @@
       if (evm) { setEventMonth(evm.value); return; }
     });
 
+    mainEl.addEventListener('scroll', () => { lastMainScrollAt = Date.now(); }, { passive: true });
+    initSalesState();
     setInterval(tickOrders, 1000);
+    setInterval(() => tickSalesRanking(false), SALES_TICK_MS);
+    setInterval(updateDealTimers, 1000);
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', () => {
