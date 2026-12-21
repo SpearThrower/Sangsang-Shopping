@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v14
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v16
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -12,6 +12,10 @@
 
 - GitHub Pages 라이브: https://spearthrower.github.io/Sangsang-Shopping/ (`SpearThrower/Sangsang-Shopping` 저장소 `main` 루트 배포)
 - 모든 경로가 상대경로라 `/<저장소명>/` 서브패스에서도 그대로 동작합니다.
+- 카탈로그 데이터는 `catalog.json` 하나로 분리되어 있고(앱은 `fetch('catalog.json')`, `file://`에서는 `data.js` 내장 폴백), GitHub Actions가 매주 월요일 11:00 KST에 AI로 이 파일을 자동 갱신합니다. → **[docs/AI_WEEKLY_AUTOMATION.md](docs/AI_WEEKLY_AUTOMATION.md)**
+  - 저장소 `Settings → Secrets and variables → Actions`에 `OPENAI_API_KEY` 또는 `GEMINI_API_KEY`를 넣으면 활성화되고, 없으면 워크플로가 안내 로그만 남기고 정상 건너뜁니다.
+  - 수동 테스트: `Actions → Weekly AI Catalog Update → Run workflow` (`dry_run` 체크 시 API 키 없이 mock 검증, 저장소 미변경)
+  - 로컬 검증: `python3 tools/ai_weekly_update.py --dry-run` · `python3 tests/test_catalog.py`
 
 ## 실행 방법
 
@@ -109,7 +113,7 @@ python3 -m http.server 8080
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(159장)
 - 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.jpg` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
 - 외부 네트워크 사용은 OSRM 라우팅과 OpenStreetMap 타일만
-- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v14`(앱 셸·Leaflet·delivery·상품 사진·상세 설명 이미지 런타임 캐시)
+- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v16`(앱 셸·Leaflet·delivery·상품 사진·상세 설명 이미지 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
 
 ### 9. v10 합법 광고 4종 (Google AdSense · AdMob 체험 시뮬레이터)
 모든 광고는 실제 광고 요청·수익 없이 정책과 UX를 체험하는 **가상 광고 슬롯**이며, 표시광고법·AdSense·AdMob·다크패턴 규제 원칙을 반영했습니다.
@@ -162,10 +166,23 @@ python3 -m http.server 8080
 - 실시간 판매량·랭킹, 몰별 가상 리뷰·별점, 몰 전용 추가 쿠폰(5%·1,000원), 판매 페이지·상세 설명 이미지 연결 모두 신상품에 그대로 동작합니다.
 - `CATALOG_META.note` → `'기본 99 + 번개전자 30 = 129종 실사 카탈로그'`, 서비스 워커 캐시 `is-cache-v14`.
 
+### 14. v16 카탈로그 데이터 분리(`catalog.json`) · GitHub Actions 주간 AI 자동 업데이트
+- **`catalog.json` 분리**: `data.js`에 있던 `BASE_SPECS`(99) · `ELEC_SPECS`(30) · `AD_SPECS`(4) · `LUXURY_SPECS`(26) · `LUXURY_HOUSES`(10곳) · `LUXURY_ZONES` · `CATALOG_META`를 `catalog.json`으로 옮겼습니다.
+  - 앱은 `fetch('catalog.json', {cache:'no-store'})`로 읽고 `IS.ready` 이후에만 `boot()`합니다. `file://`처럼 fetch가 막힌 환경이나 실패 시에는 `data.js`의 `FALLBACK_CATALOG`(catalog.json과 자동 동기화되는 내장 스냅샷)로 동일하게 동작합니다.
+  - `window.__IS_CATALOG_OVERRIDE__`로 카탈로그를 주입할 수 있어 `tools/generate_details.py`가 `catalog.json`을 그대로 재사용합니다. 새 상품 id도 `detailgen/content.py` 사전 없이 카테고리별 4템플릿 폴백으로 상세 이미지를 만듭니다.
+- **`sw.js` `is-cache-v16`**: `catalog.json`은 **네트워크 우선(network-first) → 성공 시 캐시 갱신 · 오프라인 시 캐시 폴백**, 나머지 앱 셸·상품/상세 이미지는 기존 캐시 우선 유지.
+- **GitHub Actions `.github/workflows/weekly-ai-catalog.yml`**: 매주 월요일 11:00 KST(`cron: '0 2 * * 1'`) + `workflow_dispatch`(수동 실행 · `dry_run` 옵션) · `permissions: contents: write` · Secret이 없으면 실패하지 않고 안내 로그만 남기고 skip.
+- **`tools/ai_weekly_update.py`**: ① `catalog.json` 읽기 → ② LLM(OpenAI `gpt-4o-mini` 우선, 없으면 Gemini `gemini-2.5-flash`) 주간 변경분 JSON → ③ 이미지 API(`gpt-image-1` / Gemini 이미지·Imagen, 업그레이드는 기존 사진 image-to-image) → 720×720 JPEG → ④ `generate_details.py` 상세 이미지 → ⑤ `catalog.json`·`data.js` 폴백·`sw.js` 캐시 범프·단종 이미지 정리 → ⑥ `tests/test_app.py` 통과 시에만 commit & push.
+  - 규칙: 비전자(패션·식품·리빙) 약 10% 판매 종료 + 신규 가상 브랜드(1브랜드 1카테고리) 교체 · 전자기기(테크·가전) 70% 유지 / 20% 차세대 업그레이드 / 10% 신규 교체 · 단독판매 비율 유지(일반 10% · 번개전자 50% · 옷신사 80%).
+  - `--dry-run`: API 키 없이 목 LLM·목 이미지로 규칙 검증 · 이미지 720×720 · 상세 이미지 · 임시 `catalog.json`까지 전체 파이프라인 검증(저장소 미변경).
+- **문서**: [docs/AI_WEEKLY_AUTOMATION.md](docs/AI_WEEKLY_AUTOMATION.md) (Secrets 등록 · 수동 실행 · 옵션 · 주의사항)
+
 ## 검증
 
 ```bash
-python3 work/imaginary-shopping/tests/test_app.py
+python3 work/imaginary-shopping/tests/test_app.py     # 기존 전체 회귀 966 checks (Playwright)
+python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) 76 checks
+python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
 
 - Playwright 390×844(2x)에서 온보딩 · 5탭 내비게이션 · 포털↔몰 독립 사이트 전환 · 몰별 상이한 상품란 레이아웃(쿠빵 1열 리스트/초록장터 2열/12번지 타임딜/옷신사 3:4 룩북/알리바나 3열 타일/번개전자 1열 스펙 비교) · 데이터 불변식(입점 분포·80% 옷신사 단독·50% 번개전자 단독·100% 백화점 단독·전 브랜드 1카테고리 원칙·백화점 패션 하우스 식품 0건/산도메니코 식품 전용/방앤올슨 오디오 전용·생성 브랜드 카테고리 전용 풀·배달비·월별 쿠폰) · 109장 사진 로드 · 몰별 독립 판매량과 실시간 랭킹 변경(수동 갱신·5초 자동 갱신·모달 열림 보류) · 가상 리뷰/별점 표시·작성·저장 및 몰별 차이 · 백화점 카드/상세 리뷰·별점 0건 · 월간 이벤트/블프 쿠폰 · 이벤트 페이지 쿠폰 발급 → 상세 적용 · 브랜드관 10곳(패션 4·고메 5·테크 1)과 취급 카테고리 표시 · 장바구니 분리/수량/합산 결제 · 배달비 계산 · 국내/해외 배송 지도 · 영속성까지 자동 검증
@@ -174,8 +191,8 @@ python3 work/imaginary-shopping/tests/test_app.py
 - v12 추가 검증: 109종 전 상품 `detailImg` 규칙·파일 존재·700px 폭 세로형(1500~2250px)·용량 13.7MB · `GEN_ITEMS` 50종 매칭 · 10개 카테고리(옷신사 패션·리빙·번개전자·테크·식품·광고·백화점 패션·고메·향수·방앤올슨) 상세 모달에서 `naturalWidth=700` 로드·모달 폭 꽉 채움(390px·가로 넘침 0) · 생성 상품 매칭 · SW `is-cache-v12` 상세 이미지 런타임 캐시
 - v13 추가 검증: 가격비교 뷰 리뷰·상세 이미지 0건 + 몰 행 클릭 → 몰 판매 페이지(`data-view=mall`, 브랜드 컬러·헤더·`← 가격비교로 돌아가기`) · 쿠빵 p1 5% 몰 전용 쿠폰 다운로드 즉시 -5,000원(84,000→79,000원) · p9 1,000원 정액 쿠폰 즉시 -1,000원(24,900→23,900원) · 판매 페이지 리뷰·작성 폼·상세 이미지 naturalWidth=700 · 단독판매/몰 사이트 진입 판매 페이지 바로 열림 · 전 상품 109종+GENERATED detailImg 확정·브라우저 로드 에러 0 · 레거시 customProducts 마이그레이션 · 캔버스 동적 상세 이미지 생성 · `is-cache-v13`
 - v14 추가 검증: 기존 카테고리 체계(테크·패션·식품·리빙·가전) 유지 + 각 카테고리 정확히 +10종 균등(총 129종) · 신규 가상 브랜드 50개 전부 기존 브랜드와 중복 0 · 1브랜드=1상품=1카테고리 · 일반 신상품 40종 중 4종(10%) 한 몰 단독(쿠빵 p53·알리바나 p70·12번지 p78·초록장터 p85) · 번개전자 신상품 5종 단독/5종 공유(30종 중 15종=50% 단독) · 신상품 AI 실사 사진 50장(720×720) + 상세 설명 이미지 50장(700px 폭) 디스크·브라우저 로드 50/50 · 카테고리 필터별 신상품 10종 노출 · 신상품 5개 카테고리(p61·p71·p81·p51·elec21) 판매 페이지 리뷰·몰 전용 쿠폰·상세 설명 이미지 확인 · 번개전자 신상품 10종 판매량·랭킹 배지 연동 · `is-cache-v14`
-- 최종 결과: **907 checks passed / 0 failed**, 콘솔 error/warning 0, pageerror 0, 실패 요청 0
-- 서비스 워커 `is-cache-v14` · 스크린샷 46~49 v14 화면 4장 추가 포함 49장 생성(로컬 `screenshots/`)
+- v15/v16 최종 결과: **966 checks passed / 0 failed** (`tests/test_app.py`), 콘솔 error/warning 0, pageerror 0, 실패 요청 0 · `tests/test_catalog.py` **76 checks passed / 0 failed**
+- 서비스 워커 `is-cache-v16` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성
 
 ## 참고
 

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""상상 쇼핑 — 전 상품(109종) 카테고리별 상세 설명 이미지 생성기.
+"""상상 쇼핑 — 전 상품 카테고리별 상세 설명 이미지 생성기.
+
+상품 데이터는 catalog.json에서 읽습니다(기본값: 저장소 루트 catalog.json, --catalog 로 지정 가능).
 
 각 상품의 실제 대표 사진(assets/products/{stem}.jpg)을 히어로·확대 크롭·비교 컷에 그대로 활용해
 제품 일관성을 유지하고, 카테고리마다 다른 4가지 상세페이지 템플릿(패션 에디토리얼 · 뷰티/리빙 ·
@@ -10,12 +12,14 @@
   python3 tools/generate_details.py --all
   python3 tools/generate_details.py --only p5,elec1,lux1,lux_food1
   python3 tools/generate_details.py --all --quality 82
+  python3 tools/generate_details.py --only p1,elec2 --catalog catalog.json --out assets/details
 """
 import argparse
 import json
 import os
 import re
 import sys
+import tempfile
 import time
 
 from PIL import Image
@@ -27,7 +31,7 @@ sys.path.insert(0, HERE)
 from detailgen import content as C  # noqa: E402
 from detailgen import templates as T  # noqa: E402
 
-TMP = '/workspace/tmp/detailgen'
+TMP = os.environ.get('IS_DETAILGEN_TMP') or os.path.join(tempfile.gettempdir(), 'detailgen')
 OUT_DIR = os.path.join(ROOT, 'assets', 'details')
 FONT_PATH = os.path.join(ROOT, 'assets', 'fonts', 'PretendardVariable.woff2')
 WIDTH = 700
@@ -47,12 +51,19 @@ def chromium_env():
     return env
 
 
-def load_products():
+def load_products(catalog_path=None):
+    """catalog.json을 앱에 주입(window.__IS_CATALOG_OVERRIDE__)해 실제 하이드레이션 결과를 그대로 읽습니다.
+    file:// 에서도 동작하도록 index.html을 열고 IS.ready(오버라이드 즉시 적용)를 기다립니다."""
+    catalog_path = os.path.abspath(catalog_path or os.path.join(ROOT, 'catalog.json'))
+    with open(catalog_path, encoding='utf-8') as fh:
+        catalog = json.load(fh)
     with sync_playwright() as p:
         browser = p.chromium.launch(env=chromium_env())
         page = browser.new_page()
+        page.add_init_script('window.__IS_CATALOG_OVERRIDE__ = ' + json.dumps(catalog, ensure_ascii=False) + ';')
         page.goto('file://' + os.path.join(ROOT, 'index.html'), wait_until='load')
-        page.wait_for_timeout(300)
+        page.wait_for_function("() => window.IS && IS.BASE_PRODUCTS && IS.BASE_PRODUCTS.length > 0", timeout=15000)
+        page.wait_for_timeout(150)
         data = page.evaluate("""() => {
           const clean = (arr) => arr.map((p) => ({ ...p }));
           return {
@@ -107,6 +118,82 @@ def extract_stats(p):
     return toks
 
 
+FASHION_TYPE_GUESS = {
+    'hoodie': 'hoodie', 'hoodies': 'hoodie', 'jacket': 'denim_jacket', 'sneaker': 'sneaker', 'shoes': 'sneaker',
+    'sandal': 'sandal', 'bag': 'crossbag', 'crossbag': 'crossbag', 'shoulderbag': 'shoulderbag', 'backpack': 'backpack',
+    'trench': 'trench', 'coat': 'coat', 'scarf': 'scarf', 'padding': 'padding', 'belt': 'belt',
+    'sunglasses': 'sunglasses', 'cap': 'cap', 'beanie': 'beanie', 'cardigan': 'cardigan', 'knit': 'knit',
+    'slacks': 'slacks', 'jogger': 'slacks', 'skirt': 'skirt', 'dress': 'dress', 'suit': 'suit', 'blazer': 'blazer',
+    'watch': 'analogwatch', 'analogwatch': 'analogwatch', 'glasses': 'glasses', 'cardwallet': 'cardwallet',
+    'necklace': 'necklace', 'gloves': 'gloves', 'socks': 'socks', 'carryon': 'carryon', 'tote': 'tote',
+    'trunk': 'trunk', 'bracelet': 'bracelet', 'loafer': 'loafer', 'leather': 'leather',
+}
+FASHION_KEYWORDS = [
+    ('코트', 'coat'), ('블레이저', 'blazer'), ('재킷', 'denim_jacket'), ('자켓', 'denim_jacket'), ('수트', 'suit'),
+    ('가디건', 'cardigan'), ('니트', 'knit'), ('드레스', 'dress'), ('스커트', 'skirt'), ('슬랙스', 'slacks'),
+    ('팬츠', 'slacks'), ('후드', 'hoodie'), ('패딩', 'padding'), ('스니커즈', 'sneaker'), ('샌들', 'sandal'),
+    ('신발', 'sneaker'), ('부츠', 'sneaker'), ('백팩', 'backpack'), ('가방', 'crossbag'), ('머플러', 'scarf'),
+    ('스카프', 'scarf'), ('벨트', 'belt'), ('선글라스', 'sunglasses'), ('안경', 'glasses'), ('모자', 'cap'),
+    ('비니', 'beanie'), ('양말', 'socks'), ('장갑', 'gloves'), ('시계', 'analogwatch'), ('목걸이', 'necklace'),
+    ('지갑', 'cardwallet'), ('캐리어', 'carryon'), ('트렁크', 'trunk'), ('토트', 'tote'), ('로퍼', 'loafer'),
+]
+
+
+def fashion_item_for(p):
+    """카탈로그에 새로 추가된 상품(기존 FASHION_ITEMS에 없는 id)도 상세 이미지를 만들 수 있게 하는 범용 폴백."""
+    if p['id'] in C.FASHION_ITEMS:
+        return C.FASHION_ITEMS[p['id']]
+    typ_key = FASHION_TYPE_GUESS.get(str(p.get('shape') or '').lower(), '')
+    if typ_key not in C.FASHION_TYPES:
+        nm = p.get('name', '')
+        typ_key = next((tk for kw, tk in FASHION_KEYWORDS if kw in nm), 'hoodie')
+    if typ_key not in C.FASHION_TYPES:
+        typ_key = 'hoodie'
+    short = prefixless(p.get('name', ''), p.get('brand', ''))
+    fabric = p.get('tagline') or ' · '.join(p.get('tags') or ['프리미엄 소재'])
+    return (typ_key, short, fabric, '레귤러 핏 · 데일리')
+
+
+def beauty_item_for(p):
+    if p['id'] in C.BEAUTY_ITEMS:
+        return C.BEAUTY_ITEMS[p['id']]
+    tag = p.get('tagline', '')
+    parts = [x.strip() for x in tag.split('·') if x.strip()]
+    key1 = parts[0] if parts else p.get('name', '')
+    key2 = parts[1] if len(parts) > 1 else '매일 편안하게'
+    en = C.BRAND_EN.get(p.get('brand', ''), p.get('brand', '').upper())
+    nm = prefixless(p.get('name', ''), p.get('brand', ''))
+    return dict(
+        en=en, eyebrow=f'{key1}, 매일 써도 좋은 이유', big=nm, en_line=f'{en} {nm}',
+        band=f'{en} · {key1} · EVERY DAY',
+        q_black=f'{nm}이 궁금한가요?', q_accent=key2,
+        checks=[f'<mark>{key1}</mark>가 필요한 분', f'<mark>{key2}</mark>를 원하는 분',
+                f'<mark>{p.get("category", "")} 데일리</mark> 아이템을 찾는 분',
+                f'<mark>가볍고 실용적인</mark> 구성을 원하는 분', f'<mark>매일 반복해서 써도</mark> 부담 없는 분',
+                f'<mark>선물·집들이용</mark>으로도 좋은 분'],
+        info=[('KEY', tag or nm), ('HOW TO', '간단한 사용법으로 매일 편하게'), ('CARE', '사용 설명서 기준으로 관리')],
+    )
+
+
+def food_item_for(p):
+    if p['id'] in C.FOOD_ITEMS:
+        return C.FOOD_ITEMS[p['id']]
+    tag = p.get('tagline', '')
+    parts = [x.strip() for x in tag.split('·') if x.strip()]
+    nm = prefixless(p.get('name', ''), p.get('brand', ''))
+    grade = tag or nm
+    return dict(
+        kicker=tag or nm, q_tail=f'{nm}일까요?', grade=grade, origin=parts[0] if parts else nm,
+        storage='직사광선을 피해 서늘한 곳 보관 · 개봉 후 냉장',
+        claim=f'{p.get("brand", "")}의 {nm}. {tag}.',
+        closeup=tag or nm, flow='factory',
+        docs=[('원산지 증명서', parts[0] if parts else nm), ('품질 검사 성적서', '검사 합격')],
+        old_steps=['원료 수집', '대형 공장', '대량 생산', '유통 창고', '마트 진열', '최종 소비자'],
+        our_steps=['산지 직계약', '소량 생산 · 검수', '직송'],
+        gourmet=bool(p.get('isLuxury')),
+    )
+
+
 def build_content(p, data, stem, photo):
     platforms = data['platforms']
     offers = p.get('offers') or []
@@ -124,7 +211,7 @@ def build_content(p, data, stem, photo):
     )
 
     if fam in ('fashion', 'lux_fashion'):
-        item = C.FASHION_ITEMS[p['id']]
+        item = fashion_item_for(p)
         typ_key, short, fabric, fit = item
         typ = C.FASHION_TYPES[typ_key]
         lux = fam == 'lux_fashion'
@@ -148,7 +235,7 @@ def build_content(p, data, stem, photo):
         return d
 
     if fam == 'beauty':
-        d['beauty'] = C.BEAUTY_ITEMS[p['id']]
+        d['beauty'] = beauty_item_for(p)
         return d
 
     if fam == 'tech':
@@ -222,7 +309,7 @@ def build_content(p, data, stem, photo):
         return d
 
     if fam == 'food':
-        f = C.FOOD_ITEMS[p['id']]
+        f = food_item_for(p)
         d['food'] = f
         d['brand_point'] = '검증된 산지와 등급' if f.get('gourmet') else '검증된 원료'
         q_tail = f['q_tail']
@@ -264,12 +351,14 @@ def main():
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--quality', type=int, default=82)
     ap.add_argument('--out', default=OUT_DIR)
+    ap.add_argument('--catalog', default=os.path.join(ROOT, 'catalog.json'))
+    ap.add_argument('--photo-dir', default='')
     ap.add_argument('--keep-html', action='store_true')
     args = ap.parse_args()
 
     os.makedirs(TMP, exist_ok=True)
     os.makedirs(args.out, exist_ok=True)
-    data = load_products()
+    data = load_products(args.catalog)
     json.dump(data, open(os.path.join(TMP, 'products.json'), 'w'), ensure_ascii=False, indent=1)
 
     all_products = data['base'] + data['elec'] + data['ad'] + data['lux']
@@ -282,7 +371,7 @@ def main():
     jobs = []
     for p in all_products:
         stem = os.path.splitext(os.path.basename(p['photo']))[0]
-        photo = 'file://' + os.path.join(ROOT, p['photo'])
+        photo = 'file://' + (os.path.join(os.path.abspath(args.photo_dir), os.path.basename(p['photo'])) if args.photo_dir else os.path.join(ROOT, p['photo']))
         d = build_content(p, data, stem, photo)
         d['product'] = p
         d['id'] = p['id']

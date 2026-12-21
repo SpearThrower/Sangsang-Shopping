@@ -1,0 +1,3896 @@
+{
+ "schemaVersion": 1,
+ "meta": {
+  "weekLabel": "2026년 12월 4주차",
+  "updatedAt": "2026-12-21",
+  "note": "기본 99 + 번개전자 30 = 129종 실사 카탈로그",
+  "catalogVersion": "v16",
+  "updatedBy": "seed-v16",
+  "week": null
+ },
+ "luxuryHouses": {
+  "belluton": {
+   "id": "belluton",
+   "name": "벨루통",
+   "en": "BELLUTON",
+   "monogram": "B",
+   "founded": "1892",
+   "origin": "파리",
+   "color": "#4c1d95",
+   "accent": "#d4af37",
+   "soft": "#f5f3ff",
+   "dark": "#2e1065",
+   "motif": "모노그램 캔버스",
+   "tagline": "파리 모노그램 메종",
+   "zone": "fashion",
+   "line": "boutique",
+   "categories": [
+    "가방",
+    "트렁크",
+    "트렌치코트",
+    "가죽 액세서리"
+   ],
+   "categoryLabel": "가방 · 트렁크 · 트렌치코트 · 가죽 액세서리",
+   "signature": "모노그램 하드 트렁크 & 트렌치 코트",
+   "history": "1892년 파리 생토노레 거리의 작은 트렁크 공방에서 시작된 가상 메종. 반복되는 B 모노그램 캔버스와 금장 하드웨어로 사랑받으며, 오늘날에는 하드 트렁크, 트렌치 코트, 가죽 액세서리의 대명사가 되었습니다."
+  },
+  "chanelia": {
+   "id": "chanelia",
+   "name": "샤넬리아",
+   "en": "CHANELIA",
+   "monogram": "C",
+   "founded": "1913",
+   "origin": "파리",
+   "color": "#111827",
+   "accent": "#d9c7a3",
+   "soft": "#faf7f0",
+   "dark": "#000000",
+   "motif": "트위드 & 퀼팅",
+   "tagline": "트위드와 퀼팅의 메종",
+   "zone": "fashion",
+   "line": "boutique",
+   "categories": [
+    "트위드 자켓",
+    "캐시미어 코트",
+    "드레스",
+    "니치 향수",
+    "18K 주얼리"
+   ],
+   "categoryLabel": "트위드 자켓 · 캐시미어 코트 · 드레스 · 니치 향수 · 18K 주얼리",
+   "signature": "트위드 자켓 & 18K 퀼팅 주얼리",
+   "history": "1913년 파리 캉봉 거리에서 시작된 가상 꾸튀르 하우스. 몸판을 자유롭게 움직이게 만든 트위드 자켓과 다이아몬드 퀼팅 패턴으로 100년 넘게 여성복의 문법을 바꿔 왔습니다. 블랙과 크림의 대비, 퀼팅 18K 주얼리와 니치 향수가 시그니처입니다."
+  },
+  "guccio": {
+   "id": "guccio",
+   "name": "구치오",
+   "en": "GUCCIO",
+   "monogram": "G",
+   "founded": "1921",
+   "origin": "피렌체",
+   "color": "#14532d",
+   "accent": "#b91c1c",
+   "soft": "#f0fdf4",
+   "dark": "#052e16",
+   "motif": "이탈리안 헤리티지",
+   "tagline": "피렌체 헤리티지 하우스",
+   "zone": "fashion",
+   "line": "boutique",
+   "categories": [
+    "이탈리안 수트",
+    "벨벳 블레이저",
+    "드레스",
+    "가죽 잡화"
+   ],
+   "categoryLabel": "이탈리안 수트 · 벨벳 블레이저 · 드레스 · 가죽 잡화",
+   "signature": "캐시미어 수트 & 벨벳 블레이저",
+   "history": "1921년 피렌체의 가죽 공방에서 출발한 가상 이탈리아 메종. 에메랄드 그린과 버건디 컬러, 승마 안장에서 영감을 받은 금장 디테일이 상징입니다. 테일러링 수트와 벨벳 블레이저, 드레스, 가죽 잡화로 이탈리안 장인 정신을 이어 갑니다."
+  },
+  "hermiss": {
+   "id": "hermiss",
+   "name": "에르미스",
+   "en": "HERMISS",
+   "monogram": "H",
+   "founded": "1837",
+   "origin": "파리",
+   "color": "#f97316",
+   "accent": "#7c2d12",
+   "soft": "#fff7ed",
+   "dark": "#9a3412",
+   "motif": "새들 & 오렌지",
+   "tagline": "새들과 오렌지의 메종",
+   "zone": "fashion",
+   "line": "boutique",
+   "categories": [
+    "케이프 코트",
+    "실크 드레스",
+    "레더백",
+    "투르비용 워치",
+    "향수"
+   ],
+   "categoryLabel": "패션(케이프 코트·실크 드레스·레더백) · 시계(투르비용 워치) · 향수",
+   "signature": "케이프 코트 & 실크 드레스",
+   "history": "1837년 파리에서 마구 공방으로 출발한 가상 메종. 시그니처 오렌지 컬러 박스와 안장 바느질에서 영감을 받은 H 모티프가 상징입니다. 케이프 코트, 실크 드레스, 레더백, 투르비용 워치, 향수까지 장인 정신을 담은 오브제를 선보입니다."
+  },
+  "sandomenico": {
+   "id": "sandomenico",
+   "name": "산도메니코",
+   "en": "SAN DOMENICO",
+   "monogram": "S",
+   "founded": "1968",
+   "origin": "시칠리아",
+   "color": "#166534",
+   "accent": "#e6c56b",
+   "soft": "#f0fdf4",
+   "dark": "#14532d",
+   "motif": "시칠리아 올리브 과수원",
+   "tagline": "시칠리아 프리미엄 미식 하우스",
+   "zone": "gourmet",
+   "line": "gourmet",
+   "categories": [
+    "이탈리안 올리브오일",
+    "화이트 트러플 오일"
+   ],
+   "categoryLabel": "이탈리안 올리브오일 · 화이트 트러플 오일 미식",
+   "signature": "시칠리아 엑스트라 버진 올리브오일 & 화이트 트러플 오일",
+   "history": "1968년 시칠리아 남서부의 올리브 과수원에서 시작된 가상 미식 하우스. 지중해 햇살을 머금은 콜드프레스 엑스트라 버진 올리브오일과 화이트 트러플 오일만을 고메 식품관에서 선보입니다."
+  },
+  "miyazakiprime": {
+   "id": "miyazakiprime",
+   "name": "미야자키 프라임",
+   "en": "MIYAZAKI PRIME",
+   "monogram": "M",
+   "founded": "2016",
+   "origin": "미야자키",
+   "color": "#7f1d1d",
+   "accent": "#e8c17a",
+   "soft": "#fef2f2",
+   "dark": "#450a0a",
+   "motif": "A5 와규 마블링",
+   "tagline": "미야자키 A5 와규 전문",
+   "zone": "gourmet",
+   "line": "gourmet",
+   "categories": [
+    "A5 와규"
+   ],
+   "categoryLabel": "A5 미야자키 와규 · 프리미엄 정육",
+   "signature": "A5 미야자키 와규 마블링 로스 세트",
+   "history": "미야자키의 지정 목장에서 키운 A5 등급 와규만을 취급하는 가상 정육 브랜드. 섬세한 마블링과 당일 손질한 로스·스테이크 부위를 프리미엄 보냉배송으로 선보입니다."
+  },
+  "tamraorchard": {
+   "id": "tamraorchard",
+   "name": "탐라과원",
+   "en": "TAMRA ORCHARD",
+   "monogram": "T",
+   "founded": "1998",
+   "origin": "제주 서귀포",
+   "color": "#c2410c",
+   "accent": "#f7d78a",
+   "soft": "#fffbeb",
+   "dark": "#78350f",
+   "motif": "제주 탐라 과수원",
+   "tagline": "제주 탐라 과수원 직송",
+   "zone": "gourmet",
+   "line": "gourmet",
+   "categories": [
+    "제주 애플망고",
+    "제주 과일"
+   ],
+   "categoryLabel": "제주 서귀포 애플망고 · 제주 프리미엄 과일",
+   "signature": "제주 서귀포 프리미엄 애플망고 VIP 기프트",
+   "history": "1998년 제주 서귀포에서 시작된 가상 과수원 브랜드. 당도 선별 애플망고와 제주 한라봉·감귤만을 산지직송 선물 상자로 보내 드립니다."
+  },
+  "laduel": {
+   "id": "laduel",
+   "name": "라뒤엘",
+   "en": "LADUEL",
+   "monogram": "L",
+   "founded": "1994",
+   "origin": "파리",
+   "color": "#3f1d2e",
+   "accent": "#e8c17a",
+   "soft": "#fdf6f0",
+   "dark": "#2a1220",
+   "motif": "블랙 트러플 가나슈",
+   "tagline": "파리지앵 파티세리",
+   "zone": "gourmet",
+   "line": "gourmet",
+   "categories": [
+    "파티세리 케이크"
+   ],
+   "categoryLabel": "프렌치 파티세리 · 블랙 트러플 가나슈 케이크",
+   "signature": "블랙 트러플 가나슈 케이크",
+   "history": "1994년 파리 마레 지구에 문을 연 가상 파티세리. 발로나 초콜릿과 블랙 트러플로 만든 가나슈 케이크 한 가지에만 집중해 당일 제조·냉장 배송합니다."
+  },
+  "caspia": {
+   "id": "caspia",
+   "name": "카스피아",
+   "en": "CASPIA",
+   "monogram": "C",
+   "founded": "1991",
+   "origin": "파리",
+   "color": "#1e293b",
+   "accent": "#d7dee7",
+   "soft": "#f8fafc",
+   "dark": "#0f172a",
+   "motif": "임페리얼 오세트라 캐비어",
+   "tagline": "캐비어 하우스",
+   "zone": "gourmet",
+   "line": "gourmet",
+   "categories": [
+    "캐비어"
+   ],
+   "categoryLabel": "임페리얼 캐비어 · 블리니 기프트",
+   "signature": "임페리얼 오세트라 캐비어 & 블리니",
+   "history": "1991년 파리에서 시작된 가상 캐비어 하우스. 0호 임페리얼 오세트라 캐비어와 블리니, 자개 스푼을 한정 수입 기프트 세트로 선보입니다."
+  },
+  "bangolson": {
+   "id": "bangolson",
+   "name": "방앤올슨",
+   "en": "BANG & OLSON",
+   "monogram": "B",
+   "founded": "1925",
+   "origin": "스트루어",
+   "color": "#0c4a6e",
+   "accent": "#f59e0b",
+   "soft": "#f0f9ff",
+   "dark": "#082f49",
+   "motif": "진공관 & 월넛 사운드",
+   "tagline": "하이엔드 오디오 아틀리에",
+   "zone": "tech",
+   "line": "tech",
+   "categories": [
+    "하이엔드 오디오"
+   ],
+   "categoryLabel": "하이엔드 오디오 · 진공관 사운드",
+   "signature": "빈티지 진공관 오디오 세트",
+   "history": "1925년 덴마크 스트루어에서 시작된 가상 하이엔드 오디오 아틀리에. 진공관 앰프와 월넛 스피커로 음악 본연의 질감을 재현하며, 백화점 테크·오디오 전문관에서만 선보입니다."
+  }
+ },
+ "luxuryZones": {
+  "boutique": {
+   "label": "패션·럭셔리",
+   "title": "🏛️ 패션·럭셔리 하우스",
+   "sub": "4개 가상 패러디 메종"
+  },
+  "gourmet": {
+   "label": "고메 식품관",
+   "title": "🍽️ 고메 식품관 브랜드",
+   "sub": "5개 가상 미식 브랜드"
+  },
+  "tech": {
+   "label": "테크·오디오",
+   "title": "🎧 테크·오디오 브랜드",
+   "sub": "하이엔드 오디오 전문"
+  }
+ },
+ "baseSpecs": [
+  {
+   "id": "p1",
+   "photo": "assets/products/p1.jpg",
+   "brand": "아우라랩스",
+   "name": "아우라랩스 무선헤드폰",
+   "category": "테크",
+   "msrp": 159000,
+   "street": 109000,
+   "shape": "headphones",
+   "palette": [
+    "#6366f1",
+    "#c7d2fe"
+   ],
+   "tagline": "ANC 노이즈캔슬링 · 48시간 재생",
+   "tags": [
+    "무료배송",
+    "노이즈캔슬링"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 2314,
+   "anchor": 0,
+   "platforms": [
+    "coupbang",
+    "nava",
+    "12st"
+   ]
+  },
+  {
+   "id": "p2",
+   "photo": "assets/products/p2.jpg",
+   "brand": "펄스메이커",
+   "name": "펄스메이커 미니 빔프로젝터",
+   "category": "테크",
+   "msrp": 279000,
+   "street": 189000,
+   "shape": "projector",
+   "palette": [
+    "#0284c7",
+    "#bae6fd"
+   ],
+   "tagline": "120인치 풀HD 캐스트 · 자동초점",
+   "tags": [
+    "무료배송",
+    "미러링"
+   ],
+   "badge": "신상",
+   "rating": 4.7,
+   "reviews": 842,
+   "anchor": 1
+  },
+  {
+   "id": "p3",
+   "photo": "assets/products/p3.jpg",
+   "brand": "키위랩스",
+   "name": "키위랩스 무선 기계식 키보드",
+   "category": "테크",
+   "msrp": 139000,
+   "street": 89000,
+   "shape": "keyboard",
+   "palette": [
+    "#f97316",
+    "#fed7aa"
+   ],
+   "tagline": "저소음 적축 · 무선 3모드",
+   "tags": [
+    "무료배송",
+    "적축"
+   ],
+   "badge": "인기",
+   "rating": 4.9,
+   "reviews": 1206,
+   "anchor": 2,
+   "platforms": [
+    "12st",
+    "coupbang",
+    "alibana"
+   ]
+  },
+  {
+   "id": "p4",
+   "photo": "assets/products/p4.jpg",
+   "brand": "클라우드핏",
+   "name": "클라우드핏 스마트워치",
+   "category": "테크",
+   "msrp": 239000,
+   "street": 169000,
+   "shape": "watch",
+   "palette": [
+    "#8b5cf6",
+    "#ddd6fe"
+   ],
+   "tagline": "혈중산소·수면코칭 · 7일 배터리",
+   "tags": [
+    "무료배송",
+    "GPS"
+   ],
+   "badge": "베스트",
+   "rating": 4.6,
+   "reviews": 963,
+   "anchor": 3
+  },
+  {
+   "id": "p5",
+   "photo": "assets/products/p5.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 프리미엄 헤비 후드",
+   "category": "패션",
+   "msrp": 229000,
+   "street": 159000,
+   "shape": "hoodie",
+   "palette": [
+    "#10b981",
+    "#a7f3d0"
+   ],
+   "tagline": "480g 헤비웨이트 · 프리미엄 면 100%",
+   "tags": [
+    "프리미엄",
+    "오버핏"
+   ],
+   "badge": "MD추천",
+   "rating": 4.8,
+   "reviews": 3102,
+   "anchor": 4,
+   "platforms": [
+    "otsinsa",
+    "coupbang",
+    "nava"
+   ]
+  },
+  {
+   "id": "p6",
+   "photo": "assets/products/p6.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 셀비지 데님 트러커 자켓",
+   "category": "패션",
+   "msrp": 419000,
+   "street": 289000,
+   "shape": "jacket",
+   "palette": [
+    "#3b82f6",
+    "#bfdbfe"
+   ],
+   "tagline": "13oz 셀비지 데님 · 빈티지 워싱",
+   "tags": [
+    "프리미엄",
+    "데님"
+   ],
+   "badge": "시즌오프",
+   "rating": 4.7,
+   "reviews": 745,
+   "anchor": 0,
+   "platforms": [
+    "otsinsa",
+    "coupbang",
+    "nava"
+   ]
+  },
+  {
+   "id": "p7",
+   "photo": "assets/products/p7.jpg",
+   "brand": "솔라클럽",
+   "name": "솔라클럽 캔버스 스니커즈",
+   "category": "패션",
+   "msrp": 99000,
+   "street": 59000,
+   "shape": "sneaker",
+   "palette": [
+    "#ef4444",
+    "#fecaca"
+   ],
+   "tagline": "쿠션 인솔 · 4계절 데일리",
+   "tags": [
+    "무료배송",
+    "발편한"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1888,
+   "anchor": 1
+  },
+  {
+   "id": "p8",
+   "photo": "assets/products/p8.jpg",
+   "brand": "노매드백",
+   "name": "노매드백 미니 크로스백",
+   "category": "패션",
+   "msrp": 69000,
+   "street": 42000,
+   "shape": "bag",
+   "palette": [
+    "#f59e0b",
+    "#fde68a"
+   ],
+   "tagline": "데일리 나일론 · 3포켓",
+   "tags": [
+    "무료배송",
+    "경량"
+   ],
+   "badge": "신상",
+   "rating": 4.7,
+   "reviews": 512,
+   "anchor": 2
+  },
+  {
+   "id": "p9",
+   "photo": "assets/products/p9.jpg",
+   "brand": "바삭팩토리",
+   "name": "바삭팩토리 프로틴칩",
+   "category": "식품",
+   "msrp": 32000,
+   "street": 21900,
+   "shape": "chips",
+   "palette": [
+    "#f97316",
+    "#fde68a"
+   ],
+   "tagline": "12봉 박스 세트 · 1봉당 단백질 15g",
+   "tags": [
+    "무료배송",
+    "12봉"
+   ],
+   "badge": "베스트",
+   "rating": 4.9,
+   "reviews": 4210,
+   "anchor": 3,
+   "platforms": [
+    "coupbang",
+    "nava",
+    "12st"
+   ]
+  },
+  {
+   "id": "p10",
+   "photo": "assets/products/p10.jpg",
+   "brand": "그린빈",
+   "name": "그린빈 콜드브루 원액 12병",
+   "category": "식품",
+   "msrp": 39000,
+   "street": 24900,
+   "shape": "bottle",
+   "palette": [
+    "#92400e",
+    "#e7c9a5"
+   ],
+   "tagline": "100% 아라비카 · 무가당",
+   "tags": [
+    "무료배송",
+    "12병"
+   ],
+   "badge": "인기",
+   "rating": 4.8,
+   "reviews": 1530,
+   "anchor": 4
+  },
+  {
+   "id": "p11",
+   "photo": "assets/products/p11.jpg",
+   "brand": "제로바이트",
+   "name": "제로바이트 저당 그래놀라 6팩",
+   "category": "식품",
+   "msrp": 27000,
+   "street": 17900,
+   "shape": "granola",
+   "palette": [
+    "#eab308",
+    "#fef08a"
+   ],
+   "tagline": "당류 2g · 견과 듬뿍",
+   "tags": [
+    "무료배송",
+    "6팩"
+   ],
+   "badge": "다이어트",
+   "rating": 4.6,
+   "reviews": 680,
+   "anchor": 0
+  },
+  {
+   "id": "p12",
+   "photo": "assets/products/p12.jpg",
+   "brand": "말차하우스",
+   "name": "말차하우스 제주 말차 라떼 20포",
+   "category": "식품",
+   "msrp": 24000,
+   "street": 15900,
+   "shape": "matcha",
+   "palette": [
+    "#22c55e",
+    "#bbf7d0"
+   ],
+   "tagline": "제주 유기농 말차 · 20포",
+   "tags": [
+    "무료배송",
+    "20포"
+   ],
+   "badge": "인기",
+   "rating": 4.8,
+   "reviews": 1109,
+   "anchor": 1
+  },
+  {
+   "id": "p13",
+   "photo": "assets/products/p13.jpg",
+   "brand": "모던웍스",
+   "name": "모던웍스 인체공학 의자",
+   "category": "리빙",
+   "msrp": 359000,
+   "street": 239000,
+   "shape": "chair",
+   "palette": [
+    "#475569",
+    "#cbd5e1"
+   ],
+   "tagline": "허리받침 · 4D 팔걸이",
+   "tags": [
+    "무료배송",
+    "설치배송"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 2875,
+   "anchor": 2
+  },
+  {
+   "id": "p14",
+   "photo": "assets/products/p14.jpg",
+   "brand": "노르딕홈",
+   "name": "노르딕홈 에스프레소 머신",
+   "category": "리빙",
+   "msrp": 289000,
+   "street": 199000,
+   "shape": "espresso",
+   "palette": [
+    "#7c3aed",
+    "#ddd6fe"
+   ],
+   "tagline": "15바 압력 · 밀크프로더 포함",
+   "tags": [
+    "무료배송",
+    "15바"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 1320,
+   "anchor": 3
+  },
+  {
+   "id": "p15",
+   "photo": "assets/products/p15.jpg",
+   "brand": "루미에어",
+   "name": "루미에어 온열 무드등",
+   "category": "리빙",
+   "msrp": 59000,
+   "street": 32000,
+   "shape": "lamp",
+   "palette": [
+    "#f59e0b",
+    "#fef3c7"
+   ],
+   "tagline": "3단계 밝기 · 타이머",
+   "tags": [
+    "무료배송",
+    "무드등"
+   ],
+   "badge": "신상",
+   "rating": 4.7,
+   "reviews": 394,
+   "anchor": 4
+  },
+  {
+   "id": "p16",
+   "photo": "assets/products/p16.jpg",
+   "brand": "코지룸",
+   "name": "코지룸 호텔급 메모리폼 베개",
+   "category": "리빙",
+   "msrp": 89000,
+   "street": 54000,
+   "shape": "pillow",
+   "palette": [
+    "#06b6d4",
+    "#cffafe"
+   ],
+   "tagline": "체형 맞춤 경추지지",
+   "tags": [
+    "무료배송",
+    "호텔급"
+   ],
+   "badge": "MD추천",
+   "rating": 4.8,
+   "reviews": 990,
+   "anchor": 0
+  },
+  {
+   "id": "p17",
+   "photo": "assets/products/p17.jpg",
+   "brand": "브릭스튜디오",
+   "name": "브릭스튜디오 원목 수납 트롤리",
+   "category": "리빙",
+   "msrp": 79000,
+   "street": 49000,
+   "shape": "trolley",
+   "palette": [
+    "#84cc16",
+    "#d9f99d"
+   ],
+   "tagline": "3단 원목 · 바퀴 포함",
+   "tags": [
+    "무료배송",
+    "3단"
+   ],
+   "badge": "인기",
+   "rating": 4.6,
+   "reviews": 452,
+   "anchor": 1
+  },
+  {
+   "id": "p18",
+   "photo": "assets/products/p18.jpg",
+   "brand": "모노스택",
+   "name": "모노스택 알루미늄 노트북 거치대",
+   "category": "테크",
+   "msrp": 49000,
+   "street": 29900,
+   "shape": "laptopstand",
+   "palette": [
+    "#64748b",
+    "#cbd5e1"
+   ],
+   "tagline": "6단 높이조절 · 접이식",
+   "tags": [
+    "무료배송",
+    "접이식"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 842,
+   "anchor": 0
+  },
+  {
+   "id": "p19",
+   "photo": "assets/products/p19.jpg",
+   "brand": "볼트버드",
+   "name": "볼트버드 미니 보조배터리 10000mAh",
+   "category": "테크",
+   "msrp": 39000,
+   "street": 24900,
+   "shape": "powerbank",
+   "palette": [
+    "#0ea5e9",
+    "#bae6fd"
+   ],
+   "tagline": "초고속 30W · 도킹형",
+   "tags": [
+    "무료배송",
+    "30W"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1533,
+   "anchor": 1
+  },
+  {
+   "id": "p20",
+   "photo": "assets/products/p20.jpg",
+   "brand": "글린트랩",
+   "name": "글린트랩 무선 마우스",
+   "category": "테크",
+   "msrp": 35000,
+   "street": 19900,
+   "shape": "mouse",
+   "palette": [
+    "#a855f7",
+    "#e9d5ff"
+   ],
+   "tagline": "무소음 클릭 · 듀얼 연결",
+   "tags": [
+    "무료배송",
+    "무소음"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 487,
+   "anchor": 2
+  },
+  {
+   "id": "p21",
+   "photo": "assets/products/p21.jpg",
+   "brand": "픽셀포지",
+   "name": "픽셀포지 스마트 체중계",
+   "category": "테크",
+   "msrp": 59000,
+   "street": 34900,
+   "shape": "scale",
+   "palette": [
+    "#14b8a6",
+    "#99f6e4"
+   ],
+   "tagline": "체성분 12종 측정 · 앱 연동",
+   "tags": [
+    "무료배송",
+    "체성분"
+   ],
+   "badge": "인기",
+   "rating": 4.5,
+   "reviews": 690,
+   "anchor": 3
+  },
+  {
+   "id": "p22",
+   "photo": "assets/products/p22.jpg",
+   "brand": "에코펄스",
+   "name": "에코펄스 ANC 이어버드",
+   "category": "테크",
+   "msrp": 149000,
+   "street": 89000,
+   "shape": "earbuds",
+   "palette": [
+    "#6366f1",
+    "#c7d2fe"
+   ],
+   "tagline": "액티브 노이즈캔슬링 · 32시간",
+   "tags": [
+    "무료배송",
+    "ANC"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 2045,
+   "anchor": 4
+  },
+  {
+   "id": "p23",
+   "photo": "assets/products/p23.jpg",
+   "brand": "슬림덕",
+   "name": "슬림덕 데스크 모니터 라이트",
+   "category": "테크",
+   "msrp": 49000,
+   "street": 27900,
+   "shape": "monitorlight",
+   "palette": [
+    "#475569",
+    "#e2e8f0"
+   ],
+   "tagline": "무단차 조광 · 3가지 색온도",
+   "tags": [
+    "무료배송",
+    "눈부심 방지"
+   ],
+   "badge": "MD추천",
+   "rating": 4.7,
+   "reviews": 735,
+   "anchor": 0
+  },
+  {
+   "id": "p24",
+   "photo": "assets/products/p24.jpg",
+   "brand": "하이프레임",
+   "name": "하이프레임 4K 웹캠",
+   "category": "테크",
+   "msrp": 89000,
+   "street": 54900,
+   "shape": "webcam",
+   "palette": [
+    "#334155",
+    "#cbd5e1"
+   ],
+   "tagline": "노이즈 캔슬 마이크 · 자동 초점",
+   "tags": [
+    "무료배송",
+    "4K"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 318,
+   "anchor": 1
+  },
+  {
+   "id": "p25",
+   "photo": "assets/products/p25.jpg",
+   "brand": "액션볼트",
+   "name": "액션볼트 5K 액션캠",
+   "category": "테크",
+   "msrp": 329000,
+   "street": 219000,
+   "shape": "actioncam",
+   "palette": [
+    "#f97316",
+    "#fed7aa"
+   ],
+   "tagline": "손떨림 보정 · 30m 방수",
+   "tags": [
+    "무료배송",
+    "방수"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 954,
+   "anchor": 2
+  },
+  {
+   "id": "p26",
+   "photo": "assets/products/p26.jpg",
+   "brand": "위글샷",
+   "name": "위글샷 미니 블루투스 스피커",
+   "category": "테크",
+   "msrp": 69000,
+   "street": 39900,
+   "shape": "speaker",
+   "palette": [
+    "#0ea5e9",
+    "#bae6fd"
+   ],
+   "tagline": "IPX7 방수 · 18시간 재생",
+   "tags": [
+    "무료배송",
+    "방수"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 1120,
+   "anchor": 3
+  },
+  {
+   "id": "p27",
+   "photo": "assets/products/p27.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 클래식 캐시미어 트렌치코트",
+   "category": "패션",
+   "msrp": 890000,
+   "street": 590000,
+   "shape": "trench",
+   "palette": [
+    "#d6b28a",
+    "#f5e6d3"
+   ],
+   "tagline": "캐시미어 블렌드 · 허리 벨트",
+   "tags": [
+    "프리미엄",
+    "트렌치"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 421,
+   "anchor": 4,
+   "platforms": [
+    "otsinsa",
+    "nava",
+    "12st"
+   ]
+  },
+  {
+   "id": "p28",
+   "photo": "assets/products/p28.jpg",
+   "brand": "울버드",
+   "name": "울버드 캐시미어 블렌드 머플러",
+   "category": "패션",
+   "msrp": 59000,
+   "street": 32900,
+   "shape": "scarf",
+   "palette": [
+    "#9f1239",
+    "#fecdd3"
+   ],
+   "tagline": "극세사 울 70% · 180cm",
+   "tags": [
+    "무료배송",
+    "겨울"
+   ],
+   "badge": "MD추천",
+   "rating": 4.8,
+   "reviews": 612,
+   "anchor": 0
+  },
+  {
+   "id": "p29",
+   "photo": "assets/products/p29.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 프리미엄 구스다운 패딩",
+   "category": "패션",
+   "msrp": 990000,
+   "street": 690000,
+   "shape": "padding",
+   "palette": [
+    "#111827",
+    "#6b7280"
+   ],
+   "tagline": "헝가리 구스다운 90% · 방풍",
+   "tags": [
+    "프리미엄",
+    "구스다운"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1780,
+   "anchor": 1,
+   "exclusivePlatform": "otsinsa"
+  },
+  {
+   "id": "p30",
+   "photo": "assets/products/p30.jpg",
+   "brand": "스트랩원",
+   "name": "스트랩원 천연 레더 벨트",
+   "category": "패션",
+   "msrp": 45000,
+   "street": 26900,
+   "shape": "belt",
+   "palette": [
+    "#78350f",
+    "#d6b28a"
+   ],
+   "tagline": "이탈리안 소가죽 · 자동 버클",
+   "tags": [
+    "무료배송",
+    "소가죽"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 288,
+   "anchor": 2
+  },
+  {
+   "id": "p31",
+   "photo": "assets/products/p31.jpg",
+   "brand": "선셋로드",
+   "name": "선셋로드 편광 선글라스",
+   "category": "패션",
+   "msrp": 79000,
+   "street": 39900,
+   "shape": "sunglasses",
+   "palette": [
+    "#f59e0b",
+    "#fde68a"
+   ],
+   "tagline": "UV400 · 데일리 라운드",
+   "tags": [
+    "무료배송",
+    "UV400"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 934,
+   "anchor": 3
+  },
+  {
+   "id": "p32",
+   "photo": "assets/products/p32.jpg",
+   "brand": "캡스톤",
+   "name": "캡스톤 워시드 볼캡",
+   "category": "패션",
+   "msrp": 32000,
+   "street": 19900,
+   "shape": "cap",
+   "palette": [
+    "#1e3a8a",
+    "#bfdbfe"
+   ],
+   "tagline": "오염 방수 코팅 · 6패널",
+   "tags": [
+    "무료배송",
+    "데일리"
+   ],
+   "badge": "신상",
+   "rating": 4.5,
+   "reviews": 356,
+   "anchor": 4
+  },
+  {
+   "id": "p33",
+   "photo": "assets/products/p33.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 캐시미어 블렌드 가디건",
+   "category": "패션",
+   "msrp": 459000,
+   "street": 329000,
+   "shape": "cardigan",
+   "palette": [
+    "#a16207",
+    "#fde68a"
+   ],
+   "tagline": "캐시미어 40% · 오버핏 라운드",
+   "tags": [
+    "프리미엄",
+    "가디건"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 823,
+   "anchor": 0,
+   "exclusivePlatform": "otsinsa"
+  },
+  {
+   "id": "p34",
+   "photo": "assets/products/p34.jpg",
+   "brand": "트레일팩",
+   "name": "트레일팩 데일리 백팩",
+   "category": "패션",
+   "msrp": 89000,
+   "street": 49900,
+   "shape": "backpack",
+   "palette": [
+    "#0f766e",
+    "#99f6e4"
+   ],
+   "tagline": "20L 대용량 · 노트북 수납",
+   "tags": [
+    "무료배송",
+    "20L"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1467,
+   "anchor": 1
+  },
+  {
+   "id": "p35",
+   "photo": "assets/products/p35.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 테일러드 울 트라우저",
+   "category": "패션",
+   "msrp": 379000,
+   "street": 249000,
+   "shape": "jogger",
+   "palette": [
+    "#374151",
+    "#d1d5db"
+   ],
+   "tagline": "이탈리안 울 100% · 테이퍼드 핏",
+   "tags": [
+    "프리미엄",
+    "울"
+   ],
+   "badge": "인기",
+   "rating": 4.6,
+   "reviews": 711,
+   "anchor": 2,
+   "exclusivePlatform": "otsinsa"
+  },
+  {
+   "id": "p36",
+   "photo": "assets/products/p36.jpg",
+   "brand": "버블팜",
+   "name": "버블팜 유기농 콤부차 12병",
+   "category": "식품",
+   "msrp": 36000,
+   "street": 22900,
+   "shape": "kombucha",
+   "palette": [
+    "#f59e0b",
+    "#fde68a"
+   ],
+   "tagline": "제로 슈거 · 120ml 12병",
+   "tags": [
+    "무료배송",
+    "12병"
+   ],
+   "badge": "베스트",
+   "rating": 4.7,
+   "reviews": 1012,
+   "anchor": 3
+  },
+  {
+   "id": "p37",
+   "photo": "assets/products/p37.jpg",
+   "brand": "아몬드웨이",
+   "name": "아몬드웨이 아몬드 브리즈 16팩",
+   "category": "식품",
+   "msrp": 32000,
+   "street": 19900,
+   "shape": "almondmilk",
+   "palette": [
+    "#fef3c7",
+    "#fde68a"
+   ],
+   "tagline": "고소한 아몬드 100% · 무첨가",
+   "tags": [
+    "무료배송",
+    "16팩"
+   ],
+   "badge": "인기",
+   "rating": 4.8,
+   "reviews": 1340,
+   "anchor": 4
+  },
+  {
+   "id": "p38",
+   "photo": "assets/products/p38.jpg",
+   "brand": "너트데이",
+   "name": "너트데이 하루한봉 견과류 30봉",
+   "category": "식품",
+   "msrp": 39000,
+   "street": 24900,
+   "shape": "nuts",
+   "palette": [
+    "#a16207",
+    "#fde68a"
+   ],
+   "tagline": "매일 한 봉 · 25g 30포",
+   "tags": [
+    "무료배송",
+    "30봉"
+   ],
+   "badge": "MD추천",
+   "rating": 4.7,
+   "reviews": 845,
+   "anchor": 0
+  },
+  {
+   "id": "p39",
+   "photo": "assets/products/p39.jpg",
+   "brand": "드립하우스",
+   "name": "드립하우스 드립백 30개입",
+   "category": "식품",
+   "msrp": 33000,
+   "street": 20900,
+   "shape": "dripbag",
+   "palette": [
+    "#78350f",
+    "#e7c9a5"
+   ],
+   "tagline": "스페셜티 원두 · 10g 30봉",
+   "tags": [
+    "무료배송",
+    "30개입"
+   ],
+   "badge": "베스트",
+   "rating": 4.9,
+   "reviews": 2210,
+   "anchor": 1
+  },
+  {
+   "id": "p40",
+   "photo": "assets/products/p40.jpg",
+   "brand": "빌드업",
+   "name": "빌드업 유청 프로틴 쉐이크 20팩",
+   "category": "식품",
+   "msrp": 49000,
+   "street": 30900,
+   "shape": "protein",
+   "palette": [
+    "#7c3aed",
+    "#ddd6fe"
+   ],
+   "tagline": "단백질 27g · 초코맛",
+   "tags": [
+    "무료배송",
+    "20팩"
+   ],
+   "badge": "인기",
+   "rating": 4.6,
+   "reviews": 654,
+   "anchor": 2
+  },
+  {
+   "id": "p41",
+   "photo": "assets/products/p41.jpg",
+   "brand": "카카오페어",
+   "name": "카카오페어 무설탕 다크초콜릿 12개",
+   "category": "식품",
+   "msrp": 30000,
+   "street": 18900,
+   "shape": "darkchoco",
+   "palette": [
+    "#451a03",
+    "#d6b28a"
+   ],
+   "tagline": "카카오 85% · 말토스 제로",
+   "tags": [
+    "무료배송",
+    "무설탕"
+   ],
+   "badge": "다이어트",
+   "rating": 4.7,
+   "reviews": 902,
+   "anchor": 3
+  },
+  {
+   "id": "p42",
+   "photo": "assets/products/p42.jpg",
+   "brand": "스파크린",
+   "name": "스파크린 탄산수 20병",
+   "category": "식품",
+   "msrp": 24000,
+   "street": 14900,
+   "shape": "sparkling",
+   "palette": [
+    "#38bdf8",
+    "#e0f2fe"
+   ],
+   "tagline": "제로 칼로리 · 500ml 20병",
+   "tags": [
+    "무료배송",
+    "20병"
+   ],
+   "badge": "인기",
+   "rating": 4.5,
+   "reviews": 445,
+   "anchor": 4
+  },
+  {
+   "id": "p43",
+   "photo": "assets/products/p43.jpg",
+   "brand": "흑임자당",
+   "name": "흑임자당 흑임자 라떼 20포",
+   "category": "식품",
+   "msrp": 26000,
+   "street": 16900,
+   "shape": "blacksesame",
+   "palette": [
+    "#374151",
+    "#d1d5db"
+   ],
+   "tagline": "국산 흑임자 35% · 무가당",
+   "tags": [
+    "무료배송",
+    "20포"
+   ],
+   "badge": "신상",
+   "rating": 4.7,
+   "reviews": 377,
+   "anchor": 0
+  },
+  {
+   "id": "p44",
+   "photo": "assets/products/p44.jpg",
+   "brand": "시더무드",
+   "name": "시더무드 우드 디퓨저 200ml",
+   "category": "리빙",
+   "msrp": 45000,
+   "street": 26900,
+   "shape": "diffuser",
+   "palette": [
+    "#b45309",
+    "#fde68a"
+   ],
+   "tagline": "천연 에센셜오일 · 3개월 지속",
+   "tags": [
+    "무료배송",
+    "200ml"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 598,
+   "anchor": 1
+  },
+  {
+   "id": "p45",
+   "photo": "assets/products/p45.jpg",
+   "brand": "브리즈웍",
+   "name": "브리즈웍 스탠드 선풍기",
+   "category": "리빙",
+   "msrp": 129000,
+   "street": 79900,
+   "shape": "fan",
+   "palette": [
+    "#94a3b8",
+    "#e2e8f0"
+   ],
+   "tagline": "무소음 BLDC · 12단 풍량",
+   "tags": [
+    "무료배송",
+    "무소음"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1712,
+   "anchor": 2
+  },
+  {
+   "id": "p46",
+   "photo": "assets/products/p46.jpg",
+   "brand": "클린봇",
+   "name": "클린봇 물걸레 로봇청소기",
+   "category": "리빙",
+   "msrp": 699000,
+   "street": 449000,
+   "shape": "robotvacuum",
+   "palette": [
+    "#1f2937",
+    "#9ca3af"
+   ],
+   "tagline": "자동 물걸레 세척 · 5000Pa",
+   "tags": [
+    "무료배송",
+    "자동세척"
+   ],
+   "badge": "베스트",
+   "rating": 4.7,
+   "reviews": 2211,
+   "anchor": 3
+  },
+  {
+   "id": "p47",
+   "photo": "assets/products/p47.jpg",
+   "brand": "바른이",
+   "name": "바른이 음파 전동 칫솔",
+   "category": "리빙",
+   "msrp": 69000,
+   "street": 39900,
+   "shape": "toothbrush",
+   "palette": [
+    "#06b6d4",
+    "#cffafe"
+   ],
+   "tagline": "분당 4만회 진동 · 무선 충전",
+   "tags": [
+    "무료배송",
+    "방수"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 512,
+   "anchor": 4
+  },
+  {
+   "id": "p48",
+   "photo": "assets/products/p48.jpg",
+   "brand": "도자기공방",
+   "name": "도자기공방 머그컵 4종 세트",
+   "category": "리빙",
+   "msrp": 59000,
+   "street": 34900,
+   "shape": "mugset",
+   "palette": [
+    "#f59e0b",
+    "#fef3c7"
+   ],
+   "tagline": "국내 도예가 제작 · 350ml",
+   "tags": [
+    "무료배송",
+    "4개 세트"
+   ],
+   "badge": "MD추천",
+   "rating": 4.8,
+   "reviews": 733,
+   "anchor": 0
+  },
+  {
+   "id": "p49",
+   "photo": "assets/products/p49.jpg",
+   "brand": "아로마틱",
+   "name": "아로마틱 소이 아로마 캔들",
+   "category": "리빙",
+   "msrp": 39000,
+   "street": 22900,
+   "shape": "candle",
+   "palette": [
+    "#d97706",
+    "#fef3c7"
+   ],
+   "tagline": "천연 소이왁스 · 50시간 연소",
+   "tags": [
+    "무료배송",
+    "소이왁스"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 689,
+   "anchor": 1
+  },
+  {
+   "id": "p50",
+   "photo": "assets/products/p50.jpg",
+   "brand": "클리어웨이",
+   "name": "클리어웨이 무선 핸디청소기",
+   "category": "리빙",
+   "msrp": 149000,
+   "street": 89900,
+   "shape": "handvac",
+   "palette": [
+    "#0f766e",
+    "#99f6e4"
+   ],
+   "tagline": "흡입력 15000Pa · 35분 사용",
+   "tags": [
+    "무료배송",
+    "무선"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 401,
+   "anchor": 2
+  },
+  {
+   "id": "ots1",
+   "photo": "assets/products/ots1.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 더블브레스트 캐시미어 코트",
+   "category": "패션",
+   "msrp": 1190000,
+   "street": 850000,
+   "shape": "coat",
+   "palette": [
+    "#b45309",
+    "#fde68a"
+   ],
+   "tagline": "몽골 캐시미어 100% · 더블버튼 롱코트",
+   "tags": [
+    "프리미엄",
+    "캐시미어"
+   ],
+   "badge": "플래그십",
+   "rating": 4.9,
+   "reviews": 412,
+   "exclusivePlatform": "otsinsa"
+  },
+  {
+   "id": "ots2",
+   "photo": "assets/products/ots2.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 이탈리안 울 블레이저",
+   "category": "패션",
+   "msrp": 649000,
+   "street": 459000,
+   "shape": "blazer",
+   "palette": [
+    "#1e3a8a",
+    "#bfdbfe"
+   ],
+   "tagline": "비탈레 울 · 테일러드 싱글 블레이저",
+   "tags": [
+    "프리미엄",
+    "블레이저"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 608,
+   "exclusivePlatform": "otsinsa"
+  },
+  {
+   "id": "ots3",
+   "photo": "assets/products/ots3.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 몽골 캐시미어 터틀넥 니트",
+   "category": "패션",
+   "msrp": 399000,
+   "street": 279000,
+   "shape": "knit",
+   "palette": [
+    "#374151",
+    "#d1d5db"
+   ],
+   "tagline": "캐시미어 100% · 12게이지 터틀넥",
+   "tags": [
+    "프리미엄",
+    "니트"
+   ],
+   "badge": "인기",
+   "rating": 4.8,
+   "reviews": 934,
+   "exclusivePlatform": "otsinsa"
+  },
+  {
+   "id": "ots4",
+   "photo": "assets/products/ots4.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 테일러드 울 수트 세트",
+   "category": "패션",
+   "msrp": 1090000,
+   "street": 790000,
+   "shape": "suit",
+   "palette": [
+    "#111827",
+    "#9ca3af"
+   ],
+   "tagline": "자켓+슬랙스 세트 · 이탈리안 울",
+   "tags": [
+    "프리미엄",
+    "수트"
+   ],
+   "badge": "플래그십",
+   "rating": 4.9,
+   "reviews": 287,
+   "exclusivePlatform": "otsinsa"
+  },
+  {
+   "id": "ots5",
+   "photo": "assets/products/ots5.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 실크 샤틴 미디 드레스",
+   "category": "패션",
+   "msrp": 549000,
+   "street": 389000,
+   "shape": "dress",
+   "palette": [
+    "#047857",
+    "#a7f3d0"
+   ],
+   "tagline": "100% 실크 샤틴 · 슬립 미디",
+   "tags": [
+    "프리미엄",
+    "실크"
+   ],
+   "badge": "신상",
+   "rating": 4.8,
+   "reviews": 356,
+   "exclusivePlatform": "otsinsa"
+  },
+  {
+   "id": "ots6",
+   "photo": "assets/products/ots6.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 프리미엄 램스킨 레더 자켓",
+   "category": "패션",
+   "msrp": 1190000,
+   "street": 850000,
+   "shape": "leather",
+   "palette": [
+    "#111827",
+    "#6b7280"
+   ],
+   "tagline": "이탈리아 램스킨 · 무스탕 카라",
+   "tags": [
+    "프리미엄",
+    "레더"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 219,
+   "exclusivePlatform": "otsinsa"
+  },
+  {
+   "id": "ots7",
+   "photo": "assets/products/ots7.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 플리츠 울 미디 스커트",
+   "category": "패션",
+   "msrp": 329000,
+   "street": 229000,
+   "shape": "skirt",
+   "palette": [
+    "#78350f",
+    "#e7c9a5"
+   ],
+   "tagline": "하이웨이스트 · 햇빛 주름 플리츠",
+   "tags": [
+    "프리미엄",
+    "스커트"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 455,
+   "exclusivePlatform": "otsinsa"
+  },
+  {
+   "id": "ots8",
+   "photo": "assets/products/ots8.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 하이웨이스트 와이드 슬랙스",
+   "category": "패션",
+   "msrp": 269000,
+   "street": 189000,
+   "shape": "slacks",
+   "palette": [
+    "#4b5563",
+    "#e5e7eb"
+   ],
+   "tagline": "울 블렌드 · 와이드 핏 슬랙스",
+   "tags": [
+    "프리미엄",
+    "슬랙스"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 733,
+   "exclusivePlatform": "otsinsa"
+  },
+  {
+   "id": "ots9",
+   "photo": "assets/products/ots9.jpg",
+   "brand": "옷신사",
+   "name": "옷신사 벨기에 캐시미어 롱 코트",
+   "category": "패션",
+   "msrp": 1150000,
+   "street": 820000,
+   "shape": "longcoat",
+   "palette": [
+    "#6b7280",
+    "#e5e7eb"
+   ],
+   "tagline": "벨기에 캐시미어 · 벨트 롱코트",
+   "tags": [
+    "프리미엄",
+    "캐시미어"
+   ],
+   "badge": "플래그십",
+   "rating": 4.9,
+   "reviews": 198,
+   "exclusivePlatform": "otsinsa"
+  },
+  {
+   "id": "p51",
+   "photo": "assets/products/p51.jpg",
+   "brand": "나노포지",
+   "name": "나노포지 휴대용 문서 스캐너",
+   "category": "테크",
+   "msrp": 89000,
+   "street": 59000,
+   "shape": "scanner",
+   "palette": [
+    "#0ea5e9",
+    "#bae6fd"
+   ],
+   "tagline": "A4 무선 스캔 · 900dpi · 앱 연동",
+   "tags": [
+    "무료배송",
+    "900dpi"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 318,
+   "anchor": 0
+  },
+  {
+   "id": "p52",
+   "photo": "assets/products/p52.jpg",
+   "brand": "코드프리",
+   "name": "코드프리 3in1 무선 충전 스탠드",
+   "category": "테크",
+   "msrp": 59000,
+   "street": 34900,
+   "shape": "chargerdock",
+   "palette": [
+    "#6366f1",
+    "#c7d2fe"
+   ],
+   "tagline": "폰·워치·이어버드 동시 충전 · 접이식",
+   "tags": [
+    "무료배송",
+    "3in1"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 742,
+   "anchor": 1
+  },
+  {
+   "id": "p53",
+   "photo": "assets/products/p53.jpg",
+   "brand": "링크포드",
+   "name": "링크포드 8in1 USB-C 멀티허브",
+   "category": "테크",
+   "msrp": 69000,
+   "street": 41900,
+   "shape": "usbhub",
+   "palette": [
+    "#334155",
+    "#cbd5e1"
+   ],
+   "tagline": "4K HDMI · 100W PD · 기가비트랜",
+   "tags": [
+    "무료배송",
+    "8in1"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1204,
+   "anchor": 2,
+   "exclusivePlatform": "coupbang"
+  },
+  {
+   "id": "p54",
+   "photo": "assets/products/p54.jpg",
+   "brand": "포켓피디",
+   "name": "포켓피디 클립형 무선 마이크",
+   "category": "테크",
+   "msrp": 129000,
+   "street": 79000,
+   "shape": "lavmic",
+   "palette": [
+    "#111827",
+    "#9ca3af"
+   ],
+   "tagline": "노이즈캔슬링 · 24시간 · 리시버 포함",
+   "tags": [
+    "무료배송",
+    "무선마이크"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 289,
+   "anchor": 3
+  },
+  {
+   "id": "p55",
+   "photo": "assets/products/p55.jpg",
+   "brand": "하늘누리",
+   "name": "하늘누리 미니 카메라 드론",
+   "category": "테크",
+   "msrp": 349000,
+   "street": 239000,
+   "shape": "drone",
+   "palette": [
+    "#64748b",
+    "#e2e8f0"
+   ],
+   "tagline": "4K 카메라 · 30분 비행 · 자동 회피",
+   "tags": [
+    "무료배송",
+    "4K"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 532,
+   "anchor": 4
+  },
+  {
+   "id": "p56",
+   "photo": "assets/products/p56.jpg",
+   "brand": "클릭웍",
+   "name": "클릭웍 프레젠테이션 리모컨",
+   "category": "테크",
+   "msrp": 39000,
+   "street": 22900,
+   "shape": "presenter",
+   "palette": [
+    "#f97316",
+    "#fed7aa"
+   ],
+   "tagline": "레이저 포인터 · 100m 무선 · 슬라이드",
+   "tags": [
+    "무료배송",
+    "레이저포인터"
+   ],
+   "badge": "MD추천",
+   "rating": 4.5,
+   "reviews": 411,
+   "anchor": 0
+  },
+  {
+   "id": "p57",
+   "photo": "assets/products/p57.jpg",
+   "brand": "사운드립",
+   "name": "사운드립 넥밴드 스피커",
+   "category": "테크",
+   "msrp": 89000,
+   "street": 54900,
+   "shape": "neckspeaker",
+   "palette": [
+    "#8b5cf6",
+    "#ddd6fe"
+   ],
+   "tagline": "IPX5 방수 · 16시간 재생 · 3D 사운드",
+   "tags": [
+    "무료배송",
+    "넥밴드"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 367,
+   "anchor": 1
+  },
+  {
+   "id": "p58",
+   "photo": "assets/products/p58.jpg",
+   "brand": "트래킷",
+   "name": "트래킷 스마트 태그 4팩",
+   "category": "테크",
+   "msrp": 59000,
+   "street": 36900,
+   "shape": "smarttag",
+   "palette": [
+    "#14b8a6",
+    "#99f6e4"
+   ],
+   "tagline": "블루투스 추적 · 1년 배터리 · 방수",
+   "tags": [
+    "무료배송",
+    "4팩"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 845,
+   "anchor": 2
+  },
+  {
+   "id": "p59",
+   "photo": "assets/products/p59.jpg",
+   "brand": "플로우키",
+   "name": "플로우키 스마트 플러그 4구",
+   "category": "테크",
+   "msrp": 45000,
+   "street": 26900,
+   "shape": "smartplug",
+   "palette": [
+    "#22c55e",
+    "#bbf7d0"
+   ],
+   "tagline": "앱 원격 제어 · 전력량 측정 · 타이머",
+   "tags": [
+    "무료배송",
+    "4구"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 512,
+   "anchor": 3
+  },
+  {
+   "id": "p60",
+   "photo": "assets/products/p60.jpg",
+   "brand": "잉크웨이",
+   "name": "잉크웨이 정전식 스타일러스 펜",
+   "category": "테크",
+   "msrp": 49000,
+   "street": 29900,
+   "shape": "stylus",
+   "palette": [
+    "#0f766e",
+    "#99f6e4"
+   ],
+   "tagline": "팜 리젝션 · 4096 필압 · 12시간",
+   "tags": [
+    "무료배송",
+    "4096필압"
+   ],
+   "badge": "MD추천",
+   "rating": 4.5,
+   "reviews": 298,
+   "anchor": 4
+  },
+  {
+   "id": "p61",
+   "photo": "assets/products/p61.jpg",
+   "brand": "데일리로프",
+   "name": "데일리로프 캔버스 숄더백",
+   "category": "패션",
+   "msrp": 69000,
+   "street": 39900,
+   "shape": "shoulderbag",
+   "palette": [
+    "#d6b28a",
+    "#f5e6d3"
+   ],
+   "tagline": "데일리 캔버스 · 3포켓 · 조절 스트랩",
+   "tags": [
+    "무료배송",
+    "데일리"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 934,
+   "anchor": 0
+  },
+  {
+   "id": "p62",
+   "photo": "assets/products/p62.jpg",
+   "brand": "스텝클라우드",
+   "name": "스텝클라우드 경량 트레킹 샌들",
+   "category": "패션",
+   "msrp": 99000,
+   "street": 59900,
+   "shape": "sandal",
+   "palette": [
+    "#0f766e",
+    "#99f6e4"
+   ],
+   "tagline": "쿠션 미드솔 · 280g · 4계절",
+   "tags": [
+    "무료배송",
+    "경량"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 412,
+   "anchor": 1
+  },
+  {
+   "id": "p63",
+   "photo": "assets/products/p63.jpg",
+   "brand": "무드프레임",
+   "name": "무드프레임 블루라이트 안경",
+   "category": "패션",
+   "msrp": 59000,
+   "street": 32900,
+   "shape": "glasses",
+   "palette": [
+    "#334155",
+    "#cbd5e1"
+   ],
+   "tagline": "블루라이트 52% 차단 · TR90 경량",
+   "tags": [
+    "무료배송",
+    "블루라이트차단"
+   ],
+   "badge": "인기",
+   "rating": 4.5,
+   "reviews": 720,
+   "anchor": 2
+  },
+  {
+   "id": "p64",
+   "photo": "assets/products/p64.jpg",
+   "brand": "타임핏",
+   "name": "타임핏 클래식 메탈 손목시계",
+   "category": "패션",
+   "msrp": 189000,
+   "street": 109000,
+   "shape": "analogwatch",
+   "palette": [
+    "#64748b",
+    "#e2e8f0"
+   ],
+   "tagline": "스테인리스 스틸 · 5ATM 방수 · 사파이어",
+   "tags": [
+    "무료배송",
+    "5ATM"
+   ],
+   "badge": "MD추천",
+   "rating": 4.6,
+   "reviews": 356,
+   "anchor": 3
+  },
+  {
+   "id": "p65",
+   "photo": "assets/products/p65.jpg",
+   "brand": "코튼탭",
+   "name": "코튼탭 골지 니트 비니",
+   "category": "패션",
+   "msrp": 39000,
+   "street": 22900,
+   "shape": "beanie",
+   "palette": [
+    "#9f1239",
+    "#fecdd3"
+   ],
+   "tagline": "메리노울 블렌드 · 골지 니트 · 프리사이즈",
+   "tags": [
+    "무료배송",
+    "겨울"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 287,
+   "anchor": 4
+  },
+  {
+   "id": "p66",
+   "photo": "assets/products/p66.jpg",
+   "brand": "링크레더",
+   "name": "링크레더 슬림 카드지갑",
+   "category": "패션",
+   "msrp": 49000,
+   "street": 29900,
+   "shape": "cardwallet",
+   "palette": [
+    "#78350f",
+    "#d6b28a"
+   ],
+   "tagline": "이탈리안 소가죽 · 6카드 · 슬림",
+   "tags": [
+    "무료배송",
+    "카드지갑"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 645,
+   "anchor": 0
+  },
+  {
+   "id": "p67",
+   "photo": "assets/products/p67.jpg",
+   "brand": "주얼모먼트",
+   "name": "주얼모먼트 스털링 실버 체인 목걸이",
+   "category": "패션",
+   "msrp": 79000,
+   "street": 45900,
+   "shape": "necklace",
+   "palette": [
+    "#94a3b8",
+    "#e2e8f0"
+   ],
+   "tagline": "925 실버 · 45cm · 변색 방지 코팅",
+   "tags": [
+    "무료배송",
+    "925실버"
+   ],
+   "badge": "MD추천",
+   "rating": 4.5,
+   "reviews": 233,
+   "anchor": 1
+  },
+  {
+   "id": "p68",
+   "photo": "assets/products/p68.jpg",
+   "brand": "레슬리브",
+   "name": "레슬리브 터치패드 방한 장갑",
+   "category": "패션",
+   "msrp": 45000,
+   "street": 26900,
+   "shape": "gloves",
+   "palette": [
+    "#111827",
+    "#6b7280"
+   ],
+   "tagline": "발열 원사 · 터치패드 · 방풍",
+   "tags": [
+    "무료배송",
+    "방한"
+   ],
+   "badge": "신상",
+   "rating": 4.5,
+   "reviews": 199,
+   "anchor": 2
+  },
+  {
+   "id": "p69",
+   "photo": "assets/products/p69.jpg",
+   "brand": "워머웍스",
+   "name": "워머웍스 캐시미어 양말 5종 세트",
+   "category": "패션",
+   "msrp": 35000,
+   "street": 19900,
+   "shape": "socks",
+   "palette": [
+    "#374151",
+    "#d1d5db"
+   ],
+   "tagline": "캐시미어 30% · 5켤레 · 무지",
+   "tags": [
+    "무료배송",
+    "5종세트"
+   ],
+   "badge": "인기",
+   "rating": 4.6,
+   "reviews": 512,
+   "anchor": 3
+  },
+  {
+   "id": "p70",
+   "photo": "assets/products/p70.jpg",
+   "brand": "오드트렁크",
+   "name": "오드트렁크 하드 캐리어 20인치",
+   "category": "패션",
+   "msrp": 219000,
+   "street": 139000,
+   "shape": "carryon",
+   "palette": [
+    "#1e3a8a",
+    "#bfdbfe"
+   ],
+   "tagline": "PC 소재 · 20인치 기내용 · 360° 바퀴",
+   "tags": [
+    "무료배송",
+    "20인치"
+   ],
+   "badge": "베스트",
+   "rating": 4.7,
+   "reviews": 843,
+   "anchor": 4,
+   "exclusivePlatform": "alibana"
+  },
+  {
+   "id": "p71",
+   "photo": "assets/products/p71.jpg",
+   "brand": "바다결",
+   "name": "바다결 완도 돌미역 200g",
+   "category": "식품",
+   "msrp": 29000,
+   "street": 17900,
+   "shape": "seaweed",
+   "palette": [
+    "#0f766e",
+    "#99f6e4"
+   ],
+   "tagline": "완도산 햇미역 · 200g · 8~10인분",
+   "tags": [
+    "무료배송",
+    "완도산"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1240,
+   "anchor": 0
+  },
+  {
+   "id": "p72",
+   "photo": "assets/products/p72.jpg",
+   "brand": "헤이베리",
+   "name": "헤이베리 냉동 블루베리 1kg",
+   "category": "식품",
+   "msrp": 32900,
+   "street": 19900,
+   "shape": "frozenberry",
+   "palette": [
+    "#4338ca",
+    "#c7d2fe"
+   ],
+   "tagline": "100% 국산 냉동 · 무설탕 · 1kg",
+   "tags": [
+    "무료배송",
+    "냉동"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 876,
+   "anchor": 1
+  },
+  {
+   "id": "p73",
+   "photo": "assets/products/p73.jpg",
+   "brand": "올리브픽",
+   "name": "올리브픽 그린 올리브 절임 500g",
+   "category": "식품",
+   "msrp": 19900,
+   "street": 11900,
+   "shape": "olives",
+   "palette": [
+    "#65a30d",
+    "#d9f99d"
+   ],
+   "tagline": "스페인산 그린 올리브 · 씨 제거 · 500g",
+   "tags": [
+    "무료배송",
+    "500g"
+   ],
+   "badge": "MD추천",
+   "rating": 4.6,
+   "reviews": 432,
+   "anchor": 2
+  },
+  {
+   "id": "p74",
+   "photo": "assets/products/p74.jpg",
+   "brand": "소바로",
+   "name": "소바로 메밀 소바 건면 10인분",
+   "category": "식품",
+   "msrp": 25900,
+   "street": 14900,
+   "shape": "sobamen",
+   "palette": [
+    "#a16207",
+    "#fde68a"
+   ],
+   "tagline": "메밀 70% · 10인분 · 냉소바용",
+   "tags": [
+    "무료배송",
+    "10인분"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 518,
+   "anchor": 3
+  },
+  {
+   "id": "p75",
+   "photo": "assets/products/p75.jpg",
+   "brand": "하루유",
+   "name": "하루유 검은콩 두유 24팩",
+   "category": "식품",
+   "msrp": 31900,
+   "street": 19900,
+   "shape": "soymilk",
+   "palette": [
+    "#374151",
+    "#d1d5db"
+   ],
+   "tagline": "검은콩 100% · 무가당 · 190ml 24팩",
+   "tags": [
+    "무료배송",
+    "24팩"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1420,
+   "anchor": 4
+  },
+  {
+   "id": "p76",
+   "photo": "assets/products/p76.jpg",
+   "brand": "스푼밀",
+   "name": "스푼밀 현미 누룽지 20봉",
+   "category": "식품",
+   "msrp": 26900,
+   "street": 15900,
+   "shape": "nurungji",
+   "palette": [
+    "#d97706",
+    "#fef3c7"
+   ],
+   "tagline": "국산 현미 100% · 20g 20봉 · 무첨가",
+   "tags": [
+    "무료배송",
+    "20봉"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 689,
+   "anchor": 0
+  },
+  {
+   "id": "p77",
+   "photo": "assets/products/p77.jpg",
+   "brand": "장독대",
+   "name": "장독대 3년 숙성 재래식 된장 1kg",
+   "category": "식품",
+   "msrp": 28900,
+   "street": 17900,
+   "shape": "doenjang",
+   "palette": [
+    "#78350f",
+    "#e7c9a5"
+   ],
+   "tagline": "국산 대두 100% · 3년 항아리 숙성",
+   "tags": [
+    "무료배송",
+    "3년숙성"
+   ],
+   "badge": "MD추천",
+   "rating": 4.8,
+   "reviews": 503,
+   "anchor": 1
+  },
+  {
+   "id": "p78",
+   "photo": "assets/products/p78.jpg",
+   "brand": "크래커하우스",
+   "name": "크래커하우스 통곡물 크래커 12봉",
+   "category": "식품",
+   "msrp": 23900,
+   "street": 13900,
+   "shape": "crackers",
+   "palette": [
+    "#b45309",
+    "#fde68a"
+   ],
+   "tagline": "통곡물 100% · 무설탕 · 12봉",
+   "tags": [
+    "무료배송",
+    "12봉"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 398,
+   "anchor": 2,
+   "exclusivePlatform": "12st"
+  },
+  {
+   "id": "p79",
+   "photo": "assets/products/p79.jpg",
+   "brand": "초록잎",
+   "name": "초록잎 유기농 보이차 30티백",
+   "category": "식품",
+   "msrp": 29900,
+   "street": 16900,
+   "shape": "teabags",
+   "palette": [
+    "#15803d",
+    "#bbf7d0"
+   ],
+   "tagline": "운남성 보이차 · 무농약 · 30티백",
+   "tags": [
+    "무료배송",
+    "30티백"
+   ],
+   "badge": "인기",
+   "rating": 4.5,
+   "reviews": 267,
+   "anchor": 3
+  },
+  {
+   "id": "p80",
+   "photo": "assets/products/p80.jpg",
+   "brand": "단백한끼",
+   "name": "단백한끼 닭가슴살 스테이크 10팩",
+   "category": "식품",
+   "msrp": 42900,
+   "street": 27900,
+   "shape": "chickensteak",
+   "palette": [
+    "#dc2626",
+    "#fecaca"
+   ],
+   "tagline": "단백질 23g · 저당 · 100g 10팩",
+   "tags": [
+    "무료배송",
+    "10팩"
+   ],
+   "badge": "베스트",
+   "rating": 4.7,
+   "reviews": 1130,
+   "anchor": 4
+  },
+  {
+   "id": "p81",
+   "photo": "assets/products/p81.jpg",
+   "brand": "솜구름",
+   "name": "솜구름 극세사 담요 150×200",
+   "category": "리빙",
+   "msrp": 49000,
+   "street": 28900,
+   "shape": "blanket",
+   "palette": [
+    "#a78bfa",
+    "#ede9fe"
+   ],
+   "tagline": "극세사 300g · 150×200cm · 먼지 적은",
+   "tags": [
+    "무료배송",
+    "극세사"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1523,
+   "anchor": 0
+  },
+  {
+   "id": "p82",
+   "photo": "assets/products/p82.jpg",
+   "brand": "키친메이트",
+   "name": "키친메이트 논스틱 프라이팬 28cm",
+   "category": "리빙",
+   "msrp": 59000,
+   "street": 32900,
+   "shape": "frypan",
+   "palette": [
+    "#334155",
+    "#cbd5e1"
+   ],
+   "tagline": "PFOA-free 코팅 · IH 인덕션 호환 · 28cm",
+   "tags": [
+    "무료배송",
+    "IH호환"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 861,
+   "anchor": 1
+  },
+  {
+   "id": "p83",
+   "photo": "assets/products/p83.jpg",
+   "brand": "모던플로",
+   "name": "모던플로 샤워기 필터 헤드",
+   "category": "리빙",
+   "msrp": 45000,
+   "street": 24900,
+   "shape": "showerhead",
+   "palette": [
+    "#0ea5e9",
+    "#bae6fd"
+   ],
+   "tagline": "세디멘트 필터 · 고압 절수 · 1년 구성",
+   "tags": [
+    "무료배송",
+    "필터"
+   ],
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 467,
+   "anchor": 2
+  },
+  {
+   "id": "p84",
+   "photo": "assets/products/p84.jpg",
+   "brand": "행잉가든",
+   "name": "행잉가든 자동 급수 화분",
+   "category": "리빙",
+   "msrp": 39000,
+   "street": 21900,
+   "shape": "planter",
+   "palette": [
+    "#22c55e",
+    "#bbf7d0"
+   ],
+   "tagline": "2주 자동 급수 · 사각 세라믹 · 실내용",
+   "tags": [
+    "무료배송",
+    "자동급수"
+   ],
+   "badge": "MD추천",
+   "rating": 4.6,
+   "reviews": 312,
+   "anchor": 3
+  },
+  {
+   "id": "p85",
+   "photo": "assets/products/p85.jpg",
+   "brand": "슬림정리",
+   "name": "슬림정리 진공 압축 팩 10매",
+   "category": "리빙",
+   "msrp": 29900,
+   "street": 15900,
+   "shape": "vacuumbag",
+   "palette": [
+    "#475569",
+    "#e2e8f0"
+   ],
+   "tagline": "핸드펌프 포함 · 10매 · 이불·겨울옷",
+   "tags": [
+    "무료배송",
+    "10매"
+   ],
+   "badge": "인기",
+   "rating": 4.5,
+   "reviews": 947,
+   "anchor": 4,
+   "exclusivePlatform": "nava"
+  },
+  {
+   "id": "p86",
+   "photo": "assets/products/p86.jpg",
+   "brand": "폭신공방",
+   "name": "폭신공방 호텔 수건 10장 세트",
+   "category": "리빙",
+   "msrp": 42900,
+   "street": 24900,
+   "shape": "towels",
+   "palette": [
+    "#f59e0b",
+    "#fef3c7"
+   ],
+   "tagline": "40수 코마사 · 450g · 10장",
+   "tags": [
+    "무료배송",
+    "10장세트"
+   ],
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1782,
+   "anchor": 0
+  },
+  {
+   "id": "p87",
+   "photo": "assets/products/p87.jpg",
+   "brand": "정갈수저",
+   "name": "정갈수저 스테인리스 수저 세트 4벌",
+   "category": "리빙",
+   "msrp": 39900,
+   "street": 22900,
+   "shape": "cutlery",
+   "palette": [
+    "#64748b",
+    "#e2e8f0"
+   ],
+   "tagline": "18-10 스테인리스 · 4벌 · 수저집 포함",
+   "tags": [
+    "무료배송",
+    "4벌세트"
+   ],
+   "badge": "MD추천",
+   "rating": 4.6,
+   "reviews": 422,
+   "anchor": 1
+  },
+  {
+   "id": "p88",
+   "photo": "assets/products/p88.jpg",
+   "brand": "우디행거",
+   "name": "우디행거 원목 옷걸이 20개 세트",
+   "category": "리빙",
+   "msrp": 34900,
+   "street": 19900,
+   "shape": "hangers",
+   "palette": [
+    "#b45309",
+    "#fde68a"
+   ],
+   "tagline": "미끄럼 방지 · 20개 · 매끈한 원목",
+   "tags": [
+    "무료배송",
+    "20개세트"
+   ],
+   "badge": "인기",
+   "rating": 4.5,
+   "reviews": 356,
+   "anchor": 2
+  },
+  {
+   "id": "p89",
+   "photo": "assets/products/p89.jpg",
+   "brand": "바람결",
+   "name": "바람결 접이식 빨래 건조대",
+   "category": "리빙",
+   "msrp": 59000,
+   "street": 34900,
+   "shape": "dryingrack",
+   "palette": [
+    "#94a3b8",
+    "#e2e8f0"
+   ],
+   "tagline": "스테인리스 · 3단 폴딩 · 15kg 지지",
+   "tags": [
+    "무료배송",
+    "접이식"
+   ],
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 831,
+   "anchor": 3
+  },
+  {
+   "id": "p90",
+   "photo": "assets/products/p90.jpg",
+   "brand": "숯마루",
+   "name": "숯마루 냄새제거 참숯 패키지",
+   "category": "리빙",
+   "msrp": 25900,
+   "street": 14900,
+   "shape": "charcoal",
+   "palette": [
+    "#1f2937",
+    "#9ca3af"
+   ],
+   "tagline": "국산 참숯 2kg · 냄새·습기 흡착 · 3개월",
+   "tags": [
+    "무료배송",
+    "참숯"
+   ],
+   "badge": "신상",
+   "rating": 4.5,
+   "reviews": 271,
+   "anchor": 4
+  }
+ ],
+ "elecSpecs": [
+  {
+   "id": "elec1",
+   "photo": "assets/products/elec1.jpg",
+   "brand": "볼트코어",
+   "name": "볼트코어 오리진 데스크탑 PC",
+   "category": "가전",
+   "msrp": 1690000,
+   "street": 1290000,
+   "tagline": "16코어 CPU · RTX 그래픽 · 32GB DDR5",
+   "specs": [
+    "16코어 CPU",
+    "32GB DDR5",
+    "1TB NVMe",
+    "RTX 그래픽"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "성능 9.4",
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1204,
+   "platforms": [
+    "lightning",
+    "coupbang",
+    "nava"
+   ]
+  },
+  {
+   "id": "elec2",
+   "photo": "assets/products/elec2.jpg",
+   "brand": "네온포지",
+   "name": "네온포지 게이밍 마스터 PC",
+   "category": "가전",
+   "msrp": 3290000,
+   "street": 2490000,
+   "tagline": "RTX 5080 · 240Hz 게이밍 · 수랭 쿨러",
+   "specs": [
+    "RTX 5080",
+    "32GB DDR5",
+    "2TB NVMe",
+    "수랭 쿨러"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "퍼포먼스 9.9",
+   "badge": "단독특가",
+   "rating": 4.9,
+   "reviews": 842,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec3",
+   "photo": "assets/products/elec3.jpg",
+   "brand": "에어북",
+   "name": "에어북 프로 16 노트북",
+   "category": "가전",
+   "msrp": 2090000,
+   "street": 1590000,
+   "tagline": "16인치 2.5K · 1.2kg 초경량 · 32시간 배터리",
+   "specs": [
+    "16인치 2.5K",
+    "1.2kg 초경량",
+    "32GB RAM",
+    "배터리 32시간"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "성능 9.1",
+   "badge": "인기",
+   "rating": 4.8,
+   "reviews": 1533,
+   "platforms": [
+    "lightning",
+    "nava",
+    "alibana"
+   ]
+  },
+  {
+   "id": "elec4",
+   "photo": "assets/products/elec4.jpg",
+   "brand": "프로스트킹",
+   "name": "프로스트킹 870L 양문형 냉장고",
+   "category": "가전",
+   "msrp": 2890000,
+   "street": 2190000,
+   "tagline": "870L 대용량 · 도어쿨링 · 1등급",
+   "specs": [
+    "870L 대용량",
+    "4도어 양문형",
+    "도어쿨링",
+    "정온 모드"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "용량 9.2",
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 2104,
+   "platforms": [
+    "lightning",
+    "coupbang",
+    "12st"
+   ]
+  },
+  {
+   "id": "elec5",
+   "photo": "assets/products/elec5.jpg",
+   "brand": "루멘시네",
+   "name": "루멘시네 65인치 4K OLED TV",
+   "category": "가전",
+   "msrp": 4290000,
+   "street": 3290000,
+   "tagline": "65형 4K OLED · 144Hz · 돌비비전",
+   "specs": [
+    "65인치 OLED",
+    "4K 144Hz",
+    "돌비비전",
+    "α11 AI 화질"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "화질 9.8",
+   "badge": "단독특가",
+   "rating": 4.9,
+   "reviews": 987,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec6",
+   "photo": "assets/products/elec6.jpg",
+   "brand": "클린오토",
+   "name": "클린오토 X9 물걸레 로봇청소기",
+   "category": "가전",
+   "msrp": 1490000,
+   "street": 1090000,
+   "tagline": "자동 물걸레 세척 · 12,000Pa · 자동먼지비움",
+   "specs": [
+    "12,000Pa 흡입",
+    "자동 물걸레 세척",
+    "자동먼지비움",
+    "LiDAR 지도"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "성능 9.3",
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 2601,
+   "platforms": [
+    "lightning",
+    "coupbang",
+    "nava"
+   ]
+  },
+  {
+   "id": "elec7",
+   "photo": "assets/products/elec7.jpg",
+   "brand": "워시플로우",
+   "name": "워시플로우 세탁건조기 25kg",
+   "category": "가전",
+   "msrp": 3790000,
+   "street": 2890000,
+   "tagline": "인버터 히트펌프 · 25kg 세탁건조 일체형",
+   "specs": [
+    "25kg 세탁건조",
+    "히트펌프 건조",
+    "AI 코스",
+    "스팀 살균"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "용량 9.5",
+   "badge": "단독특가",
+   "rating": 4.8,
+   "reviews": 743,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec8",
+   "photo": "assets/products/elec8.jpg",
+   "brand": "아이스웨이",
+   "name": "아이스웨이 4Way 시스템 에어컨",
+   "category": "가전",
+   "msrp": 2590000,
+   "street": 1980000,
+   "tagline": "18평 4Way 천장형 · 무풍 냉방 · 1등급",
+   "specs": [
+    "18평 4Way",
+    "무풍 냉방",
+    "인버터 컴프레서",
+    "스마트 제어"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "냉방 9.2",
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 451,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec9",
+   "photo": "assets/products/elec9.jpg",
+   "brand": "퓨어바람",
+   "name": "퓨어바람 공기청정기 80㎡",
+   "category": "가전",
+   "msrp": 1190000,
+   "street": 890000,
+   "tagline": "H13 헤파필터 · 80㎡ · 22dB 무소음",
+   "specs": [
+    "H13 헤파필터",
+    "80㎡ 커버",
+    "22dB 무소음",
+    "PM2.5 센서"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "정화 9.0",
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1320,
+   "platforms": [
+    "lightning",
+    "nava",
+    "12st"
+   ]
+  },
+  {
+   "id": "elec10",
+   "photo": "assets/products/elec10.jpg",
+   "brand": "픽셀볼트",
+   "name": "픽셀볼트 32인치 4K 게이밍 모니터",
+   "category": "가전",
+   "msrp": 1590000,
+   "street": 1190000,
+   "tagline": "4K 240Hz · 1ms · HDR600",
+   "specs": [
+    "32인치 4K",
+    "240Hz 주사율",
+    "1ms 응답",
+    "HDR600"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "응답 9.7",
+   "badge": "단독특가",
+   "rating": 4.9,
+   "reviews": 1109,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec11",
+   "photo": "assets/products/elec11.jpg",
+   "brand": "웨이브사운드",
+   "name": "웨이브사운드 7.1.4 사운드바",
+   "category": "가전",
+   "msrp": 1290000,
+   "street": 990000,
+   "tagline": "돌비 애트모스 · 무선 서브우퍼 포함",
+   "specs": [
+    "7.1.4 채널",
+    "돌비 애트모스",
+    "무선 서브우퍼",
+    "HDMI 2.1"
+   ],
+   "energy": "에너지 2등급",
+   "perf": "사운드 9.4",
+   "badge": "인기",
+   "rating": 4.8,
+   "reviews": 634,
+   "platforms": [
+    "lightning",
+    "12st",
+    "alibana"
+   ]
+  },
+  {
+   "id": "elec12",
+   "photo": "assets/products/elec12.jpg",
+   "brand": "슬림패드",
+   "name": "슬림패드 프로 13 태블릿",
+   "category": "가전",
+   "msrp": 1390000,
+   "street": 1090000,
+   "tagline": "13인치 120Hz · 512GB · 전용 펜 포함",
+   "specs": [
+    "13인치 120Hz",
+    "512GB 저장",
+    "12GB RAM",
+    "전용 펜 포함"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "성능 9.2",
+   "badge": "신상",
+   "rating": 4.7,
+   "reviews": 512,
+   "platforms": [
+    "lightning",
+    "nava",
+    "alibana"
+   ]
+  },
+  {
+   "id": "elec13",
+   "photo": "assets/products/elec13.jpg",
+   "brand": "큐브미니",
+   "name": "큐브미니 미니PC 12세대",
+   "category": "가전",
+   "msrp": 890000,
+   "street": 690000,
+   "tagline": "0.6L 초소형 · 16GB RAM · 512GB SSD",
+   "specs": [
+    "0.6L 초소형",
+    "16GB RAM",
+    "512GB SSD",
+    "4K 듀얼 출력"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "성능 8.8",
+   "badge": "베스트",
+   "rating": 4.7,
+   "reviews": 842,
+   "platforms": [
+    "lightning",
+    "12st",
+    "coupbang"
+   ]
+  },
+  {
+   "id": "elec14",
+   "photo": "assets/products/elec14.jpg",
+   "brand": "데이터하이브",
+   "name": "데이터하이브 4베이 NAS",
+   "category": "가전",
+   "msrp": 1190000,
+   "street": 890000,
+   "tagline": "4베이 · 최대 40TB · 2.5GbE 듀얼랜",
+   "specs": [
+    "4베이 확장",
+    "최대 40TB",
+    "2.5GbE 듀얼랜",
+    "RAID 지원"
+   ],
+   "energy": "에너지 2등급",
+   "perf": "저장 9.1",
+   "badge": "단독특가",
+   "rating": 4.8,
+   "reviews": 377,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec15",
+   "photo": "assets/products/elec15.jpg",
+   "brand": "클린플레이트",
+   "name": "클린플레이트 식기세척기 14인용",
+   "category": "가전",
+   "msrp": 1690000,
+   "street": 1290000,
+   "tagline": "14인용 대용량 · 100℃ 스팀 살균 · 빌트인",
+   "specs": [
+    "14인용",
+    "100℃ 스팀 살균",
+    "자동 문열림 건조",
+    "빌트인 600mm"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "세척 9.2",
+   "badge": "인기",
+   "rating": 4.8,
+   "reviews": 690,
+   "platforms": [
+    "lightning",
+    "coupbang",
+    "12st"
+   ]
+  },
+  {
+   "id": "elec16",
+   "photo": "assets/products/elec16.jpg",
+   "brand": "셰프존",
+   "name": "셰프존 3구 인덕션",
+   "category": "가전",
+   "msrp": 1090000,
+   "street": 790000,
+   "tagline": "3구 인덕션 · 7,400W · 무도장 유리",
+   "specs": [
+    "3구 인덕션",
+    "총 7,400W",
+    "프리존 조리",
+    "무도장 유리"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "화력 9.3",
+   "badge": "단독특가",
+   "rating": 4.8,
+   "reviews": 288,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec17",
+   "photo": "assets/products/elec17.jpg",
+   "brand": "바리스타랩",
+   "name": "바리스타랩 에스프레소 머신",
+   "category": "가전",
+   "msrp": 1190000,
+   "street": 890000,
+   "tagline": "15바 압력 · 자동 우유 거품 · 그라인더 일체형",
+   "specs": [
+    "15바 이탈리아 펌프",
+    "자동 우유 거품",
+    "그라인더 일체형",
+    "3초 예열"
+   ],
+   "energy": "에너지 2등급",
+   "perf": "추출 9.4",
+   "badge": "신상",
+   "rating": 4.7,
+   "reviews": 401,
+   "platforms": [
+    "lightning",
+    "nava",
+    "alibana"
+   ]
+  },
+  {
+   "id": "elec18",
+   "photo": "assets/products/elec18.jpg",
+   "brand": "시네빔",
+   "name": "시네빔 4K 레이저 빔프로젝터",
+   "category": "가전",
+   "msrp": 2390000,
+   "street": 1790000,
+   "tagline": "4K 레이저 · 2,500안시 · 자동초점",
+   "specs": [
+    "4K 레이저",
+    "2,500안시",
+    "자동초점·키스톤",
+    "돌비 오디오"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "밝기 9.5",
+   "badge": "단독특가",
+   "rating": 4.8,
+   "reviews": 319,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec19",
+   "photo": "assets/products/elec19.jpg",
+   "brand": "스톰핏",
+   "name": "스톰핏 무선 핸디스틱청소기",
+   "category": "가전",
+   "msrp": 990000,
+   "street": 690000,
+   "tagline": "흡입력 250W · 60분 사용 · 자동먼지비움",
+   "specs": [
+    "흡입력 250W",
+    "60분 사용",
+    "자동먼지비움",
+    "헤파필터"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "흡입 9.4",
+   "badge": "단독특가",
+   "rating": 4.8,
+   "reviews": 964,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec20",
+   "photo": "assets/products/elec20.jpg",
+   "brand": "가디언락",
+   "name": "가디언락 스마트 도어락",
+   "category": "가전",
+   "msrp": 590000,
+   "street": 390000,
+   "tagline": "지문·비밀번호·카드 · 원격 잠금 · 배터리 12개월",
+   "specs": [
+    "지문 인식",
+    "비밀번호 키패드",
+    "원격 잠금",
+    "12개월 배터리"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "보안 9.6",
+   "badge": "단독특가",
+   "rating": 4.8,
+   "reviews": 412,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec21",
+   "photo": "assets/products/elec21.jpg",
+   "brand": "오븐큐브",
+   "name": "오븐큐브 에어프라이어 오븐 25L",
+   "category": "가전",
+   "msrp": 399000,
+   "street": 279000,
+   "tagline": "25L 대용량 · 1800W · 오일 프리",
+   "specs": [
+    "25L 대용량",
+    "1800W 히터",
+    "오일 프리",
+    "디지털 터치"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "조리 9.2",
+   "badge": "단독특가",
+   "rating": 4.8,
+   "reviews": 932,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec22",
+   "photo": "assets/products/elec22.jpg",
+   "brand": "블렌드맥스",
+   "name": "블렌드맥스 초고속 진공 블렌더",
+   "category": "가전",
+   "msrp": 459000,
+   "street": 319000,
+   "tagline": "2200W 모터 · 진공 산화 방지 · 6프리셋",
+   "specs": [
+    "2200W 모터",
+    "진공 블렌딩",
+    "6가지 프리셋",
+    "1.8L 용기"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "성능 9.1",
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 512,
+   "platforms": [
+    "lightning",
+    "coupbang",
+    "nava"
+   ],
+   "anchor": 1
+  },
+  {
+   "id": "elec23",
+   "photo": "assets/products/elec23.jpg",
+   "brand": "스팀보일",
+   "name": "스팀보일 듀얼 스팀 핸디다리미",
+   "category": "가전",
+   "msrp": 169000,
+   "street": 119000,
+   "tagline": "15초 예열 · 120g 강력 스팀 · 3단 온도",
+   "specs": [
+    "15초 예열",
+    "120g 스팀",
+    "3단 온도",
+    "0.3L 물통"
+   ],
+   "energy": "에너지 2등급",
+   "perf": "스팀 9.0",
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 288,
+   "platforms": [
+    "lightning",
+    "12st",
+    "alibana"
+   ],
+   "anchor": 2
+  },
+  {
+   "id": "elec24",
+   "photo": "assets/products/elec24.jpg",
+   "brand": "순환바람",
+   "name": "순환바람 BLDC 공기순환 서큘레이터",
+   "category": "가전",
+   "msrp": 189000,
+   "street": 129000,
+   "tagline": "BLDC 모터 · 20m 직진풍 · 12단 풍량",
+   "specs": [
+    "BLDC 모터",
+    "20m 직진풍",
+    "12단 풍량",
+    "360° 회전"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "풍량 9.2",
+   "badge": "베스트",
+   "rating": 4.8,
+   "reviews": 1340,
+   "platforms": [
+    "lightning",
+    "coupbang",
+    "nava"
+   ],
+   "anchor": 3
+  },
+  {
+   "id": "elec25",
+   "photo": "assets/products/elec25.jpg",
+   "brand": "퓨어워시",
+   "name": "퓨어워시 스마트 비데 리모컨형",
+   "category": "가전",
+   "msrp": 329000,
+   "street": 229000,
+   "tagline": "온수 세정 · 자동 탈취 · IPX6 방수",
+   "specs": [
+    "온수 세정",
+    "자동 탈취",
+    "IPX6 방수",
+    "무선 리모컨"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "세정 9.3",
+   "badge": "단독특가",
+   "rating": 4.8,
+   "reviews": 421,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec26",
+   "photo": "assets/products/elec26.jpg",
+   "brand": "웜슬립",
+   "name": "웜슬립 탄소열 전기매트",
+   "category": "가전",
+   "msrp": 159000,
+   "street": 99000,
+   "tagline": "탄소섬유 열선 · 9단 온도 · 12시간 타이머",
+   "specs": [
+    "탄소섬유 열선",
+    "9단 온도",
+    "12시간 타이머",
+    "안전 차단"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "온도 8.9",
+   "badge": "인기",
+   "rating": 4.7,
+   "reviews": 705,
+   "platforms": [
+    "lightning",
+    "nava",
+    "12st"
+   ],
+   "anchor": 4
+  },
+  {
+   "id": "elec27",
+   "photo": "assets/products/elec27.jpg",
+   "brand": "에어드라이",
+   "name": "에어드라이 20L 인버터 제습기",
+   "category": "가전",
+   "msrp": 549000,
+   "street": 389000,
+   "tagline": "20L/일 제습 · 인버터 컴프레서 · 36dB",
+   "specs": [
+    "20L 제습",
+    "인버터 컴프레서",
+    "36dB 저소음",
+    "6L 물통"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "제습 9.1",
+   "badge": "단독특가",
+   "rating": 4.8,
+   "reviews": 366,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec28",
+   "photo": "assets/products/elec28.jpg",
+   "brand": "홈가드",
+   "name": "홈가드 2K 실내 홈캠",
+   "category": "가전",
+   "msrp": 119000,
+   "street": 79000,
+   "tagline": "2K QHD · 360° 회전 · AI 사람 감지",
+   "specs": [
+    "2K QHD",
+    "360° 회전",
+    "AI 감지",
+    "양방향 오디오"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "화질 8.8",
+   "badge": "신상",
+   "rating": 4.6,
+   "reviews": 289,
+   "platforms": [
+    "lightning",
+    "coupbang",
+    "alibana"
+   ],
+   "anchor": 1
+  },
+  {
+   "id": "elec29",
+   "photo": "assets/products/elec29.jpg",
+   "brand": "온수온",
+   "name": "온수온 1.7L 무선 전기포트",
+   "category": "가전",
+   "msrp": 89000,
+   "street": 54900,
+   "tagline": "1.7L 대용량 · 3분 급속 · 이중 안전",
+   "specs": [
+    "1.7L 대용량",
+    "3분 급속",
+    "스테인리스 내부",
+    "이중 안전 차단"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "속도 9.0",
+   "badge": "단독특가",
+   "rating": 4.7,
+   "reviews": 542,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  },
+  {
+   "id": "elec30",
+   "photo": "assets/products/elec30.jpg",
+   "brand": "클린싱크",
+   "name": "클린싱크 음식물처리기 4L",
+   "category": "가전",
+   "msrp": 699000,
+   "street": 499000,
+   "tagline": "4L 대용량 · 건조 분쇄 · 탈취 필터",
+   "specs": [
+    "4L 대용량",
+    "건조 분쇄",
+    "탈취 필터",
+    "자동 세척"
+   ],
+   "energy": "에너지 1등급",
+   "perf": "처리 9.0",
+   "badge": "단독특가",
+   "rating": 4.7,
+   "reviews": 233,
+   "exclusivePlatform": "lightning",
+   "anchor": 0
+  }
+ ],
+ "adSpecs": [
+  {
+   "id": "ad1",
+   "photo": "assets/products/ad1.jpg",
+   "brand": "스파클바이트",
+   "name": "스파클바이트 제로탄산 24캔",
+   "category": "식품",
+   "msrp": 26400,
+   "street": 18900,
+   "shape": "can",
+   "palette": [
+    "#0ea5e9",
+    "#bae6fd"
+   ],
+   "tagline": "제로 슈거 · 24캔 박스",
+   "tags": [
+    "무료배송",
+    "24캔"
+   ],
+   "badge": "오늘의 특가",
+   "rating": 4.5,
+   "reviews": 326,
+   "anchor": 4,
+   "sponsor": "coupbang",
+   "isAd": true
+  },
+  {
+   "id": "ad2",
+   "photo": "assets/products/ad2.jpg",
+   "brand": "루미에어",
+   "name": "루미에어 미니 가습기",
+   "category": "리빙",
+   "msrp": 45000,
+   "street": 29900,
+   "shape": "humidifier",
+   "palette": [
+    "#06b6d4",
+    "#cffafe"
+   ],
+   "tagline": "무소음 · 500ml 대용량",
+   "tags": [
+    "무료배송",
+    "무소음"
+   ],
+   "badge": "체험 특가",
+   "rating": 4.6,
+   "reviews": 214,
+   "anchor": 0,
+   "sponsor": "nava",
+   "isAd": true
+  },
+  {
+   "id": "ad3",
+   "photo": "assets/products/ad3.jpg",
+   "brand": "스트라이드웨어",
+   "name": "스트라이드웨어 데일리 러닝화",
+   "category": "패션",
+   "msrp": 109000,
+   "street": 69000,
+   "shape": "sneaker",
+   "palette": [
+    "#f43f5e",
+    "#fecdd3"
+   ],
+   "tagline": "가벼운 쿠셔닝 · 240g",
+   "tags": [
+    "무료배송",
+    "러닝화"
+   ],
+   "badge": "신상 광고",
+   "rating": 4.7,
+   "reviews": 188,
+   "anchor": 1,
+   "sponsor": "12st",
+   "isAd": true
+  },
+  {
+   "id": "ad4",
+   "photo": "assets/products/ad4.jpg",
+   "brand": "포켓브루",
+   "name": "포켓브루 캡슐커피 30개입",
+   "category": "식품",
+   "msrp": 24000,
+   "street": 14900,
+   "shape": "capsule",
+   "palette": [
+    "#7c3aed",
+    "#ddd6fe"
+   ],
+   "tagline": "3가지 블렌드 · 30캡슐",
+   "tags": [
+    "무료배송",
+    "30개입"
+   ],
+   "badge": "광고 특가",
+   "rating": 4.5,
+   "reviews": 142,
+   "anchor": 2,
+   "sponsor": "alibana",
+   "isAd": true
+  }
+ ],
+ "luxurySpecs": [
+  {
+   "id": "lux1",
+   "photo": "assets/products/lux1.jpg",
+   "house": "belluton",
+   "brand": "벨루통",
+   "name": "벨루통 모노그램 악어가죽 토트백",
+   "subcategory": "가방",
+   "line": "boutique",
+   "price": 18500000,
+   "tagline": "모노그램 캔버스 · 핸드메이드 악어가죽",
+   "tags": [
+    "전용 기프트 포장",
+    "한정판"
+   ],
+   "badge": "ICON",
+   "rating": 4.9,
+   "reviews": 128
+  },
+  {
+   "id": "lux7",
+   "photo": "assets/products/lux7.jpg",
+   "house": "belluton",
+   "brand": "벨루통",
+   "name": "벨루통 오뜨꾸뛰르 모노그램 트렌치 코트",
+   "subcategory": "트렌치코트",
+   "line": "boutique",
+   "price": 4900000,
+   "tagline": "오뜨꾸뛰르 실루엣 · B 모노그램 자수",
+   "tags": [
+    "오뜨꾸뛰르",
+    "한정 제작"
+   ],
+   "badge": "COUTURE",
+   "rating": 4.9,
+   "reviews": 84
+  },
+  {
+   "id": "lux8",
+   "photo": "assets/products/lux8.jpg",
+   "house": "belluton",
+   "brand": "벨루통",
+   "name": "벨루통 모노그램 하드 트렁크 55",
+   "subcategory": "트렁크",
+   "line": "boutique",
+   "price": 6800000,
+   "tagline": "모노그램 캔버스 · 황동 잠금장치 · 캐리어 트렁크",
+   "tags": [
+    "트래블",
+    "한정 제작"
+   ],
+   "badge": "ICON",
+   "rating": 4.9,
+   "reviews": 67
+  },
+  {
+   "id": "lux3",
+   "photo": "assets/products/lux3.jpg",
+   "house": "belluton",
+   "brand": "벨루통",
+   "name": "벨루통 모노그램 레더 벨트",
+   "subcategory": "가죽 액세서리",
+   "line": "boutique",
+   "price": 480000,
+   "tagline": "모노그램 캔버스 · 골드 버클 · 이탈리안 레더",
+   "tags": [
+    "전용 포장",
+    "가죽 액세서리"
+   ],
+   "badge": "BEST",
+   "rating": 4.8,
+   "reviews": 412
+  },
+  {
+   "id": "lux9",
+   "photo": "assets/products/lux9.jpg",
+   "house": "chanelia",
+   "brand": "샤넬리아",
+   "name": "샤넬리아 오뜨꾸뛰르 트위드 자켓",
+   "subcategory": "트위드 자켓",
+   "line": "boutique",
+   "price": 5200000,
+   "tagline": "핸드우븐 트위드 · C 엠블럼 버튼",
+   "tags": [
+    "오뜨꾸뛰르",
+    "트위드"
+   ],
+   "badge": "COUTURE",
+   "rating": 4.9,
+   "reviews": 102
+  },
+  {
+   "id": "lux4",
+   "photo": "assets/products/lux4.jpg",
+   "house": "chanelia",
+   "brand": "샤넬리아",
+   "name": "샤넬리아 이탈리아 캐시미어 롱코트",
+   "subcategory": "캐시미어 코트",
+   "line": "boutique",
+   "price": 4200000,
+   "tagline": "100% 캐시미어 · C 엠블럼 벨트",
+   "tags": [
+    "전용 포장",
+    "시즌 한정"
+   ],
+   "badge": "NEW",
+   "rating": 4.8,
+   "reviews": 214
+  },
+  {
+   "id": "lux10",
+   "photo": "assets/products/lux10.jpg",
+   "house": "chanelia",
+   "brand": "샤넬리아",
+   "name": "샤넬리아 실크 미디 드레스",
+   "subcategory": "드레스",
+   "line": "boutique",
+   "price": 3800000,
+   "tagline": "100% 실크 · 퀼팅 C 벨트",
+   "tags": [
+    "오뜨꾸뛰르",
+    "실크"
+   ],
+   "badge": "NEW",
+   "rating": 4.8,
+   "reviews": 76
+  },
+  {
+   "id": "lux15",
+   "photo": "assets/products/lux15.jpg",
+   "house": "chanelia",
+   "brand": "샤넬리아",
+   "name": "샤넬리아 니치 오드퍼퓸 100ml",
+   "subcategory": "니치 향수",
+   "line": "boutique",
+   "price": 520000,
+   "tagline": "블랙 트러플 · 아이리스 · C 엠블럼 캡",
+   "tags": [
+    "전용 포장",
+    "100ml"
+   ],
+   "badge": "NEW",
+   "rating": 4.8,
+   "reviews": 154
+  },
+  {
+   "id": "lux6",
+   "photo": "assets/products/lux6.jpg",
+   "house": "chanelia",
+   "brand": "샤넬리아",
+   "name": "샤넬리아 18K 퀼팅 다이아 브레이슬릿",
+   "subcategory": "18K 주얼리",
+   "line": "boutique",
+   "price": 8900000,
+   "tagline": "18K 화이트골드 · 52개 다이아 · 퀼팅 체인",
+   "tags": [
+    "전용 포장",
+    "평생 케어"
+   ],
+   "badge": "BEST",
+   "rating": 4.9,
+   "reviews": 161
+  },
+  {
+   "id": "lux11",
+   "photo": "assets/products/lux11.jpg",
+   "house": "guccio",
+   "brand": "구치오",
+   "name": "구치오 이탈리안 캐시미어 수트",
+   "subcategory": "이탈리안 수트",
+   "line": "boutique",
+   "price": 5900000,
+   "tagline": "피렌체 테일러링 · G 자수 엠블럼",
+   "tags": [
+    "오뜨꾸뛰르",
+    "수트"
+   ],
+   "badge": "ICON",
+   "rating": 4.9,
+   "reviews": 91
+  },
+  {
+   "id": "lux12",
+   "photo": "assets/products/lux12.jpg",
+   "house": "guccio",
+   "brand": "구치오",
+   "name": "구치오 실크 벨벳 블레이저",
+   "subcategory": "벨벳 블레이저",
+   "line": "boutique",
+   "price": 4200000,
+   "tagline": "버건디 실크 벨벳 · 금장 G 버튼",
+   "tags": [
+    "오뜨꾸뛰르",
+    "벨벳"
+   ],
+   "badge": "BEST",
+   "rating": 4.8,
+   "reviews": 58
+  },
+  {
+   "id": "lux16",
+   "photo": "assets/products/lux16.jpg",
+   "house": "guccio",
+   "brand": "구치오",
+   "name": "구치오 이탈리안 실크 드레스",
+   "subcategory": "드레스",
+   "line": "boutique",
+   "price": 4100000,
+   "tagline": "에메랄드 실크 · 승마 안장 금장 디테일",
+   "tags": [
+    "오뜨꾸뛰르",
+    "실크"
+   ],
+   "badge": "NEW",
+   "rating": 4.8,
+   "reviews": 72
+  },
+  {
+   "id": "lux17",
+   "photo": "assets/products/lux17.jpg",
+   "house": "guccio",
+   "brand": "구치오",
+   "name": "구치오 홀스빗 레더 로퍼",
+   "subcategory": "가죽 잡화",
+   "line": "boutique",
+   "price": 1290000,
+   "tagline": "이탈리안 송아지 가죽 · 골드 홀스빗",
+   "tags": [
+    "수제화",
+    "가죽 잡화"
+   ],
+   "badge": "BEST",
+   "rating": 4.8,
+   "reviews": 113
+  },
+  {
+   "id": "lux13",
+   "photo": "assets/products/lux13.jpg",
+   "house": "hermiss",
+   "brand": "에르미스",
+   "name": "에르미스 오뜨꾸뛰르 케이프 코트",
+   "subcategory": "케이프 코트",
+   "line": "boutique",
+   "price": 9500000,
+   "tagline": "코냑 오렌지 울 · 안장 바느질 H 엠블럼",
+   "tags": [
+    "오뜨꾸뛰르",
+    "한정 제작"
+   ],
+   "badge": "COUTURE",
+   "rating": 4.9,
+   "reviews": 43
+  },
+  {
+   "id": "lux14",
+   "photo": "assets/products/lux14.jpg",
+   "house": "hermiss",
+   "brand": "에르미스",
+   "name": "에르미스 실크 시프트 드레스",
+   "subcategory": "실크 드레스",
+   "line": "boutique",
+   "price": 3500000,
+   "tagline": "오렌지 H 모노그램 실크 · 미디 기장",
+   "tags": [
+    "오뜨꾸뛰르",
+    "실크"
+   ],
+   "badge": "NEW",
+   "rating": 4.8,
+   "reviews": 64
+  },
+  {
+   "id": "lux18",
+   "photo": "assets/products/lux18.jpg",
+   "house": "hermiss",
+   "brand": "에르미스",
+   "name": "에르미스 H 레더 토트백",
+   "subcategory": "레더백",
+   "line": "boutique",
+   "price": 12800000,
+   "tagline": "코냑 오렌지 토고 레더 · 안장 바느질 H 잠금",
+   "tags": [
+    "한정판",
+    "전용 기프트 포장"
+   ],
+   "badge": "ICON",
+   "rating": 4.9,
+   "reviews": 87
+  },
+  {
+   "id": "lux2",
+   "photo": "assets/products/lux2.jpg",
+   "house": "hermiss",
+   "brand": "에르미스",
+   "name": "에르미스 투르비용 기계식 워치",
+   "subcategory": "투르비용 워치",
+   "line": "boutique",
+   "price": 34000000,
+   "tagline": "스위스 투르비용 · 18K 로즈골드 · 오렌지 다이얼",
+   "tags": [
+    "한정판",
+    "VIP 전용"
+   ],
+   "badge": "ICON",
+   "rating": 4.9,
+   "reviews": 96
+  },
+  {
+   "id": "lux19",
+   "photo": "assets/products/lux19.jpg",
+   "house": "hermiss",
+   "brand": "에르미스",
+   "name": "에르미스 오렌지 에르블랑 오드퍼퓸 100ml",
+   "subcategory": "향수",
+   "line": "boutique",
+   "price": 620000,
+   "tagline": "오렌지 블로섬 · 앰버 우디 · H 모노그램 캡",
+   "tags": [
+    "전용 포장",
+    "100ml"
+   ],
+   "badge": "NEW",
+   "rating": 4.8,
+   "reviews": 136
+  },
+  {
+   "id": "lux5",
+   "photo": "assets/products/lux5.jpg",
+   "house": "bangolson",
+   "brand": "방앤올슨",
+   "name": "방앤올슨 빈티지 진공관 오디오 세트",
+   "subcategory": "하이엔드 오디오",
+   "line": "tech",
+   "price": 12800000,
+   "tagline": "진공관 앰프 · 월넛 스피커 · B&O 사운드",
+   "tags": [
+    "발렛 배송",
+    "한정 생산"
+   ],
+   "badge": "ICON",
+   "rating": 4.9,
+   "reviews": 73
+  },
+  {
+   "id": "lux_food6",
+   "photo": "assets/products/lux_food6.jpg",
+   "house": "sandomenico",
+   "brand": "산도메니코",
+   "name": "산도메니코 시칠리아 엑스트라 버진 올리브오일 500ml",
+   "subcategory": "이탈리안 올리브오일",
+   "line": "gourmet",
+   "price": 89000,
+   "tagline": "시칠리아 100% 콜드프레스 · 그린 올리브 · S 엠블럼",
+   "tags": [
+    "프리미엄 직수입",
+    "500ml"
+   ],
+   "badge": "GOURMET",
+   "rating": 4.9,
+   "reviews": 214
+  },
+  {
+   "id": "lux_food7",
+   "photo": "assets/products/lux_food7.jpg",
+   "house": "sandomenico",
+   "brand": "산도메니코",
+   "name": "산도메니코 화이트 트러플 오일 기프트 세트",
+   "subcategory": "화이트 트러플 오일",
+   "line": "gourmet",
+   "price": 168000,
+   "tagline": "화이트 트러플 5% · 엑스트라 버진 올리브오일 250ml · 선물 상자",
+   "tags": [
+    "기프트박스",
+    "한정 수입"
+   ],
+   "badge": "BEST",
+   "rating": 4.9,
+   "reviews": 168
+  },
+  {
+   "id": "lux_food1",
+   "photo": "assets/products/lux_food1.jpg",
+   "house": "miyazakiprime",
+   "brand": "미야자키 프라임",
+   "name": "A5 미야자키 와규 마블링 로스 세트 1.2kg",
+   "subcategory": "A5 와규",
+   "line": "gourmet",
+   "price": 520000,
+   "tagline": "A5 등급 · 미야자키 와규 1.2kg · M 셰프 시그니처",
+   "tags": [
+    "프리미엄 보냉배송",
+    "당일 손질"
+   ],
+   "badge": "GOURMET",
+   "rating": 4.9,
+   "reviews": 388
+  },
+  {
+   "id": "lux_food2",
+   "photo": "assets/products/lux_food2.jpg",
+   "house": "tamraorchard",
+   "brand": "탐라과원",
+   "name": "제주 서귀포 프리미엄 애플망고 VIP 기프트 6과",
+   "subcategory": "제주 애플망고",
+   "line": "gourmet",
+   "price": 280000,
+   "tagline": "당도 18브릭스 · 6과 선물상자 · T 리본",
+   "tags": [
+    "프리미엄 보냉배송",
+    "산지직송"
+   ],
+   "badge": "GOURMET",
+   "rating": 4.8,
+   "reviews": 522
+  },
+  {
+   "id": "lux_food5",
+   "photo": "assets/products/lux_food5.jpg",
+   "house": "tamraorchard",
+   "brand": "탐라과원",
+   "name": "탐라과원 제주 한라봉 & 감귤 VIP 바스켓",
+   "subcategory": "제주 과일",
+   "line": "gourmet",
+   "price": 190000,
+   "tagline": "제주 한라봉·노지 감귤 선별 · T 리본 바스켓",
+   "tags": [
+    "프리미엄 보냉배송",
+    "선물 바스켓"
+   ],
+   "badge": "GOURMET",
+   "rating": 4.8,
+   "reviews": 301
+  },
+  {
+   "id": "lux_food3",
+   "photo": "assets/products/lux_food3.jpg",
+   "house": "laduel",
+   "brand": "라뒤엘",
+   "name": "라뒤엘 블랙 트러플 가나슈 케이크",
+   "subcategory": "파티세리 케이크",
+   "line": "gourmet",
+   "price": 198000,
+   "tagline": "발로나 초콜릿 · 블랙 트러플 5% · L 엠블럼",
+   "tags": [
+    "냉장 배송",
+    "당일 제조"
+   ],
+   "badge": "BEST",
+   "rating": 4.9,
+   "reviews": 645
+  },
+  {
+   "id": "lux_food4",
+   "photo": "assets/products/lux_food4.jpg",
+   "house": "caspia",
+   "brand": "카스피아",
+   "name": "카스피아 임페리얼 오세트라 캐비어 & 블리니 기프트",
+   "subcategory": "캐비어",
+   "line": "gourmet",
+   "price": 650000,
+   "tagline": "0호 캐비어 30g · 블리니 12개 · C 엠블럼",
+   "tags": [
+    "프리미엄 보냉배송",
+    "한정 수입"
+   ],
+   "badge": "ICON",
+   "rating": 4.8,
+   "reviews": 119
+  }
+ ]
+}

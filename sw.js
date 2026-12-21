@@ -1,17 +1,19 @@
 /* 상상 쇼핑 — 오프라인 앱 셸 캐시 서비스 워커 */
+/* v16: 카탈로그 데이터 catalog.json 분리 · catalog.json 네트워크 우선(network-first) + 오프라인 캐시 폴백 · GitHub Actions 주간 AI 카탈로그 자동 업데이트 기반 */
 /* v15: 메인 판매량 실시간 재정렬 · 판매량/리뷰 수/가격 × 내림·오름차순 정렬 컨트롤 · 하루 단위 리뷰 수 증가와 일일 리뷰 갱신 기록(localStorage) 모달 · 새로고침 시 경과 틱 따라잡기 */
 /* v14: 기존 5개 카테고리(테크·패션·식품·리빙·가전)에 신상품 50종 균등 추가(각 10종) — 신규 AI 실사 사진 50장 + 카테고리별 상세 설명 이미지 50장 */
 /* v13: 가격비교 → 쇼핑몰 상품 판매 페이지(전용 서브페이지 뷰) · 몰 전용 추가 쿠폰 다운로드 · 리뷰/상세 이미지 판매 페이지 배치 · 동적 상품 detailImg 자동 생성 */
 /* v12: 전 상품 카테고리별 상세 설명 이미지(assets/details/*.jpg 109종) 추가 — 앱 셸과 상품 사진·상세 이미지 모두 캐시 우선 → 첫 요청 시 런타임 캐시 */
 /* v11: 수동 쿠폰 조합(기본 1 + 중복 1 + 카드 1) · 최대 할인 한도(maxDiscount) · 장바구니 쿠폰 선택기 */
 /* v10: 합법 광고 4종(AdSense·AdMob 체험) — 인피드/검색 스폰서, 하단 Adaptive 배너, 보상형 3곳, 전면 광고 180초 쿨타임 */
-/* v9: 라뒤엘 블랙 트러플 가나슈 케이크(lux_food3.jpg) 새 실사 사진 교체 */
-const CACHE_NAME = 'is-cache-v15';
+const CACHE_NAME = 'is-cache-v16';
+const CATALOG_URL = './catalog.json';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './data.js',
+  './catalog.json',
   './delivery.js',
   './delivery-data.js',
   './app.js',
@@ -43,10 +45,33 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/* catalog.json 전용: 네트워크 우선(network-first) → 성공 시 캐시 갱신, 실패(오프라인) 시 캐시 폴백 */
+function catalogNetworkFirst(request) {
+  return fetch(request)
+    .then((res) => {
+      if (res && res.status === 200) {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(CATALOG_URL, copy)).catch(() => {});
+      }
+      return res;
+    })
+    .catch(() => caches.match(CATALOG_URL, { ignoreSearch: true }).then((cached) => {
+      if (cached) return cached;
+      return caches.match(request, { ignoreSearch: true }).then((c2) => c2 || new Response('', { status: 504, statusText: 'Offline' }));
+    }));
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+
+  /* 주간 AI 카탈로그 갱신이 즉시 반영되도록 catalog.json만 네트워크 우선으로 처리 */
+  if (url.pathname.endsWith('/catalog.json')) {
+    event.respondWith(catalogNetworkFirst(event.request));
+    return;
+  }
+
   /* 앱 셸 · 상품 사진(assets/products/*.jpg) · 상세 설명 이미지(assets/details/*.jpg) 모두 캐시 우선 → 첫 요청 시 런타임 캐시에 저장 */
   event.respondWith(
     caches.match(event.request).then((cached) => {

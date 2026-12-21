@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""상상 쇼핑 v16 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) 검증 테스트.
+
+tests/test_app.py(966개 스냅샷 회귀)와 별개로, 데이터 분리 아키텍처와
+tools/ai_weekly_update.py 의 규칙 검증·파싱·이미지/상세 이미지 연동을 검사합니다.
+
+실행:
+  python3 tests/test_catalog.py
+"""
+import functools
+import hashlib
+import http.server
+import importlib.util
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+
+from PIL import Image
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+TOOL_PATH = os.path.join(ROOT, 'tools', 'ai_weekly_update.py')
+CATALOG_PATH = os.path.join(ROOT, 'catalog.json')
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+
+spec = importlib.util.spec_from_file_location('ai_weekly_update', TOOL_PATH)
+aiw = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(aiw)
+
+results = []
+failures = []
+
+
+def check(cond, label):
+    results.append(label)
+    if cond:
+        print(f'  PASS  {label}')
+    else:
+        failures.append(label)
+        print(f'  FAIL  {label}')
+
+
+def chromium_env():
+    env = dict(os.environ)
+    dep_root = '/workspace/tmp/chromedeps/root'
+    if os.path.isdir(dep_root):
+        dirs = [base for base, _, files in os.walk(dep_root) if 'libnspr4.so' in files]
+        if dirs:
+            existing = env.get('LD_LIBRARY_PATH', '')
+            env['LD_LIBRARY_PATH'] = ':'.join(dirs) + (':' + existing if existing else '')
+    return env
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        pass
+
+
+def sha256(path):
+    with open(path, 'rb') as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def run_catalog_structure_tests():
+    print('\n[1] catalog.json 구조 · 규칙 · 이미지 자산')
+    catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
+    check(catalog.get('schemaVersion') == 1, 'catalog.json schemaVersion == 1')
+    check(len(catalog['baseSpecs']) == 99 and len(catalog['elecSpecs']) == 30, 'baseSpecs 99 + elecSpecs 30')
+    check(len(catalog['adSpecs']) == 4 and len(catalog['luxurySpecs']) == 26, 'adSpecs 4 + luxurySpecs 26')
+    check(len(catalog['luxuryHouses']) == 10 and catalog['luxuryZones'].get('gourmet', {}).get('label') == '고메 식품관',
+          'luxuryHouses 10곳 · luxuryZones 포함')
+    problems = aiw.validate_catalog(catalog)
+    check(problems == [], f'validate_catalog() 규칙 통과 (문제 {problems[:3]})')
+    missing_photo, bad_photo = [], []
+    for key in ('baseSpecs', 'elecSpecs', 'adSpecs', 'luxurySpecs'):
+        for p in catalog[key]:
+            fp = os.path.join(ROOT, p['photo'])
+            if not os.path.isfile(fp):
+                missing_photo.append(p['id'])
+                continue
+            with Image.open(fp) as im:
+                if im.size != (720, 720):
+                    bad_photo.append((p['id'], im.size))
+    check(not missing_photo and not bad_photo, f'전 상품 대표 사진 존재·720×720 (누락 {missing_photo[:3]} · 규격 {bad_photo[:3]})')
+    detail_missing = [p['id'] for key in ('baseSpecs', 'elecSpecs', 'adSpecs', 'luxurySpecs') for p in catalog[key]
+                      if not os.path.isfile(os.path.join(ROOT, 'assets', 'details', f"{p['id']}.jpg"))]
+    check(not detail_missing, f'전 상품 상세 설명 이미지 존재 (누락 {detail_missing[:3]})')
+    meta = catalog['meta']
+    check(bool(meta.get('weekLabel')) and bool(meta.get('updatedAt')) and '실사 카탈로그' in meta.get('note', ''),
+          f"meta(weekLabel/updatedAt/note) 완비: {meta.get('weekLabel')} · {meta.get('updatedAt')} · {meta.get('note')}")
+
+
+def run_data_js_fallback_tests():
+    print('\n[2] data.js 내장 폴백 · sw.js v16 · index.html 로더')
+    src = open(os.path.join(ROOT, 'data.js'), encoding='utf-8').read()
+    i = src.find('const FALLBACK_CATALOG = ')
+    j = src.find(';\n\n  const IS = {', i)
+    check(i >= 0 and j > i, 'data.js에 FALLBACK_CATALOG 블록 존재')
+    body = src[i + len('const FALLBACK_CATALOG = '):j]
+    fallback = json.loads(body)
+    catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
+    check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
+    check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
+    sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+    check("const CACHE_NAME = 'is-cache-v16';" in sw, 'sw.js CACHE_NAME is-cache-v16')
+    check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
+          'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
+    check(sw.find('catalogNetworkFirst') < sw.find("endsWith('/catalog.json')") + 200 and 'caches.match(CATALOG_URL' in sw,
+          'sw.js 오프라인 시 캐시 폴백 경로 존재')
+    html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    check(html.index('data.js') < html.index('app.js') and 'catalog.json' not in html,
+          'index.html 스크립트 순서(data.js → app.js) 유지')
+    app = open(os.path.join(ROOT, 'app.js'), encoding='utf-8').read()
+    check('IS.ready' in app and 'bindCatalogData' in app, 'app.js가 IS.ready 이후 카탈로그를 바인딩')
+
+
+def run_loader_browser_tests():
+    print('\n[3] 브라우저 로딩 (HTTP catalog.json fetch · file:// 내장 폴백)')
+    from playwright.sync_api import sync_playwright
+    httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(QuietHandler, directory=ROOT))
+    port = httpd.server_address[1]
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    catalog_hash = sha256(CATALOG_PATH)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(env=chromium_env())
+        # --- HTTP: catalog.json fetch ---
+        page = browser.new_page(viewport={'width': 390, 'height': 844})
+        errors, failed, reqs = [], [], []
+        page.on('console', lambda m: errors.append(f'{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+        page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
+        page.on('requestfailed', lambda r: failed.append(r.url))
+        page.on('response', lambda r: reqs.append((r.url, r.status)))
+        page.goto(f'http://127.0.0.1:{port}/index.html', wait_until='load')
+        page.wait_for_function("() => window.IS && document.querySelectorAll('[data-testid=\"product-card\"]').length >= 129", timeout=10000)
+        info = page.evaluate("""async () => { await IS.ready; return {
+            source: IS.catalogSource, base: IS.BASE_PRODUCTS.length, elec: IS.ELEC_PRODUCTS.length,
+            ad: IS.AD_UNITS.length, lux: IS.LUXURY_PRODUCTS.length,
+            cards: document.querySelectorAll('[data-testid="product-card"]').length,
+            meta: IS.CATALOG_META.weekLabel, jobModal: !!document.querySelector('#job-layer.active'),
+            firstMeta: IS.CATALOG_META };
+        }""")
+        cat_reqs = [r for r in reqs if r[0].endswith('/catalog.json')]
+        check(info['source'] == 'catalog.json', f"HTTP 로딩 시 IS.catalogSource == 'catalog.json' ({info['source']})")
+        check(cat_reqs and all(s == 200 for _, s in cat_reqs), f'catalog.json 요청 200 ({cat_reqs[:2]})')
+        check(info['base'] == 99 and info['elec'] == 30 and info['ad'] == 4 and info['lux'] == 26, 'HTTP 로딩 상품 수 99/30/4/26')
+        check(info['cards'] == 129 and info['jobModal'], f"피드 카드 129종 렌더링 · 온보딩 모달 표시 ({info['cards']}, {info['jobModal']})")
+        check(info['meta'] == '2026년 12월 4주차', f"카탈로그 메타 표시: {info['meta']}")
+        check(not errors and not failed, f'콘솔 에러/경고 0 · 실패 요청 0 (errors={errors[:2]}, failed={failed[:2]})')
+        page.close()
+
+        # --- file://: 내장 폴백 ---
+        page2 = browser.new_page(viewport={'width': 390, 'height': 844})
+        errors2 = []
+        page2.on('pageerror', lambda e: errors2.append(str(e)))
+        page2.goto('file://' + os.path.join(ROOT, 'index.html'), wait_until='load')
+        page2.wait_for_function("() => window.IS && document.querySelectorAll('[data-testid=\"product-card\"]').length >= 129", timeout=10000)
+        info2 = page2.evaluate("""async () => { await IS.ready; return {
+            source: IS.catalogSource, base: IS.BASE_PRODUCTS.length, elec: IS.ELEC_PRODUCTS.length,
+            cards: document.querySelectorAll('[data-testid="product-card\"]').length,
+            p1: IS.BASE_PRODUCTS[0].offers.length, luxOrder: IS.LUXURY_BRAND_ORDER.join(',') };
+        }""")
+        check(info2['source'] == 'embedded-fallback', f"file:// 로딩 시 IS.catalogSource == 'embedded-fallback' ({info2['source']})")
+        check(info2['base'] == 99 and info2['elec'] == 30 and info2['cards'] == 129, 'file:// 폴백으로도 카탈로그 129종 렌더링')
+        check(info2['luxOrder'] == 'belluton,chanelia,guccio,hermiss,sandomenico,miyazakiprime,tamraorchard,laduel,caspia,bangolson',
+              f"폴백에서도 브랜드관 순서 복원: {info2['luxOrder']}")
+        check(not errors2, f'file:// 페이지 에러 0 ({errors2[:2]})')
+        page2.close()
+        browser.close()
+    httpd.shutdown()
+    httpd.server_close()
+    check(sha256(CATALOG_PATH) == catalog_hash, '브라우저 로딩 테스트가 catalog.json을 변경하지 않음')
+
+
+def run_unit_tests():
+    print('\n[4] 파이프라인 단위 테스트 (LLM JSON 파싱 · 플랜 · 변경분 검증)')
+    catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
+    # JSON 파싱
+    check(aiw.parse_llm_json('{"a": 1}') == {'a': 1}, 'parse_llm_json: 순수 JSON')
+    check(aiw.parse_llm_json('```json\n{"a": 2}\n```') == {'a': 2}, 'parse_llm_json: 코드블록 JSON')
+    check(aiw.parse_llm_json('설명입니다.\n{"a": 3}\n끝') == {'a': 3}, 'parse_llm_json: 앞뒤 설명이 섞여도 첫 JSON 객체 추출')
+    bad_ok = False
+    try:
+        aiw.parse_llm_json('JSON 아님')
+    except aiw.RuleError:
+        bad_ok = True
+    check(bad_ok, 'parse_llm_json: JSON이 아니면 RuleError')
+    # 플랜
+    plan = aiw.compute_plan(catalog)
+    check(plan['retireCount'] == 6 and plan['generalNewCount'] == 6 and plan['generalExclusiveCount'] == 1,
+          f"플랜 비전자: 풀 {len(plan['nonElecPoolIds'])}종 → 종료 {plan['retireCount']} · 신규 {plan['generalNewCount']} · 단독 {plan['generalExclusiveCount']}")
+    check(plan['upgradeCount'] == 11 and plan['newElectronicsCount'] == 5 and plan['newElectronicsExclusiveCount'] == 3,
+          f"플랜 전자기기: 풀 {len(plan['elecPoolIds'])}종 → 업그레이드 {plan['upgradeCount']} · 신규 {plan['newElectronicsCount']} · 번개 단독 {plan['newElectronicsExclusiveCount']}")
+    check(0.08 <= plan['ratios']['nonElectronicsRetire'] <= 0.12 and 0.18 <= plan['ratios']['electronicsUpgrade'] <= 0.22
+          and 0.08 <= plan['ratios']['electronicsNew'] <= 0.12,
+          f"비율: 비전자 종료 {plan['ratios']['nonElectronicsRetire']:.1%} · 전자 업그레이드 {plan['ratios']['electronicsUpgrade']:.1%} · 전자 신규 {plan['ratios']['electronicsNew']:.1%}")
+    check(abs(plan['ratios']['lightningExclusiveAfter'] - 0.5) <= 0.03, f"번개전자 단독 비율 목표 50% 유지: {plan['ratios']['lightningExclusiveAfter']:.1%}")
+    check(all(not p.startswith('ots') for p in plan['nonElecPoolIds']) and 'p5' not in plan['nonElecPoolIds'],
+          '옷신사 라인(ots·옷신사 브랜드)은 판매 종료 풀에서 제외(80% 단독 유지)')
+    check(any(i.startswith('elec') for i in plan['elecPoolIds']) and 'p1' in plan['elecPoolIds'], '전자기기 풀에 테크 base + 번개전자 elec 포함')
+
+    # 목 변경분 → 정규화 → 규칙 검증
+    for date_str in ('2026-12-22', '2027-01-04'):
+        import datetime as dt
+        today = dt.date.fromisoformat(date_str)
+        raw = aiw.mock_weekly_change(catalog, plan, today, seed=7)
+        new_cat, applied = aiw.normalize_and_apply(catalog, raw, plan, today, 'mock')
+        probs = aiw.validate_after(catalog, new_cat, plan)
+        check(probs == [], f'mock 변경분({date_str}) 정규화·규칙 검증 통과 (문제 {probs[:3]})')
+        check(len(applied['retired']) == plan['retireCount'] and len(applied['new_general']) == plan['generalNewCount']
+              and len(applied['upgrades']) == plan['upgradeCount'] and len(applied['new_elec']) == plan['newElectronicsCount'],
+              f'mock({date_str}) 개수: 종료 {len(applied["retired"])} · 신규 {len(applied["new_general"])} · 업그레이드 {len(applied["upgrades"])} · 신규가전 {len(applied["new_elec"])}')
+        base_after, elec_after = new_cat['baseSpecs'], new_cat['elecSpecs']
+        new_ids = [x['spec']['id'] for x in applied['new_general']] + [x['spec']['id'] for x in applied['new_elec']]
+        check(all(re.match(r'^(p|elec)\d+$', i) for i in new_ids), f'mock({date_str}) 신규 id 형식(p/elec 접두 + 숫자): {new_ids}')
+        check(len(base_after) == 99 and len(elec_after) == 35 and len(base_after) + len(elec_after) == 134,
+              f'mock({date_str}) 갱신 후 수량: base {len(base_after)} · elec {len(elec_after)}')
+        elec0 = {p['id']: p for p in catalog['elecSpecs'] + [x for x in catalog['baseSpecs'] if x['category'] == '테크']}
+        kept = [p for p in base_after + elec_after if p['id'] in elec0 and p.get('generation') is None]
+        up_ids = {u['id'] for u in applied['upgrades']}
+        unchanged = [p for p in kept if p['id'] not in up_ids and p == elec0[p['id']]]
+        check(len(unchanged) == len(elec0) - plan['upgradeCount'],
+              f'mock({date_str}) 전자기기 70% 유지: 변경 없음 {len(unchanged)}종 / 업그레이드 {len(up_ids)}종')
+        gen2 = [p for p in base_after + elec_after if p.get('generation')]
+        check(len(gen2) == plan['upgradeCount'] and all(p['generation'] == 2 for p in gen2),
+              f'mock({date_str}) 업그레이드 상품에 generation=2 부여({len(gen2)}종)')
+
+    # 규칙 위반 거부
+    import datetime as dt
+    today = dt.date.fromisoformat('2026-12-22')
+    raw = aiw.mock_weekly_change(catalog, plan, today, seed=7)
+    def expect_rule_error(mutator, label):
+        r = json.loads(json.dumps(raw))
+        mutator(r)
+        try:
+            aiw.normalize_and_apply(catalog, r, plan, today, 'mock')
+            check(False, f'{label} → RuleError여야 함')
+        except aiw.RuleError:
+            check(True, f'{label} → RuleError 차단')
+    expect_rule_error(lambda r: r['retire'].pop(), '판매 종료 개수 부족')
+    expect_rule_error(lambda r: r['newProducts'][0].__setitem__('brand', '아우라랩스'), '기존 브랜드 재사용')
+    expect_rule_error(lambda r: [x.__setitem__('brand', '같은새브랜드') for x in r['newProducts'][:2]], '신규 브랜드 중복(1브랜드 1상품 위반)')
+    expect_rule_error(lambda r: r['newProducts'][1].__setitem__('exclusivePlatform', 'coupbang') if r['newProducts'][1].get('exclusivePlatform') is None else r['newProducts'][0].__setitem__('exclusivePlatform', None), '일반 신상품 단독판매 개수 불일치')
+    expect_rule_error(lambda r: r['upgrades'][0].__setitem__('id', 'lux1'), 'elecPool 밖 상품 업그레이드')
+    expect_rule_error(lambda r: r['upgrades'][0].__setitem__('name', '다른브랜드 모델'), '업그레이드 name이 기존 브랜드로 시작하지 않음')
+    expect_rule_error(lambda r: r['newElectronics'][0].__setitem__('category', '테크'), "신규 전자기기 category != '가전'")
+    expect_rule_error(lambda r: r['newProducts'][0].__setitem__('category', '테크'), '신상품 카테고리가 종료 상품과 다름')
+
+
+def run_file_op_tests():
+    print('\n[5] 파일 유틸 단위 테스트 (폴백 동기화 · sw 범프 · 단종 이미지 정리)')
+    catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
+    tmp = tempfile.mkdtemp(prefix='is-catalog-util-')
+    try:
+        # sync_data_js_fallback roundtrip
+        djs = os.path.join(tmp, 'data.js')
+        shutil.copy(os.path.join(ROOT, 'data.js'), djs)
+        cat2 = json.loads(json.dumps(catalog))
+        cat2['meta']['weekLabel'] = '테스트 주차'
+        aiw.sync_data_js_fallback(djs, cat2)
+        src = open(djs, encoding='utf-8').read()
+        i = src.find('const FALLBACK_CATALOG = ')
+        j = src.find(';\n\n  const IS = {', i)
+        check(json.loads(src[i + len('const FALLBACK_CATALOG = '):j]) == cat2, 'sync_data_js_fallback: 폴백 스냅샷 재작성 일치')
+        # bump_sw_cache
+        swp = os.path.join(tmp, 'sw.js')
+        shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
+        old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
+        swt = open(swp, encoding='utf-8').read()
+        check(old == 'is-cache-v16' and new == 'is-cache-v17' and "const CACHE_NAME = 'is-cache-v17';" in swt and '테스트 범프' in swt,
+              f'bump_sw_cache: {old} → {new}')
+        # clean_unused_images
+        fake = os.path.join(tmp, 'repo')
+        os.makedirs(os.path.join(fake, 'assets', 'products'))
+        os.makedirs(os.path.join(fake, 'assets', 'details'))
+        shutil.copy(os.path.join(ROOT, 'data.js'), os.path.join(fake, 'data.js'))
+        for stem in ('p1', 'zz99'):
+            for sub in ('products', 'details'):
+                Image.new('RGB', (8, 8), (200, 100, 50)).save(os.path.join(fake, 'assets', sub, f'{stem}.jpg'), 'JPEG')
+        deleted = aiw.clean_unused_images(fake, catalog, ['p1', 'zz99'])
+        check(sorted(deleted) == ['assets/details/zz99.jpg', 'assets/products/zz99.jpg'], f'clean_unused_images: 참조 중인 p1은 보존 · 미참조 zz99만 삭제 {deleted}')
+        check(os.path.isfile(os.path.join(fake, 'assets', 'products', 'p1.jpg')) and not os.path.exists(os.path.join(fake, 'assets', 'products', 'zz99.jpg')),
+              'clean_unused_images: 파일 존재 상태 확인')
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def run_dry_run_and_details_tests():
+    print('\n[6] --dry-run 전체 파이프라인 · generate_details.py 연동 · 키 없음 skip')
+    catalog_hash = sha256(CATALOG_PATH)
+    data_hash = sha256(os.path.join(ROOT, 'data.js'))
+    sw_hash = sha256(os.path.join(ROOT, 'sw.js'))
+    tmp = tempfile.mkdtemp(prefix='is-dryrun-test-')
+    try:
+        env = dict(os.environ)
+        env['IS_DETAILGEN_TMP'] = os.path.join(tmp, 'detailgen-tmp')
+        proc = subprocess.run(
+            [sys.executable, TOOL_PATH, '--dry-run', '--details-sample', '4', '--date', '2026-12-22',
+             '--seed', '3', '--workdir', tmp],
+            capture_output=True, text=True, env=env, timeout=240)
+        out = proc.stdout + proc.stderr
+        check(proc.returncode == 0, f'--dry-run 종료 코드 0 (rc={proc.returncode}) {out[-300:] if proc.returncode else ""}')
+        work = os.path.join(tmp, '2026-12-22')
+        report_path = os.path.join(work, 'dry-run-report.json')
+        check(os.path.isfile(report_path), '--dry-run 리포트(dry-run-report.json) 생성')
+        if os.path.isfile(report_path):
+            report = json.load(open(report_path, encoding='utf-8'))
+            check(report['dryRun'] is True and report['images'] == 22 and report['detailsChecked'] == 4,
+                  f"--dry-run 산출: 이미지 {report['images']}장 · 상세 확인 {report['detailsChecked']}장 · 종료 {len(report['retired'])} · 업글 {len(report['upgrades'])} · 신규가전 {len(report['newElectronics'])}")
+            check(len(report['newProducts']) == 6 and len(report['upgrades']) == 11 and len(report['newElectronics']) == 5,
+                  '--dry-run 변경 규모: 신규 6 · 업그레이드 11 · 신규 가전 5')
+        staged_cat = os.path.join(work, 'catalog.json')
+        check(os.path.isfile(staged_cat), '--dry-run 임시 catalog.json 생성')
+        if os.path.isfile(staged_cat):
+            sc = json.load(open(staged_cat, encoding='utf-8'))
+            check(aiw.validate_catalog(sc) == [], '--dry-run 임시 catalog.json 규칙 검증 통과')
+            check(sc['meta']['updatedAt'] == '2026-12-22' and sc['meta']['weekLabel'].endswith('주차'), f"--dry-run meta 갱신: {sc['meta']['weekLabel']} · {sc['meta']['updatedAt']}")
+            new_ids = report['newProducts'] + report['newElectronics']
+            photos = [os.path.join(work, 'products', f'{i}.jpg') for i in new_ids + report['upgrades']]
+            bad = []
+            for fp in set(photos):
+                if not os.path.isfile(fp):
+                    bad.append(os.path.basename(fp))
+                    continue
+                with Image.open(fp) as im:
+                    if im.size != (720, 720) or im.format != 'JPEG':
+                        bad.append((os.path.basename(fp), im.size, im.format))
+            check(not bad, f'--dry-run 목 이미지 전부 720×720 JPEG (문 {len(set(photos))}장 · 불량 {bad[:3]})')
+            details = [os.path.join(work, 'details', f'{i}.jpg') for i in report['newProducts'][:4]]
+            d_ok = []
+            for fp in details:
+                if os.path.isfile(fp):
+                    with Image.open(fp) as im:
+                        d_ok.append((im.width, im.height, im.format))
+            check(len(d_ok) == 4 and all(w == 700 and h >= 1200 and fmt == 'JPEG' for w, h, fmt in d_ok),
+                  f'--dry-run 상세 설명 이미지 4장(700px 폭 · 세로형 · JPEG): {d_ok}')
+        check(sha256(CATALOG_PATH) == catalog_hash and sha256(os.path.join(ROOT, 'data.js')) == data_hash and sha256(os.path.join(ROOT, 'sw.js')) == sw_hash,
+              '--dry-run은 저장소 파일(catalog.json · data.js · sw.js)을 변경하지 않음')
+
+        # generate_details.py: 새 id(기존 content 사전에 없는 id)도 4개 템플릿 모두 생성되는지
+        tmp2 = os.path.join(tmp, 'gen')
+        os.makedirs(os.path.join(tmp2, 'photos'))
+        cat3 = json.loads(json.dumps(json.load(open(CATALOG_PATH, encoding='utf-8'))))
+        synth = [
+            {'id': 'p901', 'photo': 'assets/products/p901.jpg', 'brand': '테스트웨어', 'name': '테스트웨어 오버핏 셔츠 재킷', 'category': '패션', 'msrp': 129000, 'street': 79000, 'shape': 'jacket', 'palette': ['#64748b', '#e2e8f0'], 'tagline': '코튼 100% · 데일리 재킷', 'tags': ['무료배송', '신상'], 'badge': '신상', 'rating': 4.6, 'reviews': 120, 'anchor': 0, 'src': 'p61'},
+            {'id': 'p902', 'photo': 'assets/products/p902.jpg', 'brand': '테스트팜', 'name': '테스트팜 유기농 현미칩 12봉', 'category': '식품', 'msrp': 29000, 'street': 17900, 'shape': 'chips', 'palette': ['#f59e0b', '#fde68a'], 'tagline': '현미 100% · 무설탕', 'tags': ['무료배송', '신상'], 'badge': '신상', 'rating': 4.6, 'reviews': 120, 'anchor': 0, 'src': 'p71'},
+            {'id': 'p903', 'photo': 'assets/products/p903.jpg', 'brand': '테스트홈', 'name': '테스트홈 무선 미니 청소기', 'category': '리빙', 'msrp': 89000, 'street': 55000, 'shape': 'handvac', 'palette': ['#0f766e', '#99f6e4'], 'tagline': '흡입력 12000Pa · 30분', 'tags': ['무료배송', '신상'], 'badge': '신상', 'rating': 4.6, 'reviews': 120, 'anchor': 0, 'src': 'p81'},
+            {'id': 'elec901', 'photo': 'assets/products/elec901.jpg', 'brand': '테스트전자', 'name': '테스트전자 스마트 공기청정기 60㎡', 'category': '가전', 'msrp': 790000, 'street': 590000, 'tagline': 'H13 헤파필터 · 60㎡ · 25dB', 'specs': ['H13 헤파필터', '60㎡ 커버', '25dB 저소음', 'PM2.5 센서'], 'energy': '에너지 1등급', 'perf': '정화 9.0', 'badge': '신상', 'rating': 4.7, 'reviews': 210, 'exclusivePlatform': 'lightning', 'anchor': 0, 'src': 'elec21'},
+        ]
+        synth_cat = os.path.join(tmp2, 'catalog.json')
+        for s in synth:
+            src = s.pop('src')
+            shutil.copy(os.path.join(ROOT, 'assets', 'products', f'{src}.jpg'), os.path.join(tmp2, 'photos', f"{s['id']}.jpg"))
+            if s['id'].startswith('elec'):
+                cat3['elecSpecs'].append(s)
+            else:
+                cat3['baseSpecs'].append(s)
+        json.dump(cat3, open(synth_cat, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        env2 = dict(env)
+        env2['IS_DETAILGEN_TMP'] = os.path.join(tmp2, 'detailgen-tmp')
+        gd = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'generate_details.py'), '--only', 'p901,p902,p903,elec901',
+                             '--catalog', synth_cat, '--photo-dir', os.path.join(tmp2, 'photos'), '--out', os.path.join(tmp2, 'details')],
+                            capture_output=True, text=True, env=env2, timeout=180)
+        check(gd.returncode == 0, f'generate_details.py 새 id 4종(기존 사전에 없음) 실행 성공 {gd.stderr[-200:] if gd.returncode else ""}')
+        fam = {m.group(1): m.group(2) for m in re.finditer(r'\[\s*\d+/\d+\]\s+(\S+)\s+(\S+)', gd.stdout)}
+        check(fam.get('p901') == 'fashion' and fam.get('p902') == 'food' and fam.get('p903') == 'beauty' and fam.get('elec901') == 'tech',
+              f'generate_details.py 템플릿 폴백 패밀리: {fam}')
+        det_ok = all(os.path.isfile(os.path.join(tmp2, 'details', f'{i}.jpg')) for i in ('p901', 'p902', 'p903', 'elec901'))
+        check(det_ok, 'generate_details.py 새 id 상세 이미지 4장 생성')
+
+        # API 키가 없으면 안내 로그만 남기고 정상 종료(skip)
+        env3 = {k: v for k, v in os.environ.items() if k not in ('OPENAI_API_KEY', 'GEMINI_API_KEY')}
+        sk = subprocess.run([sys.executable, TOOL_PATH], capture_output=True, text=True, env=env3, timeout=60)
+        check(sk.returncode == 0 and '[skip]' in sk.stdout and ('OPENAI_API_KEY' in sk.stdout and 'GEMINI_API_KEY' in sk.stdout),
+              f'키 미등록 시 [skip] 안내 후 종료 코드 0: rc={sk.returncode} · {sk.stdout.strip()[:120]}')
+        check(sha256(CATALOG_PATH) == catalog_hash, '키 미등록 skip 실행은 저장소를 변경하지 않음')
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main():
+    print(f'[catalog tests] root={ROOT}')
+    run_catalog_structure_tests()
+    run_data_js_fallback_tests()
+    run_loader_browser_tests()
+    run_unit_tests()
+    run_file_op_tests()
+    run_dry_run_and_details_tests()
+    passed = len(results) - len(failures)
+    print(f'\n[catalog tests RESULT] {passed} passed / {len(failures)} failed')
+    if failures:
+        for f in failures:
+            print('  FAILED:', f)
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()

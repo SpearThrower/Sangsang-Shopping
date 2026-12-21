@@ -6,19 +6,37 @@
   'use strict';
 
   const IS = window.IS;
-  const {
-    PLATFORMS, PLATFORM_ORDER, PLATFORM_ALL_ORDER, num, won,
-    platformLogoSvg, BASE_PRODUCTS, ELEC_PRODUCTS, AD_UNITS, JOBS, generateImaginaryProduct,
-    LUXURY_PRODUCTS, LUXURY_HOUSES, LUXURY_HOUSE_ORDER, GOURMET_BRAND_ORDER, TECH_BRAND_ORDER, LUXURY_BRAND_ORDER, LUXURY_ZONES, VIP_TIERS, resolveProductPhoto, isRealPhoto, detailImgForPhoto,
-    MONTH_THEMES, EVENT_QUICK_MONTHS, currentMonthNumber, getMonthTheme, getPlatformCoupons,
-    shippingFor, getShippingPolicy
-  } = IS;
-  const DELIVERY = window.DELIVERY;
-  const CATALOG_META = IS.CATALOG_META || {
+  /* 카탈로그(catalog.json)에서 로드되는 값 — IS.ready 이후 bindCatalogData()에서 채웁니다. */
+  let BASE_PRODUCTS = [], ELEC_PRODUCTS = [], AD_UNITS = [], LUXURY_PRODUCTS = [];
+  let LUXURY_HOUSES = {}, LUXURY_HOUSE_ORDER = [], GOURMET_BRAND_ORDER = [], TECH_BRAND_ORDER = [], LUXURY_BRAND_ORDER = [], LUXURY_ZONES = {}, VIP_TIERS = [];
+  let CATALOG_META = IS.CATALOG_META || {
     weekLabel: '2026년 12월 4주차',
     updatedAt: '2026-12-21',
     note: '기본 50 + 번개전자 20 = 70종 실사 카탈로그'
   };
+  /* 엔진 상수·함수(카탈로그와 무관하게 즉시 사용 가능) */
+  const {
+    PLATFORMS, PLATFORM_ORDER, PLATFORM_ALL_ORDER, num, won,
+    platformLogoSvg, JOBS, generateImaginaryProduct,
+    resolveProductPhoto, isRealPhoto, detailImgForPhoto,
+    MONTH_THEMES, EVENT_QUICK_MONTHS, currentMonthNumber, getMonthTheme, getPlatformCoupons,
+    shippingFor, getShippingPolicy
+  } = IS;
+  function bindCatalogData() {
+    BASE_PRODUCTS = IS.BASE_PRODUCTS || [];
+    ELEC_PRODUCTS = IS.ELEC_PRODUCTS || [];
+    AD_UNITS = IS.AD_UNITS || [];
+    LUXURY_PRODUCTS = IS.LUXURY_PRODUCTS || [];
+    LUXURY_HOUSES = IS.LUXURY_HOUSES || {};
+    LUXURY_HOUSE_ORDER = IS.LUXURY_HOUSE_ORDER || [];
+    GOURMET_BRAND_ORDER = IS.GOURMET_BRAND_ORDER || [];
+    TECH_BRAND_ORDER = IS.TECH_BRAND_ORDER || [];
+    LUXURY_BRAND_ORDER = IS.LUXURY_BRAND_ORDER || [];
+    LUXURY_ZONES = IS.LUXURY_ZONES || {};
+    VIP_TIERS = IS.VIP_TIERS || [];
+    CATALOG_META = IS.CATALOG_META || CATALOG_META;
+  }
+  const DELIVERY = window.DELIVERY;
 
   const STORAGE_KEY = 'imaginary-shopping-v1';
   const CATEGORIES = ['전체', '테크', '패션', '식품', '리빙', '가전'];
@@ -5159,9 +5177,15 @@
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else {
-    boot();
+  function startApp() {
+    bindCatalogData();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
   }
+
+  /* catalog.json 로드(또는 file:// 내장 폴백)가 끝난 뒤에만 카탈로그 기반 화면을 초기화합니다. */
+  Promise.resolve(IS.ready).then(startApp).catch(startApp);
 })();

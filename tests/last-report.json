@@ -1,5 +1,5 @@
 {
-  "ran_at": "2026-12-22T01:04:06",
+  "ran_at": "2026-12-22T01:31:22",
   "viewport": "390x844 @2x",
   "checks_passed": 966,
   "checks_failed": 0,
@@ -14,11 +14,11 @@
   },
   "sw_cache": {
     "keys": [
-      "is-cache-v15"
+      "is-cache-v16"
     ],
     "photoCount": 159,
     "detailCount": 159,
-    "total": 335,
+    "total": 336,
     "hasDelivery": true,
     "hasLeaflet": true,
     "hasElec": 30,

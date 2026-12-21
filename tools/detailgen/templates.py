@@ -2,7 +2,12 @@
 """상상 쇼핑 상세 설명 이미지용 HTML 템플릿 4종 (패션 에디토리얼 · 뷰티/리빙 · 가전/테크 · 식품/고메)."""
 import html
 
-FONT_URL = 'file:///workspace/work/imaginary-shopping/assets/fonts/PretendardVariable.woff2'
+import os as _os
+_ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+_FONT_PATH = _os.path.join(_ROOT, 'assets', 'fonts', 'PretendardVariable.woff2')
+if not _os.path.isfile(_FONT_PATH):
+    _FONT_PATH = '/workspace/work/imaginary-shopping/assets/fonts/PretendardVariable.woff2'
+FONT_URL = 'file://' + _FONT_PATH
 
 BASE_CSS = """
 @font-face { font-family:'Pretendard'; src:url('__FONT_URL__') format('woff2'); font-weight:45 920; font-style:normal; font-display:block; }

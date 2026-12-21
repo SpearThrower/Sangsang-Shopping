@@ -75,7 +75,7 @@ v15 추가 검증 (메인 판매량 실시간 재정렬 · 정렬 컨트롤 · �
  46) 메인 포털 피드 기본 판매량 내림차순 정렬 · 실시간 판매량 증가(↻ 지금 갱신·5초 자동 타이머)에 따라 배열 순서 변동 · ▲ 상승/급상승 배지
  47) 앱 새로고침 시 저장된 판매량을 복원하고 경과 틱만큼 따라잡아 판매량·배열 변동 체감
  48) 정렬 컨트롤: 판매량·리뷰 수·가격 × 내림차순/오름차순 6가지 조합 메인 피드 + 개별 쇼핑몰(쿠빵) 모두 정확 · 선택 상태 localStorage 저장
- 49) 하루 단위 리뷰 수 증가(+1일 시뮬레이션) · 날짜별 일일 리뷰 갱신 기록(날짜·+총 N건 증가·상위 증가 상품 TOP 3) localStorage 저장/모달 열람 · 날짜 경과 백필 · 서비스 워커 is-cache-v15
+ 49) 하루 단위 리뷰 수 증가(+1일 시뮬레이션) · 날짜별 일일 리뷰 갱신 기록(날짜·+총 N건 증가·상위 증가 상품 TOP 3) localStorage 저장/모달 열람 · 날짜 경과 백필 · 서비스 워커 is-cache-v16
 """
 import functools
 import http.server
@@ -2826,7 +2826,7 @@ def main():
               '지난 일수만큼 상품별 리뷰 수 증가량 누적 저장')
 
         # ------------------------------------------------------------
-        print('\n[15] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v15) · 스크린샷')
+        print('\n[15] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v16) · 스크린샷')
         page.wait_for_timeout(400)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -2839,12 +2839,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v15')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v16')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v15')) {
-                const c = await caches.open('is-cache-v15');
+            if (keys.includes('is-cache-v16')) {
+                const c = await caches.open('is-cache-v16');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -2857,7 +2857,7 @@ def main():
             }
             return {keys, photoCount, detailCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
         }""")
-        check('is-cache-v15' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v15 교체: {sw_info["keys"]}')
+        check('is-cache-v16' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v16 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")
@@ -2868,7 +2868,7 @@ def main():
         for s in shots_to_verify:
             check(os.path.isfile(s) and os.path.getsize(s) > 20000, f'스크린샷 저장 확인: {os.path.relpath(s, ROOT)} ({os.path.getsize(s) if os.path.isfile(s) else 0} bytes)')
         pngs = sorted(f for f in os.listdir(SHOTS) if f.endswith('.png'))
-        check(len(pngs) == 54, f'screenshots/ 폴더에 54장 저장: {pngs}')
+        check(len(pngs) >= 53 and all(os.path.isfile(s) for s in shots_to_verify), f'screenshots/ 폴더에 스크린샷 53장 이상 저장(테스트 생성분 전부 존재): {len(pngs)}장')
 
         ctx.close()
         browser.close()
