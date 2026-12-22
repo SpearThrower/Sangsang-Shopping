@@ -1760,11 +1760,13 @@
   }
 
   /* v18: 목록 카드는 사진 중심 미니멀 카드 — 평점·리뷰·판매량·순위·카테고리·신상/인기 배지 없이
-     브랜드·상품명 / 할인% 가격과 바로 옆 희미한 회색 취소선 원가만 표시한다. 뺀 정보는 상품 상세에서 모두 유지.
-     v19: 모든 플랫폼·백화점 카드에서 썸네일/상품란 태그를 전부 제거하고, 취소선 원가를 판매가 바로 오른쪽 같은 줄에 배치. */
+     브랜드·상품명 / 희미한 회색 취소선 원가 / 할인% 가격만 표시한다. 뺀 정보는 상품 상세에서 모두 유지.
+     v19: 모든 플랫폼·백화점 카드에서 썸네일/상품란 태그를 전부 제거.
+     v20: 취소선 원가는 판매가 바로 윗줄·왼쪽 정렬 단독 라인(.card-price-stack)으로 올리고,
+     앞뒤 공백·패딩·~(가격 범위)와 겹침 없이 가격 텍스트에만 가로줄이 그어지도록 trim()한다. */
   function cardOrigHtml(msrp, displayPrice) {
     if (!(displayPrice < msrp)) return '';
-    return `<s class="card-orig" data-testid="card-msrp">${won(msrp)}</s>`;
+    return `<s class="card-orig" data-testid="card-msrp">${won(msrp).trim()}</s>`;
   }
 
   function coupbangCardHtml(p, card) {
@@ -1778,7 +1780,7 @@
       <div class="rocket-body">
         <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        <div class="rocket-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span>${cardOrigHtml(p.msrp, displayPrice)}<button type="button" class="rocket-add" data-action="add-cart" data-id="${p.id}" data-pid="coupbang" data-testid="card-add-cart-btn">바로 담기</button></div>
+        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="rocket-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="rocket-add" data-action="add-cart" data-id="${p.id}" data-pid="coupbang" data-testid="card-add-cart-btn">바로 담기</button></div></div>
       </div>
     </article>`;
   }
@@ -1787,14 +1789,14 @@
     const { displayPrice, rate } = card;
     const ri = card.ri;
     const rt = card.rating;
-    return `<article class="product-card store-card ${displayPrice >= 800000 ? 'has-wide-price' : ''}" data-action="open-product" data-id="${p.id}" data-ctx-pid="nava" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="store-card">
+    return `<article class="product-card store-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="nava" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="store-card">
       <div class="store-media card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
       </div>
       <div class="card-body">
         <div class="store-name" data-testid="store-name"><i></i>${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span>${cardOrigHtml(p.msrp, displayPrice)}</div>
+        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span></div></div>
       </div>
     </article>`;
   }
@@ -1803,14 +1805,14 @@
     const { displayPrice, rate, anchorP } = card;
     const ri = card.ri;
     const rt = card.rating;
-    return `<article class="product-card timedeal-card ${displayPrice >= 800000 ? 'has-wide-price' : ''}" data-action="open-product" data-id="${p.id}" data-ctx-pid="12st" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="timedeal-card">
+    return `<article class="product-card timedeal-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="12st" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="timedeal-card">
       <div class="card-media timedeal-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
       </div>
       <div class="card-body">
         <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span>${cardOrigHtml(p.msrp, displayPrice)}</div>
+        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span></div></div>
       </div>
     </article>`;
   }
@@ -1825,7 +1827,7 @@
       <div class="lookbook-body">
         <div class="lookbook-brand"><b>OTSINSA</b><span class="lookbook-pbrand" style="color:${anchorP.color}">${p.brand}</span></div>
         <h3 class="card-title">${p.name}</h3>
-        <div class="lookbook-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span>${cardOrigHtml(p.msrp, displayPrice)}</div>
+        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="lookbook-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span></div></div>
       </div>
     </article>`;
   }
@@ -1840,7 +1842,7 @@
       <div class="ali-body">
         <div class="ali-brand">${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        <div class="ali-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span>${cardOrigHtml(p.msrp, displayPrice)}</div>
+        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="ali-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span></div></div>
       </div>
     </article>`;
   }
@@ -1855,7 +1857,7 @@
       <div class="spec-body">
         <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        <div class="spec-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span>${cardOrigHtml(p.msrp, displayPrice)}<button type="button" class="spec-cart" data-action="add-cart" data-id="${p.id}" data-pid="lightning" data-testid="card-add-cart-btn">🛒 담기</button></div>
+        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="spec-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="spec-cart" data-action="add-cart" data-id="${p.id}" data-pid="lightning" data-testid="card-add-cart-btn">🛒 담기</button></div></div>
       </div>
     </article>`;
   }
@@ -1986,14 +1988,14 @@
     const showRange = !offerCtx && p.offers.length > 1;
     const pm = preMetrics || portalProductMetrics(p);
     const liveRank = pm.rank && pm.rank < 9999 ? pm.rank : null;
-    return `<article class="product-card clean-card ${isNew ? 'is-new' : ''} ${exclusive ? 'is-exclusive' : ''} ${displayPrice >= 800000 ? 'has-wide-price' : ''}" data-action="open-product" data-id="${p.id}" ${contextPid ? `data-ctx-pid="${contextPid}"` : ''} data-testid="product-card" data-exclusive="${exclusive || ''}" data-sales="${pm.sales}" data-reviews="${pm.reviews}" data-price="${pm.price}" data-rank="${liveRank || ''}">
+    return `<article class="product-card clean-card ${isNew ? 'is-new' : ''} ${exclusive ? 'is-exclusive' : ''}" data-action="open-product" data-id="${p.id}" ${contextPid ? `data-ctx-pid="${contextPid}"` : ''} data-testid="product-card" data-exclusive="${exclusive || ''}" data-sales="${pm.sales}" data-reviews="${pm.reviews}" data-price="${pm.price}" data-rank="${liveRank || ''}">
       <div class="card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <button class="card-heart ${wished ? 'active' : ''}" data-action="card-wish" data-id="${p.id}" aria-label="찜하기">${wished ? '♥' : '♡'}</button>
       </div>
       <div class="card-body">
         <div class="card-title-wrap"><span class="card-brand">${p.brand}</span> <h3 class="card-title">${p.name}</h3></div>
-        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}${showRange ? '~' : ''}</span>${cardOrigHtml(p.msrp, displayPrice)}</div>
+        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}${showRange ? '~' : ''}</span></div></div>
       </div>
     </article>`;
   }
@@ -2017,7 +2019,7 @@
         <div class="card-brand"><i style="background:${sponsor.color}"></i>${p.brand}<span class="sponsored-note">Sponsored</span></div>
         <h3 class="card-title ad-title"><button type="button" class="ad-title-btn" data-action="open-product" data-id="${p.id}" data-testid="ad-title-btn">${p.name}</button></h3>
         <p class="card-tagline">${p.tagline}</p>
-        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(best.final)}~</span>${cardOrigHtml(p.msrp, best.final)}</div>
+        <div class="card-price-stack">${cardOrigHtml(p.msrp, best.final)}<div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(best.final)}~</span></div></div>
         <button type="button" class="ad-cta-btn" data-action="open-product" data-id="${p.id}" data-testid="ad-cta-btn">상품 보기 →</button>
       </div>
     </article>`;
@@ -2236,7 +2238,6 @@
         ${detailHeaderHtml(product, 'compare')}
         <div class="detail-scroll" id="detail-scroll">
           ${detailTopBlocksHtml(product, offer, d)}
-          <div id="detail-summary-wrap"></div>
           ${mallPanelHtml()}
           <section class="compare-card">
             <div class="section-head"><h2>${isExclusive ? '단독판매 플랫폼' : `몰별 가격비교 (${product.offers.length}개 몰)`}</h2><span class="live-dot">${isExclusive ? '타 몰 없음' : '실시간 최저가'}</span></div>
@@ -2271,7 +2272,6 @@
               <div class="smh-sub">${p.bannerTitle} · ${p.bannerSub}</div>
             </div>
             ${detailTopBlocksHtml(product, offer, d)}
-            <div id="detail-summary-wrap"></div>
             <section class="mall-exclusive-coupon" id="mall-exclusive-coupon" data-testid="mall-exclusive-coupon" data-pid="${offer.pid}" data-product-id="${product.id}"></section>
             ${mallPanelHtml()}
             ${detailDescSectionHtml(product)}
@@ -2484,33 +2484,8 @@
     </div>`;
   }
 
-  /* v17: 할인 내역·정가 대비 절약·무료배송 게이지는 본문 요약 카드로 이동하고, 하단 고정 바는 1줄 초슬림(가격 + 장바구니 + 결제하기) */
-  function summaryCardHtml(product, offer, pr) {
-    const savings = Math.max(0, product.msrp - pr.subtotal);
-    const rate = Math.max(0, Math.round((1 - pr.subtotal / product.msrp) * 100));
-    const extra = Math.max(0, pr.discounts);
-    const shipGuide = pr.freeShipping
-      ? `<div class="ship-guide free" data-testid="ship-guide" data-free="true">🚚 무료배송 · ${won(pr.freeThreshold)} 이상 구매</div>`
-      : `<div class="ship-guide" data-testid="ship-guide" data-free="false">🚚 배달비 ${won(pr.shipping)} · <b data-testid="free-ship-remaining">${won(pr.remainingForFree)}</b> 더 담으면 무료배송 (${won(pr.freeThreshold)} 이상)</div>`;
-    return `<section class="summary-card" id="detail-summary" data-testid="detail-summary">
-      <div class="summary-card-head">
-        <span>결제 금액 요약</span>
-        <span class="summary-save" data-testid="summary-save"><b>${rate}%</b> ${won(savings)} 절약</span>
-      </div>
-      <div class="summary-rows">
-        <div class="summary-row"><span>정가</span><span><s>${num(product.msrp)}원</s></span></div>
-        <div class="summary-row"><span>몰가 (${PLATFORMS[offer.pid].name})</span><span>${num(offer.price)}원${pr.shipping ? ` + 배송 ${num(pr.shipping)}원` : ' + 무료배송'}</span></div>
-        <div class="summary-row minus"><span>쿠폰·카드 할인</span><span data-testid="summary-discount">-${num(pr.discounts)}원</span></div>
-      </div>
-      <div class="saving-meter"><i style="width:${Math.min(100, rate)}%"></i></div>
-      <div class="summary-tags">
-        <span data-testid="extra-saving">기본가 대비 추가 ${won(extra)} 할인</span>
-        <span data-testid="applied-count">혜택 ${pr.lines.length}개 적용</span>
-      </div>
-      ${shipGuide}
-    </section>`;
-  }
-
+  /* v20: 상품 상세(가격비교·몰 판매 페이지)의 '결제 금액 요약' 카드(정가·몰가·쿠폰·카드 할인·혜택 N개·무료배송 게이지)는
+     장바구니와 기능이 겹쳐 삭제 — 하단 1줄 초슬림 결제 바(최종가 + 장바구니 + 결제하기)와 쿠폰 적용 아코디언만 유지한다. */
   function bottomSummaryHtml(product, offer, pr, bump) {
     return `
       <div class="slim-bar" data-testid="slim-checkout-bar">
@@ -2570,8 +2545,6 @@
     if (mecEl) mecEl.innerHTML = mallExclusiveCouponHtml(product, offer);
     const infoWrapEl = document.getElementById('detail-info-card-wrap');
     if (infoWrapEl) infoWrapEl.innerHTML = detailLiveInfoHtml(product, offer, d);
-    const sumWrapEl = document.getElementById('detail-summary-wrap');
-    if (sumWrapEl) sumWrapEl.innerHTML = summaryCardHtml(product, offer, pr);
 
     const bump = oldFinal !== null && oldFinal !== pr.final;
     const bottomEl = document.getElementById('detail-bottom');
@@ -3659,10 +3632,9 @@
       <div class="card-body">
         <div class="card-brand lux-brand"><i style="background:${house.accent}"></i>${p.brand} <span class="lux-house-en">${house.en}</span></div>
         <h3 class="card-title">${p.name}</h3>
-        <div class="lux-price-row">
+        <div class="card-price-stack">${cardOrigHtml(p.price, finalPrice)}<div class="lux-price-row">
           <span class="lux-price" data-testid="lux-price">${won(finalPrice)}</span>
-          ${cardOrigHtml(p.price, finalPrice)}
-        </div>
+        </div></div>
       </div>
     </article>`;
   }
