@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-22T01:31:22",
+  "ran_at": "2026-12-22T11:32:17",
   "viewport": "390x844 @2x",
-  "checks_passed": 966,
+  "checks_passed": 1004,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -14,7 +14,7 @@
   },
   "sw_cache": {
     "keys": [
-      "is-cache-v16"
+      "is-cache-v17"
     ],
     "photoCount": 159,
     "detailCount": 159,
@@ -77,10 +77,12 @@
     "screenshots/47-v14-new-fashion-detail.png",
     "screenshots/48-v14-new-food-detail.png",
     "screenshots/49-v14-new-lightning-detail.png",
-    "screenshots/52-v15-main-sort-price-asc.png",
-    "screenshots/51-v15-main-sort-sales.png",
-    "screenshots/53-v15-mall-sort-reviews-asc.png",
-    "screenshots/54-v15-review-daily-log.png"
+    "screenshots/55-v17-main-clean.png",
+    "screenshots/56-v17-sort-popover.png",
+    "screenshots/57-v17-coupbang-clean.png",
+    "screenshots/58-v17-compare-clean.png",
+    "screenshots/54-v15-review-daily-log.png",
+    "screenshots/59-v17-cart-clean.png"
   ],
   "failures": []
 }

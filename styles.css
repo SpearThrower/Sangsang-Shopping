@@ -2509,3 +2509,196 @@ img { -webkit-user-drag: none; user-select: none; }
 .rl-empty { padding: 20px 0; text-align: center; font-size: 11px; color: #9ca3af; font-weight: 600; }
 .rl-bottom { flex: 0 0 auto; padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #f1f5f9; }
 .rl-bottom .primary-btn { padding: 12px; font-size: 13px; }
+
+/* ============================================================
+   v17: 모바일 UI 간결화 (쿠팡·네이버 쇼핑·무신사 기준)
+   ============================================================ */
+/* 하단 고정 고지 띠 제거 → 월급·지갑 탭 하단 안내 */
+.app-header { height: 54px; padding: 0 14px; }
+.header-right { display: flex; align-items: center; gap: 6px; }
+.header-generate-btn {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 61, 113, .22);
+  background: linear-gradient(135deg, #fff5f8, #fff1e6); font-size: 16px; line-height: 1;
+  display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 6px rgba(255, 61, 113, .12);
+  transition: transform .15s;
+}
+.header-generate-btn:active { transform: scale(.94); }
+
+/* 상단 2~3겹: 플랫폼 칩 + [카테고리 칩 · 우측 상단 정렬 ▾] */
+.platform-strip { padding: 6px 16px 2px; gap: 6px; }
+.platform-chip { padding: 5px 9px 5px 6px; font-size: 11px; }
+.portal-toolbar, .mall-toolbar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 16px 7px; position: relative; z-index: 6;
+}
+.mall-toolbar { padding: 8px 14px 6px; }
+.portal-toolbar .cat-chips, .mall-toolbar .cat-chips {
+  flex: 1 1 auto; min-width: 0; margin-top: 0; padding: 0; display: flex; gap: 5px; overflow-x: auto;
+}
+.portal-toolbar .cat-chip, .mall-toolbar .cat-chip { padding: 5px 10px; font-size: 11px; }
+.mall-toolbar .cat-chip.active { background: var(--plat, #111827); border-color: var(--plat, #111827); color: #fff; }
+.portal-toolbar .cat-chip.active { background: #111827; border-color: #111827; color: #fff; }
+
+/* 우측 상단 컴팩트 정렬 드롭다운 */
+.sort-dropdown { position: relative; flex: 0 0 auto; }
+.sort-toggle {
+  display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+  border: 1px solid #e5e7eb; background: #fff; border-radius: 999px; padding: 6px 10px;
+  font-family: inherit; font-size: 11px; font-weight: 800; color: #111827; letter-spacing: -.2px;
+  cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+}
+.sort-toggle .sort-caret { font-size: 9px; color: #6b7280; }
+.sort-dropdown.open .sort-toggle { border-color: #111827; }
+.sort-popover {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 158px;
+  background: #fff; border: 1px solid rgba(17, 24, 39, .09); border-radius: 14px;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, .2); padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.sort-popover[hidden] { display: none; }
+.sort-pop-title { font-size: 9px; font-weight: 900; color: #9ca3af; letter-spacing: .3px; padding: 3px 8px 4px; }
+.sort-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  border: none; background: transparent; border-radius: 9px; padding: 8px 9px;
+  font-family: inherit; font-size: 11.5px; font-weight: 800; color: #374151; text-align: left;
+  cursor: pointer; white-space: nowrap;
+}
+.sort-option:active { background: #f3f4f6; }
+.sort-option.active { background: #111827; color: #fff; }
+.sort-option.active::after { content: '✓'; font-size: 10px; }
+
+/* 메인 포털 카드 — 이미지 위 배지 1개 + 찜 하트, 텍스트 3줄 */
+.product-grid { gap: 10px; padding: 2px 14px 22px; }
+.clean-card .card-body { padding: 8px 9px 10px; }
+.card-title-wrap {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 12.5px; line-height: 1.3; letter-spacing: -.3px; color: var(--ink);
+  min-height: 32.5px; margin: 0 0 4px;
+}
+.card-title-wrap .card-brand {
+  display: inline; margin: 0; font-size: 11px; font-weight: 700; color: var(--muted);
+  letter-spacing: -.1px; white-space: normal; overflow: visible;
+}
+.card-title-wrap .card-title {
+  display: inline; margin: 0; font-size: 12.5px; font-weight: 800; line-height: 1.3;
+  min-height: 0; -webkit-line-clamp: unset;
+}
+.clean-card .card-price-row { gap: 4px; }
+.card-meta-line {
+  display: flex; align-items: center; gap: 3px; margin-top: 3px;
+  font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden;
+}
+.card-meta-line .star { color: #f59e0b; font-weight: 800; }
+.card-meta-line .meta-review, .card-meta-line .meta-reviews { color: var(--muted); font-weight: 600; }
+.card-meta-line .meta-dot { color: #d1d5db; }
+.card-meta-line .meta-offers { color: #4b5563; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.card-meta-line .exclusive-inline { color: #111827; font-weight: 800; letter-spacing: -.2px; }
+.clean-card.is-exclusive .exclusive-inline { color: #1d4ed8; }
+.clean-card .card-badge { top: 7px; left: 7px; font-size: 9px; padding: 2.5px 6px; }
+.clean-card .card-heart { top: 6px; right: 6px; }
+
+/* 개별 몰: 히어로 배너 40~50% 축소 · 특가 태그 줄/랭킹 바/알약 메타 제거 */
+.platform-banner { margin: 4px 14px 0; padding: 9px 12px 9px; border-radius: 16px; }
+.platform-banner .pb-eyebrow { display: none; }
+.platform-banner .pb-chips { display: none; }
+.platform-banner .pb-title { font-size: 16px; margin: 0 0 1px; letter-spacing: -.5px; }
+.platform-banner .pb-sub { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.platform-banner .pb-emoji, .platform-banner .pb-bolt { font-size: 18px; }
+.platform-banner .pb-logo .plogo { border-radius: 10px; width: 32px; height: 32px; }
+.platform-banner .pb-glow { width: 120px; height: 120px; right: -40px; top: -60px; }
+.platform-home { padding-top: 0; }
+.mall-nav { margin: 6px 12px 0; padding: 5px 8px; gap: 4px; }
+.mall-nav .mall-searchbar { padding: 6px 9px; }
+.mall-nav-items { gap: 3px; }
+.mall-nav-item { padding: 3px 6px; font-size: 8.5px; }
+.ranking-bar, .review-log-btn, .platform-metrics-row, .platform-home-head { display: none !important; }
+
+/* 상품 상세 — 카드에서 뺀 정보(실시간 판매량·순위·급상승·리뷰 기록) 카드 */
+.detail-info-card {
+  margin-top: 10px; padding: 11px 12px; border-radius: 16px; background: #fff;
+  border: 1px solid rgba(17, 24, 39, .06); box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+}
+.dic-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.dic-head h2 { margin: 0; font-size: 12.5px; font-weight: 900; letter-spacing: -.3px; }
+.dic-updated { font-size: 8.5px; font-weight: 700; color: #9ca3af; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dic-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dic-cell {
+  flex: 1 1 calc(50% - 3px); min-width: 118px; padding: 8px 9px; border-radius: 11px;
+  background: #f8fafc; border: 1px solid #eef2f7; display: flex; flex-direction: column; gap: 2px;
+}
+.dic-cell > span { font-size: 8.5px; font-weight: 700; color: #6b7280; }
+.dic-cell b { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; font-size: 11.5px; font-weight: 900; color: #111827; letter-spacing: -.2px; }
+.dic-cell .dic-sub { font-style: normal; font-size: 9px; font-weight: 800; color: #6b7280; }
+.dic-actions { display: flex; gap: 6px; margin-top: 8px; }
+.dic-btn {
+  flex: 1 1 0; min-width: 0; border: 1px solid #e5e7eb; background: #f8fafc; border-radius: 10px;
+  padding: 7px 6px; font-family: inherit; font-size: 9.5px; font-weight: 800; color: #334155;
+  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dic-btn:active { transform: scale(.98); }
+
+/* 상품 상세 — 본문 결제 금액 요약 카드 */
+.summary-card {
+  margin-top: 10px; padding: 11px 12px; border-radius: 16px; background: #fff;
+  border: 1px solid rgba(17, 24, 39, .06); box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+}
+.summary-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.summary-card-head > span:first-child { font-size: 12px; font-weight: 900; letter-spacing: -.3px; color: #111827; }
+.summary-rows { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.summary-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 10.5px; font-weight: 700; color: #4b5563; }
+.summary-row s { color: #9ca3af; font-weight: 600; }
+.summary-row.minus span:last-child { color: #e11d48; font-weight: 900; }
+.summary-card .saving-meter { margin-top: 8px; }
+.summary-card .summary-tags { margin-top: 6px; }
+.summary-card .ship-guide { margin-top: 7px; }
+
+/* 상품 상세 — 하단 1줄 초슬림 결제 바 */
+.detail-bottom { padding: 6px 12px calc(8px + env(safe-area-inset-bottom)); }
+.slim-bar { display: flex; align-items: center; gap: 6px; }
+.slim-bar .final-price { font-size: 17px; letter-spacing: -.6px; line-height: 1.1; white-space: nowrap; }
+.slim-bar .final-price span { font-size: 11.5px; font-weight: 800; margin-left: 1px; }
+.slim-cart-btn {
+  flex: 0 0 auto; height: 38px; padding: 0 10px; border-radius: 11px; border: 1.5px solid #111827;
+  background: #fff; color: #111827; font-family: inherit; font-size: 10.5px; font-weight: 800;
+  white-space: nowrap; cursor: pointer;
+}
+.slim-cart-btn:active { transform: scale(.97); }
+.slim-pay-btn {
+  flex: 1 1 auto; min-width: 0; height: 38px; border: none; border-radius: 11px;
+  background: linear-gradient(115deg, #ff3d71, #ff7a3d); color: #fff;
+  font-family: inherit; font-size: 13px; font-weight: 900; letter-spacing: -.2px;
+  cursor: pointer; white-space: nowrap; box-shadow: 0 6px 14px rgba(255, 61, 113, .26);
+}
+.slim-pay-btn:active { transform: scale(.985); }
+
+/* 상품 상세 — 쿠폰 조합 1줄 요약 · 기본 접힘 */
+.coupon-apply-toggle {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 9px; padding: 10px 12px; border-radius: 13px; border: 1px solid #e5e7eb;
+  background: #fff; font-family: inherit; font-size: 11.5px; font-weight: 800; color: #111827;
+  cursor: pointer; text-align: left;
+}
+.coupon-apply-toggle.applied { border-color: #fecdd3; background: #fff7f9; color: #be123c; }
+.coupon-apply-toggle.open { border-color: #111827; }
+.coupon-apply-toggle .cat-label { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.coupon-apply-toggle .cat-arrow { flex: 0 0 auto; font-size: 10px; color: #6b7280; }
+.coupon-collapse:empty { display: none; }
+
+/* 장바구니 안내 ⓘ */
+.cart-info-btn {
+  width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(17, 24, 39, .14);
+  background: #fff; color: #6b7280; font-size: 12px; font-weight: 800; line-height: 1;
+  display: inline-grid; place-items: center; cursor: pointer; padding: 0; margin-left: 2px;
+}
+
+/* 월급·지갑 탭 하단 — 카탈로그 정보 · 가상 시뮬레이션 고지 */
+.wallet-catalog-meta { margin-top: 10px; }
+.wallet-disclaimer {
+  margin: 12px 0 0; padding: 8px 10px; border-radius: 10px; background: #111827; color: #cbd5e1;
+  font-size: 10px; font-weight: 500; letter-spacing: -.15px; text-align: center; line-height: 1.3;
+}
+.cart-head { align-items: center; gap: 4px; }
+.cart-head [data-testid="cart-total-count"] { margin-left: auto; }
+/* v17: 상세 히어로 이미지 높이 축소 — 첫 화면에 정보 카드·요약·접힌 쿠폰 행이 빨리 보이도록 */
+.detail-hero { aspect-ratio: 360 / 160; }
+.detail-head { padding: 9px 2px 0; }

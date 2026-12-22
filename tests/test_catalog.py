@@ -108,7 +108,7 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v16';" in sw, 'sw.js CACHE_NAME is-cache-v16')
+    check("const CACHE_NAME = 'is-cache-v17';" in sw, 'sw.js CACHE_NAME is-cache-v17')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
     check(sw.find('catalogNetworkFirst') < sw.find("endsWith('/catalog.json')") + 200 and 'caches.match(CATALOG_URL' in sw,
@@ -272,7 +272,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v16' and new == 'is-cache-v17' and "const CACHE_NAME = 'is-cache-v17';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v17' and new == 'is-cache-v18' and "const CACHE_NAME = 'is-cache-v18';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')
