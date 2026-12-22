@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-22T16:31:17",
+  "ran_at": "2026-12-22T17:16:46",
   "viewport": "390x844 @2x",
-  "checks_passed": 1056,
+  "checks_passed": 1088,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -14,11 +14,12 @@
   },
   "sw_cache": {
     "keys": [
-      "is-cache-v20"
+      "is-cache-v21"
     ],
     "photoCount": 159,
     "detailCount": 159,
-    "total": 336,
+    "galleryCount": 173,
+    "total": 509,
     "hasDelivery": true,
     "hasLeaflet": true,
     "hasElec": 30,
@@ -89,7 +90,11 @@
     "screenshots/68-v20-main-orig-above.png",
     "screenshots/69-v20-coupbang-orig-above.png",
     "screenshots/70-v20-otsinsa-orig-above.png",
-    "screenshots/71-v20-compare-no-summary.png"
+    "screenshots/71-v20-compare-no-summary.png",
+    "screenshots/72-v21-detail-gallery-top.png",
+    "screenshots/73-v21-detail-lifestyle-slide2.png",
+    "screenshots/74-v21-detail-color-swatch.png",
+    "screenshots/75-v21-detail-benefits-carousel.png"
   ],
   "failures": []
 }

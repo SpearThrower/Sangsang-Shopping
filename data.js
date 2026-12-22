@@ -423,11 +423,34 @@
     return { src: `assets/details/${fbStem}.jpg`, dynamic: true, matched: 'category-fallback', fallbackStem: fbStem };
   }
 
+  /* ---------- v21: 상세 갤러리(스와이프 썸네일) · 색상 바리에이션 ----------
+     gallery: [대표 원본, 라이프스타일(또는 디테일 확대), ...색상 cut]
+     colors: [{ name, slug, img, swatch }] — 탭하면 해당 색상 사진 슬라이드로 이동 */
+  let _galleryByPhoto = {};
+  function rebuildGalleryIndex() {
+    _galleryByPhoto = {};
+    const add = (arr) => (arr || []).forEach((s) => {
+      if (s && s.photo && Array.isArray(s.gallery) && s.gallery.length) {
+        _galleryByPhoto[s.photo] = { gallery: s.gallery.slice(), colors: Array.isArray(s.colors) ? s.colors.slice() : [] };
+      }
+    });
+    add(BASE_SPECS); add(ELEC_SPECS); add(AD_SPECS); add(LUXURY_SPECS);
+  }
+  function galleryFallbackFor(photo) {
+    const hit = _galleryByPhoto[photo];
+    if (hit && hit.gallery.length) return hit.gallery.slice();
+    const stem = photoStem(photo);
+    if (stem) return [photo, detailImgForPhoto(photo)];
+    return [photo];
+  }
+
   function hydrateProduct(s) {
     /* SVG 일러스트 폴백 제거 — photo가 없거나 실사 경로가 아니면 기본 실사 사진(p1.jpg)으로 대체 */
     const photo = isRealPhoto(s.photo) ? s.photo : DEFAULT_PHOTO;
     const offers = buildOffers(s.street, s.anchor ?? 0, s);
     const exclusivePlatform = s.exclusivePlatform || (offers.length === 1 ? offers[0].pid : null);
+    const gallery = (Array.isArray(s.gallery) && s.gallery.length) ? s.gallery.slice() : galleryFallbackFor(photo);
+    const colors = Array.isArray(s.colors) ? s.colors : [];
     return {
       ...s,
       photo,
@@ -435,7 +458,9 @@
       offers,
       img: photo,
       imgWide: photo,
-      detailImg: detailImgForPhoto(photo)
+      detailImg: detailImgForPhoto(photo),
+      gallery,
+      colors
     };
   }
 
@@ -474,7 +499,9 @@
       offers: [{ pid: 'dept', price: s.price, shipping: 0 }],
       img: s.photo,
       imgWide: s.photo,
-      detailImg: detailImgForPhoto(s.photo)
+      detailImg: detailImgForPhoto(s.photo),
+      gallery: (Array.isArray(s.gallery) && s.gallery.length) ? s.gallery.slice() : galleryFallbackFor(s.photo),
+      colors: Array.isArray(s.colors) ? s.colors : []
     };
   }
   /* ---------- 직업 & 세후 월급 계산 (가상 간이 명세서) ---------- */
@@ -698,6 +725,7 @@
     LUXURY_SPECS = Array.isArray(cat.luxurySpecs) ? cat.luxurySpecs : [];
     CATALOG_META = (cat.meta && typeof cat.meta === 'object') ? cat.meta : CATALOG_META;
     _detailStems = null;
+    rebuildGalleryIndex();
     BASE_PRODUCTS = BASE_SPECS.map(hydrateProduct);
     ELEC_PRODUCTS = ELEC_SPECS.map(hydrateProduct);
     AD_UNITS = AD_SPECS.map(hydrateProduct);
@@ -754,10 +782,10 @@
    "schemaVersion": 1,
    "meta": {
     "weekLabel": "2026년 12월 4주차",
-    "updatedAt": "2026-12-21",
+    "updatedAt": "2026-12-22",
     "note": "기본 99 + 번개전자 30 = 129종 실사 카탈로그",
-    "catalogVersion": "v16",
-    "updatedBy": "seed-v16",
+    "catalogVersion": "v21",
+    "updatedBy": "handoff-v21",
     "week": null
    },
    "luxuryHouses": {
@@ -1042,6 +1070,32 @@
       "coupbang",
       "nava",
       "12st"
+     ],
+     "gallery": [
+      "assets/products/p1.jpg",
+      "assets/gallery/p1_life.jpg",
+      "assets/gallery/p1_color_black.jpg",
+      "assets/gallery/p1_color_silver.jpg"
+     ],
+     "colors": [
+      {
+       "name": "네이비",
+       "slug": "navy",
+       "img": "assets/products/p1.jpg",
+       "swatch": "#2f3f5c"
+      },
+      {
+       "name": "블랙",
+       "slug": "black",
+       "img": "assets/gallery/p1_color_black.jpg",
+       "swatch": "#1b1b1d"
+      },
+      {
+       "name": "실버",
+       "slug": "silver",
+       "img": "assets/gallery/p1_color_silver.jpg",
+       "swatch": "#b9bdc4"
+      }
      ]
     },
     {
@@ -1065,7 +1119,12 @@
      "badge": "신상",
      "rating": 4.7,
      "reviews": 842,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p2.jpg",
+      "assets/gallery/p2_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p3",
@@ -1093,7 +1152,12 @@
       "12st",
       "coupbang",
       "alibana"
-     ]
+     ],
+     "gallery": [
+      "assets/products/p3.jpg",
+      "assets/gallery/p3_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p4",
@@ -1116,7 +1180,12 @@
      "badge": "베스트",
      "rating": 4.6,
      "reviews": 963,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p4.jpg",
+      "assets/gallery/p4_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p5",
@@ -1144,6 +1213,32 @@
       "otsinsa",
       "coupbang",
       "nava"
+     ],
+     "gallery": [
+      "assets/products/p5.jpg",
+      "assets/gallery/p5_life.jpg",
+      "assets/gallery/p5_color_black.jpg",
+      "assets/gallery/p5_color_cream.jpg"
+     ],
+     "colors": [
+      {
+       "name": "세이지 그린",
+       "slug": "sage",
+       "img": "assets/products/p5.jpg",
+       "swatch": "#8d9b84"
+      },
+      {
+       "name": "블랙",
+       "slug": "black",
+       "img": "assets/gallery/p5_color_black.jpg",
+       "swatch": "#222224"
+      },
+      {
+       "name": "크림",
+       "slug": "cream",
+       "img": "assets/gallery/p5_color_cream.jpg",
+       "swatch": "#e9e2d1"
+      }
      ]
     },
     {
@@ -1172,6 +1267,32 @@
       "otsinsa",
       "coupbang",
       "nava"
+     ],
+     "gallery": [
+      "assets/products/p6.jpg",
+      "assets/gallery/p6_life.jpg",
+      "assets/gallery/p6_color_black.jpg",
+      "assets/gallery/p6_color_ecru.jpg"
+     ],
+     "colors": [
+      {
+       "name": "워시드 블루",
+       "slug": "blue",
+       "img": "assets/products/p6.jpg",
+       "swatch": "#6f8fb0"
+      },
+      {
+       "name": "워시드 블랙",
+       "slug": "black",
+       "img": "assets/gallery/p6_color_black.jpg",
+       "swatch": "#3c3d40"
+      },
+      {
+       "name": "에크루",
+       "slug": "ecru",
+       "img": "assets/gallery/p6_color_ecru.jpg",
+       "swatch": "#e4dccb"
+      }
      ]
     },
     {
@@ -1195,7 +1316,12 @@
      "badge": "베스트",
      "rating": 4.8,
      "reviews": 1888,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p7.jpg",
+      "assets/gallery/p7_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p8",
@@ -1218,7 +1344,12 @@
      "badge": "신상",
      "rating": 4.7,
      "reviews": 512,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p8.jpg",
+      "assets/gallery/p8_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p9",
@@ -1246,7 +1377,12 @@
       "coupbang",
       "nava",
       "12st"
-     ]
+     ],
+     "gallery": [
+      "assets/products/p9.jpg",
+      "assets/gallery/p9_life.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p10",
@@ -1269,7 +1405,12 @@
      "badge": "인기",
      "rating": 4.8,
      "reviews": 1530,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p10.jpg",
+      "assets/gallery/p10_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p11",
@@ -1292,7 +1433,12 @@
      "badge": "다이어트",
      "rating": 4.6,
      "reviews": 680,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p11.jpg",
+      "assets/gallery/p11_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p12",
@@ -1315,7 +1461,12 @@
      "badge": "인기",
      "rating": 4.8,
      "reviews": 1109,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p12.jpg",
+      "assets/gallery/p12_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p13",
@@ -1338,7 +1489,12 @@
      "badge": "베스트",
      "rating": 4.8,
      "reviews": 2875,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p13.jpg",
+      "assets/gallery/p13_life.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p14",
@@ -1361,7 +1517,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 1320,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p14.jpg",
+      "assets/gallery/p14_life.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p15",
@@ -1384,7 +1545,12 @@
      "badge": "신상",
      "rating": 4.7,
      "reviews": 394,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p15.jpg",
+      "assets/gallery/p15_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p16",
@@ -1407,7 +1573,12 @@
      "badge": "MD추천",
      "rating": 4.8,
      "reviews": 990,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p16.jpg",
+      "assets/gallery/p16_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p17",
@@ -1430,7 +1601,12 @@
      "badge": "인기",
      "rating": 4.6,
      "reviews": 452,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p17.jpg",
+      "assets/gallery/p17_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p18",
@@ -1453,7 +1629,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 842,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p18.jpg",
+      "assets/gallery/p18_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p19",
@@ -1476,7 +1657,12 @@
      "badge": "베스트",
      "rating": 4.8,
      "reviews": 1533,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p19.jpg",
+      "assets/gallery/p19_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p20",
@@ -1499,7 +1685,12 @@
      "badge": "신상",
      "rating": 4.6,
      "reviews": 487,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p20.jpg",
+      "assets/gallery/p20_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p21",
@@ -1522,7 +1713,12 @@
      "badge": "인기",
      "rating": 4.5,
      "reviews": 690,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p21.jpg",
+      "assets/gallery/p21_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p22",
@@ -1545,7 +1741,12 @@
      "badge": "베스트",
      "rating": 4.8,
      "reviews": 2045,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p22.jpg",
+      "assets/gallery/p22_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p23",
@@ -1568,7 +1769,12 @@
      "badge": "MD추천",
      "rating": 4.7,
      "reviews": 735,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p23.jpg",
+      "assets/gallery/p23_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p24",
@@ -1591,7 +1797,12 @@
      "badge": "신상",
      "rating": 4.6,
      "reviews": 318,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p24.jpg",
+      "assets/gallery/p24_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p25",
@@ -1614,7 +1825,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 954,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p25.jpg",
+      "assets/gallery/p25_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p26",
@@ -1637,7 +1853,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 1120,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p26.jpg",
+      "assets/gallery/p26_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p27",
@@ -1665,7 +1886,12 @@
       "otsinsa",
       "nava",
       "12st"
-     ]
+     ],
+     "gallery": [
+      "assets/products/p27.jpg",
+      "assets/gallery/p27_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p28",
@@ -1688,7 +1914,12 @@
      "badge": "MD추천",
      "rating": 4.8,
      "reviews": 612,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p28.jpg",
+      "assets/gallery/p28_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p29",
@@ -1712,7 +1943,12 @@
      "rating": 4.8,
      "reviews": 1780,
      "anchor": 1,
-     "exclusivePlatform": "otsinsa"
+     "exclusivePlatform": "otsinsa",
+     "gallery": [
+      "assets/products/p29.jpg",
+      "assets/gallery/p29_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p30",
@@ -1735,7 +1971,12 @@
      "badge": "신상",
      "rating": 4.6,
      "reviews": 288,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p30.jpg",
+      "assets/gallery/p30_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p31",
@@ -1758,7 +1999,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 934,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p31.jpg",
+      "assets/gallery/p31_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p32",
@@ -1781,7 +2027,12 @@
      "badge": "신상",
      "rating": 4.5,
      "reviews": 356,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p32.jpg",
+      "assets/gallery/p32_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p33",
@@ -1805,7 +2056,12 @@
      "rating": 4.7,
      "reviews": 823,
      "anchor": 0,
-     "exclusivePlatform": "otsinsa"
+     "exclusivePlatform": "otsinsa",
+     "gallery": [
+      "assets/products/p33.jpg",
+      "assets/gallery/p33_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p34",
@@ -1828,7 +2084,33 @@
      "badge": "베스트",
      "rating": 4.8,
      "reviews": 1467,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p34.jpg",
+      "assets/gallery/p34_life.jpg",
+      "assets/gallery/p34_color_black.jpg",
+      "assets/gallery/p34_color_grey.jpg"
+     ],
+     "colors": [
+      {
+       "name": "틸",
+       "slug": "teal",
+       "img": "assets/products/p34.jpg",
+       "swatch": "#2f6f7e"
+      },
+      {
+       "name": "블랙",
+       "slug": "black",
+       "img": "assets/gallery/p34_color_black.jpg",
+       "swatch": "#1e1e20"
+      },
+      {
+       "name": "그레이",
+       "slug": "grey",
+       "img": "assets/gallery/p34_color_grey.jpg",
+       "swatch": "#a5a7ab"
+      }
+     ]
     },
     {
      "id": "p35",
@@ -1852,7 +2134,12 @@
      "rating": 4.6,
      "reviews": 711,
      "anchor": 2,
-     "exclusivePlatform": "otsinsa"
+     "exclusivePlatform": "otsinsa",
+     "gallery": [
+      "assets/products/p35.jpg",
+      "assets/gallery/p35_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p36",
@@ -1875,7 +2162,12 @@
      "badge": "베스트",
      "rating": 4.7,
      "reviews": 1012,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p36.jpg",
+      "assets/gallery/p36_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p37",
@@ -1898,7 +2190,12 @@
      "badge": "인기",
      "rating": 4.8,
      "reviews": 1340,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p37.jpg",
+      "assets/gallery/p37_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p38",
@@ -1921,7 +2218,12 @@
      "badge": "MD추천",
      "rating": 4.7,
      "reviews": 845,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p38.jpg",
+      "assets/gallery/p38_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p39",
@@ -1944,7 +2246,12 @@
      "badge": "베스트",
      "rating": 4.9,
      "reviews": 2210,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p39.jpg",
+      "assets/gallery/p39_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p40",
@@ -1967,7 +2274,12 @@
      "badge": "인기",
      "rating": 4.6,
      "reviews": 654,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p40.jpg",
+      "assets/gallery/p40_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p41",
@@ -1990,7 +2302,12 @@
      "badge": "다이어트",
      "rating": 4.7,
      "reviews": 902,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p41.jpg",
+      "assets/gallery/p41_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p42",
@@ -2013,7 +2330,12 @@
      "badge": "인기",
      "rating": 4.5,
      "reviews": 445,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p42.jpg",
+      "assets/gallery/p42_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p43",
@@ -2036,7 +2358,12 @@
      "badge": "신상",
      "rating": 4.7,
      "reviews": 377,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p43.jpg",
+      "assets/gallery/p43_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p44",
@@ -2059,7 +2386,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 598,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p44.jpg",
+      "assets/gallery/p44_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p45",
@@ -2082,7 +2414,12 @@
      "badge": "베스트",
      "rating": 4.8,
      "reviews": 1712,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p45.jpg",
+      "assets/gallery/p45_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p46",
@@ -2105,7 +2442,12 @@
      "badge": "베스트",
      "rating": 4.7,
      "reviews": 2211,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p46.jpg",
+      "assets/gallery/p46_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p47",
@@ -2128,7 +2470,12 @@
      "badge": "신상",
      "rating": 4.6,
      "reviews": 512,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p47.jpg",
+      "assets/gallery/p47_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p48",
@@ -2151,7 +2498,12 @@
      "badge": "MD추천",
      "rating": 4.8,
      "reviews": 733,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p48.jpg",
+      "assets/gallery/p48_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p49",
@@ -2174,7 +2526,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 689,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p49.jpg",
+      "assets/gallery/p49_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p50",
@@ -2197,7 +2554,12 @@
      "badge": "신상",
      "rating": 4.6,
      "reviews": 401,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p50.jpg",
+      "assets/gallery/p50_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "ots1",
@@ -2220,7 +2582,12 @@
      "badge": "플래그십",
      "rating": 4.9,
      "reviews": 412,
-     "exclusivePlatform": "otsinsa"
+     "exclusivePlatform": "otsinsa",
+     "gallery": [
+      "assets/products/ots1.jpg",
+      "assets/gallery/ots1_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "ots2",
@@ -2243,7 +2610,12 @@
      "badge": "베스트",
      "rating": 4.8,
      "reviews": 608,
-     "exclusivePlatform": "otsinsa"
+     "exclusivePlatform": "otsinsa",
+     "gallery": [
+      "assets/products/ots2.jpg",
+      "assets/gallery/ots2_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "ots3",
@@ -2266,7 +2638,12 @@
      "badge": "인기",
      "rating": 4.8,
      "reviews": 934,
-     "exclusivePlatform": "otsinsa"
+     "exclusivePlatform": "otsinsa",
+     "gallery": [
+      "assets/products/ots3.jpg",
+      "assets/gallery/ots3_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "ots4",
@@ -2289,7 +2666,12 @@
      "badge": "플래그십",
      "rating": 4.9,
      "reviews": 287,
-     "exclusivePlatform": "otsinsa"
+     "exclusivePlatform": "otsinsa",
+     "gallery": [
+      "assets/products/ots4.jpg",
+      "assets/gallery/ots4_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "ots5",
@@ -2312,7 +2694,12 @@
      "badge": "신상",
      "rating": 4.8,
      "reviews": 356,
-     "exclusivePlatform": "otsinsa"
+     "exclusivePlatform": "otsinsa",
+     "gallery": [
+      "assets/products/ots5.jpg",
+      "assets/gallery/ots5_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "ots6",
@@ -2335,7 +2722,12 @@
      "badge": "베스트",
      "rating": 4.8,
      "reviews": 219,
-     "exclusivePlatform": "otsinsa"
+     "exclusivePlatform": "otsinsa",
+     "gallery": [
+      "assets/products/ots6.jpg",
+      "assets/gallery/ots6_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "ots7",
@@ -2358,7 +2750,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 455,
-     "exclusivePlatform": "otsinsa"
+     "exclusivePlatform": "otsinsa",
+     "gallery": [
+      "assets/products/ots7.jpg",
+      "assets/gallery/ots7_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "ots8",
@@ -2381,7 +2778,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 733,
-     "exclusivePlatform": "otsinsa"
+     "exclusivePlatform": "otsinsa",
+     "gallery": [
+      "assets/products/ots8.jpg",
+      "assets/gallery/ots8_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "ots9",
@@ -2404,7 +2806,12 @@
      "badge": "플래그십",
      "rating": 4.9,
      "reviews": 198,
-     "exclusivePlatform": "otsinsa"
+     "exclusivePlatform": "otsinsa",
+     "gallery": [
+      "assets/products/ots9.jpg",
+      "assets/gallery/ots9_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p51",
@@ -2427,7 +2834,12 @@
      "badge": "신상",
      "rating": 4.6,
      "reviews": 318,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p51.jpg",
+      "assets/gallery/p51_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p52",
@@ -2450,7 +2862,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 742,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p52.jpg",
+      "assets/gallery/p52_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p53",
@@ -2474,7 +2891,12 @@
      "rating": 4.8,
      "reviews": 1204,
      "anchor": 2,
-     "exclusivePlatform": "coupbang"
+     "exclusivePlatform": "coupbang",
+     "gallery": [
+      "assets/products/p53.jpg",
+      "assets/gallery/p53_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p54",
@@ -2497,7 +2919,33 @@
      "badge": "신상",
      "rating": 4.6,
      "reviews": 289,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p54.jpg",
+      "assets/gallery/p54_life.jpg",
+      "assets/gallery/p54_color_white.jpg",
+      "assets/gallery/p54_color_silver.jpg"
+     ],
+     "colors": [
+      {
+       "name": "블랙",
+       "slug": "black",
+       "img": "assets/products/p54.jpg",
+       "swatch": "#1b1b1d"
+      },
+      {
+       "name": "화이트",
+       "slug": "white",
+       "img": "assets/gallery/p54_color_white.jpg",
+       "swatch": "#eef0ee"
+      },
+      {
+       "name": "실버",
+       "slug": "silver",
+       "img": "assets/gallery/p54_color_silver.jpg",
+       "swatch": "#a2a7ac"
+      }
+     ]
     },
     {
      "id": "p55",
@@ -2520,7 +2968,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 532,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p55.jpg",
+      "assets/gallery/p55_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p56",
@@ -2543,7 +2996,12 @@
      "badge": "MD추천",
      "rating": 4.5,
      "reviews": 411,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p56.jpg",
+      "assets/gallery/p56_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p57",
@@ -2566,7 +3024,12 @@
      "badge": "신상",
      "rating": 4.6,
      "reviews": 367,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p57.jpg",
+      "assets/gallery/p57_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p58",
@@ -2589,7 +3052,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 845,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p58.jpg",
+      "assets/gallery/p58_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p59",
@@ -2612,7 +3080,12 @@
      "badge": "신상",
      "rating": 4.6,
      "reviews": 512,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p59.jpg",
+      "assets/gallery/p59_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p60",
@@ -2635,7 +3108,12 @@
      "badge": "MD추천",
      "rating": 4.5,
      "reviews": 298,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p60.jpg",
+      "assets/gallery/p60_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p61",
@@ -2658,7 +3136,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 934,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p61.jpg",
+      "assets/gallery/p61_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p62",
@@ -2681,7 +3164,12 @@
      "badge": "신상",
      "rating": 4.6,
      "reviews": 412,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p62.jpg",
+      "assets/gallery/p62_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p63",
@@ -2704,7 +3192,12 @@
      "badge": "인기",
      "rating": 4.5,
      "reviews": 720,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p63.jpg",
+      "assets/gallery/p63_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p64",
@@ -2727,7 +3220,12 @@
      "badge": "MD추천",
      "rating": 4.6,
      "reviews": 356,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p64.jpg",
+      "assets/gallery/p64_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p65",
@@ -2750,7 +3248,12 @@
      "badge": "신상",
      "rating": 4.6,
      "reviews": 287,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p65.jpg",
+      "assets/gallery/p65_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p66",
@@ -2773,7 +3276,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 645,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p66.jpg",
+      "assets/gallery/p66_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p67",
@@ -2796,7 +3304,12 @@
      "badge": "MD추천",
      "rating": 4.5,
      "reviews": 233,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p67.jpg",
+      "assets/gallery/p67_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p68",
@@ -2819,7 +3332,12 @@
      "badge": "신상",
      "rating": 4.5,
      "reviews": 199,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p68.jpg",
+      "assets/gallery/p68_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p69",
@@ -2842,7 +3360,12 @@
      "badge": "인기",
      "rating": 4.6,
      "reviews": 512,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p69.jpg",
+      "assets/gallery/p69_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p70",
@@ -2866,7 +3389,12 @@
      "rating": 4.7,
      "reviews": 843,
      "anchor": 4,
-     "exclusivePlatform": "alibana"
+     "exclusivePlatform": "alibana",
+     "gallery": [
+      "assets/products/p70.jpg",
+      "assets/gallery/p70_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p71",
@@ -2889,7 +3417,12 @@
      "badge": "베스트",
      "rating": 4.8,
      "reviews": 1240,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p71.jpg",
+      "assets/gallery/p71_life.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p72",
@@ -2912,7 +3445,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 876,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p72.jpg",
+      "assets/gallery/p72_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p73",
@@ -2935,7 +3473,12 @@
      "badge": "MD추천",
      "rating": 4.6,
      "reviews": 432,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p73.jpg",
+      "assets/gallery/p73_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p74",
@@ -2958,7 +3501,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 518,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p74.jpg",
+      "assets/gallery/p74_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p75",
@@ -2981,7 +3529,12 @@
      "badge": "베스트",
      "rating": 4.8,
      "reviews": 1420,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p75.jpg",
+      "assets/gallery/p75_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p76",
@@ -3004,7 +3557,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 689,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p76.jpg",
+      "assets/gallery/p76_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p77",
@@ -3027,7 +3585,12 @@
      "badge": "MD추천",
      "rating": 4.8,
      "reviews": 503,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p77.jpg",
+      "assets/gallery/p77_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p78",
@@ -3051,7 +3614,12 @@
      "rating": 4.6,
      "reviews": 398,
      "anchor": 2,
-     "exclusivePlatform": "12st"
+     "exclusivePlatform": "12st",
+     "gallery": [
+      "assets/products/p78.jpg",
+      "assets/gallery/p78_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p79",
@@ -3074,7 +3642,12 @@
      "badge": "인기",
      "rating": 4.5,
      "reviews": 267,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p79.jpg",
+      "assets/gallery/p79_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p80",
@@ -3097,7 +3670,12 @@
      "badge": "베스트",
      "rating": 4.7,
      "reviews": 1130,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p80.jpg",
+      "assets/gallery/p80_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p81",
@@ -3120,7 +3698,12 @@
      "badge": "베스트",
      "rating": 4.8,
      "reviews": 1523,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p81.jpg",
+      "assets/gallery/p81_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p82",
@@ -3143,7 +3726,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 861,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p82.jpg",
+      "assets/gallery/p82_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p83",
@@ -3166,7 +3754,12 @@
      "badge": "신상",
      "rating": 4.6,
      "reviews": 467,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p83.jpg",
+      "assets/gallery/p83_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p84",
@@ -3189,7 +3782,12 @@
      "badge": "MD추천",
      "rating": 4.6,
      "reviews": 312,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p84.jpg",
+      "assets/gallery/p84_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p85",
@@ -3213,7 +3811,12 @@
      "rating": 4.5,
      "reviews": 947,
      "anchor": 4,
-     "exclusivePlatform": "nava"
+     "exclusivePlatform": "nava",
+     "gallery": [
+      "assets/products/p85.jpg",
+      "assets/gallery/p85_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p86",
@@ -3236,7 +3839,12 @@
      "badge": "베스트",
      "rating": 4.8,
      "reviews": 1782,
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p86.jpg",
+      "assets/gallery/p86_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p87",
@@ -3259,7 +3867,12 @@
      "badge": "MD추천",
      "rating": 4.6,
      "reviews": 422,
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p87.jpg",
+      "assets/gallery/p87_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p88",
@@ -3282,7 +3895,12 @@
      "badge": "인기",
      "rating": 4.5,
      "reviews": 356,
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/p88.jpg",
+      "assets/gallery/p88_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p89",
@@ -3305,7 +3923,12 @@
      "badge": "인기",
      "rating": 4.7,
      "reviews": 831,
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p89.jpg",
+      "assets/gallery/p89_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "p90",
@@ -3328,7 +3951,12 @@
      "badge": "신상",
      "rating": 4.5,
      "reviews": 271,
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p90.jpg",
+      "assets/gallery/p90_detail.jpg"
+     ],
+     "colors": []
     }
    ],
    "elecSpecs": [
@@ -3356,7 +3984,12 @@
       "lightning",
       "coupbang",
       "nava"
-     ]
+     ],
+     "gallery": [
+      "assets/products/elec1.jpg",
+      "assets/gallery/elec1_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec2",
@@ -3379,7 +4012,12 @@
      "rating": 4.9,
      "reviews": 842,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec2.jpg",
+      "assets/gallery/elec2_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec3",
@@ -3405,7 +4043,12 @@
       "lightning",
       "nava",
       "alibana"
-     ]
+     ],
+     "gallery": [
+      "assets/products/elec3.jpg",
+      "assets/gallery/elec3_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec4",
@@ -3431,7 +4074,12 @@
       "lightning",
       "coupbang",
       "12st"
-     ]
+     ],
+     "gallery": [
+      "assets/products/elec4.jpg",
+      "assets/gallery/elec4_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec5",
@@ -3454,7 +4102,12 @@
      "rating": 4.9,
      "reviews": 987,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec5.jpg",
+      "assets/gallery/elec5_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec6",
@@ -3480,6 +4133,32 @@
       "lightning",
       "coupbang",
       "nava"
+     ],
+     "gallery": [
+      "assets/products/elec6.jpg",
+      "assets/gallery/elec6_life.jpg",
+      "assets/gallery/elec6_color_white.jpg",
+      "assets/gallery/elec6_color_silver.jpg"
+     ],
+     "colors": [
+      {
+       "name": "블랙",
+       "slug": "black",
+       "img": "assets/products/elec6.jpg",
+       "swatch": "#1b1b1d"
+      },
+      {
+       "name": "화이트",
+       "slug": "white",
+       "img": "assets/gallery/elec6_color_white.jpg",
+       "swatch": "#f1f1ef"
+      },
+      {
+       "name": "실버",
+       "slug": "silver",
+       "img": "assets/gallery/elec6_color_silver.jpg",
+       "swatch": "#b6bac0"
+      }
      ]
     },
     {
@@ -3503,7 +4182,12 @@
      "rating": 4.8,
      "reviews": 743,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec7.jpg",
+      "assets/gallery/elec7_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec8",
@@ -3526,7 +4210,12 @@
      "rating": 4.7,
      "reviews": 451,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec8.jpg",
+      "assets/gallery/elec8_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec9",
@@ -3552,7 +4241,12 @@
       "lightning",
       "nava",
       "12st"
-     ]
+     ],
+     "gallery": [
+      "assets/products/elec9.jpg",
+      "assets/gallery/elec9_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec10",
@@ -3575,7 +4269,12 @@
      "rating": 4.9,
      "reviews": 1109,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec10.jpg",
+      "assets/gallery/elec10_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec11",
@@ -3601,7 +4300,12 @@
       "lightning",
       "12st",
       "alibana"
-     ]
+     ],
+     "gallery": [
+      "assets/products/elec11.jpg",
+      "assets/gallery/elec11_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec12",
@@ -3627,6 +4331,32 @@
       "lightning",
       "nava",
       "alibana"
+     ],
+     "gallery": [
+      "assets/products/elec12.jpg",
+      "assets/gallery/elec12_life.jpg",
+      "assets/gallery/elec12_color_spacegray.jpg",
+      "assets/gallery/elec12_color_rosegold.jpg"
+     ],
+     "colors": [
+      {
+       "name": "실버",
+       "slug": "silver",
+       "img": "assets/products/elec12.jpg",
+       "swatch": "#c9ccd2"
+      },
+      {
+       "name": "스페이스 그레이",
+       "slug": "spacegray",
+       "img": "assets/gallery/elec12_color_spacegray.jpg",
+       "swatch": "#4b4d52"
+      },
+      {
+       "name": "로즈 골드",
+       "slug": "rosegold",
+       "img": "assets/gallery/elec12_color_rosegold.jpg",
+       "swatch": "#e6b3b8"
+      }
      ]
     },
     {
@@ -3653,7 +4383,12 @@
       "lightning",
       "12st",
       "coupbang"
-     ]
+     ],
+     "gallery": [
+      "assets/products/elec13.jpg",
+      "assets/gallery/elec13_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec14",
@@ -3676,7 +4411,12 @@
      "rating": 4.8,
      "reviews": 377,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec14.jpg",
+      "assets/gallery/elec14_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec15",
@@ -3702,7 +4442,12 @@
       "lightning",
       "coupbang",
       "12st"
-     ]
+     ],
+     "gallery": [
+      "assets/products/elec15.jpg",
+      "assets/gallery/elec15_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec16",
@@ -3725,7 +4470,12 @@
      "rating": 4.8,
      "reviews": 288,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec16.jpg",
+      "assets/gallery/elec16_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec17",
@@ -3751,7 +4501,12 @@
       "lightning",
       "nava",
       "alibana"
-     ]
+     ],
+     "gallery": [
+      "assets/products/elec17.jpg",
+      "assets/gallery/elec17_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec18",
@@ -3774,7 +4529,12 @@
      "rating": 4.8,
      "reviews": 319,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec18.jpg",
+      "assets/gallery/elec18_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec19",
@@ -3797,7 +4557,12 @@
      "rating": 4.8,
      "reviews": 964,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec19.jpg",
+      "assets/gallery/elec19_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec20",
@@ -3820,7 +4585,12 @@
      "rating": 4.8,
      "reviews": 412,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec20.jpg",
+      "assets/gallery/elec20_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec21",
@@ -3843,7 +4613,12 @@
      "rating": 4.8,
      "reviews": 932,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec21.jpg",
+      "assets/gallery/elec21_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec22",
@@ -3870,7 +4645,12 @@
       "coupbang",
       "nava"
      ],
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/elec22.jpg",
+      "assets/gallery/elec22_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec23",
@@ -3897,7 +4677,12 @@
       "12st",
       "alibana"
      ],
-     "anchor": 2
+     "anchor": 2,
+     "gallery": [
+      "assets/products/elec23.jpg",
+      "assets/gallery/elec23_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec24",
@@ -3924,7 +4709,12 @@
       "coupbang",
       "nava"
      ],
-     "anchor": 3
+     "anchor": 3,
+     "gallery": [
+      "assets/products/elec24.jpg",
+      "assets/gallery/elec24_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec25",
@@ -3947,7 +4737,12 @@
      "rating": 4.8,
      "reviews": 421,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec25.jpg",
+      "assets/gallery/elec25_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec26",
@@ -3974,7 +4769,12 @@
       "nava",
       "12st"
      ],
-     "anchor": 4
+     "anchor": 4,
+     "gallery": [
+      "assets/products/elec26.jpg",
+      "assets/gallery/elec26_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec27",
@@ -3997,7 +4797,12 @@
      "rating": 4.8,
      "reviews": 366,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec27.jpg",
+      "assets/gallery/elec27_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec28",
@@ -4024,7 +4829,12 @@
       "coupbang",
       "alibana"
      ],
-     "anchor": 1
+     "anchor": 1,
+     "gallery": [
+      "assets/products/elec28.jpg",
+      "assets/gallery/elec28_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec29",
@@ -4047,7 +4857,12 @@
      "rating": 4.7,
      "reviews": 542,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec29.jpg",
+      "assets/gallery/elec29_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "elec30",
@@ -4070,7 +4885,12 @@
      "rating": 4.7,
      "reviews": 233,
      "exclusivePlatform": "lightning",
-     "anchor": 0
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec30.jpg",
+      "assets/gallery/elec30_detail.jpg"
+     ],
+     "colors": []
     }
    ],
    "adSpecs": [
@@ -4097,7 +4917,12 @@
      "reviews": 326,
      "anchor": 4,
      "sponsor": "coupbang",
-     "isAd": true
+     "isAd": true,
+     "gallery": [
+      "assets/products/ad1.jpg",
+      "assets/gallery/ad1_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "ad2",
@@ -4122,7 +4947,12 @@
      "reviews": 214,
      "anchor": 0,
      "sponsor": "nava",
-     "isAd": true
+     "isAd": true,
+     "gallery": [
+      "assets/products/ad2.jpg",
+      "assets/gallery/ad2_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "ad3",
@@ -4147,7 +4977,12 @@
      "reviews": 188,
      "anchor": 1,
      "sponsor": "12st",
-     "isAd": true
+     "isAd": true,
+     "gallery": [
+      "assets/products/ad3.jpg",
+      "assets/gallery/ad3_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "ad4",
@@ -4172,7 +5007,12 @@
      "reviews": 142,
      "anchor": 2,
      "sponsor": "alibana",
-     "isAd": true
+     "isAd": true,
+     "gallery": [
+      "assets/products/ad4.jpg",
+      "assets/gallery/ad4_detail.jpg"
+     ],
+     "colors": []
     }
    ],
    "luxurySpecs": [
@@ -4192,7 +5032,12 @@
      ],
      "badge": "ICON",
      "rating": 4.9,
-     "reviews": 128
+     "reviews": 128,
+     "gallery": [
+      "assets/products/lux1.jpg",
+      "assets/gallery/lux1_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux7",
@@ -4210,7 +5055,12 @@
      ],
      "badge": "COUTURE",
      "rating": 4.9,
-     "reviews": 84
+     "reviews": 84,
+     "gallery": [
+      "assets/products/lux7.jpg",
+      "assets/gallery/lux7_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux8",
@@ -4228,7 +5078,12 @@
      ],
      "badge": "ICON",
      "rating": 4.9,
-     "reviews": 67
+     "reviews": 67,
+     "gallery": [
+      "assets/products/lux8.jpg",
+      "assets/gallery/lux8_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux3",
@@ -4246,7 +5101,12 @@
      ],
      "badge": "BEST",
      "rating": 4.8,
-     "reviews": 412
+     "reviews": 412,
+     "gallery": [
+      "assets/products/lux3.jpg",
+      "assets/gallery/lux3_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux9",
@@ -4264,7 +5124,12 @@
      ],
      "badge": "COUTURE",
      "rating": 4.9,
-     "reviews": 102
+     "reviews": 102,
+     "gallery": [
+      "assets/products/lux9.jpg",
+      "assets/gallery/lux9_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux4",
@@ -4282,7 +5147,12 @@
      ],
      "badge": "NEW",
      "rating": 4.8,
-     "reviews": 214
+     "reviews": 214,
+     "gallery": [
+      "assets/products/lux4.jpg",
+      "assets/gallery/lux4_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux10",
@@ -4300,7 +5170,12 @@
      ],
      "badge": "NEW",
      "rating": 4.8,
-     "reviews": 76
+     "reviews": 76,
+     "gallery": [
+      "assets/products/lux10.jpg",
+      "assets/gallery/lux10_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux15",
@@ -4318,7 +5193,12 @@
      ],
      "badge": "NEW",
      "rating": 4.8,
-     "reviews": 154
+     "reviews": 154,
+     "gallery": [
+      "assets/products/lux15.jpg",
+      "assets/gallery/lux15_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux6",
@@ -4336,7 +5216,12 @@
      ],
      "badge": "BEST",
      "rating": 4.9,
-     "reviews": 161
+     "reviews": 161,
+     "gallery": [
+      "assets/products/lux6.jpg",
+      "assets/gallery/lux6_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux11",
@@ -4354,7 +5239,12 @@
      ],
      "badge": "ICON",
      "rating": 4.9,
-     "reviews": 91
+     "reviews": 91,
+     "gallery": [
+      "assets/products/lux11.jpg",
+      "assets/gallery/lux11_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux12",
@@ -4372,7 +5262,12 @@
      ],
      "badge": "BEST",
      "rating": 4.8,
-     "reviews": 58
+     "reviews": 58,
+     "gallery": [
+      "assets/products/lux12.jpg",
+      "assets/gallery/lux12_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux16",
@@ -4390,7 +5285,12 @@
      ],
      "badge": "NEW",
      "rating": 4.8,
-     "reviews": 72
+     "reviews": 72,
+     "gallery": [
+      "assets/products/lux16.jpg",
+      "assets/gallery/lux16_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux17",
@@ -4408,7 +5308,12 @@
      ],
      "badge": "BEST",
      "rating": 4.8,
-     "reviews": 113
+     "reviews": 113,
+     "gallery": [
+      "assets/products/lux17.jpg",
+      "assets/gallery/lux17_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux13",
@@ -4426,7 +5331,12 @@
      ],
      "badge": "COUTURE",
      "rating": 4.9,
-     "reviews": 43
+     "reviews": 43,
+     "gallery": [
+      "assets/products/lux13.jpg",
+      "assets/gallery/lux13_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux14",
@@ -4444,7 +5354,12 @@
      ],
      "badge": "NEW",
      "rating": 4.8,
-     "reviews": 64
+     "reviews": 64,
+     "gallery": [
+      "assets/products/lux14.jpg",
+      "assets/gallery/lux14_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux18",
@@ -4462,7 +5377,12 @@
      ],
      "badge": "ICON",
      "rating": 4.9,
-     "reviews": 87
+     "reviews": 87,
+     "gallery": [
+      "assets/products/lux18.jpg",
+      "assets/gallery/lux18_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux2",
@@ -4480,7 +5400,12 @@
      ],
      "badge": "ICON",
      "rating": 4.9,
-     "reviews": 96
+     "reviews": 96,
+     "gallery": [
+      "assets/products/lux2.jpg",
+      "assets/gallery/lux2_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux19",
@@ -4498,7 +5423,12 @@
      ],
      "badge": "NEW",
      "rating": 4.8,
-     "reviews": 136
+     "reviews": 136,
+     "gallery": [
+      "assets/products/lux19.jpg",
+      "assets/gallery/lux19_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux5",
@@ -4516,7 +5446,12 @@
      ],
      "badge": "ICON",
      "rating": 4.9,
-     "reviews": 73
+     "reviews": 73,
+     "gallery": [
+      "assets/products/lux5.jpg",
+      "assets/gallery/lux5_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux_food6",
@@ -4534,7 +5469,12 @@
      ],
      "badge": "GOURMET",
      "rating": 4.9,
-     "reviews": 214
+     "reviews": 214,
+     "gallery": [
+      "assets/products/lux_food6.jpg",
+      "assets/gallery/lux_food6_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux_food7",
@@ -4552,7 +5492,12 @@
      ],
      "badge": "BEST",
      "rating": 4.9,
-     "reviews": 168
+     "reviews": 168,
+     "gallery": [
+      "assets/products/lux_food7.jpg",
+      "assets/gallery/lux_food7_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux_food1",
@@ -4570,7 +5515,12 @@
      ],
      "badge": "GOURMET",
      "rating": 4.9,
-     "reviews": 388
+     "reviews": 388,
+     "gallery": [
+      "assets/products/lux_food1.jpg",
+      "assets/gallery/lux_food1_life.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux_food2",
@@ -4588,7 +5538,12 @@
      ],
      "badge": "GOURMET",
      "rating": 4.8,
-     "reviews": 522
+     "reviews": 522,
+     "gallery": [
+      "assets/products/lux_food2.jpg",
+      "assets/gallery/lux_food2_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux_food5",
@@ -4606,7 +5561,12 @@
      ],
      "badge": "GOURMET",
      "rating": 4.8,
-     "reviews": 301
+     "reviews": 301,
+     "gallery": [
+      "assets/products/lux_food5.jpg",
+      "assets/gallery/lux_food5_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux_food3",
@@ -4624,7 +5584,12 @@
      ],
      "badge": "BEST",
      "rating": 4.9,
-     "reviews": 645
+     "reviews": 645,
+     "gallery": [
+      "assets/products/lux_food3.jpg",
+      "assets/gallery/lux_food3_detail.jpg"
+     ],
+     "colors": []
     },
     {
      "id": "lux_food4",
@@ -4642,7 +5607,12 @@
      ],
      "badge": "ICON",
      "rating": 4.8,
-     "reviews": 119
+     "reviews": 119,
+     "gallery": [
+      "assets/products/lux_food4.jpg",
+      "assets/gallery/lux_food4_detail.jpg"
+     ],
+     "colors": []
     }
    ]
   };
@@ -4672,6 +5642,7 @@
     JOBS: JOBS_WITH_PAY, calcPayroll,
     GEN_ITEMS, GEN_BRANDS_BY_CAT, DEFAULT_PHOTO, isRealPhoto, resolveProductPhoto, detailImgForPhoto,
     photoStem, knownDetailStems, hasDetailAsset, resolveDetailInfo, DETAIL_FALLBACK_BY_CAT,
+    galleryFallbackFor,
     generateImaginaryProduct,
     ready, loadCatalog, applyCatalog,
     get catalogSource() { return _catalogSource; },
