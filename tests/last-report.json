@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-22T11:32:17",
+  "ran_at": "2026-12-22T13:41:54",
   "viewport": "390x844 @2x",
-  "checks_passed": 1004,
+  "checks_passed": 1022,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -14,7 +14,7 @@
   },
   "sw_cache": {
     "keys": [
-      "is-cache-v17"
+      "is-cache-v18"
     ],
     "photoCount": 159,
     "detailCount": 159,
@@ -82,7 +82,10 @@
     "screenshots/57-v17-coupbang-clean.png",
     "screenshots/58-v17-compare-clean.png",
     "screenshots/54-v15-review-daily-log.png",
-    "screenshots/59-v17-cart-clean.png"
+    "screenshots/59-v17-cart-clean.png",
+    "screenshots/60-v18-main-photo-focus.png",
+    "screenshots/61-v18-coupbang-clean.png",
+    "screenshots/62-v18-compare-detail.png"
   ],
   "failures": []
 }

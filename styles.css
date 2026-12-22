@@ -2702,3 +2702,88 @@ img { -webkit-user-drag: none; user-select: none; }
 /* v17: 상세 히어로 이미지 높이 축소 — 첫 화면에 정보 카드·요약·접힌 쿠폰 행이 빨리 보이도록 */
 .detail-hero { aspect-ratio: 360 / 160; }
 .detail-head { padding: 9px 2px 0; }
+
+/* ============================================================
+   v18: 사진 중심 미니멀 목록 카드 · 희미한 회색 취소선 원가 · 썸네일 비중 확대
+   ============================================================ */
+.card-orig {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #9ca3af;
+  text-decoration: line-through;
+  letter-spacing: -.1px;
+  margin: 0 0 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 메인 포털(검색 결과 포함) 2열 카드 — 4:5 세로형 썸네일 + 컴팩트 텍스트 */
+.product-grid { gap: 8px; padding: 2px 12px 22px; }
+.product-grid:not(.lux-grid) .card-media { aspect-ratio: 4 / 5; }
+.clean-card .card-body { padding: 7px 8px 9px; }
+.card-title-wrap { margin: 0 0 2px; font-size: 12px; }
+.card-title-wrap .card-brand { font-size: 10.5px; }
+.card-title-wrap .card-title { font-size: 12px; }
+.clean-card .card-price-row { gap: 4px; }
+.clean-card .card-price-row .rate { font-size: 14px; }
+.clean-card .card-price-row .price { font-size: 15px; }
+.clean-card .card-heart { top: 6px; right: 6px; }
+
+/* 쿠빵 1열 로켓 리스트 — 썸네일 120px */
+.rocket-list { gap: 8px; padding: 8px 12px 20px; }
+.rocket-card { gap: 12px; padding: 10px; }
+.rocket-thumb { flex: 0 0 120px; width: 120px; height: 120px; border-radius: 14px; }
+.rocket-body .card-brand { font-size: 9.5px; }
+.rocket-card .card-title { -webkit-line-clamp: 2; font-size: 13px; margin: 2px 0 0; }
+.rocket-body .card-orig { margin-top: 5px; }
+.rocket-price-row { margin-top: auto; padding-top: 4px; }
+
+/* 초록장터 2열 스토어 카드 */
+.store-grid { gap: 8px; padding: 8px 12px 20px; }
+.store-card .card-media { aspect-ratio: 4 / 5; }
+.store-card .card-body { padding: 7px 8px 9px; }
+.store-card .store-name { font-size: 10px; }
+.store-card .card-title { font-size: 12px; min-height: 31px; margin: 2px 0 2px; }
+.store-card .card-price-row .rate { font-size: 13.5px; }
+.store-card .card-price-row .price { font-size: 14px; }
+
+/* 12번지 2열 타임딜 카드 */
+.timedeal-list { gap: 8px; padding: 8px 12px 20px; }
+.timedeal-card .card-media { aspect-ratio: 4 / 5; }
+.timedeal-card .card-body { padding: 7px 8px 9px; }
+.timedeal-card .card-brand { font-size: 9.5px; }
+.timedeal-card .card-title { font-size: 12px; min-height: 31px; margin: 2px 0 2px; }
+.timedeal-card .card-price-row .rate { font-size: 13.5px; }
+.timedeal-card .card-price-row .price { font-size: 14px; }
+
+/* 옷신사 2열 룩북 (3:4 화보 유지) */
+.lookbook-grid { gap: 8px; padding: 8px 10px 20px; }
+.lookbook-body { padding: 7px 8px 9px; }
+.lookbook-pbrand { margin-left: auto; font-size: 8px; font-weight: 800; letter-spacing: -.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lookbook-card .card-title { margin: 3px 0 2px; }
+.lookbook-body .card-orig { margin-top: 2px; }
+.lookbook-price-row .rate { font-size: 11px; font-weight: 900; color: #111827; }
+.lookbook-price-row .price { font-size: 13px; }
+
+/* 알리바나 3열 콤팩트 타일 */
+.ali-tile-grid { gap: 6px; padding: 8px 9px 20px; }
+.ali-media { aspect-ratio: 4 / 5; }
+.ali-body { padding: 5px 5px 7px; }
+.ali-tile .card-orig { font-size: 11px; letter-spacing: -.2px; }
+.ali-tile .card-title { margin: 0 0 2px; }
+.ali-price-row .rate { font-size: 10px; }
+.ali-price-row .price { font-size: 12px; }
+
+/* 번개전자 1열 스펙 비교 카드 — 썸네일 120px */
+.tech-list { gap: 8px; padding: 8px 12px 20px; }
+.spec-card { gap: 12px; padding: 10px; }
+.spec-media { flex: 0 0 120px; width: 120px; height: 120px; border-radius: 14px; }
+.spec-card .card-brand { font-size: 9.5px; }
+.spec-card .card-title { -webkit-line-clamp: 2; font-size: 13px; margin: 2px 0 0; }
+.spec-body .card-orig { margin-top: 5px; }
+.spec-price-row { margin-top: auto; padding-top: 4px; }
+.ali-brand { font-size: 8.5px; font-weight: 700; color: var(--muted2); margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.1px; }
