@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v18 — Playwright(390×844) 전체 검증 + 스크린샷 62장.
+"""상상 쇼핑 모바일 웹앱(PWA) v19 — Playwright(390×844) 전체 검증 + 스크린샷 67장.
 
 검증 범위
   1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 5탭(쇼핑/🏛️ 백화점/🛒 장바구니/월급·지갑/주문내역)
@@ -90,6 +90,11 @@ v18 추가 검증 (사진 중심 미니멀 목록 카드 · 취소선 원가 · 
  56) 메인 포털·6개 몰 목록 카드에서 평점·리뷰 수·판매량·증가분·순위·카테고리·신상/인기/단독 배지 0건 (이미지 위엔 찜 하트만, 광고 카드 AD·ⓘ 유지) · 12번지 카드 카운트다운 제거
  57) 할인 상품마다 희미한 회색(#9ca3af)·취소선·11px 원가(정가) 표시 · 메인 2열 카드 4:5 세로형 썸네일(≥200px) · 개별 몰 썸네일 120px 확대
  58) 상품 클릭 상세(가격비교·몰 판매 페이지)에는 뺀 정보(평점·리뷰 수·판매량·증가분·순위·카테고리·스펙·일일 리뷰 기록) 모두 유지 · 서비스 워커 is-cache-v18 · v18 스크린샷 60~62
+
+v19 추가 검증 (전 몰 태그 제거 · 취소선 원가 판매가 바로 옆 배치)
+ 59) 메인 포털·6개 몰(쿠빵·초록장터·12번지·옷신사·알리바나·번개전자)·검색 결과·백화점(메인/브랜드관/상품 목록)의 모든 상품 카드에서 썸네일 배지·카테고리 태그·신상/인기/베스트/단독/단독판매/한정·스펙/에너지 배지 0건 (광고 AD·ⓘ·광고 표시, 찜 하트, 쿠빵/번개전자 담기 버튼만 유지) · 백화점 카드의 라인 배지·모노그램·리본·카테고리 칩·단독/배송 문구 제거(상세에는 유지)
+ 60) 회색 취소선 원가가 판매가 바로 오른쪽 같은 줄에 배치(희미한 회색 #9ca3af · line-through · 10.5~11px) — 메인 2열·쿠빵 1열·초록장터 2열·12번지 2열·옷신사 2열·번개전자 1열·백화점 2열(VIP 우대 상품) 전수 한 줄, 알리바나 3열만 좁아서 깔끔하게 줄바꿈 · 가로 넘침 0
+ 61) 서비스 워커 is-cache-v19 · v19 스크린샷 63~66 (백화점 VIP 우대 원가 증빙 67 포함)
 """
 import functools
 import http.server
@@ -468,7 +473,8 @@ def main():
                 if (o) {
                     withMsrp++;
                     const cs = getComputedStyle(o);
-                    if (cs.textDecorationLine.includes('line-through') && cs.fontSize === '11px' && cs.color === 'rgb(156, 163, 175)') origOk++;
+                    const ofs = parseFloat(cs.fontSize);
+                    if (cs.textDecorationLine.includes('line-through') && ofs >= 10.5 && ofs <= 11 && cs.color === 'rgb(156, 163, 175)') origOk++;
                 }
                 const rateTxt = (c.querySelector('.rate') || {}).innerText || '';
                 if (parseInt(rateTxt, 10) > 0) discounted++;
@@ -534,8 +540,8 @@ def main():
         }""")
         check(all(s['badgeCount'] == 0 and s['hearts'] == 1 and s['mediaButtons'] == 1 for s in card_struct),
               f'v18: 이미지 위엔 우상단 하트 1개만 (배지 {sum(s["badgeCount"] for s in card_struct)}개 · 버튼 {card_struct[0]["mediaButtons"]}개)')
-        check(all('card-title-wrap' in s['lines'][0] and any('card-orig' in x for x in s['lines']) and 'card-price-row' in s['lines'][-1] and len(s['lines']) == 3 for s in card_struct),
-              f'v18: 카드 텍스트 3줄(브랜드·상품명 / 취소선 원가 / 할인% 가격): {card_struct[0]["lines"]}')
+        check(all('card-title-wrap' in s['lines'][0] and 'card-price-row' in s['lines'][1] and len(s['lines']) == 2 for s in card_struct),
+              f'v19: 카드 텍스트 2줄(브랜드·상품명 / 할인% 가격 + 그 옆 취소선 원가): {card_struct[0]["lines"]}')
         check(all(re.match(r'^[\d,]+원$', s['orig']) for s in card_struct) and all('%' in s['price'] and '원' in s['price'] for s in card_struct) and all(s['titleH'] <= 35 for s in card_struct),
               f'v18: 카드 원가·할인% 가격 형식 · 제목 최대 2줄: orig={card_struct[0]["orig"]!r} price={card_struct[0]["price"]!r} (titleH={card_struct[0]["titleH"]}px)')
         check(all(abs(s['mediaW'] / s['mediaH'] - 0.8) < 0.05 and s['mediaH'] >= 200 for s in card_struct),
@@ -687,7 +693,7 @@ def main():
                     let withMsrp = 0, discounted = 0, origOk = 0;
                     for (const c of cards) {
                         const o = c.querySelector('[data-testid="card-msrp"]');
-                        if (o) { withMsrp++; const cs = getComputedStyle(o); if (cs.textDecorationLine.includes('line-through') && cs.fontSize === '11px') origOk++; }
+                        if (o) { withMsrp++; const cs = getComputedStyle(o); const ofs = parseFloat(cs.fontSize); if (cs.textDecorationLine.includes('line-through') && ofs >= 10.5 && ofs <= 11 && cs.color === 'rgb(156, 163, 175)') origOk++; }
                         const r = (c.querySelector('.rate') || {}).innerText || '';
                         if (parseInt(r, 10) > 0) discounted++;
                     }
@@ -1083,17 +1089,20 @@ def main():
               and '이탈리안 올리브오일 · 화이트 트러플 오일 미식' in page.locator('[data-testid="luxury-house-card"][data-house="sandomenico"] [data-testid="lux-house-cats"]').inner_text(),
               '브랜드별 취급 카테고리 문구 표시(벨루통·샤넬리아·에르미스·산도메니코)')
         check(page.locator('[data-testid="luxury-card"]').count() == 26, '백화점 럭셔리 컬렉션 26종 렌더링')
-        check(page.locator('[data-testid="luxury-card"] [data-testid="lux-subcat"]').count() == 26, '백화점 상품 카드 26종 모두 취급 카테고리 칩 표시')
+        check(page.locator('[data-testid="luxury-card"] [data-testid="lux-subcat"]').count() == 0
+              and page.locator('[data-testid="luxury-card"] .lux-cat-row, [data-testid="luxury-card"] .lux-line-badge, [data-testid="luxury-card"] .lux-house-emblem, [data-testid="luxury-card"] .lux-ribbon').count() == 0
+              and page.locator('[data-testid="luxury-card"][data-subcategory]').count() == 26,
+              'v19: 백화점 상품 카드 26종에서 카테고리 칩·라인 배지·모노그램·리본 제거 (data-subcategory 데이터는 유지, 상세에서 표시)')
         check(page.locator('[data-testid="lux-filter-chip"]').count() == 4 and [c.inner_text() for c in page.locator('[data-testid="lux-filter-chip"]').all()] == ['전체', '패션·럭셔리', '고메 식품관', '테크·오디오'],
               '백화점 필터 4종(전체/패션·럭셔리/고메 식품관/테크·오디오)')
         check(page.locator('[data-testid="luxury-card"] [data-testid="card-add-cart-btn"]').count() == 0, '백화점 상품 카드에는 장바구니 버튼 없음')
-        fashion_subcats = page.locator('[data-testid="luxury-card"][data-zone="fashion"] [data-testid="lux-subcat"]').all_inner_texts()
+        fashion_subcats = page.locator('[data-testid="luxury-card"][data-zone="fashion"]').evaluate_all("els => els.map(e => e.dataset.subcategory)")
         allowed_fashion = ['가방','트렁크','트렌치코트','가죽 액세서리','트위드 자켓','캐시미어 코트','드레스','니치 향수','18K 주얼리','이탈리안 수트','벨벳 블레이저','가죽 잡화','케이프 코트','실크 드레스','레더백','투르비용 워치','향수']
         check(len(fashion_subcats) == 18 and all(c in allowed_fashion for c in fashion_subcats) and not any('식품' in c or '올리브' in c or '와규' in c or '케이크' in c for c in fashion_subcats),
               f'패션 하우스 18종 카테고리 칩 전부 패션·향수·시계·주얼리(식품 0건): {sorted(set(fashion_subcats))}')
         check(page.locator('[data-testid="luxury-card"][data-line="gourmet"]').count() == 7
-              and all('고메' in t for t in page.locator('[data-testid="luxury-card"][data-line="gourmet"] .lux-line-badge').all_inner_texts()),
-              '고메 식품관 7종 모두 고메 식품관 라인 배지')
+              and page.locator('[data-testid="luxury-card"] .lux-line-badge').count() == 0,
+              'v19: 고메 식품관 7종은 data-line으로 유지 · 카드 라인 배지 0건 (상세에서 고메 표시)')
         check(page.locator('[data-testid="luxury-card"][data-line="tech"]').count() == 1
               and page.locator('[data-testid="luxury-card"][data-house="bangolson"]').count() == 1,
               '테크·오디오(방앤올슨) 1종 분리')
@@ -1143,9 +1152,10 @@ def main():
             check(hc.lower() == hi['color'].lower(), f'{hid}: 시그니처 컬러 --hc={hc}')
             check(page.locator('[data-testid="luxury-house-grid"] [data-testid="luxury-card"]').count() == hi['count'], f'{hid}: 전용 컬렉션 {hi["count"]}종')
             check(page.locator(f'[data-testid="luxury-house-grid"] [data-testid="luxury-card"][data-house="{hid}"]').count() == hi['count'], f'{hid}: 다른 하우스 상품 미노출')
-            house_subs = page.locator('[data-testid="luxury-house-grid"] [data-testid="lux-subcat"]').all_inner_texts()
-            check(len(house_subs) == hi['count'] and all(sub in hi['allowed'] for sub in house_subs),
-                  f'{hid}: 전용 컬렉션 카테고리 칩이 모두 브랜드 취급 카테고리 안에 있음 {house_subs}')
+            house_subs = page.locator('[data-testid="luxury-house-grid"] [data-testid="luxury-card"]').evaluate_all("els => els.map(e => e.dataset.subcategory)")
+            check(len(house_subs) == hi['count'] and all(sub in hi['allowed'] for sub in house_subs)
+                  and page.locator('[data-testid="luxury-house-grid"] [data-testid="lux-subcat"]').count() == 0,
+                  f'{hid}: 전용 컬렉션 카테고리(data-subcategory)가 모두 브랜드 취급 카테고리 안에 있음 {house_subs}')
             h_ids = page.locator('[data-testid="luxury-house-grid"] [data-testid="luxury-card"]').evaluate_all("els => els.map(e => e.dataset.id)")
             check(any(i in h_ids for i in ['lux7','lux8','lux9','lux10','lux11','lux12','lux13','lux14']) and hi['clothes'] >= 1, f'{hid}: 명품 의류 라인업 포함')
             if hid == 'chanelia':
@@ -1168,19 +1178,22 @@ def main():
             check(hi['name'] in title and hi['en'] in title and page.inner_text('[data-testid="house-monogram"]').strip() == hi['monogram'], f'{hid}: 브랜드관 타이틀·모노그램 {hi["name"]} {hi["en"]}')
             check(page.locator('[data-testid="house-categories"]').count() == 1 and hi['cats'] in page.inner_text('[data-testid="house-categories"]'),
                   f'{hid}: 취급 카테고리 표시 — {hi["cats"]}')
-            subs = page.locator('[data-testid="luxury-house-grid"] [data-testid="lux-subcat"]').all_inner_texts()
+            subs = page.locator('[data-testid="luxury-house-grid"] [data-testid="luxury-card"]').evaluate_all("els => els.map(e => e.dataset.subcategory)")
             check(page.locator('[data-testid="luxury-house-grid"] [data-testid="luxury-card"]').count() == hi['count'] and len(subs) == hi['count']
-                  and all(sub in hi['allowed'] for sub in subs), f'{hid}: 전용 컬렉션 {hi["count"]}종 · 카테고리 칩 {subs}')
+                  and all(sub in hi['allowed'] for sub in subs) and page.locator('[data-testid="luxury-house-grid"] [data-testid="lux-subcat"]').count() == 0,
+                  f'{hid}: 전용 컬렉션 {hi["count"]}종 · 카테고리 {subs} (카드 태그 없음)')
             if hid == 'sandomenico':
                 grid_txt = page.locator('[data-testid="luxury-house-grid"]').inner_text()
                 check('산도메니코 시칠리아 엑스트라 버진 올리브오일 500ml' in grid_txt and '산도메니코 화이트 트러플 오일 기프트 세트' in grid_txt,
                       '산도메니코 브랜드관: 시칠리아 엑스트라 버진 올리브오일 + 화이트 트러플 오일 기프트 2종')
-                check(all('고메 식품관' in t for t in page.locator('[data-testid="luxury-house-grid"] .lux-line-badge').all_inner_texts()),
-                      '산도메니코 상품은 모두 고메 식품관(식품) 전용')
+                check(all(x == 'gourmet' for x in page.locator('[data-testid="luxury-house-grid"] [data-testid="luxury-card"]').evaluate_all("els => els.map(e => e.dataset.line)"))
+                      and page.locator('[data-testid="luxury-house-grid"] .lux-line-badge').count() == 0,
+                      '산도메니코 상품은 모두 고메 식품관(식품) 전용 · 카드 라인 배지 없음')
             else:
                 check('방앤올슨 빈티지 진공관 오디오 세트' in page.locator('[data-testid="luxury-house-grid"]').inner_text()
-                      and all('테크·오디오' in t for t in page.locator('[data-testid="luxury-house-grid"] .lux-line-badge').all_inner_texts()),
-                      '방앤올슨 브랜드관: 하이엔드 오디오 전용')
+                      and all(x == 'tech' for x in page.locator('[data-testid="luxury-house-grid"] [data-testid="luxury-card"]').evaluate_all("els => els.map(e => e.dataset.line)"))
+                      and page.locator('[data-testid="luxury-house-grid"] .lux-line-badge').count() == 0,
+                      '방앤올슨 브랜드관: 하이엔드 오디오 전용 · 카드 라인 배지 없음')
             wait_toasts_clear(page)
             shot_z = os.path.join(SHOTS, shot_name)
             page.screenshot(path=shot_z)
@@ -3176,8 +3189,8 @@ def main():
         check(v18_main['banned'] == 0 and not v18_main['txtBad'] and v18_main['heartOnly'],
               f'v18: 메인 포털 목록 카드 평점·리뷰·판매량·순위·카테고리·신상/인기 배지 0건 · 이미지 위 찜 하트만 (banned={v18_main["banned"]} · {v18_main["txtBad"]})')
         check(v18_main['origText'].endswith('원') and v18_main['origStyle'] and 'line-through' in v18_main['origStyle']['dec']
-              and v18_main['origStyle']['color'] == 'rgb(156, 163, 175)' and v18_main['origStyle']['size'] == '11px' and v18_main['origMissing'] == 0,
-              f'v18: 원가(정가) 희미한 회색 취소선 11px + 할인 상품 누락 0건: {v18_main["origText"]!r} {v18_main["origStyle"]}')
+              and v18_main['origStyle']['color'] == 'rgb(156, 163, 175)' and 10.5 <= float(v18_main['origStyle']['size'].replace('px', '')) <= 11 and v18_main['origMissing'] == 0,
+              f'v19: 원가(정가) 희미한 회색 취소선 10.5~11px + 할인 상품 누락 0건: {v18_main["origText"]!r} {v18_main["origStyle"]}')
         check(abs(v18_main['ratio'] - 0.8) < 0.05 and v18_main['mediaH'] >= 200,
               f'v18: 메인 2열 카드 썸네일 4:5 세로형으로 확대 (ratio={v18_main["ratio"]} · 높이 {v18_main["mediaH"]}px)')
         check(v18_main['adBadges'] == 4 and v18_main['adInfos'] == 4,
@@ -3273,7 +3286,233 @@ def main():
         wait_toasts_clear(page)
 
         # ------------------------------------------------------------
-        print('\n[16] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v18) · 스크린샷')
+        print('\n[16] v19: 전 몰 태그 제거 · 취소선 원가 판매가 바로 옆 배치 · v19 스크린샷 63~66')
+
+        def card_audit(scope_sel, card_sel, price_sel, require_orig=False):
+            return page.evaluate("""([scopeSel, cardSel, priceSel, requireOrig]) => {
+                const scope = document.querySelector(scopeSel);
+                const cards = scope ? Array.from(scope.querySelectorAll(cardSel)) : [];
+                const bannedSel = '.card-badge, .exclusive-badge, .exclusive-inline, .lookbook-exclusive, .lookbook-badge, .cat-mini, .lux-line-badge, .lux-house-emblem, .lux-ribbon, .lux-subcat, .lux-cat-row, .lux-meta, .lux-vip-note, .lux-ship-note, .tech-energy-badge, .tech-spec-row, .tech-perf-badge, .perf-bar, .new-flag, .nplus-badge, .ali-overseas, .rocket-delivery-badge, .td-rate-big, .td-card-timer, .card-deal-timer, .rank-badge, .rank-delta, .card-meta-line, .store-review-row, .ali-meta, .sales-meta, .exclusive-mini';
+                let banned = 0, badText = [], withOrig = 0, sameLine = 0, wrapped = 0, rightOfPrice = 0, missingOrig = 0, overflow = 0, badStyle = 0, badPos = [];
+                for (const c of cards) {
+                    banned += c.querySelectorAll(bannedSel).length;
+                    const txt = c.innerText.replace(/\\s+/g, ' ');
+                    if (/신상|인기|베스트|단독|한정|패션 하우스|고메 식품관|테크·오디오|급상승|★|개 판매|\\d+위/.test(txt)) badText.push([c.dataset.id, txt.slice(0, 70)]);
+                    const rateEl = c.querySelector('.rate');
+                    const discounted = rateEl ? parseInt(rateEl.innerText, 10) > 0 : requireOrig;
+                    const o = c.querySelector('[data-testid="card-msrp"]');
+                    const pr = c.querySelector(priceSel);
+                    if (!o) { if (discounted) missingOrig++; continue; }
+                    withOrig++;
+                    if (!pr) { missingOrig++; continue; }
+                    const or_ = o.getBoundingClientRect(), pr_ = pr.getBoundingClientRect();
+                    const row = o.closest('.card-price-row, .rocket-price-row, .lookbook-price-row, .ali-price-row, .spec-price-row, .lux-price-row') || o.parentElement;
+                    if ((row && row.scrollWidth > row.clientWidth + 1) || c.scrollWidth > c.clientWidth + 1) overflow++;
+                    const vertOverlap = or_.top < pr_.bottom && pr_.top < or_.bottom;
+                    if (vertOverlap && or_.left >= pr_.right - 0.5) { sameLine++; rightOfPrice++; }
+                    else if (or_.top >= pr_.bottom - 1 && or_.top - pr_.bottom <= 26) { wrapped++; rightOfPrice++; }
+                    else badPos.push([c.dataset.id, Math.round(or_.left), Math.round(pr_.right), Math.round(or_.top), Math.round(pr_.bottom)]);
+                    const cs = getComputedStyle(o); const ofs = parseFloat(cs.fontSize);
+                    if (!cs.textDecorationLine.includes('line-through') || cs.color !== 'rgb(156, 163, 175)' || ofs < 10.5 - 0.01 || ofs > 11 + 0.01) badStyle++;
+                }
+                return {cards: cards.length, banned, badText: badText.slice(0, 4), withOrig, sameLine, wrapped, rightOfPrice, missingOrig, overflow, badStyle, badPos: badPos.slice(0, 4)};
+            }""", [scope_sel, card_sel, price_sel, require_orig])
+
+        def audit_msg(label, a):
+            return f"{label}: cards={a['cards']} banned={a['banned']} badText={a['badText']} orig={a['withOrig']} sameLine={a['sameLine']} wrapped={a['wrapped']} overflow={a['overflow']} badStyle={a['badStyle']} badPos={a['badPos']}"
+
+        # 1) 메인 포털 — 태그 0건 · 공통 선택자 129종(생성 포함) 모두 판매가 바로 옆 같은 줄에 취소선 원가
+        page.locator('[data-testid="nav-shop"]').click()
+        page.wait_for_timeout(300)
+        open_platform(page, 'all')
+        wait_toasts_clear(page)
+        page.evaluate("document.getElementById('main').scrollTop = 0")
+        page.wait_for_timeout(340)
+        a_main = card_audit('[data-testid="product-grid"]', '[data-testid="product-card"]:not([data-ad])', '.price')
+        check(a_main['cards'] >= 129 and a_main['banned'] == 0 and not a_main['badText'],
+              f'v19: 메인 포털 모든 상품 카드 태그 0건 — {audit_msg("main", a_main)}')
+        check(a_main['withOrig'] >= 129 and a_main['sameLine'] == a_main['withOrig'] and a_main['wrapped'] == 0
+              and a_main['overflow'] == 0 and a_main['badStyle'] == 0 and a_main['missingOrig'] == 0,
+              f'v19: 메인 2열 카드 전수 취소선 원가 판매가 바로 오른쪽 같은 줄 · 가로 넘침 0 — {audit_msg("main", a_main)}')
+        ad_audit = page.evaluate("""() => {
+            const ads = Array.from(document.querySelectorAll('[data-testid="product-grid"] [data-testid="ad-card"]'));
+            let adBadge = 0, info = 0, sponsor = 0, orig = 0, same = 0;
+            for (const a of ads) {
+                adBadge += a.querySelectorAll('[data-testid="ad-badge"]').length;
+                info += a.querySelectorAll('[data-testid="ad-info-btn"]').length;
+                const sb = a.querySelector('.sponsor-badge');
+                if (sb && /광고/.test(sb.innerText)) sponsor++;
+                const o = a.querySelector('[data-testid="card-msrp"]'), p = a.querySelector('.price');
+                if (o && p) { orig++; const or_ = o.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (or_.top < pr.bottom && pr.top < or_.bottom && or_.left >= pr.right - 0.5) same++; }
+            }
+            return {ads: ads.length, adBadge, info, sponsor, orig, same};
+        }""")
+        check(ad_audit['ads'] == 4 and ad_audit['adBadge'] == 4 and ad_audit['info'] == 4 and ad_audit['sponsor'] == 4,
+              f'v19: 광고 카드 법적 필수 표시(AD·AdChoices ⓘ·광고 표시)는 유지: {ad_audit}')
+        check(ad_audit['orig'] == 4 and ad_audit['same'] == 4, f'v19: 광고 카드도 취소선 원가가 판매가 바로 옆 같은 줄: {ad_audit}')
+        shot63 = os.path.join(SHOTS, '63-v19-main-inline-orig.png')
+        page.screenshot(path=shot63)
+        shots_to_verify.append(shot63)
+
+        # 2) 옷신사 — 15종 전수 태그 0건 · 취소선 원가 판매가 옆
+        open_platform(page, 'otsinsa')
+        wait_toasts_clear(page)
+        page.evaluate("document.getElementById('main').scrollTop = 0")
+        page.wait_for_timeout(340)
+        a_ots = card_audit('[data-testid="product-list"]', '.lookbook-card', '.price')
+        check(a_ots['cards'] == 15 and a_ots['banned'] == 0 and not a_ots['badText'],
+              f'v19: 옷신사 룩북 카드 15종 태그 0건 — {audit_msg("otsinsa", a_ots)}')
+        check(a_ots['withOrig'] == 15 and a_ots['sameLine'] == 15 and a_ots['wrapped'] == 0 and a_ots['overflow'] == 0 and a_ots['badStyle'] == 0,
+              f'v19: 옷신사 2열 카드 전수 원가가 판매가 바로 오른쪽 같은 줄 — {audit_msg("otsinsa", a_ots)}')
+        shot64 = os.path.join(SHOTS, '64-v19-otsinsa-clean.png')
+        page.screenshot(path=shot64)
+        shots_to_verify.append(shot64)
+
+        # 3) 쿠빵 — 91종 태그 0건 · 원가 판매가 옆 · 바로 담기 유지
+        open_platform(page, 'coupbang')
+        wait_toasts_clear(page)
+        page.evaluate("document.getElementById('main').scrollTop = 0")
+        page.wait_for_timeout(340)
+        a_cb = card_audit('[data-testid="product-list"]', '.rocket-card', '.price')
+        check(a_cb['cards'] >= 20 and a_cb['banned'] == 0 and not a_cb['badText'],
+              f'v19: 쿠빵 몰 카드 태그 0건 — {audit_msg("coupbang", a_cb)}')
+        check(a_cb['withOrig'] == a_cb['cards'] and a_cb['sameLine'] == a_cb['cards'] and a_cb['wrapped'] == 0
+              and a_cb['overflow'] == 0 and a_cb['badStyle'] == 0,
+              f'v19: 쿠빵 1열 카드 전수 원가가 판매가 바로 오른쪽 같은 줄 — {audit_msg("coupbang", a_cb)}')
+        check(page.locator('.rocket-card [data-testid="card-add-cart-btn"]').count() == a_cb['cards']
+              and all(t.strip() == '바로 담기' for t in page.locator('.rocket-card [data-testid="card-add-cart-btn"]').all_inner_texts()),
+              'v19: 쿠빵 바로 담기 버튼 유지')
+        shot65 = os.path.join(SHOTS, '65-v19-coupbang-inline-orig.png')
+        page.screenshot(path=shot65)
+        shots_to_verify.append(shot65)
+
+        # 4) 번개전자 — 30종 태그 0건 · 원가 판매가 옆 · 담기 유지
+        open_platform(page, 'lightning')
+        wait_toasts_clear(page)
+        page.evaluate("document.getElementById('main').scrollTop = 0")
+        page.wait_for_timeout(340)
+        a_lt = card_audit('[data-testid="product-list"]', '.spec-card', '.price')
+        check(a_lt['cards'] == 30 and a_lt['banned'] == 0 and not a_lt['badText'],
+              f'v19: 번개전자 1열 카드 30종 태그 0건 — {audit_msg("lightning", a_lt)}')
+        check(a_lt['withOrig'] == 30 and a_lt['sameLine'] == 30 and a_lt['wrapped'] == 0
+              and a_lt['overflow'] == 0 and a_lt['badStyle'] == 0,
+              f'v19: 번개전자 1열 카드 전수 원가가 판매가 바로 오른쪽 같은 줄 — {audit_msg("lightning", a_lt)}')
+        check(page.locator('.spec-card [data-testid="card-add-cart-btn"]').count() == 30,
+              'v19: 번개전자 담기 버튼 유지')
+        shot66 = os.path.join(SHOTS, '66-v19-lightning-inline-orig.png')
+        page.screenshot(path=shot66)
+        shots_to_verify.append(shot66)
+
+        # 5) 초록장터 · 12번지 — 태그 0건 · 원가 판매가 옆
+        open_platform(page, 'nava')
+        wait_toasts_clear(page)
+        page.evaluate("document.getElementById('main').scrollTop = 0")
+        page.wait_for_timeout(320)
+        a_nv = card_audit('[data-testid="product-list"]', '.store-card', '.price')
+        check(a_nv['cards'] >= 20 and a_nv['banned'] == 0 and not a_nv['badText'],
+              f'v19: 초록장터 스토어 카드 태그 0건 — {audit_msg("nava", a_nv)}')
+        check(a_nv['withOrig'] == a_nv['cards'] and a_nv['sameLine'] == a_nv['cards'] and a_nv['wrapped'] == 0
+              and a_nv['overflow'] == 0 and a_nv['badStyle'] == 0,
+              f'v19: 초록장터 2열 카드 전수 원가가 판매가 바로 오른쪽 같은 줄 — {audit_msg("nava", a_nv)}')
+        open_platform(page, '12st')
+        wait_toasts_clear(page)
+        page.evaluate("document.getElementById('main').scrollTop = 0")
+        page.wait_for_timeout(320)
+        a_12 = card_audit('[data-testid="product-list"]', '.timedeal-card', '.price')
+        check(a_12['cards'] >= 20 and a_12['banned'] == 0 and not a_12['badText'],
+              f'v19: 12번지 타임딜 카드 태그 0건 — {audit_msg("12st", a_12)}')
+        check(a_12['withOrig'] == a_12['cards'] and a_12['sameLine'] == a_12['cards'] and a_12['wrapped'] == 0
+              and a_12['overflow'] == 0 and a_12['badStyle'] == 0,
+              f'v19: 12번지 2열 카드 전수 원가가 판매가 바로 오른쪽 같은 줄 — {audit_msg("12st", a_12)}')
+
+        # 6) 알리바나 3열 — 태그 0건 · 좁은 타일만 원가가 판매가 바로 아래 줄로 깔끔하게 줄바꿈
+        open_platform(page, 'alibana')
+        wait_toasts_clear(page)
+        page.evaluate("document.getElementById('main').scrollTop = 0")
+        page.wait_for_timeout(320)
+        a_ali = card_audit('[data-testid="product-list"]', '.ali-tile', '.price')
+        check(a_ali['cards'] >= 20 and a_ali['banned'] == 0 and not a_ali['badText'],
+              f'v19: 알리바나 3열 타일 카드 태그 0건 — {audit_msg("alibana", a_ali)}')
+        check(a_ali['withOrig'] == a_ali['cards'] and (a_ali['sameLine'] + a_ali['wrapped']) == a_ali['withOrig']
+              and a_ali['overflow'] == 0 and a_ali['badStyle'] == 0 and a_ali['missingOrig'] == 0,
+              f'v19: 알리바나 3열은 좁아서 원가가 판매가 옆/바로 아래 줄로 깔끔하게 줄바꿈 · 넘침 0 — {audit_msg("alibana", a_ali)}')
+
+        # 7) 검색 결과 — 상품 카드 태그 0건 · 스폰서는 법적 광고 표시 유지
+        open_platform(page, 'nava')
+        wait_toasts_clear(page)
+        page.fill('[data-testid="nava-search"] input', '헤드폰')
+        page.press('[data-testid="nava-search"] input', 'Enter')
+        page.wait_for_selector('[data-testid="search-results-screen"]', timeout=4000)
+        page.wait_for_timeout(320)
+        a_sr = card_audit('[data-testid="search-result-grid"]', '[data-testid="product-card"]:not([data-ad])', '.price')
+        check(a_sr['cards'] >= 1 and a_sr['banned'] == 0 and not a_sr['badText'],
+              f'v19: 검색 결과 상품 카드 태그 0건 — {audit_msg("search", a_sr)}')
+        check(a_sr['withOrig'] >= 1 and a_sr['sameLine'] == a_sr['withOrig'] and a_sr['wrapped'] == 0
+              and a_sr['overflow'] == 0 and a_sr['badStyle'] == 0 and a_sr['missingOrig'] == 0,
+              f'v19: 검색 결과 카드도 원가가 판매가 바로 오른쪽 같은 줄 — {audit_msg("search", a_sr)}')
+        sr_ad = page.evaluate("""() => {
+            const a = document.querySelector('[data-testid="search-sponsor-card"]');
+            return {ad: a ? a.querySelectorAll('[data-testid="ad-badge"]').length : 0,
+                    info: a ? a.querySelectorAll('[data-testid="ad-info-btn"]').length : 0,
+                    sponsor: !!(a && a.querySelector('.sponsor-badge'))};
+        }""")
+        check(sr_ad['ad'] == 1 and sr_ad['info'] == 1 and sr_ad['sponsor'] == 1,
+              f'v19: 검색 스폰서 카드도 AD·ⓘ·광고 표시 유지: {sr_ad}')
+        page.click('[data-testid="clear-search-btn"]')
+        page.wait_for_selector('[data-testid="platform-home"]', timeout=4000)
+        page.wait_for_timeout(220)
+
+        # 8) 백화점 — 메인/브랜드관 상품 카드 태그 0건 · VIP 우대 적용 시 취소선 원가가 판매가 바로 옆
+        open_platform(page, 'dept')
+        wait_toasts_clear(page)
+        page.evaluate("document.querySelector('[data-testid=\"lux-grid\"]').scrollIntoView()")
+        page.wait_for_timeout(360)
+        a_dept = card_audit('[data-testid="lux-grid"]', '.lux-card', '.lux-price')
+        check(a_dept['cards'] == 26 and a_dept['banned'] == 0 and not a_dept['badText'],
+              f'v19: 백화점 메인 상품 카드 26종 태그 0건 (라인 배지·모노그램·리본·카테고리 칩·단독 문구 제거) — {audit_msg("dept", a_dept)}')
+        check(page.locator('[data-testid="luxury-card"] .lux-line-badge, [data-testid="luxury-card"] .lux-house-emblem, [data-testid="luxury-card"] .lux-ribbon, [data-testid="luxury-card"] [data-testid="lux-subcat"], [data-testid="luxury-card"] .lux-cat-row, [data-testid="luxury-card"] .lux-meta, [data-testid="luxury-card"] .lux-ship-note, [data-testid="luxury-card"] .card-tagline').count() == 0,
+              'v19: 백화점 상품 카드에서 썸네일 배지·카테고리 칩·단독/배송 문구·태그라인 제거')
+        page.locator('[data-testid="luxury-house-card"][data-house="chanelia"]').click()
+        page.wait_for_timeout(380)
+        a_house = card_audit('[data-testid="luxury-house-grid"]', '.lux-card', '.lux-price')
+        check(a_house['cards'] == 5 and a_house['banned'] == 0 and not a_house['badText'],
+              f'v19: 백화점 브랜드관(샤넬리아) 상품 카드 태그 0건 — {audit_msg("dept-house", a_house)}')
+        page.locator('[data-testid="house-back-btn"]').click()
+        page.wait_for_timeout(320)
+
+        saved_before_vip = read_saved(page)
+        page.evaluate("""() => { const s = JSON.parse(localStorage.getItem('imaginary-shopping-v1')); s.vipSpent = 20000000; localStorage.setItem('imaginary-shopping-v1', JSON.stringify(s)); }""")
+        page.reload(wait_until='load')
+        page.wait_for_selector('[data-testid="product-grid"], [data-testid="boutique-screen"]', timeout=8000)
+        page.wait_for_timeout(500)
+        if page.locator('#job-layer.active').count() > 0:
+            page.click('[data-job-id="newbie"]'); page.wait_for_timeout(150)
+            page.click('[data-testid="confirm-job-btn"]'); page.wait_for_timeout(450)
+        open_platform(page, 'dept')
+        wait_toasts_clear(page)
+        page.evaluate("document.querySelector('[data-testid=\"lux-grid\"]').scrollIntoView()")
+        page.wait_for_timeout(380)
+        a_dept_vip = card_audit('[data-testid="lux-grid"]', '.lux-card', '.lux-price', True)
+        check(a_dept_vip['cards'] == 26 and a_dept_vip['banned'] == 0 and a_dept_vip['withOrig'] == 26
+              and a_dept_vip['sameLine'] == 26 and a_dept_vip['wrapped'] == 0 and a_dept_vip['overflow'] == 0
+              and a_dept_vip['badStyle'] == 0 and a_dept_vip['badPos'] == [],
+              f'v19: 백화점 VIP 우대 상품 26종도 취소선 원가가 판매가 바로 오른쪽 같은 줄 — {audit_msg("dept-vip", a_dept_vip)}')
+        shot67 = os.path.join(SHOTS, '67-v19-dept-inline-orig.png')
+        page.screenshot(path=shot67)
+        shots_to_verify.append(shot67)
+        # VIP 실적 원복 후 메인 포털로 복귀
+        page.evaluate("""(saved) => localStorage.setItem('imaginary-shopping-v1', JSON.stringify(saved))""", saved_before_vip)
+        page.reload(wait_until='load')
+        page.wait_for_selector('[data-testid="product-grid"], [data-testid="boutique-screen"]', timeout=8000)
+        page.wait_for_timeout(500)
+        if page.locator('#job-layer.active').count() > 0:
+            page.click('[data-job-id="newbie"]'); page.wait_for_timeout(150)
+            page.click('[data-testid="confirm-job-btn"]'); page.wait_for_timeout(450)
+        open_platform(page, 'all')
+        wait_toasts_clear(page)
+
+        # ------------------------------------------------------------
+        print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v19) · 스크린샷')
         page.wait_for_timeout(400)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -3286,12 +3525,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v18')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v19')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v18')) {
-                const c = await caches.open('is-cache-v18');
+            if (keys.includes('is-cache-v19')) {
+                const c = await caches.open('is-cache-v19');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -3304,7 +3543,7 @@ def main():
             }
             return {keys, photoCount, detailCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
         }""")
-        check('is-cache-v18' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v18 교체: {sw_info["keys"]}')
+        check('is-cache-v19' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v19 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")

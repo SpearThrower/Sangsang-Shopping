@@ -1760,7 +1760,8 @@
   }
 
   /* v18: 목록 카드는 사진 중심 미니멀 카드 — 평점·리뷰·판매량·순위·카테고리·신상/인기 배지 없이
-     브랜드·상품명 / 희미한 회색 취소선 원가 / 할인% 가격만 표시한다. 뺀 정보는 상품 상세에서 모두 유지. */
+     브랜드·상품명 / 할인% 가격과 바로 옆 희미한 회색 취소선 원가만 표시한다. 뺀 정보는 상품 상세에서 모두 유지.
+     v19: 모든 플랫폼·백화점 카드에서 썸네일/상품란 태그를 전부 제거하고, 취소선 원가를 판매가 바로 오른쪽 같은 줄에 배치. */
   function cardOrigHtml(msrp, displayPrice) {
     if (!(displayPrice < msrp)) return '';
     return `<s class="card-orig" data-testid="card-msrp">${won(msrp)}</s>`;
@@ -1777,8 +1778,7 @@
       <div class="rocket-body">
         <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        ${cardOrigHtml(p.msrp, displayPrice)}
-        <div class="rocket-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="rocket-add" data-action="add-cart" data-id="${p.id}" data-pid="coupbang" data-testid="card-add-cart-btn">바로 담기</button></div>
+        <div class="rocket-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span>${cardOrigHtml(p.msrp, displayPrice)}<button type="button" class="rocket-add" data-action="add-cart" data-id="${p.id}" data-pid="coupbang" data-testid="card-add-cart-btn">바로 담기</button></div>
       </div>
     </article>`;
   }
@@ -1787,15 +1787,14 @@
     const { displayPrice, rate } = card;
     const ri = card.ri;
     const rt = card.rating;
-    return `<article class="product-card store-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="nava" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="store-card">
+    return `<article class="product-card store-card ${displayPrice >= 800000 ? 'has-wide-price' : ''}" data-action="open-product" data-id="${p.id}" data-ctx-pid="nava" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="store-card">
       <div class="store-media card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
       </div>
       <div class="card-body">
         <div class="store-name" data-testid="store-name"><i></i>${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        ${cardOrigHtml(p.msrp, displayPrice)}
-        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span></div>
+        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span>${cardOrigHtml(p.msrp, displayPrice)}</div>
       </div>
     </article>`;
   }
@@ -1804,15 +1803,14 @@
     const { displayPrice, rate, anchorP } = card;
     const ri = card.ri;
     const rt = card.rating;
-    return `<article class="product-card timedeal-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="12st" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="timedeal-card">
+    return `<article class="product-card timedeal-card ${displayPrice >= 800000 ? 'has-wide-price' : ''}" data-action="open-product" data-id="${p.id}" data-ctx-pid="12st" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="timedeal-card">
       <div class="card-media timedeal-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
       </div>
       <div class="card-body">
         <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        ${cardOrigHtml(p.msrp, displayPrice)}
-        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span></div>
+        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span>${cardOrigHtml(p.msrp, displayPrice)}</div>
       </div>
     </article>`;
   }
@@ -1827,8 +1825,7 @@
       <div class="lookbook-body">
         <div class="lookbook-brand"><b>OTSINSA</b><span class="lookbook-pbrand" style="color:${anchorP.color}">${p.brand}</span></div>
         <h3 class="card-title">${p.name}</h3>
-        ${cardOrigHtml(p.msrp, displayPrice)}
-        <div class="lookbook-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span></div>
+        <div class="lookbook-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span>${cardOrigHtml(p.msrp, displayPrice)}</div>
       </div>
     </article>`;
   }
@@ -1843,8 +1840,7 @@
       <div class="ali-body">
         <div class="ali-brand">${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        ${cardOrigHtml(p.msrp, displayPrice)}
-        <div class="ali-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span></div>
+        <div class="ali-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span>${cardOrigHtml(p.msrp, displayPrice)}</div>
       </div>
     </article>`;
   }
@@ -1859,8 +1855,7 @@
       <div class="spec-body">
         <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        ${cardOrigHtml(p.msrp, displayPrice)}
-        <div class="spec-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="spec-cart" data-action="add-cart" data-id="${p.id}" data-pid="lightning" data-testid="card-add-cart-btn">🛒 담기</button></div>
+        <div class="spec-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span>${cardOrigHtml(p.msrp, displayPrice)}<button type="button" class="spec-cart" data-action="add-cart" data-id="${p.id}" data-pid="lightning" data-testid="card-add-cart-btn">🛒 담기</button></div>
       </div>
     </article>`;
   }
@@ -1991,15 +1986,14 @@
     const showRange = !offerCtx && p.offers.length > 1;
     const pm = preMetrics || portalProductMetrics(p);
     const liveRank = pm.rank && pm.rank < 9999 ? pm.rank : null;
-    return `<article class="product-card clean-card ${isNew ? 'is-new' : ''} ${exclusive ? 'is-exclusive' : ''}" data-action="open-product" data-id="${p.id}" ${contextPid ? `data-ctx-pid="${contextPid}"` : ''} data-testid="product-card" data-exclusive="${exclusive || ''}" data-sales="${pm.sales}" data-reviews="${pm.reviews}" data-price="${pm.price}" data-rank="${liveRank || ''}">
+    return `<article class="product-card clean-card ${isNew ? 'is-new' : ''} ${exclusive ? 'is-exclusive' : ''} ${displayPrice >= 800000 ? 'has-wide-price' : ''}" data-action="open-product" data-id="${p.id}" ${contextPid ? `data-ctx-pid="${contextPid}"` : ''} data-testid="product-card" data-exclusive="${exclusive || ''}" data-sales="${pm.sales}" data-reviews="${pm.reviews}" data-price="${pm.price}" data-rank="${liveRank || ''}">
       <div class="card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <button class="card-heart ${wished ? 'active' : ''}" data-action="card-wish" data-id="${p.id}" aria-label="찜하기">${wished ? '♥' : '♡'}</button>
       </div>
       <div class="card-body">
         <div class="card-title-wrap"><span class="card-brand">${p.brand}</span> <h3 class="card-title">${p.name}</h3></div>
-        ${cardOrigHtml(p.msrp, displayPrice)}
-        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}${showRange ? '~' : ''}</span></div>
+        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}${showRange ? '~' : ''}</span>${cardOrigHtml(p.msrp, displayPrice)}</div>
       </div>
     </article>`;
   }
@@ -2023,8 +2017,7 @@
         <div class="card-brand"><i style="background:${sponsor.color}"></i>${p.brand}<span class="sponsored-note">Sponsored</span></div>
         <h3 class="card-title ad-title"><button type="button" class="ad-title-btn" data-action="open-product" data-id="${p.id}" data-testid="ad-title-btn">${p.name}</button></h3>
         <p class="card-tagline">${p.tagline}</p>
-        ${cardOrigHtml(p.msrp, best.final)}
-        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(best.final)}~</span></div>
+        <div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(best.final)}~</span>${cardOrigHtml(p.msrp, best.final)}</div>
         <button type="button" class="ad-cta-btn" data-action="open-product" data-id="${p.id}" data-testid="ad-cta-btn">상품 보기 →</button>
       </div>
     </article>`;
@@ -3653,6 +3646,8 @@
     </div>`;
   }
 
+  /* v19: 백화점 상품 카드도 사진 중심 미니멀 카드 — 썸네일 위 라인 배지·모노그램·리본, 카테고리 칩·단독 문구·배송 안내 제거.
+     브랜드·상품명 / VIP 우대 적용가와 바로 옆 취소선 원가만 표시하고, 뺀 정보는 상품 상세에서 모두 유지. */
   function luxuryCardHtml(p) {
     const vip = vipTierInfo(state.vipSpent);
     const finalPrice = vipPrice(p.price, vip.cur.rate);
@@ -3660,21 +3655,14 @@
     return `<article class="product-card lux-card ${p.line}" data-action="open-luxury" data-id="${p.id}" data-testid="luxury-card" data-line="${p.line}" data-house="${p.house}" data-zone="${house.zone}" data-subcategory="${p.subcategory}">
       <div class="card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
-        <span class="lux-line-badge">${p.line === 'gourmet' ? '고메 식품관' : p.line === 'tech' ? '테크·오디오' : '패션 하우스'}</span>
-        <span class="lux-house-emblem" style="background:${house.color};color:${house.accent};border-color:${house.accent}">${house.monogram}</span>
-        <span class="lux-ribbon">🎁</span>
       </div>
       <div class="card-body">
         <div class="card-brand lux-brand"><i style="background:${house.accent}"></i>${p.brand} <span class="lux-house-en">${house.en}</span></div>
         <h3 class="card-title">${p.name}</h3>
-        <p class="card-tagline">${p.tagline}</p>
-        <div class="lux-cat-row"><span class="lux-subcat" data-testid="lux-subcat">${p.subcategory}</span><span class="lux-cat-house">${house.categoryLabel}</span></div>
         <div class="lux-price-row">
-          ${vip.cur.rate > 0 ? `<span class="lux-orig">${won(p.price)}</span>` : ''}
           <span class="lux-price" data-testid="lux-price">${won(finalPrice)}</span>
+          ${cardOrigHtml(p.price, finalPrice)}
         </div>
-        <div class="lux-meta"><span>${vip.cur.rate > 0 ? `VIP ${vip.cur.name} ${vip.cur.rate}% 우대 적용가` : 'CLASSIC 기본가 · 등급 달성 시 우대'}</span><span class="lux-vip-note">백화점 단독</span></div>
-        <div class="lux-ship-note">🚚 ${p.price >= 400000 ? '무료배송 (40만원 이상)' : '배달비 10,000원 · 40만원 이상 무료'}</div>
       </div>
     </article>`;
   }

@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v18
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v19
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -113,7 +113,7 @@ python3 -m http.server 8080
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(159장)
 - 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.jpg` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
 - 외부 네트워크 사용은 OSRM 라우팅과 OpenStreetMap 타일만
-- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v18`(앱 셸·Leaflet·delivery·상품 사진·상세 설명 이미지 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
+- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v19`(앱 셸·Leaflet·delivery·상품 사진·상세 설명 이미지 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
 
 ### 9. v10 합법 광고 4종 (Google AdSense · AdMob 체험 시뮬레이터)
 모든 광고는 실제 광고 요청·수익 없이 정책과 UX를 체험하는 **가상 광고 슬롯**이며, 표시광고법·AdSense·AdMob·다크패턴 규제 원칙을 반영했습니다.
@@ -197,10 +197,15 @@ python3 -m http.server 8080
 - **뺀 정보는 상세에서 유지**: 상품을 클릭해 연 가격비교·몰 판매 페이지에는 평점·리뷰 수(리뷰 섹션)·카테고리·정가·SPEC(에너지/성능/스펙)·실시간 판매 정보(판매량·증가분·현재 순위·▲ 급상승·몰별 판매량·`↻ 판매량 지금 갱신`·`📈 일일 리뷰 갱신 기록`)가 그대로 표시됩니다.
 - **검증**: `tests/test_app.py` 1,022 checks(Playwright 390×844) · `tests/test_catalog.py` 76 checks 모두 통과. v18 스크린샷 `60-v18-main-photo-focus.png` · `61-v18-coupbang-clean.png` · `62-v18-compare-detail.png`. `sw.js` 캐시 `is-cache-v18`.
 
+### 17. v19 전 몰 태그 제거 · 취소선 원가 판매가 바로 옆 배치
+- **전 플랫폼·백화점 상품 카드 태그 0건**: 메인 포털·검색 결과·쿠빵·초록장터·12번지·옷신사·알리바나·번개전자 목록 카드에 이어 **백화점(메인/브랜드관/상품 목록)** 상품 카드에서도 썸네일 위 라인 배지(`패션 하우스`·`고메 식품관`·`테크·오디오`)·브랜드 모노그램·🎁 리본, 상품란의 카테고리 칩(`가방`·`트렁크` 등)·취급 카테고리 줄·`백화점 단독`·배송 안내·태그라인을 제거했습니다. 상품 카드는 사진·브랜드·상품명·가격만 표시합니다. 법적 필수 광고 표시(`AD`·AdChoices ⓘ·`쿠팡 광고`/`Sponsored`), 찜 하트(♡), 쿠빵 `바로 담기`·번개전자 `🛒 담기` 버튼은 유지하고, 뺀 백화점 카테고리·VIP·배송 정보는 상품 상세에서 그대로 보여 줍니다.
+- **취소선 원가는 판매가 바로 오른쪽 같은 줄로**: v18에서 가격 위 별도 줄에 있던 `s.card-orig`를 각 카드의 가격 행(`.card-price-row`·`.rocket-price-row`·`.lookbook-price-row`·`.ali-price-row`·`.spec-price-row`·`.lux-price-row`) 안 판매가 오른쪽에 배치했습니다. 희미한 회색 `#9ca3af`·`line-through`·10.5~11px을 유지하고, 카드별 `gap`·`font-size`·`baseline`을 다듬어 390px 화면에서 메인 2열·쿠빵 1열·초록장터 2열·12번지 2열·옷신사 2열·번개전자 1열·백화점 2열(VIP 우대 상품)은 전수 한 줄, 알리바나 3열만 좁아서 원가가 판매가 바로 아래 줄로 깔끔하게 줄바꿈됩니다. 80만원 이상 고가 2열 카드는 `has-wide-price`로 폰트를 살짝 줄여 한 줄을 유지하고, 가로 넘침은 0건입니다.
+- **검증**: `tests/test_app.py`·`tests/test_catalog.py` 통과 · v19 스크린샷 `63-v19-main-inline-orig.png` · `64-v19-otsinsa-clean.png` · `65-v19-coupbang-inline-orig.png` · `66-v19-lightning-inline-orig.png`(추가 증빙 `67-v19-dept-inline-orig.png`) · `sw.js` 캐시 `is-cache-v19`.
+
 ## 검증
 
 ```bash
-python3 work/imaginary-shopping/tests/test_app.py     # 기존 전체 회귀 1022 checks (Playwright)
+python3 work/imaginary-shopping/tests/test_app.py     # 기존 전체 회귀 1052 checks (Playwright)
 python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) 76 checks
 python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
@@ -211,8 +216,9 @@ python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 �
 - v12 추가 검증: 109종 전 상품 `detailImg` 규칙·파일 존재·700px 폭 세로형(1500~2250px)·용량 13.7MB · `GEN_ITEMS` 50종 매칭 · 10개 카테고리(옷신사 패션·리빙·번개전자·테크·식품·광고·백화점 패션·고메·향수·방앤올슨) 상세 모달에서 `naturalWidth=700` 로드·모달 폭 꽉 채움(390px·가로 넘침 0) · 생성 상품 매칭 · SW `is-cache-v12` 상세 이미지 런타임 캐시
 - v13 추가 검증: 가격비교 뷰 리뷰·상세 이미지 0건 + 몰 행 클릭 → 몰 판매 페이지(`data-view=mall`, 브랜드 컬러·헤더·`← 가격비교로 돌아가기`) · 쿠빵 p1 5% 몰 전용 쿠폰 다운로드 즉시 -5,000원(84,000→79,000원) · p9 1,000원 정액 쿠폰 즉시 -1,000원(24,900→23,900원) · 판매 페이지 리뷰·작성 폼·상세 이미지 naturalWidth=700 · 단독판매/몰 사이트 진입 판매 페이지 바로 열림 · 전 상품 109종+GENERATED detailImg 확정·브라우저 로드 에러 0 · 레거시 customProducts 마이그레이션 · 캔버스 동적 상세 이미지 생성 · `is-cache-v13`
 - v14 추가 검증: 기존 카테고리 체계(테크·패션·식품·리빙·가전) 유지 + 각 카테고리 정확히 +10종 균등(총 129종) · 신규 가상 브랜드 50개 전부 기존 브랜드와 중복 0 · 1브랜드=1상품=1카테고리 · 일반 신상품 40종 중 4종(10%) 한 몰 단독(쿠빵 p53·알리바나 p70·12번지 p78·초록장터 p85) · 번개전자 신상품 5종 단독/5종 공유(30종 중 15종=50% 단독) · 신상품 AI 실사 사진 50장(720×720) + 상세 설명 이미지 50장(700px 폭) 디스크·브라우저 로드 50/50 · 카테고리 필터별 신상품 10종 노출 · 신상품 5개 카테고리(p61·p71·p81·p51·elec21) 판매 페이지 리뷰·몰 전용 쿠폰·상세 설명 이미지 확인 · 번개전자 신상품 10종 판매량·랭킹 배지 연동 · `is-cache-v14`
-- v15/v16 최종 결과: 966 checks passed · v17 최종 결과: 1,004 checks passed / 0 failed · v18 최종 결과: **1,022 checks passed / 0 failed** (`tests/test_app.py`), 콘솔 error/warning 0, pageerror 0, 실패 요청 0 · `tests/test_catalog.py` **76 checks passed / 0 failed**
-- 서비스 워커 `is-cache-v18` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성
+- v15/v16 최종 결과: 966 checks passed · v17 최종 결과: 1,004 checks passed / 0 failed · v18 최종 결과: 1,022 checks passed / 0 failed · **v19 최종 결과: 1,052 checks passed / 0 failed** (`tests/test_app.py`), 콘솔 error/warning 0, pageerror 0, 실패 요청 0 · `tests/test_catalog.py` **76 checks passed / 0 failed**
+- v19 추가 검증: 메인 포털·검색 결과·쿠빵·초록장터·12번지·옷신사·알리바나·번개전자·백화점(메인/브랜드관/상품 목록) 상품 카드 태그 0건(법적 광고 표시 AD·ⓘ·광고 표시, 찜 하트, 쿠빵/번개전자 담기 버튼만 유지) · 취소선 원가가 판매가 바로 오른쪽 같은 줄(#9ca3af·line-through·10.5~11px, 메인·쿠빵·초록장터·12번지·옷신사·번개전자·백화점 VIP 2열 전수 한 줄, 알리바나 3열만 깔끔한 줄바꿈, 가로 넘침 0)
+- 서비스 워커 `is-cache-v19` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(67장)
 
 ## 참고
 

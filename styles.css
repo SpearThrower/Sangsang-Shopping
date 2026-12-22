@@ -501,7 +501,7 @@ img { -webkit-user-drag: none; user-select: none; }
   min-height: 33px;
 }
 .card-tagline { margin: 0 0 6px; font-size: 10px; color: var(--muted2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card-price-row { display: flex; align-items: baseline; gap: 5px; }
+.card-price-row { display: flex; align-items: baseline; gap: 4px; flex-wrap: nowrap; min-width: 0; }
 .card-price-row .rate { color: var(--accent); font-size: 14px; font-weight: 900; letter-spacing: -.3px; }
 .card-price-row .price { font-size: 14.5px; font-weight: 900; letter-spacing: -.45px; color: var(--ink); white-space: nowrap; }
 .card-subrow { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-top: 3px; }
@@ -1385,9 +1385,11 @@ img { -webkit-user-drag: none; user-select: none; }
 .lux-brand i { background: #c8a253 !important; }
 .lux-card .card-title { color: #f5ecd7; }
 .lux-card .card-tagline { color: #b3a88f; }
-.lux-price-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
-.lux-orig { font-size: 9.5px; color: #8f8878; text-decoration: line-through; }
-.lux-price { font-size: 14px; font-weight: 900; color: #f0d98f; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+.lux-price-row { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+.lux-orig { font-size: 10.5px; color: #9ca3af; text-decoration: line-through; }
+.lux-price { font-size: 12px; font-weight: 900; color: #f0d98f; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.lux-card .card-orig { font-size: 10.5px; color: #9ca3af; }
+.lux-card .lux-price-row { gap: 1px; flex-wrap: wrap; }
 .lux-meta { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 8px; color: #948b77; margin-top: 4px; font-weight: 600; }
 .lux-meta span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lux-star { color: #e6cd8a; white-space: nowrap; }
@@ -2706,84 +2708,116 @@ img { -webkit-user-drag: none; user-select: none; }
 /* ============================================================
    v18: 사진 중심 미니멀 목록 카드 · 희미한 회색 취소선 원가 · 썸네일 비중 확대
    ============================================================ */
+/* v19: 취소선 원가는 판매가 바로 오른쪽 같은 줄에 inline/flex로 배치 (희미한 회색 #9ca3af · 10.5~11px) */
 .card-orig {
-  display: block;
+  display: inline;
   font-size: 11px;
   font-weight: 600;
   line-height: 1.25;
   color: #9ca3af;
   text-decoration: line-through;
   letter-spacing: -.1px;
-  margin: 0 0 1px;
+  margin: 0;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
 }
 
 /* 메인 포털(검색 결과 포함) 2열 카드 — 4:5 세로형 썸네일 + 컴팩트 텍스트 */
-.product-grid { gap: 8px; padding: 2px 12px 22px; }
+.product-grid { gap: 8px; padding: 2px 10px 22px; }
 .product-grid:not(.lux-grid) .card-media { aspect-ratio: 4 / 5; }
-.clean-card .card-body { padding: 7px 8px 9px; }
+.clean-card .card-body { padding: 7px 7px 9px; }
 .card-title-wrap { margin: 0 0 2px; font-size: 12px; }
 .card-title-wrap .card-brand { font-size: 10.5px; }
 .card-title-wrap .card-title { font-size: 12px; }
-.clean-card .card-price-row { gap: 4px; }
-.clean-card .card-price-row .rate { font-size: 14px; }
-.clean-card .card-price-row .price { font-size: 15px; }
+.clean-card .card-price-row { gap: 1px 2px; flex-wrap: wrap; }
+.clean-card .card-price-row .rate { font-size: 11.5px; }
+.clean-card .card-price-row .price { font-size: 12.5px; }
+.clean-card .card-orig { font-size: 10.5px; }
 .clean-card .card-heart { top: 6px; right: 6px; }
+.ad-card .card-price-row { gap: 3px; }
+.ad-card .card-price-row .rate { font-size: 13px; }
+.ad-card .card-price-row .price { font-size: 14px; }
+.ad-card .card-orig { font-size: 10.5px; }
+.ad-card .card-brand { font-size: 9.5px; }
 
 /* 쿠빵 1열 로켓 리스트 — 썸네일 120px */
 .rocket-list { gap: 8px; padding: 8px 12px 20px; }
-.rocket-card { gap: 12px; padding: 10px; }
+.rocket-card { gap: 10px; padding: 9px; }
 .rocket-thumb { flex: 0 0 120px; width: 120px; height: 120px; border-radius: 14px; }
 .rocket-body .card-brand { font-size: 9.5px; }
 .rocket-card .card-title { -webkit-line-clamp: 2; font-size: 13px; margin: 2px 0 0; }
-.rocket-body .card-orig { margin-top: 5px; }
-.rocket-price-row { margin-top: auto; padding-top: 4px; }
+.rocket-body .card-orig { margin-top: 0; font-size: 10.5px; letter-spacing: -.2px; }
+.rocket-price-row { margin-top: auto; padding-top: 4px; gap: 2px !important; flex-wrap: nowrap; }
+.rocket-price-row .rate { font-size: 11.5px; }
+.rocket-price-row .price { font-size: 12.5px; }
+.rocket-add { font-size: 8px; padding: 4px 6px; }
 
 /* 초록장터 2열 스토어 카드 */
-.store-grid { gap: 8px; padding: 8px 12px 20px; }
+.store-grid { gap: 8px; padding: 8px 10px 20px; }
 .store-card .card-media { aspect-ratio: 4 / 5; }
-.store-card .card-body { padding: 7px 8px 9px; }
+.store-card .card-body { padding: 7px 7px 9px; }
 .store-card .store-name { font-size: 10px; }
 .store-card .card-title { font-size: 12px; min-height: 31px; margin: 2px 0 2px; }
-.store-card .card-price-row .rate { font-size: 13.5px; }
-.store-card .card-price-row .price { font-size: 14px; }
+.store-card .card-price-row { gap: 1px 2px; flex-wrap: wrap; }
+.store-card .card-price-row .rate { font-size: 11.5px; }
+.store-card .card-price-row .price { font-size: 12.5px; }
+.store-card .card-orig { font-size: 10.5px; }
 
 /* 12번지 2열 타임딜 카드 */
-.timedeal-list { gap: 8px; padding: 8px 12px 20px; }
+.timedeal-list { gap: 8px; padding: 8px 10px 20px; }
 .timedeal-card .card-media { aspect-ratio: 4 / 5; }
-.timedeal-card .card-body { padding: 7px 8px 9px; }
+.timedeal-card .card-body { padding: 7px 7px 9px; }
 .timedeal-card .card-brand { font-size: 9.5px; }
 .timedeal-card .card-title { font-size: 12px; min-height: 31px; margin: 2px 0 2px; }
-.timedeal-card .card-price-row .rate { font-size: 13.5px; }
-.timedeal-card .card-price-row .price { font-size: 14px; }
+.timedeal-card .card-price-row { gap: 1px 2px; flex-wrap: wrap; }
+.timedeal-card .card-price-row .rate { font-size: 11.5px; }
+.timedeal-card .card-price-row .price { font-size: 12.5px; }
+.timedeal-card .card-orig { font-size: 10.5px; }
 
 /* 옷신사 2열 룩북 (3:4 화보 유지) */
 .lookbook-grid { gap: 8px; padding: 8px 10px 20px; }
 .lookbook-body { padding: 7px 8px 9px; }
 .lookbook-pbrand { margin-left: auto; font-size: 8px; font-weight: 800; letter-spacing: -.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lookbook-card .card-title { margin: 3px 0 2px; }
-.lookbook-body .card-orig { margin-top: 2px; }
-.lookbook-price-row .rate { font-size: 11px; font-weight: 900; color: #111827; }
-.lookbook-price-row .price { font-size: 13px; }
+.lookbook-body .card-orig { margin-top: 0; font-size: 10.5px; }
+.lookbook-price-row { gap: 1px 2px !important; }
+.lookbook-price-row .rate { font-size: 10px; font-weight: 900; color: #111827; }
+.lookbook-price-row .price { font-size: 12.5px; }
 
 /* 알리바나 3열 콤팩트 타일 */
 .ali-tile-grid { gap: 6px; padding: 8px 9px 20px; }
 .ali-media { aspect-ratio: 4 / 5; }
-.ali-body { padding: 5px 5px 7px; }
-.ali-tile .card-orig { font-size: 11px; letter-spacing: -.2px; }
+.ali-body { padding: 5px 4px 7px; }
+.ali-tile .card-orig { font-size: 10.5px; letter-spacing: -.2px; }
 .ali-tile .card-title { margin: 0 0 2px; }
-.ali-price-row .rate { font-size: 10px; }
-.ali-price-row .price { font-size: 12px; }
+.ali-price-row { gap: 1px 3px !important; }
+.ali-price-row .rate { font-size: 9px; }
+.ali-price-row .price { font-size: 11px; }
 
 /* 번개전자 1열 스펙 비교 카드 — 썸네일 120px */
 .tech-list { gap: 8px; padding: 8px 12px 20px; }
-.spec-card { gap: 12px; padding: 10px; }
+.spec-card { gap: 10px; padding: 9px; }
 .spec-media { flex: 0 0 120px; width: 120px; height: 120px; border-radius: 14px; }
 .spec-card .card-brand { font-size: 9.5px; }
 .spec-card .card-title { -webkit-line-clamp: 2; font-size: 13px; margin: 2px 0 0; }
-.spec-body .card-orig { margin-top: 5px; }
-.spec-price-row { margin-top: auto; padding-top: 4px; }
+.spec-body .card-orig { margin-top: 0; font-size: 10.5px; }
+.spec-price-row { margin-top: auto; padding-top: 4px; gap: 2px; flex-wrap: nowrap; }
+.spec-price-row .rate { font-size: 11.5px; }
+.spec-price-row .price { font-size: 12px; }
+.spec-cart { font-size: 8px; padding: 4px 6px; }
 .ali-brand { font-size: 8.5px; font-weight: 700; color: var(--muted2); margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.1px; }
+
+/* v19: 80만원 이상 고가 상품은 2열 카드에서도 할인% · 판매가 · 취소선 원가가 한 줄에 들어가도록 살짝 축소 */
+.clean-card.has-wide-price .card-price-row,
+.store-card.has-wide-price .card-price-row,
+.timedeal-card.has-wide-price .card-price-row { gap: 1px; }
+.clean-card.has-wide-price .card-price-row .rate,
+.store-card.has-wide-price .card-price-row .rate,
+.timedeal-card.has-wide-price .card-price-row .rate { font-size: 10.5px; }
+.clean-card.has-wide-price .card-price-row .price,
+.store-card.has-wide-price .card-price-row .price,
+.timedeal-card.has-wide-price .card-price-row .price { font-size: 11px; letter-spacing: -.6px; }
+
+/* 알리바나 3열처럼 아주 좁은 타일은 필요할 때만 원가가 판매가 바로 아래 줄로 깔끔하게 내려간다 */
+.ali-price-row .card-orig { margin-left: 0; }
