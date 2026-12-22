@@ -782,10 +782,10 @@
    "schemaVersion": 1,
    "meta": {
     "weekLabel": "2026년 12월 4주차",
-    "updatedAt": "2026-12-22",
+    "updatedAt": "2026-12-23",
     "note": "기본 99 + 번개전자 30 = 129종 실사 카탈로그",
-    "catalogVersion": "v21",
-    "updatedBy": "handoff-v21",
+    "catalogVersion": "v22",
+    "updatedBy": "handoff-v22",
     "week": null
    },
    "luxuryHouses": {
@@ -1122,7 +1122,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p2.jpg",
-      "assets/gallery/p2_detail.jpg"
+      "assets/gallery/p2_life.jpg"
      ],
      "colors": []
     },
@@ -1155,7 +1155,7 @@
      ],
      "gallery": [
       "assets/products/p3.jpg",
-      "assets/gallery/p3_detail.jpg"
+      "assets/gallery/p3_life.jpg"
      ],
      "colors": []
     },
@@ -1183,7 +1183,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p4.jpg",
-      "assets/gallery/p4_detail.jpg"
+      "assets/gallery/p4_life.jpg"
      ],
      "colors": []
     },
@@ -1319,7 +1319,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p7.jpg",
-      "assets/gallery/p7_detail.jpg"
+      "assets/gallery/p7_life.jpg"
      ],
      "colors": []
     },
@@ -1347,7 +1347,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p8.jpg",
-      "assets/gallery/p8_detail.jpg"
+      "assets/gallery/p8_life.jpg"
      ],
      "colors": []
     },
@@ -1408,7 +1408,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p10.jpg",
-      "assets/gallery/p10_detail.jpg"
+      "assets/gallery/p10_life.jpg"
      ],
      "colors": []
     },
@@ -1436,7 +1436,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p11.jpg",
-      "assets/gallery/p11_detail.jpg"
+      "assets/gallery/p11_life.jpg"
      ],
      "colors": []
     },
@@ -1464,7 +1464,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p12.jpg",
-      "assets/gallery/p12_detail.jpg"
+      "assets/gallery/p12_life.jpg"
      ],
      "colors": []
     },
@@ -1548,7 +1548,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p15.jpg",
-      "assets/gallery/p15_detail.jpg"
+      "assets/gallery/p15_life.jpg"
      ],
      "colors": []
     },
@@ -1576,7 +1576,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p16.jpg",
-      "assets/gallery/p16_detail.jpg"
+      "assets/gallery/p16_life.jpg"
      ],
      "colors": []
     },
@@ -1604,7 +1604,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p17.jpg",
-      "assets/gallery/p17_detail.jpg"
+      "assets/gallery/p17_life.jpg"
      ],
      "colors": []
     },
@@ -1632,7 +1632,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p18.jpg",
-      "assets/gallery/p18_detail.jpg"
+      "assets/gallery/p18_life.jpg"
      ],
      "colors": []
     },
@@ -1660,7 +1660,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p19.jpg",
-      "assets/gallery/p19_detail.jpg"
+      "assets/gallery/p19_life.jpg"
      ],
      "colors": []
     },
@@ -1688,7 +1688,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p20.jpg",
-      "assets/gallery/p20_detail.jpg"
+      "assets/gallery/p20_life.jpg"
      ],
      "colors": []
     },
@@ -1716,7 +1716,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p21.jpg",
-      "assets/gallery/p21_detail.jpg"
+      "assets/gallery/p21_life.jpg"
      ],
      "colors": []
     },
@@ -1744,7 +1744,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p22.jpg",
-      "assets/gallery/p22_detail.jpg"
+      "assets/gallery/p22_life.jpg"
      ],
      "colors": []
     },
@@ -1772,7 +1772,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p23.jpg",
-      "assets/gallery/p23_detail.jpg"
+      "assets/gallery/p23_life.jpg"
      ],
      "colors": []
     },
@@ -1800,7 +1800,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p24.jpg",
-      "assets/gallery/p24_detail.jpg"
+      "assets/gallery/p24_life.jpg"
      ],
      "colors": []
     },
@@ -1828,7 +1828,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p25.jpg",
-      "assets/gallery/p25_detail.jpg"
+      "assets/gallery/p25_life.jpg"
      ],
      "colors": []
     },
@@ -1856,7 +1856,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p26.jpg",
-      "assets/gallery/p26_detail.jpg"
+      "assets/gallery/p26_life.jpg"
      ],
      "colors": []
     },
@@ -1889,7 +1889,7 @@
      ],
      "gallery": [
       "assets/products/p27.jpg",
-      "assets/gallery/p27_detail.jpg"
+      "assets/gallery/p27_life.jpg"
      ],
      "colors": []
     },
@@ -1917,7 +1917,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p28.jpg",
-      "assets/gallery/p28_detail.jpg"
+      "assets/gallery/p28_life.jpg"
      ],
      "colors": []
     },
@@ -1946,7 +1946,7 @@
      "exclusivePlatform": "otsinsa",
      "gallery": [
       "assets/products/p29.jpg",
-      "assets/gallery/p29_detail.jpg"
+      "assets/gallery/p29_life.jpg"
      ],
      "colors": []
     },
@@ -1974,7 +1974,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p30.jpg",
-      "assets/gallery/p30_detail.jpg"
+      "assets/gallery/p30_life.jpg"
      ],
      "colors": []
     },
@@ -2002,7 +2002,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p31.jpg",
-      "assets/gallery/p31_detail.jpg"
+      "assets/gallery/p31_life.jpg"
      ],
      "colors": []
     },
@@ -2030,7 +2030,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p32.jpg",
-      "assets/gallery/p32_detail.jpg"
+      "assets/gallery/p32_life.jpg"
      ],
      "colors": []
     },
@@ -2059,7 +2059,7 @@
      "exclusivePlatform": "otsinsa",
      "gallery": [
       "assets/products/p33.jpg",
-      "assets/gallery/p33_detail.jpg"
+      "assets/gallery/p33_life.jpg"
      ],
      "colors": []
     },
@@ -2137,7 +2137,7 @@
      "exclusivePlatform": "otsinsa",
      "gallery": [
       "assets/products/p35.jpg",
-      "assets/gallery/p35_detail.jpg"
+      "assets/gallery/p35_life.jpg"
      ],
      "colors": []
     },
@@ -2165,7 +2165,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p36.jpg",
-      "assets/gallery/p36_detail.jpg"
+      "assets/gallery/p36_life.jpg"
      ],
      "colors": []
     },
@@ -2193,7 +2193,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p37.jpg",
-      "assets/gallery/p37_detail.jpg"
+      "assets/gallery/p37_life.jpg"
      ],
      "colors": []
     },
@@ -2221,7 +2221,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p38.jpg",
-      "assets/gallery/p38_detail.jpg"
+      "assets/gallery/p38_life.jpg"
      ],
      "colors": []
     },
@@ -2249,7 +2249,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p39.jpg",
-      "assets/gallery/p39_detail.jpg"
+      "assets/gallery/p39_life.jpg"
      ],
      "colors": []
     },
@@ -2277,7 +2277,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p40.jpg",
-      "assets/gallery/p40_detail.jpg"
+      "assets/gallery/p40_life.jpg"
      ],
      "colors": []
     },
@@ -2305,7 +2305,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p41.jpg",
-      "assets/gallery/p41_detail.jpg"
+      "assets/gallery/p41_life.jpg"
      ],
      "colors": []
     },
@@ -2333,7 +2333,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p42.jpg",
-      "assets/gallery/p42_detail.jpg"
+      "assets/gallery/p42_life.jpg"
      ],
      "colors": []
     },
@@ -2361,7 +2361,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p43.jpg",
-      "assets/gallery/p43_detail.jpg"
+      "assets/gallery/p43_life.jpg"
      ],
      "colors": []
     },
@@ -2389,7 +2389,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p44.jpg",
-      "assets/gallery/p44_detail.jpg"
+      "assets/gallery/p44_life.jpg"
      ],
      "colors": []
     },
@@ -2417,7 +2417,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p45.jpg",
-      "assets/gallery/p45_detail.jpg"
+      "assets/gallery/p45_life.jpg"
      ],
      "colors": []
     },
@@ -2445,7 +2445,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p46.jpg",
-      "assets/gallery/p46_detail.jpg"
+      "assets/gallery/p46_life.jpg"
      ],
      "colors": []
     },
@@ -2473,7 +2473,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p47.jpg",
-      "assets/gallery/p47_detail.jpg"
+      "assets/gallery/p47_life.jpg"
      ],
      "colors": []
     },
@@ -2501,7 +2501,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p48.jpg",
-      "assets/gallery/p48_detail.jpg"
+      "assets/gallery/p48_life.jpg"
      ],
      "colors": []
     },
@@ -2529,7 +2529,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p49.jpg",
-      "assets/gallery/p49_detail.jpg"
+      "assets/gallery/p49_life.jpg"
      ],
      "colors": []
     },
@@ -2557,7 +2557,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p50.jpg",
-      "assets/gallery/p50_detail.jpg"
+      "assets/gallery/p50_life.jpg"
      ],
      "colors": []
     },
@@ -2585,7 +2585,7 @@
      "exclusivePlatform": "otsinsa",
      "gallery": [
       "assets/products/ots1.jpg",
-      "assets/gallery/ots1_detail.jpg"
+      "assets/gallery/ots1_life.jpg"
      ],
      "colors": []
     },
@@ -2613,7 +2613,7 @@
      "exclusivePlatform": "otsinsa",
      "gallery": [
       "assets/products/ots2.jpg",
-      "assets/gallery/ots2_detail.jpg"
+      "assets/gallery/ots2_life.jpg"
      ],
      "colors": []
     },
@@ -2641,7 +2641,7 @@
      "exclusivePlatform": "otsinsa",
      "gallery": [
       "assets/products/ots3.jpg",
-      "assets/gallery/ots3_detail.jpg"
+      "assets/gallery/ots3_life.jpg"
      ],
      "colors": []
     },
@@ -2669,7 +2669,7 @@
      "exclusivePlatform": "otsinsa",
      "gallery": [
       "assets/products/ots4.jpg",
-      "assets/gallery/ots4_detail.jpg"
+      "assets/gallery/ots4_life.jpg"
      ],
      "colors": []
     },
@@ -2697,7 +2697,7 @@
      "exclusivePlatform": "otsinsa",
      "gallery": [
       "assets/products/ots5.jpg",
-      "assets/gallery/ots5_detail.jpg"
+      "assets/gallery/ots5_life.jpg"
      ],
      "colors": []
     },
@@ -2725,7 +2725,7 @@
      "exclusivePlatform": "otsinsa",
      "gallery": [
       "assets/products/ots6.jpg",
-      "assets/gallery/ots6_detail.jpg"
+      "assets/gallery/ots6_life.jpg"
      ],
      "colors": []
     },
@@ -2753,7 +2753,7 @@
      "exclusivePlatform": "otsinsa",
      "gallery": [
       "assets/products/ots7.jpg",
-      "assets/gallery/ots7_detail.jpg"
+      "assets/gallery/ots7_life.jpg"
      ],
      "colors": []
     },
@@ -2781,7 +2781,7 @@
      "exclusivePlatform": "otsinsa",
      "gallery": [
       "assets/products/ots8.jpg",
-      "assets/gallery/ots8_detail.jpg"
+      "assets/gallery/ots8_life.jpg"
      ],
      "colors": []
     },
@@ -2809,7 +2809,7 @@
      "exclusivePlatform": "otsinsa",
      "gallery": [
       "assets/products/ots9.jpg",
-      "assets/gallery/ots9_detail.jpg"
+      "assets/gallery/ots9_life.jpg"
      ],
      "colors": []
     },
@@ -2837,7 +2837,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p51.jpg",
-      "assets/gallery/p51_detail.jpg"
+      "assets/gallery/p51_life.jpg"
      ],
      "colors": []
     },
@@ -2865,7 +2865,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p52.jpg",
-      "assets/gallery/p52_detail.jpg"
+      "assets/gallery/p52_life.jpg"
      ],
      "colors": []
     },
@@ -2894,7 +2894,7 @@
      "exclusivePlatform": "coupbang",
      "gallery": [
       "assets/products/p53.jpg",
-      "assets/gallery/p53_detail.jpg"
+      "assets/gallery/p53_life.jpg"
      ],
      "colors": []
     },
@@ -2971,7 +2971,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p55.jpg",
-      "assets/gallery/p55_detail.jpg"
+      "assets/gallery/p55_life.jpg"
      ],
      "colors": []
     },
@@ -2999,7 +2999,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p56.jpg",
-      "assets/gallery/p56_detail.jpg"
+      "assets/gallery/p56_life.jpg"
      ],
      "colors": []
     },
@@ -3027,7 +3027,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p57.jpg",
-      "assets/gallery/p57_detail.jpg"
+      "assets/gallery/p57_life.jpg"
      ],
      "colors": []
     },
@@ -3055,7 +3055,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p58.jpg",
-      "assets/gallery/p58_detail.jpg"
+      "assets/gallery/p58_life.jpg"
      ],
      "colors": []
     },
@@ -3083,7 +3083,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p59.jpg",
-      "assets/gallery/p59_detail.jpg"
+      "assets/gallery/p59_life.jpg"
      ],
      "colors": []
     },
@@ -3111,7 +3111,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p60.jpg",
-      "assets/gallery/p60_detail.jpg"
+      "assets/gallery/p60_life.jpg"
      ],
      "colors": []
     },
@@ -3139,7 +3139,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p61.jpg",
-      "assets/gallery/p61_detail.jpg"
+      "assets/gallery/p61_life.jpg"
      ],
      "colors": []
     },
@@ -3167,7 +3167,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p62.jpg",
-      "assets/gallery/p62_detail.jpg"
+      "assets/gallery/p62_life.jpg"
      ],
      "colors": []
     },
@@ -3195,7 +3195,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p63.jpg",
-      "assets/gallery/p63_detail.jpg"
+      "assets/gallery/p63_life.jpg"
      ],
      "colors": []
     },
@@ -3223,7 +3223,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p64.jpg",
-      "assets/gallery/p64_detail.jpg"
+      "assets/gallery/p64_life.jpg"
      ],
      "colors": []
     },
@@ -3251,7 +3251,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p65.jpg",
-      "assets/gallery/p65_detail.jpg"
+      "assets/gallery/p65_life.jpg"
      ],
      "colors": []
     },
@@ -3279,7 +3279,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p66.jpg",
-      "assets/gallery/p66_detail.jpg"
+      "assets/gallery/p66_life.jpg"
      ],
      "colors": []
     },
@@ -3307,7 +3307,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p67.jpg",
-      "assets/gallery/p67_detail.jpg"
+      "assets/gallery/p67_life.jpg"
      ],
      "colors": []
     },
@@ -3335,7 +3335,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p68.jpg",
-      "assets/gallery/p68_detail.jpg"
+      "assets/gallery/p68_life.jpg"
      ],
      "colors": []
     },
@@ -3363,7 +3363,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p69.jpg",
-      "assets/gallery/p69_detail.jpg"
+      "assets/gallery/p69_life.jpg"
      ],
      "colors": []
     },
@@ -3392,7 +3392,7 @@
      "exclusivePlatform": "alibana",
      "gallery": [
       "assets/products/p70.jpg",
-      "assets/gallery/p70_detail.jpg"
+      "assets/gallery/p70_life.jpg"
      ],
      "colors": []
     },
@@ -3448,7 +3448,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p72.jpg",
-      "assets/gallery/p72_detail.jpg"
+      "assets/gallery/p72_life.jpg"
      ],
      "colors": []
     },
@@ -3476,7 +3476,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p73.jpg",
-      "assets/gallery/p73_detail.jpg"
+      "assets/gallery/p73_life.jpg"
      ],
      "colors": []
     },
@@ -3504,7 +3504,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p74.jpg",
-      "assets/gallery/p74_detail.jpg"
+      "assets/gallery/p74_life.jpg"
      ],
      "colors": []
     },
@@ -3532,7 +3532,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p75.jpg",
-      "assets/gallery/p75_detail.jpg"
+      "assets/gallery/p75_life.jpg"
      ],
      "colors": []
     },
@@ -3560,7 +3560,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p76.jpg",
-      "assets/gallery/p76_detail.jpg"
+      "assets/gallery/p76_life.jpg"
      ],
      "colors": []
     },
@@ -3588,7 +3588,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p77.jpg",
-      "assets/gallery/p77_detail.jpg"
+      "assets/gallery/p77_life.jpg"
      ],
      "colors": []
     },
@@ -3617,7 +3617,7 @@
      "exclusivePlatform": "12st",
      "gallery": [
       "assets/products/p78.jpg",
-      "assets/gallery/p78_detail.jpg"
+      "assets/gallery/p78_life.jpg"
      ],
      "colors": []
     },
@@ -3645,7 +3645,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p79.jpg",
-      "assets/gallery/p79_detail.jpg"
+      "assets/gallery/p79_life.jpg"
      ],
      "colors": []
     },
@@ -3673,7 +3673,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p80.jpg",
-      "assets/gallery/p80_detail.jpg"
+      "assets/gallery/p80_life.jpg"
      ],
      "colors": []
     },
@@ -3701,7 +3701,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p81.jpg",
-      "assets/gallery/p81_detail.jpg"
+      "assets/gallery/p81_life.jpg"
      ],
      "colors": []
     },
@@ -3729,7 +3729,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p82.jpg",
-      "assets/gallery/p82_detail.jpg"
+      "assets/gallery/p82_life.jpg"
      ],
      "colors": []
     },
@@ -3757,7 +3757,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p83.jpg",
-      "assets/gallery/p83_detail.jpg"
+      "assets/gallery/p83_life.jpg"
      ],
      "colors": []
     },
@@ -3785,7 +3785,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p84.jpg",
-      "assets/gallery/p84_detail.jpg"
+      "assets/gallery/p84_life.jpg"
      ],
      "colors": []
     },
@@ -3814,7 +3814,7 @@
      "exclusivePlatform": "nava",
      "gallery": [
       "assets/products/p85.jpg",
-      "assets/gallery/p85_detail.jpg"
+      "assets/gallery/p85_life.jpg"
      ],
      "colors": []
     },
@@ -3842,7 +3842,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/p86.jpg",
-      "assets/gallery/p86_detail.jpg"
+      "assets/gallery/p86_life.jpg"
      ],
      "colors": []
     },
@@ -3870,7 +3870,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/p87.jpg",
-      "assets/gallery/p87_detail.jpg"
+      "assets/gallery/p87_life.jpg"
      ],
      "colors": []
     },
@@ -3898,7 +3898,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/p88.jpg",
-      "assets/gallery/p88_detail.jpg"
+      "assets/gallery/p88_life.jpg"
      ],
      "colors": []
     },
@@ -3926,7 +3926,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/p89.jpg",
-      "assets/gallery/p89_detail.jpg"
+      "assets/gallery/p89_life.jpg"
      ],
      "colors": []
     },
@@ -3954,7 +3954,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/p90.jpg",
-      "assets/gallery/p90_detail.jpg"
+      "assets/gallery/p90_life.jpg"
      ],
      "colors": []
     }
@@ -3987,7 +3987,7 @@
      ],
      "gallery": [
       "assets/products/elec1.jpg",
-      "assets/gallery/elec1_detail.jpg"
+      "assets/gallery/elec1_life.jpg"
      ],
      "colors": []
     },
@@ -4015,7 +4015,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec2.jpg",
-      "assets/gallery/elec2_detail.jpg"
+      "assets/gallery/elec2_life.jpg"
      ],
      "colors": []
     },
@@ -4046,7 +4046,7 @@
      ],
      "gallery": [
       "assets/products/elec3.jpg",
-      "assets/gallery/elec3_detail.jpg"
+      "assets/gallery/elec3_life.jpg"
      ],
      "colors": []
     },
@@ -4077,7 +4077,7 @@
      ],
      "gallery": [
       "assets/products/elec4.jpg",
-      "assets/gallery/elec4_detail.jpg"
+      "assets/gallery/elec4_life.jpg"
      ],
      "colors": []
     },
@@ -4105,7 +4105,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec5.jpg",
-      "assets/gallery/elec5_detail.jpg"
+      "assets/gallery/elec5_life.jpg"
      ],
      "colors": []
     },
@@ -4185,7 +4185,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec7.jpg",
-      "assets/gallery/elec7_detail.jpg"
+      "assets/gallery/elec7_life.jpg"
      ],
      "colors": []
     },
@@ -4213,7 +4213,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec8.jpg",
-      "assets/gallery/elec8_detail.jpg"
+      "assets/gallery/elec8_life.jpg"
      ],
      "colors": []
     },
@@ -4244,7 +4244,7 @@
      ],
      "gallery": [
       "assets/products/elec9.jpg",
-      "assets/gallery/elec9_detail.jpg"
+      "assets/gallery/elec9_life.jpg"
      ],
      "colors": []
     },
@@ -4272,7 +4272,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec10.jpg",
-      "assets/gallery/elec10_detail.jpg"
+      "assets/gallery/elec10_life.jpg"
      ],
      "colors": []
     },
@@ -4303,7 +4303,7 @@
      ],
      "gallery": [
       "assets/products/elec11.jpg",
-      "assets/gallery/elec11_detail.jpg"
+      "assets/gallery/elec11_life.jpg"
      ],
      "colors": []
     },
@@ -4386,7 +4386,7 @@
      ],
      "gallery": [
       "assets/products/elec13.jpg",
-      "assets/gallery/elec13_detail.jpg"
+      "assets/gallery/elec13_life.jpg"
      ],
      "colors": []
     },
@@ -4414,7 +4414,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec14.jpg",
-      "assets/gallery/elec14_detail.jpg"
+      "assets/gallery/elec14_life.jpg"
      ],
      "colors": []
     },
@@ -4445,7 +4445,7 @@
      ],
      "gallery": [
       "assets/products/elec15.jpg",
-      "assets/gallery/elec15_detail.jpg"
+      "assets/gallery/elec15_life.jpg"
      ],
      "colors": []
     },
@@ -4473,7 +4473,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec16.jpg",
-      "assets/gallery/elec16_detail.jpg"
+      "assets/gallery/elec16_life.jpg"
      ],
      "colors": []
     },
@@ -4504,7 +4504,7 @@
      ],
      "gallery": [
       "assets/products/elec17.jpg",
-      "assets/gallery/elec17_detail.jpg"
+      "assets/gallery/elec17_life.jpg"
      ],
      "colors": []
     },
@@ -4532,7 +4532,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec18.jpg",
-      "assets/gallery/elec18_detail.jpg"
+      "assets/gallery/elec18_life.jpg"
      ],
      "colors": []
     },
@@ -4560,7 +4560,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec19.jpg",
-      "assets/gallery/elec19_detail.jpg"
+      "assets/gallery/elec19_life.jpg"
      ],
      "colors": []
     },
@@ -4588,7 +4588,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec20.jpg",
-      "assets/gallery/elec20_detail.jpg"
+      "assets/gallery/elec20_life.jpg"
      ],
      "colors": []
     },
@@ -4616,7 +4616,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec21.jpg",
-      "assets/gallery/elec21_detail.jpg"
+      "assets/gallery/elec21_life.jpg"
      ],
      "colors": []
     },
@@ -4648,7 +4648,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/elec22.jpg",
-      "assets/gallery/elec22_detail.jpg"
+      "assets/gallery/elec22_life.jpg"
      ],
      "colors": []
     },
@@ -4680,7 +4680,7 @@
      "anchor": 2,
      "gallery": [
       "assets/products/elec23.jpg",
-      "assets/gallery/elec23_detail.jpg"
+      "assets/gallery/elec23_life.jpg"
      ],
      "colors": []
     },
@@ -4712,7 +4712,7 @@
      "anchor": 3,
      "gallery": [
       "assets/products/elec24.jpg",
-      "assets/gallery/elec24_detail.jpg"
+      "assets/gallery/elec24_life.jpg"
      ],
      "colors": []
     },
@@ -4740,7 +4740,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec25.jpg",
-      "assets/gallery/elec25_detail.jpg"
+      "assets/gallery/elec25_life.jpg"
      ],
      "colors": []
     },
@@ -4772,7 +4772,7 @@
      "anchor": 4,
      "gallery": [
       "assets/products/elec26.jpg",
-      "assets/gallery/elec26_detail.jpg"
+      "assets/gallery/elec26_life.jpg"
      ],
      "colors": []
     },
@@ -4800,7 +4800,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec27.jpg",
-      "assets/gallery/elec27_detail.jpg"
+      "assets/gallery/elec27_life.jpg"
      ],
      "colors": []
     },
@@ -4832,7 +4832,7 @@
      "anchor": 1,
      "gallery": [
       "assets/products/elec28.jpg",
-      "assets/gallery/elec28_detail.jpg"
+      "assets/gallery/elec28_life.jpg"
      ],
      "colors": []
     },
@@ -4860,7 +4860,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec29.jpg",
-      "assets/gallery/elec29_detail.jpg"
+      "assets/gallery/elec29_life.jpg"
      ],
      "colors": []
     },
@@ -4888,7 +4888,7 @@
      "anchor": 0,
      "gallery": [
       "assets/products/elec30.jpg",
-      "assets/gallery/elec30_detail.jpg"
+      "assets/gallery/elec30_life.jpg"
      ],
      "colors": []
     }
@@ -4920,7 +4920,7 @@
      "isAd": true,
      "gallery": [
       "assets/products/ad1.jpg",
-      "assets/gallery/ad1_detail.jpg"
+      "assets/gallery/ad1_life.jpg"
      ],
      "colors": []
     },
@@ -4950,7 +4950,7 @@
      "isAd": true,
      "gallery": [
       "assets/products/ad2.jpg",
-      "assets/gallery/ad2_detail.jpg"
+      "assets/gallery/ad2_life.jpg"
      ],
      "colors": []
     },
@@ -4980,7 +4980,7 @@
      "isAd": true,
      "gallery": [
       "assets/products/ad3.jpg",
-      "assets/gallery/ad3_detail.jpg"
+      "assets/gallery/ad3_life.jpg"
      ],
      "colors": []
     },
@@ -5010,7 +5010,7 @@
      "isAd": true,
      "gallery": [
       "assets/products/ad4.jpg",
-      "assets/gallery/ad4_detail.jpg"
+      "assets/gallery/ad4_life.jpg"
      ],
      "colors": []
     }
@@ -5035,7 +5035,7 @@
      "reviews": 128,
      "gallery": [
       "assets/products/lux1.jpg",
-      "assets/gallery/lux1_detail.jpg"
+      "assets/gallery/lux1_life.jpg"
      ],
      "colors": []
     },
@@ -5058,7 +5058,7 @@
      "reviews": 84,
      "gallery": [
       "assets/products/lux7.jpg",
-      "assets/gallery/lux7_detail.jpg"
+      "assets/gallery/lux7_life.jpg"
      ],
      "colors": []
     },
@@ -5081,7 +5081,7 @@
      "reviews": 67,
      "gallery": [
       "assets/products/lux8.jpg",
-      "assets/gallery/lux8_detail.jpg"
+      "assets/gallery/lux8_life.jpg"
      ],
      "colors": []
     },
@@ -5104,7 +5104,7 @@
      "reviews": 412,
      "gallery": [
       "assets/products/lux3.jpg",
-      "assets/gallery/lux3_detail.jpg"
+      "assets/gallery/lux3_life.jpg"
      ],
      "colors": []
     },
@@ -5127,7 +5127,7 @@
      "reviews": 102,
      "gallery": [
       "assets/products/lux9.jpg",
-      "assets/gallery/lux9_detail.jpg"
+      "assets/gallery/lux9_life.jpg"
      ],
      "colors": []
     },
@@ -5150,7 +5150,7 @@
      "reviews": 214,
      "gallery": [
       "assets/products/lux4.jpg",
-      "assets/gallery/lux4_detail.jpg"
+      "assets/gallery/lux4_life.jpg"
      ],
      "colors": []
     },
@@ -5173,7 +5173,7 @@
      "reviews": 76,
      "gallery": [
       "assets/products/lux10.jpg",
-      "assets/gallery/lux10_detail.jpg"
+      "assets/gallery/lux10_life.jpg"
      ],
      "colors": []
     },
@@ -5196,7 +5196,7 @@
      "reviews": 154,
      "gallery": [
       "assets/products/lux15.jpg",
-      "assets/gallery/lux15_detail.jpg"
+      "assets/gallery/lux15_life.jpg"
      ],
      "colors": []
     },
@@ -5219,7 +5219,7 @@
      "reviews": 161,
      "gallery": [
       "assets/products/lux6.jpg",
-      "assets/gallery/lux6_detail.jpg"
+      "assets/gallery/lux6_life.jpg"
      ],
      "colors": []
     },
@@ -5242,7 +5242,7 @@
      "reviews": 91,
      "gallery": [
       "assets/products/lux11.jpg",
-      "assets/gallery/lux11_detail.jpg"
+      "assets/gallery/lux11_life.jpg"
      ],
      "colors": []
     },
@@ -5265,7 +5265,7 @@
      "reviews": 58,
      "gallery": [
       "assets/products/lux12.jpg",
-      "assets/gallery/lux12_detail.jpg"
+      "assets/gallery/lux12_life.jpg"
      ],
      "colors": []
     },
@@ -5288,7 +5288,7 @@
      "reviews": 72,
      "gallery": [
       "assets/products/lux16.jpg",
-      "assets/gallery/lux16_detail.jpg"
+      "assets/gallery/lux16_life.jpg"
      ],
      "colors": []
     },
@@ -5311,7 +5311,7 @@
      "reviews": 113,
      "gallery": [
       "assets/products/lux17.jpg",
-      "assets/gallery/lux17_detail.jpg"
+      "assets/gallery/lux17_life.jpg"
      ],
      "colors": []
     },
@@ -5334,7 +5334,7 @@
      "reviews": 43,
      "gallery": [
       "assets/products/lux13.jpg",
-      "assets/gallery/lux13_detail.jpg"
+      "assets/gallery/lux13_life.jpg"
      ],
      "colors": []
     },
@@ -5357,7 +5357,7 @@
      "reviews": 64,
      "gallery": [
       "assets/products/lux14.jpg",
-      "assets/gallery/lux14_detail.jpg"
+      "assets/gallery/lux14_life.jpg"
      ],
      "colors": []
     },
@@ -5380,7 +5380,7 @@
      "reviews": 87,
      "gallery": [
       "assets/products/lux18.jpg",
-      "assets/gallery/lux18_detail.jpg"
+      "assets/gallery/lux18_life.jpg"
      ],
      "colors": []
     },
@@ -5403,7 +5403,7 @@
      "reviews": 96,
      "gallery": [
       "assets/products/lux2.jpg",
-      "assets/gallery/lux2_detail.jpg"
+      "assets/gallery/lux2_life.jpg"
      ],
      "colors": []
     },
@@ -5426,7 +5426,7 @@
      "reviews": 136,
      "gallery": [
       "assets/products/lux19.jpg",
-      "assets/gallery/lux19_detail.jpg"
+      "assets/gallery/lux19_life.jpg"
      ],
      "colors": []
     },
@@ -5449,7 +5449,7 @@
      "reviews": 73,
      "gallery": [
       "assets/products/lux5.jpg",
-      "assets/gallery/lux5_detail.jpg"
+      "assets/gallery/lux5_life.jpg"
      ],
      "colors": []
     },
@@ -5472,7 +5472,7 @@
      "reviews": 214,
      "gallery": [
       "assets/products/lux_food6.jpg",
-      "assets/gallery/lux_food6_detail.jpg"
+      "assets/gallery/lux_food6_life.jpg"
      ],
      "colors": []
     },
@@ -5495,7 +5495,7 @@
      "reviews": 168,
      "gallery": [
       "assets/products/lux_food7.jpg",
-      "assets/gallery/lux_food7_detail.jpg"
+      "assets/gallery/lux_food7_life.jpg"
      ],
      "colors": []
     },
@@ -5541,7 +5541,7 @@
      "reviews": 522,
      "gallery": [
       "assets/products/lux_food2.jpg",
-      "assets/gallery/lux_food2_detail.jpg"
+      "assets/gallery/lux_food2_life.jpg"
      ],
      "colors": []
     },
@@ -5564,7 +5564,7 @@
      "reviews": 301,
      "gallery": [
       "assets/products/lux_food5.jpg",
-      "assets/gallery/lux_food5_detail.jpg"
+      "assets/gallery/lux_food5_life.jpg"
      ],
      "colors": []
     },
@@ -5587,7 +5587,7 @@
      "reviews": 645,
      "gallery": [
       "assets/products/lux_food3.jpg",
-      "assets/gallery/lux_food3_detail.jpg"
+      "assets/gallery/lux_food3_life.jpg"
      ],
      "colors": []
     },
@@ -5610,7 +5610,7 @@
      "reviews": 119,
      "gallery": [
       "assets/products/lux_food4.jpg",
-      "assets/gallery/lux_food4_detail.jpg"
+      "assets/gallery/lux_food4_life.jpg"
      ],
      "colors": []
     }

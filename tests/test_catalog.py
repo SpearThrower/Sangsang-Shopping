@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""상상 쇼핑 v21 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 검증 테스트.
+"""상상 쇼핑 v22 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 검증 테스트.
 
 tests/test_app.py(966개 스냅샷 회귀)와 별개로, 데이터 분리 아키텍처와
 tools/ai_weekly_update.py 의 규칙 검증·파싱·이미지/상세 이미지 연동을 검사합니다.
@@ -94,8 +94,10 @@ def run_catalog_structure_tests():
     meta = catalog['meta']
     check(bool(meta.get('weekLabel')) and bool(meta.get('updatedAt')) and '실사 카탈로그' in meta.get('note', ''),
           f"meta(weekLabel/updatedAt/note) 완비: {meta.get('weekLabel')} · {meta.get('updatedAt')} · {meta.get('note')}")
+    check(meta.get('updatedAt') == '2026-12-23' and meta.get('catalogVersion') == 'v22',
+          f"v22 meta 갱신: updatedAt={meta.get('updatedAt')} · catalogVersion={meta.get('catalogVersion')}")
 
-    # v21: 전 상품 gallery(>=2) · colors 스키마 + 이미지 파일 존재·720×720 JPEG + AI 라이프스타일/색상 컷 수
+    # v22: 전 상품 gallery(>=2) · colors 스키마 + 이미지 파일 존재·720×720 JPEG + AI 라이프스타일/색상 컷 수
     gal_missing, gal_bad_schema, gal_bad_img = [], [], []
     life_ids, color_ids, color_files = set(), set(), set()
     for key in ('baseSpecs', 'elecSpecs', 'adSpecs', 'luxurySpecs'):
@@ -129,13 +131,20 @@ def run_catalog_structure_tests():
                 color_ids.add(p['id'])
     check(not gal_bad_schema, f'v21: 전 상품 gallery(≥2·대표 원본 우선) · colors 스키마 정확 연결 (문제 {gal_bad_schema[:3]})')
     check(not gal_missing and not gal_bad_img, f'v21: 갤러리 이미지 파일 전수 존재 · 720×720 JPEG (누락 {gal_missing[:2]} · 규격 {gal_bad_img[:2]})')
-    check(len(life_ids) == 12 and len(color_ids) == 7 and len(color_files) == 14,
-          f'v21: AI 라이프스타일 컷 12종 · 색상 바리에이션 7종 × 추가 2색 = 14장 (life {len(life_ids)} · color products {len(color_ids)} · color files {len(color_files)})')
+    check(len(life_ids) == 159 and len(color_ids) == 7 and len(color_files) == 14,
+          f'v22: AI 라이프스타일 컷 전 상품 159종 · 색상 바리에이션 7종 × 추가 2색 = 14장 (life {len(life_ids)} · color products {len(color_ids)} · color files {len(color_files)})')
+    bad_second = [p['id'] for key in ('baseSpecs', 'elecSpecs', 'adSpecs', 'luxurySpecs') for p in catalog[key]
+                  if p['gallery'][1:2] != [f"assets/gallery/{p['id']}_life.jpg"]]
+    check(not bad_second, f'v22: 전 상품 gallery 2번째 슬라이드가 assets/gallery/{{id}}_life.jpg (불일치 {bad_second[:3]})')
     detail_crops = [p['id'] for key in ('baseSpecs', 'elecSpecs', 'adSpecs', 'luxurySpecs') for p in catalog[key]
-                    if f"assets/gallery/{p['id']}_detail.jpg" in p['gallery']]
-    check(len(detail_crops) == 147, f'v21: 1차 AI 배치 외 147종 디테일/확대 프리뷰 컷으로 기본 2장 슬라이드 보장: {len(detail_crops)}종')
+                    if any('_detail.jpg' in u for u in p['gallery'])]
+    check(len(detail_crops) == 0, f'v22: 갤러리에서 _detail.jpg 참조 0건 (남은 참조 {detail_crops[:3]})')
+    gallery_files = sorted(f for f in os.listdir(os.path.join(ROOT, 'assets', 'gallery')) if f.endswith('.jpg'))
+    check(len(gallery_files) == 173 and not any('_detail.jpg' in f for f in gallery_files)
+          and sum(1 for f in gallery_files if f.endswith('_life.jpg')) == 159,
+          f'v22: assets/gallery/ = _life.jpg 159장 + _color_*.jpg 14장 = 173장 (실제 {len(gallery_files)}장)')
     check(all(p.get('gallery') and len(p['gallery']) >= 2 for key in ('baseSpecs', 'elecSpecs', 'adSpecs', 'luxurySpecs') for p in catalog[key]),
-          'v21: 전 상품(159종) gallery 최소 2장 보장')
+          'v22: 전 상품(159종) gallery 최소 2장 보장')
 
 
 def run_data_js_fallback_tests():
@@ -150,7 +159,7 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v21';" in sw, 'sw.js CACHE_NAME is-cache-v21')
+    check("const CACHE_NAME = 'is-cache-v22';" in sw, 'sw.js CACHE_NAME is-cache-v22')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
     check(sw.find('catalogNetworkFirst') < sw.find("endsWith('/catalog.json')") + 200 and 'caches.match(CATALOG_URL' in sw,
@@ -314,7 +323,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v21' and new == 'is-cache-v22' and "const CACHE_NAME = 'is-cache-v22';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v22' and new == 'is-cache-v23' and "const CACHE_NAME = 'is-cache-v23';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')

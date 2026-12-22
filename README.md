@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v20
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v22
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -113,7 +113,7 @@ python3 -m http.server 8080
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(159장)
 - 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.jpg` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
 - 외부 네트워크 사용은 OSRM 라우팅과 OpenStreetMap 타일만
-- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v20`(앱 셸·Leaflet·delivery·상품 사진·상세 설명 이미지 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
+- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v22`(앱 셸·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
 
 ### 9. v10 합법 광고 4종 (Google AdSense · AdMob 체험 시뮬레이터)
 모든 광고는 실제 광고 요청·수익 없이 정책과 UX를 체험하는 **가상 광고 슬롯**이며, 표시광고법·AdSense·AdMob·다크패턴 규제 원칙을 반영했습니다.
@@ -217,11 +217,18 @@ python3 -m http.server 8080
 - **갤러리/색상 스키마**: `catalog.json`(및 `data.js` 내장 폴백) 각 상품에 `gallery`(≥2장, 첫 장은 대표 원본) · `colors`([{name, slug, img, swatch}]) 필드를 추가해 159종 전 상품을 720×720 JPEG로 연결했습니다. 실시간 생성 상품은 템플릿 사진의 `gallery`를 상속합니다.
 - **검증**: `tests/test_app.py` **1,088 checks passed / 0 failed**(Playwright 390×844 · 콘솔 error/warning 0) · `tests/test_catalog.py` **81 checks passed / 0 failed** · v21 스크린샷 `72-v21-detail-gallery-top.png` · `73-v21-detail-lifestyle-slide2.png` · `74-v21-detail-color-swatch.png` · `75-v21-detail-benefits-carousel.png` · `sw.js` 캐시 `is-cache-v21`.
 
+### 20. v22 전 상품 159종 AI 실사 라이프스타일 컷 전수 교체 · `_detail.jpg` 삭제
+- **2번째 썸네일을 전 상품 AI 실사 라이프스타일 컷으로 교체**: `catalog.json`(및 `data.js` 내장 폴백)의 전 상품 159종(`baseSpecs` 99 + `elecSpecs` 30 + `adSpecs` 4 + `luxurySpecs` 26) `gallery` 2번째 슬라이드를 `assets/gallery/{id}_life.jpg`로 바꿨습니다. 1차 배치 12종만 있던 라이프스타일 컷이 147종까지 확대되어 모든 상품이 `[대표 원본, _life.jpg]` 기본 2장(`1 / 2`)이 되고, 색상 바리에이션 7종은 기존 `[대표 원본, _life.jpg, _color_*.jpg, _color_*.jpg]` 4장 구조를 그대로 유지합니다(추가가 아니라 기존 2번째 썸네일 교체).
+- **`_detail.jpg` 전부 삭제**: 기존 147종 `assets/gallery/{id}_detail.jpg`를 모두 삭제해 `assets/gallery/`에는 AI 실사 `_life.jpg` 159장 + AI 색상 `_color_*.jpg` 14장 = 173장만 남았습니다. `catalog.json`·`data.js`·`app.js`의 `_detail.jpg` 참조는 0건입니다.
+- **백화점 럭셔리 상세도 같은 스와이프 갤러리**: `luxury-sheet` 상단의 단일 `.luxury-hero` 이미지를 `compare`·`mall` 상세와 공유하는 풀폭 1:1 스와이프 갤러리(`1 / N` 카운터·좌우 버튼·도트)로 바꿔 럭셔리 26종도 2번째 슬라이드에서 라이프스타일 컷을 볼 수 있습니다(하우스 태그·리본·라인 태그 유지, 단독판매 배지 숨김).
+- **`meta`**: `updatedAt` → `2026-12-23` · `catalogVersion` → `v22` · `updatedBy` → `handoff-v22`. 서비스 워커 캐시 `is-cache-v22`.
+- **검증**: `tests/test_app.py` **1,096 checks passed / 0 failed**(Playwright 390×844 · 콘솔 error/warning 0) · `tests/test_catalog.py` **84 checks passed / 0 failed** · v22 스크린샷 `76-v22-life-p72.png`(`p72` 냉동 블루베리 · 문구 없는 재생성본) · `77-v22-life-lux-food5.png`(`lux_food5` 제주 한라봉 & 감귤 바스켓) · `78-v22-life-elec13.png`(`elec13` 미니PC) · `79-v22-life-lux1.png`(`lux1` 명품 토트백) · `sw.js` 캐시 `is-cache-v22`.
+
 ## 검증
 
 ```bash
-python3 work/imaginary-shopping/tests/test_app.py     # 기존 전체 회귀 1056 checks (Playwright)
-python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) 76 checks
+python3 work/imaginary-shopping/tests/test_app.py     # 기존 전체 회귀 1096 checks (Playwright)
+python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) 84 checks
 python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
 
@@ -236,6 +243,8 @@ python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 �
 - v20 추가 검증: 전 플랫폼 모든 상품 카드의 취소선 원가가 판매가 바로 윗줄·왼쪽 정렬(`.card-price-stack`, gap 1px·line-height 1.15·11px·#9ca3af) · 원가 텍스트 `~` 없음·앞뒤 공백/패딩/border 0·텍스트 폭==요소 폭(줄무늬 잔상 0) · 가로 넘침 0 · 상세 취소선(정가)도 동일 · 가격비교·몰 판매 페이지에서 `결제 금액 요약` 카드·관련 testid 전부 0건(유지 요소: 슬림 결제 바·쿠폰 아코디언·실시간 판매 정보·몰 전용 쿠폰·상세 설명 이미지·리뷰)
 - v21 추가 검증: 풀폭 390×390 1:1 스와이프 갤러리(`scroll-snap-type x mandatory`) · `1/N` 카운터 실시간 갱신 · 좌우 버튼/도트 · 상품당 ≥2장(전 상품 159종 332개 갤러리 URL 720×720 로드) · AI 라이프스타일 12종/색상 7종×2색=14장/디테일 컷 147종 · 색상 스와치 선택→해당 슬라이드 이동·저장·재오픈 복원·장바구니 옵션명 반영 · 가격 블록(취소선 원가→할인% 판매가+최대할인가+우측 🎟️ 쿠폰 받기) · 적립/혜택/배송 표 · 리뷰 요약 카드 · 다른 구성 상품 골라 담기 캐러셀(하트·이동) · 평점 줄 클릭 리뷰 스크롤 · 기존 유지 요소 전부 유지
 - 서비스 워커 `is-cache-v21` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(75장)
+- v22 추가 검증: 전 상품 159종 `gallery` 2번째 슬라이드가 `assets/gallery/{id}_life.jpg`(불일치 0) · `_detail.jpg` 참조 0건 · `assets/gallery/` 173장(`_life.jpg` 159 + `_color_*.jpg` 14) · 전 상품 갤러리 332개 URL 720×720 로드 · p72·elec13·lux_food5·lux1 `2 / 2` 슬라이드 이동(390px 스크롤 · `scene`) · 럭셔리 상세 갤러리에서도 하우스 태그 표시 · SW `is-cache-v22` 갤러리 이미지 173장 캐시
+- 서비스 워커 `is-cache-v22` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(79장)
 
 ## 참고
 

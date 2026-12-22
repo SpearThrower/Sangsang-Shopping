@@ -1390,6 +1390,13 @@ img { -webkit-user-drag: none; user-select: none; }
 .luxury-scroll { padding: 12px 16px 24px; }
 .luxury-hero { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 360 / 220; border: 1px solid rgba(212, 175, 55, .4); box-shadow: 0 12px 30px rgba(0, 0, 0, .5); background: #0d0d0f; }
 .luxury-hero img { width: 100%; height: 100%; object-fit: cover; object-position: center 50%; display: block; }
+/* v22: 백화점 럭셔리 상세도 전 상품 AI 실사 라이프스타일 컷 갤러리(2 / N)를 공유 — 풀폭 스와이프 */
+.luxury-hero.luxury-hero-gallery { aspect-ratio: auto; border-radius: 0; border: none; box-shadow: none; margin: -12px -16px 0; background: #0d0d0f; overflow: visible; }
+.luxury-hero.luxury-hero-gallery .detail-gallery-wrap { margin: 0; background: #0d0d0f; }
+.luxury-hero.luxury-hero-gallery .gallery-slide { background: #0d0d0f; }
+.luxury-hero.luxury-hero-gallery .luxury-house-tag,
+.luxury-hero.luxury-hero-gallery .luxury-ribbon-badge,
+.luxury-hero.luxury-hero-gallery .luxury-line-tag { z-index: 3; }
 .luxury-ribbon-badge { position: absolute; left: 10px; bottom: 10px; background: rgba(18, 16, 12, .85); border: 1px solid rgba(212, 175, 55, .55); color: #f1dfa4; font-size: 9px; font-weight: 800; padding: 5px 9px; border-radius: 999px; backdrop-filter: blur(4px); }
 .luxury-line-tag { position: absolute; right: 10px; top: 10px; background: rgba(18, 18, 20, .8); border: 1px solid rgba(212, 175, 55, .55); color: #e6cd8a; font-size: 8.5px; font-weight: 800; letter-spacing: .6px; padding: 4px 9px; border-radius: 999px; backdrop-filter: blur(4px); }
 .luxury-head { padding: 12px 2px 4px; }

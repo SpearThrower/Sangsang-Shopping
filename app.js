@@ -2213,12 +2213,12 @@
     const colors = productColors(product);
     const colorImgs = new Set(colors.map((c) => c.img));
     const exclusiveId = product.exclusivePlatform || null;
-    const isExclusive = productIsExclusive(product);
+    const isExclusive = productIsExclusive(product) && !(d && d.luxury);
     const slides = imgs.map((src, i) => {
       const kind = i === 0 ? 'original' : colorImgs.has(src) ? 'color' : 'scene';
       const alt = i === 0 ? product.name : colorImgs.has(src)
         ? `${product.name} ${(colors.find((c) => c.img === src) || {}).name || ''} 색상`
-        : `${product.name} ${imgs.length > 2 ? '라이프스타일' : '상세'} 컷`;
+        : `${product.name} 라이프스타일 컷`;
       return `<figure class="gallery-slide" data-testid="gallery-slide" data-index="${i}" data-kind="${kind}">
           <img src="${src}" alt="${escHtml(alt)}" draggable="false" ${i === 0 ? '' : 'loading="lazy"'}>
         </figure>`;
@@ -3948,8 +3948,8 @@
           <button class="icon-btn ${wished ? 'wished' : ''}" data-action="detail-wish" aria-label="찜하기">${wished ? '♥' : '♡'}</button>
         </header>
         <div class="detail-scroll luxury-scroll" id="detail-scroll">
-          <div class="luxury-hero">
-            <img src="${p.imgWide || p.img}" alt="${p.name}">
+          <div class="luxury-hero luxury-hero-gallery">
+            ${detailGalleryHtml(p, { luxury: true })}
             <span class="luxury-house-tag" data-testid="luxury-detail-house" style="background:${house.color};color:${house.accent};border-color:${house.accent}">${house.monogram} · ${house.en}</span>
             <span class="luxury-ribbon-badge">🎁 ${p.line === 'gourmet' ? '프리미엄 보냉 배송' : p.line === 'tech' ? '발렛 배송' : '전용 기프트 포장'}</span>
             <span class="luxury-line-tag">${p.line === 'gourmet' ? 'GOURMET 고메 식품관' : p.line === 'tech' ? 'TECH 테크·오디오' : 'BOUTIQUE 패션 하우스'}</span>
@@ -3988,6 +3988,7 @@
         </div>
       </section>`;
     showLayer('detail-layer', html);
+    wireDetailGallery();
   }
 
   function openVipPay() {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v21 — Playwright(390×844) 전체 검증 + 스크린샷 75장.
+"""상상 쇼핑 모바일 웹앱(PWA) v22 — Playwright(390×844) 전체 검증 + 스크린샷 79장.
 
 검증 범위
   1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 5탭(쇼핑/🏛️ 백화점/🛒 장바구니/월급·지갑/주문내역)
@@ -109,6 +109,10 @@ v21 추가 검증 (네이버+ 스토어 스타일 상세 · 풀폭 스와이프 
  67) 네이버+ 스토어 정보 배치: 브랜드·상품명 → ★평점·N건 리뷰(클릭 시 리뷰 섹션 스크롤) → 취소선 원가 → 할인% 판매가 + 빨간 최대할인가 + 우측 [🎟️ 쿠폰 받기]
      → 🚚 무료배송/도착 예정 → 적립·혜택·배송 2열 표 → '4점 이상 리뷰가 OO%예요' 가로 스크롤 리뷰 요약 카드 → 다른 구성 상품 골라 담기 가로 캐러셀(8개 · 하트/담기 · 탭 시 이동)
  68) 기존 실시간 판매 정보·몰별 가격비교·상세 설명·리뷰 전체·하단 초슬림 결제 바 유지(결제 금액 요약 카드 없음) · 서비스 워커 is-cache-v21 · v21 스크린샷 72~75
+
+v22 추가 검증 (전 상품 159종 AI 실사 라이프스타일 컷 전수 교체 · _detail.jpg 삭제)
+ 69) 전 상품 159종 gallery 2번째 슬라이드가 assets/gallery/{id}_life.jpg · _detail.jpg 참조 0건 · assets/gallery/ = _life.jpg 159 + _color_*.jpg 14 = 173장
+     · 백화점 럭셔리 상세도 풀폭 스와이프 갤러리(2 / N) · 서비스 워커 is-cache-v22 · v22 스크린샷 76~79
 """
 import functools
 import http.server
@@ -1530,7 +1534,7 @@ def main():
         check(page.inner_text('[data-testid="disclaimer"]') == '본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.',
               'v17: 가상 시뮬레이션 고지 문구는 월급·지갑 탭 하단에 1회 표시')
         meta_txt = page.inner_text('[data-testid="catalog-meta"]')
-        check('2026년 12월 4주차 카탈로그' in meta_txt and '129종 실사 카탈로그' in meta_txt and '2026-12-22 업데이트' in meta_txt, f'v17: 카탈로그 메타는 월급·지갑 탭 정보란에 표시: {meta_txt!r}')
+        check('2026년 12월 4주차 카탈로그' in meta_txt and '129종 실사 카탈로그' in meta_txt and '2026-12-23 업데이트' in meta_txt, f'v17: 카탈로그 메타는 월급·지갑 탭 정보란에 표시: {meta_txt!r}')
         meta_overflow = page.evaluate("() => { const w = document.querySelector('[data-testid=\"catalog-meta\"] .catalog-week'); const n = document.querySelector('[data-testid=\"catalog-meta\"] .catalog-note'); return Math.max(w.scrollWidth - w.clientWidth, n.scrollWidth - n.clientWidth); }")
         check(meta_overflow <= 1, f'카탈로그 문구 잘림 없음 (overflow={meta_overflow}px)')
         check(page.locator('[data-testid="deduction-item"]').count() == 6 and page.locator('[data-testid="receive-salary-btn"]').inner_text().startswith('💸 다음 달 월급 받기'), '공제 항목 6개 · 다음 달 월급 받기 버튼')
@@ -3847,7 +3851,7 @@ def main():
         close_detail(page)
         page.wait_for_timeout(260)
 
-        # AI 컷이 없는 상품은 대표 원본 + 디테일/확대 프리뷰 컷 2장(1 / 2)
+        # v22: 모든 상품 2번째 슬라이드는 AI 실사 라이프스타일 컷(대표 원본 + _life.jpg 2장, 1 / 2)
         open_product_detail(page, 'p2')
         page.wait_for_function("() => { const s = document.querySelectorAll('#detail-layer.active [data-testid=\\\"gallery-slide\\\"]'); return s.length === 2 && Array.from(s).every(f => { const i = f.querySelector('img'); return i && i.complete && i.naturalWidth > 0; }); }", timeout=8000)
         v21_p2 = page.evaluate("""() => {
@@ -3859,9 +3863,9 @@ def main():
                     nw: slides.map(s => s.querySelector('img').naturalWidth),
                     swatches: root.querySelectorAll('[data-testid="color-swatches"]').length};
         }""")
-        check(v21_p2['counter'] == '1 / 2' and v21_p2['srcs'] == ['assets/products/p2.jpg', 'assets/gallery/p2_detail.jpg']
+        check(v21_p2['counter'] == '1 / 2' and v21_p2['srcs'] == ['assets/products/p2.jpg', 'assets/gallery/p2_life.jpg']
               and v21_p2['kinds'] == ['original', 'scene'] and v21_p2['nw'] == [720, 720] and v21_p2['swatches'] == 0,
-              f"v21: AI 컷 미배치 상품(p2) — 대표 원본 + 디테일 확대 컷 2장(1 / 2) · 색상 스와치 없음: {v21_p2}")
+              f"v22: 일반 상품(p2) — 대표 원본 + AI 실사 라이프스타일 컷(_life.jpg) 2장(1 / 2) · 색상 스와치 없음: {v21_p2}")
         close_detail(page)
         page.wait_for_timeout(240)
 
@@ -3889,13 +3893,14 @@ def main():
             const all = [...IS.BASE_PRODUCTS, ...IS.ELEC_PRODUCTS, ...IS.AD_UNITS, ...IS.LUXURY_PRODUCTS];
             const bad = [];
             const urls = new Set();
-            let lifeN = 0, colorN = 0, colorProd = 0, detailN = 0;
+            let lifeN = 0, colorN = 0, colorProd = 0, detailN = 0, lifeSecondBad = 0;
             for (const p of all) {
                 if (!Array.isArray(p.gallery) || p.gallery.length < 2) bad.push([p.id, 'len']);
                 else {
                     for (const u of p.gallery) urls.add(u);
                     if (p.gallery.some(u => u.includes('_life.jpg'))) lifeN++;
                     if (p.gallery.some(u => u.includes('_detail.jpg'))) detailN++;
+                    if (p.gallery[1] !== `assets/gallery/${p.id}_life.jpg`) lifeSecondBad++;
                 }
                 const cols = Array.isArray(p.colors) ? p.colors : [];
                 if (cols.length) { colorProd++; colorN += cols.filter(c => c.img !== p.photo).length; }
@@ -3904,18 +3909,68 @@ def main():
             const missing = [];
             await Promise.all(Array.from(urls).map(u => new Promise(res => { const im = new Image(); im.onload = () => { if (!(im.naturalWidth === 720 && im.naturalHeight === 720)) missing.push([u, im.naturalWidth + 'x' + im.naturalHeight]); res(); }; im.onerror = () => { missing.push([u, 'error']); res(); }; im.src = u; })));
             const gen = IS.generateImaginaryProduct([]);
-            return {total: all.length, urls: urls.size, bad, missing, lifeN, colorProd, colorN, detailN,
+            return {total: all.length, urls: urls.size, bad, missing, lifeN, colorProd, colorN, detailN, lifeSecondBad,
                     genGallery: (gen.gallery || []).length, genColors: (gen.colors || []).length};
         }""")
-        check(gal_all['total'] == 159 and len(gal_all['bad']) == 0 and len(gal_all['missing']) == 0,
-              f"v21: 전 상품 159종 gallery(≥2)·colors 연결 · 갤러리 이미지 {gal_all['urls']}개 전부 720×720 로드 (문제 {gal_all['bad'][:3]} · 누락 {gal_all['missing'][:3]})")
-        check(gal_all['lifeN'] == 12 and gal_all['colorProd'] == 7 and gal_all['colorN'] == 14 and gal_all['detailN'] == 147,
-              f"v21: AI 라이프스타일 컷 12종 · 색상 바리에이션 7종×2색=14장 · 디테일 확대 컷 147종 = {gal_all['lifeN']}/{gal_all['colorProd']}/{gal_all['colorN']}/{gal_all['detailN']}")
+        check(gal_all['total'] == 159 and len(gal_all['bad']) == 0 and len(gal_all['missing']) == 0 and gal_all['urls'] == 332,
+              f"v22: 전 상품 159종 gallery(≥2)·colors 연결 · 갤러리 이미지 {gal_all['urls']}개 전부 720×720 로드 (문제 {gal_all['bad'][:3]} · 누락 {gal_all['missing'][:3]})")
+        check(gal_all['lifeN'] == 159 and gal_all['lifeSecondBad'] == 0 and gal_all['detailN'] == 0 and gal_all['colorProd'] == 7 and gal_all['colorN'] == 14,
+              f"v22: 전 상품 159종 AI 실사 라이프스타일 컷(_life.jpg) 2번째 슬라이드 · _detail.jpg 0건 · 색상 7종×2색=14장 = life {gal_all['lifeN']} / secondBad {gal_all['lifeSecondBad']} / detail {gal_all['detailN']} / color {gal_all['colorProd']}·{gal_all['colorN']}")
         check(gal_all['genGallery'] >= 2 and gal_all['genColors'] == 0,
-              f"v21: 실시간 생성 상품도 gallery(≥2장) 상속: {gal_all['genGallery']}장")
+              f"v22: 실시간 생성 상품도 gallery(≥2장) 상속: {gal_all['genGallery']}장")
 
         # ------------------------------------------------------------
-        print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v21) · 스크린샷')
+        print('\n[16c] v22: 전 상품 159종 AI 실사 라이프스타일 컷(_life.jpg) 전수 교체 — 2번째 슬라이드 2 / N · 스크린샷 76~79')
+        def v22_life_slide2(pid, shot_name, luxury=False):
+            if luxury:
+                open_luxury_detail(page, pid)
+            else:
+                open_product_detail(page, pid)
+            page.wait_for_function("() => document.querySelectorAll('#detail-layer.active [data-testid=\"gallery-slide\"]').length === 2", timeout=8000)
+            page.evaluate("document.getElementById('detail-scroll').scrollTop = 0")
+            wait_toasts_clear(page)
+            page.wait_for_timeout(220)
+            page.locator('#detail-layer.active [data-testid="gallery-next"]').click()
+            page.wait_for_function("() => document.getElementById('gallery-current').innerText.trim() === '2'", timeout=3000)
+            page.wait_for_function("() => { const s = document.querySelectorAll('#detail-layer.active [data-testid=\"gallery-slide\"]'); const im = s[1] && s[1].querySelector('img'); return im && im.complete && im.naturalWidth === 720; }", timeout=8000)
+            page.wait_for_timeout(240)
+            info = page.evaluate("""() => {
+                const root = document.querySelector('#detail-layer.active');
+                const slides = Array.from(root.querySelectorAll('[data-testid="gallery-slide"]'));
+                const im = slides[1].querySelector('img');
+                const g = root.querySelector('[data-testid="detail-gallery"]');
+                const tag = root.querySelector('[data-testid="luxury-detail-house"]');
+                return {counter: root.querySelector('[data-testid="gallery-counter"]').innerText.replace(/\\s+/g, ' '),
+                        index: g.dataset.index, count: g.dataset.count,
+                        scrollLeft: document.getElementById('detail-gallery-track').scrollLeft,
+                        src: im.getAttribute('src'), alt: im.alt, nw: im.naturalWidth, nh: im.naturalHeight,
+                        kind: slides[1].dataset.kind, luxuryTag: tag ? tag.innerText.trim() : ''};
+            }""")
+            shot = os.path.join(SHOTS, shot_name)
+            page.screenshot(path=shot)
+            shots_to_verify.append(shot)
+            check(info['counter'] == '2 / 2' and info['index'] == '1' and info['count'] == '2' and round(info['scrollLeft']) == 390
+                  and info['src'] == f'assets/gallery/{pid}_life.jpg' and info['kind'] == 'scene'
+                  and info['nw'] == 720 and info['nh'] == 720 and '라이프스타일 컷' in info['alt']
+                  and (not luxury or bool(info['luxuryTag'])),
+                  f"v22: {pid} 2번째 슬라이드 AI 실사 라이프스타일 컷({shot_name}) · 2 / 2 · 390px 스크롤 · 720×720: {info}")
+            close_detail(page)
+            page.wait_for_timeout(240)
+
+        open_platform(page, 'all')
+        wait_toasts_clear(page)
+        page.wait_for_timeout(200)
+        v22_life_slide2('p72', '76-v22-life-p72.png')
+        v22_life_slide2('elec13', '78-v22-life-elec13.png')
+        page.locator('[data-testid="nav-dept"]').click()
+        page.wait_for_timeout(360)
+        v22_life_slide2('lux_food5', '77-v22-life-lux-food5.png', luxury=True)
+        v22_life_slide2('lux1', '79-v22-life-lux1.png', luxury=True)
+        page.locator('[data-testid="nav-shop"]').click()
+        page.wait_for_timeout(300)
+
+        # ------------------------------------------------------------
+        print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v22) · 스크린샷')
         page.wait_for_timeout(290)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -3928,12 +3983,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v21')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v22')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, galleryCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v21')) {
-                const c = await caches.open('is-cache-v21');
+            if (keys.includes('is-cache-v22')) {
+                const c = await caches.open('is-cache-v22');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -3947,12 +4002,12 @@ def main():
             }
             return {keys, photoCount, detailCount, galleryCount, total, hasDelivery, hasLeaflet, hasElec, hasLux, hasOts, controlled: !!navigator.serviceWorker.controller};
         }""")
-        check('is-cache-v21' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v21 교체: {sw_info["keys"]}')
+        check('is-cache-v22' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v22 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")
         check(sw_info['detailCount'] >= 8, f"상세 설명 이미지 런타임 캐시 {sw_info['detailCount']}장(연 상품 상세 설명 전부 캐시됨)")
-        check(sw_info['galleryCount'] >= 20, f"v21: 상세 갤러리 이미지(라이프스타일·색상·디테일 컷) 런타임 캐시 {sw_info['galleryCount']}장")
+        check(sw_info['galleryCount'] >= 20, f"v22: 상세 갤러리 이미지(AI 실사 라이프스타일·색상 컷) 런타임 캐시 {sw_info['galleryCount']}장")
         check(sw_info['controlled'], '서비스 워커가 페이지 제어 중')
 
         # 스크린샷 저장 확인
