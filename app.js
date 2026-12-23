@@ -1585,8 +1585,10 @@
 
   /* ---------- 쇼핑몰별 독립 헤더·내비게이션 ---------- */
   function portalHeaderHtml(showGenerate = false) {
+    /* v26: 잔액 필 — BALANCE 라벨·금액 텍스트 제거 · 상상페이 로고 아이콘 전용 버튼 · 잔액은 aria-label로 유지 */
+    const walletAria = t('header.walletAria', { amount: won(state.balance) });
     return `
-      <button class="brand" data-action="go-shop" aria-label="${t('app.homeAria')}">
+      <button type="button" class="brand" data-action="go-shop" aria-label="${t('app.homeAria')}">
         <span class="brand-mark">${brandMarkSvg()}</span>
         <span class="brand-text">
           <span class="brand-title">${t('app.name')}</span>
@@ -1595,9 +1597,8 @@
       </button>
       <div class="header-right">
         ${showGenerate ? `<button type="button" class="header-generate-btn" data-action="generate" data-testid="generate-btn" aria-label="${t('header.generateAria')}" title="${t('header.generateAria')}">✨</button>` : ''}
-        <button class="wallet-chip" data-action="go-wallet" data-testid="wallet-chip">
-          <span class="wallet-chip-label">${t('header.walletBalance')}</span>
-          <span class="wallet-chip-balance" data-testid="header-balance">${won(state.balance)}</span>
+        <button type="button" class="wallet-chip" data-action="go-wallet" data-testid="wallet-chip" aria-label="${walletAria}">
+          ${payLogoSvg()}
         </button>
       </div>`;
   }
@@ -1612,9 +1613,8 @@
           <small class="mall-en">${p.en}</small>
         </span>
       </span>
-      <button type="button" class="wallet-chip mall-wallet-chip" data-action="go-wallet" data-testid="mall-wallet-chip" aria-label="${t('header.walletBalance')}">
-        <span class="wallet-chip-label">${t('header.sangsangpay')}</span>
-        <span class="wallet-chip-balance" data-testid="header-balance">${won(state.balance)}</span>
+      <button type="button" class="wallet-chip mall-wallet-chip" data-action="go-wallet" data-testid="mall-wallet-chip" aria-label="${t('header.walletAria', { amount: won(state.balance) })}">
+        ${payLogoSvg()}
       </button>
     </div>`;
   }
@@ -1655,6 +1655,18 @@
     </div>`;
   }
   /* ---------- icons ---------- */
+  /* v26: 상상페이/지갑 로고 배지 — 브랜드 그라디언트 배지 + 지갑 클래스프·코인 */
+  function payLogoSvg() {
+    return `<svg class="pay-logo" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+      <defs><linearGradient id="spPayLogoG" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ff3d71"/><stop offset="1" stop-color="#ff9a3d"/>
+      </linearGradient></defs>
+      <rect x="0.5" y="0.5" width="23" height="23" rx="7" fill="url(#spPayLogoG)"/>
+      <rect x="4.4" y="7.4" width="15.2" height="9.4" rx="2.4" fill="#fff"/>
+      <rect x="13.4" y="10.1" width="6.2" height="4" rx="2" fill="#ff4a6c"/>
+      <circle cx="16.3" cy="12.1" r="1.05" fill="#fff"/>
+    </svg>`;
+  }
   function brandMarkSvg() {
     return `<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
       <defs><linearGradient id="bmG" x1="0" y1="0" x2="1" y2="1">
@@ -1803,12 +1815,13 @@
 
   function renderNav() {
     const onDept = state.tab === 'shop' && state.activePlatform === 'dept';
+    /* v26: 지갑 탭을 오른쪽에서 두 번째(설정 바로 왼쪽)로 이동 — 쇼핑·백화점·장바구니·주문내역·월급·지갑·설정 */
     const items = [
       { tab: 'shop', label: t('nav.shop'), icon: NAV_ICONS.shop, active: state.tab === 'shop' && !onDept },
       { tab: 'dept', label: t('nav.dept').replace(/^🏛️\s*/, ''), icon: NAV_ICONS.dept, navLabel: t('nav.dept'), active: onDept },
       { tab: 'cart', label: t('nav.cart').replace(/^🛒\s*/, ''), icon: NAV_ICONS.cart, navLabel: t('nav.cart'), badge: cartCount(), active: state.tab === 'cart' },
-      { tab: 'wallet', label: t('nav.wallet'), icon: NAV_ICONS.wallet, active: state.tab === 'wallet' },
       { tab: 'orders', label: t('nav.orders'), icon: NAV_ICONS.orders, badge: state.orders.length, active: state.tab === 'orders' },
+      { tab: 'wallet', label: t('nav.wallet'), icon: NAV_ICONS.wallet, active: state.tab === 'wallet' },
       { tab: 'settings', label: t('nav.settings'), icon: NAV_ICONS.settings, active: state.tab === 'settings' }
     ];
     navEl.innerHTML = items.map((it) => `
@@ -3826,9 +3839,18 @@
           <button class="cart-checkout-btn" data-action="open-cart-pay" data-testid="cart-checkout-btn">${t('cart.checkoutBtn', { name: platformName(current), amount: won(pricing.final) })}</button>
         </section>`;
     }
+    /* v26: 상상페이 잔액은 장바구니 탭 본문에서만 표시 — 결제 가능/부족 여부는 현재 몰 장바구니 결제 금액과 연동 */
+    const payShort = pricing.items.length > 0 && state.balance < pricing.final;
+    const payBalanceHtml = `<div class="cart-pay-balance ${payShort ? 'is-short' : 'is-ok'}" data-testid="cart-pay-balance" data-enough="${payShort ? 'false' : 'true'}">
+        <span class="cpb-logo">${payLogoSvg()}</span>
+        <span class="cpb-label">${t('cart.payBalance')}</span>
+        <strong class="cpb-amount" data-testid="cart-pay-balance-amount">${won(state.balance)}</strong>
+        ${pricing.items.length > 0 ? `<span class="cpb-status" data-testid="cart-pay-balance-status">${payShort ? t('cart.payShort', { amount: won(pricing.final - state.balance) }) : t('cart.payEnough')}</span>` : ''}
+      </div>`;
     mainEl.innerHTML = `<section class="cart-screen" data-testid="cart-screen">
       <div class="cart-head"><h2>${t('cart.title')}</h2><button type="button" class="cart-info-btn" data-action="toggle-cart-info" data-testid="cart-info-btn" aria-label="${t('cart.infoAria')}" aria-expanded="${!!state.cartInfoOpen}">ⓘ</button><span data-testid="cart-total-count">${t('cart.count', { n: totalCount })}</span></div>
       ${state.cartInfoOpen ? `<p class="cart-note" data-testid="cart-note">${t('cart.note')}</p>` : ''}
+      ${payBalanceHtml}
       <div class="cart-platform-tabs" data-testid="cart-platform-tabs">${tabsHtml}</div>
       ${bodyHtml}
     </section>`;
@@ -4575,8 +4597,8 @@
     const infoBody = `
       <dl class="settings-info-list" data-testid="settings-app-info">
         <div><dt>${t('settings.infoName')}</dt><dd data-testid="settings-app-name">${appNameLine}</dd></div>
-        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v25'}</dd></div>
-        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v25'}</dd></div>
+        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v26'}</dd></div>
+        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v26'}</dd></div>
         <div><dt>${t('settings.infoMode')}</dt><dd>${t('settings.infoModeVal')}</dd></div>
         <div><dt>${t('settings.infoPlatform')}</dt><dd>${t('settings.infoPlatformVal')}</dd></div>
         <div><dt>${t('settings.infoStorage')}</dt><dd>${t('settings.infoStorageVal')}</dd></div>
@@ -4612,7 +4634,7 @@
           <div class="settings-card-head"><h3>${t('settings.legalTitle')}</h3></div>
           <div class="settings-accordions">${accordions}</div>
         </section>
-        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v25', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v25' })}</p>
+        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v26', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v26' })}</p>
       </section>`;
   }
 

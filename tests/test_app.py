@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v25 — Playwright(390×844) 전체 검증 + 스크린샷 90장.
+"""상상 쇼핑 모바일 웹앱(PWA) v26 — Playwright(390×844) 전체 검증 + 스크린샷 95장.
 
 검증 범위
-  1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 6탭(쇼핑/🏛️ 백화점/🛒 장바구니/월급·지갑/주문내역/설정)
+  1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 6탭(쇼핑/🏛️ 백화점/🛒 장바구니/주문내역/월급·지갑/설정 · v26 지갑 탭이 오른쪽에서 두 번째)
   2) 데이터 불변식: 상품별 1~4개 몰 입점, 번개전자 30종(15종 50% 단독), 옷신사 의류 전용 15종(80% 단독),
      백화점 100% 단독 26종(패션·럭셔리 하우스 4곳 + 고메 식품관 미식 브랜드 5곳 + 테크·오디오 브랜드 1곳),
      전 브랜드 전문 카테고리 엄격 분리, 배달비 정책, 12개월 테마/빅세일 쿠폰
@@ -124,7 +124,7 @@ v23 추가 검증 (가격 단일 진실 공급원 · 배송 추적 0.05배 속�
 v24 추가 검증 (설정 탭 · 다크 테마 · 앱 정보/약관 · 4개국어 자동 감지/전환)
  73) 하단 내비게이션 6탭(설정 추가) · 설정 탭에서 테마(라이트/다크/기기 설정 자동) 전환·localStorage 유지·새로고침 후 유지 ·
      다크 테마에서 주요 화면 대비/에러 0
- 74) 설정 탭 앱 정보(앱 이름·버전 v25·캐시 is-cache-v25·가상 플랫폼/결제/배송 안내) · 이용약관 · 개인정보처리방침 · 오픈소스/라이선스/문의 열람
+ 74) 설정 탭 앱 정보(앱 이름·버전 v26·캐시 is-cache-v26·가상 플랫폼/결제/배송 안내) · 이용약관 · 개인정보처리방침 · 오픈소스/라이선스/문의 열람
  75) 4개국어(ko·en·ja·es) 선택 즉시 화면 전환(새로고침 없음)·document.documentElement.lang 갱신 · 기기 언어 자동 감지(ja-JP→ja · en-US→en · es-ES→es · fr-FR→ko)
      · 서비스 워커 is-cache-v24 · v24 스크린샷 83~86
 
@@ -138,6 +138,13 @@ v25 추가 검증 (고정 가상 배송지 제거 · 첫 실행 배송지 등록
      상태 배지/주소 스트립에 입력 주소·주변 물류센터명 표시 · 지도 도착지 핀 tooltip/popup
  79) 결제창(단일·장바구니·VIP)에 배송지 표시 · 다크 테마 + English/日本語 주소 등록/수정 화면 호환 · 콘솔 에러 0 ·
      서비스 워커 is-cache-v25 · v25 스크린샷 87~90
+
+v26 추가 검증 (상단 헤더 정렬 수정 · 잔액 로고 아이콘 버튼 · 장바구니 탭 잔액 · 하단 탭 순서)
+ 80) 360px·390px(·430px) × 4개국어(ko/en/ja/es) × 라이트/다크 상단 헤더: 브랜드 타이틀/부제 text-align: left·1줄(클리핑 0)·
+     헤더 가로 넘침 0 · 우측 잔액 버튼은 상상페이 로고 SVG 아이콘만(가시 금액/BALANCE 텍스트 0 · 원형 · aria-label에 잔액) · 겹침 0
+ 81) 하단 내비게이션 탭 순서: 쇼핑 | 백화점 | 장바구니 | 주문내역 | 월급·지갑 | 설정 (지갑 탭이 오른쪽에서 두 번째) · 4개국어 라벨
+ 82) 장바구니 탭 본문에만 상상페이 잔액 한 줄 카드(로고 + 잔액 + 결제 가능/부족 배지) — 쇼핑·백화점·주문내역·설정 탭 및 상단 헤더에는 금액 0 ·
+     서비스 워커 is-cache-v26 · v26 스크린샷 91~95
 """
 import functools
 import http.server
@@ -204,6 +211,12 @@ FIXTURE_ADDRESS_SCRIPT = "try { const k='imaginary-shopping-v1'; const saved=JSO
 
 def add_fixture_address(ctx):
     ctx.add_init_script(FIXTURE_ADDRESS_SCRIPT)
+
+
+def header_wallet_aria(page):
+    """v26: 상단 헤더 잔액 버튼(포털 wallet-chip / 몰 mall-wallet-chip)의 aria-label — 아이콘 버튼이 잔액을 접근성 라벨로 가집니다."""
+    el = page.locator('[data-testid="wallet-chip"], [data-testid="mall-wallet-chip"]').first
+    return el.get_attribute('aria-label') or ''
 
 
 def layer_closed(page, layer_id):
@@ -319,14 +332,16 @@ def main():
             page.click('[data-testid="confirm-job-btn"]')
             layer_closed(page, 'job-layer')
             page.wait_for_timeout(320)
-            check(page.inner_text('[data-testid="header-balance"]') == '3,117,200원', '세전 3,800,000원 → 세후 3,117,200원 입금')
+            check(header_wallet_aria(page) == '상상페이 잔액 3,117,200원' and page.inner_text('[data-testid="wallet-chip"]') == ''
+                  and page.locator('[data-testid="wallet-chip"] svg.pay-logo').count() == 1,
+                  '세전 3,800,000원 → 세후 3,117,200원 입금 (v26: 헤더는 아이콘 전용 버튼 · 잔액은 aria-label)')
             check(page.locator('[data-testid="disclaimer"]').count() == 0 and page.locator('.disclaimer-bar').count() == 0,
                   'v17: 쇼핑 화면 하단 고정 검은 고지 띠 제거 (월급·지갑 탭 하단 안내로 이동)')
 
             nav_items = page.locator('.nav-item')
             check(nav_items.count() == 6, '하단 내비게이션 바 6탭 구성(v24: 설정 추가)')
             nav_texts = [t.replace('\n', ' ') for t in nav_items.all_inner_texts()]
-            check(nav_texts == ['쇼핑', '🏛️ 백화점', '🛒 장바구니', '월급·지갑', '주문내역', '설정'], f'6탭 라벨 순서: {nav_texts}')
+            check(nav_texts == ['쇼핑', '🏛️ 백화점', '🛒 장바구니', '주문내역', '월급·지갑', '설정'], f'v26: 6탭 라벨 순서(지갑 탭이 오른쪽에서 두 번째): {nav_texts}')
             check(page.locator('[data-testid="nav-settings"]').count() == 1, 'v24: 하단 설정 탭 버튼 존재')
             nav_metrics = page.evaluate("""() => {
                 const nav = document.querySelector('.bottom-nav');
@@ -1323,7 +1338,7 @@ def main():
             page.wait_for_timeout(290)
             check(page.inner_text('[data-testid="vip-success-amount"]').replace(' ', '') == '208,000원', 'VIP 결제 완료 금액 208,000원(배달비 포함)')
             check(page.inner_text('[data-testid="vip-spent-after"]') == '198,000원', 'VIP 누적 실적은 상품가 198,000원 반영(배달비 제외)')
-            check(page.inner_text('[data-testid="header-balance"]') == f'{bal_before_vip - 208000:,}원', '헤더 잔액 208,000원 차감')
+            check(header_wallet_aria(page) == f'상상페이 잔액 {bal_before_vip - 208000:,}원', '잔액 208,000원 차감(v26: 헤더 아이콘 aria-label)')
             saved = read_saved(page)
             vip_order = saved['orders'][0]
             check(vip_order['platform'] == 'dept' and vip_order['platformName'] == '메종 상상 백화점' and vip_order['isLuxury'] and vip_order['house'] == 'laduel' and vip_order['subcategory'] == '파티세리 케이크' and vip_order['houseZone'] == 'gourmet',
@@ -1434,7 +1449,7 @@ def main():
             page.wait_for_selector('[data-testid="cart-pay-success"]', timeout=5000)
             page.wait_for_timeout(290)
             check(page.inner_text('[data-testid="cart-success-amount"]') == '157,000원', '장바구니 합산 결제 완료 금액 157,000원')
-            check(page.inner_text('[data-testid="header-balance"]') == f'{bal_before_cart - 157000:,}원', '헤더 잔액 157,000원 차감')
+            check(header_wallet_aria(page) == f'상상페이 잔액 {bal_before_cart - 157000:,}원', '잔액 157,000원 차감(v26: 헤더 아이콘 aria-label)')
             saved = read_saved(page)
             cart_order = saved['orders'][0]
             check(cart_order.get('isCartOrder') and cart_order['platform'] == 'nava' and cart_order['platformName'] == '초록장터', '합산 주문 저장: 초록장터 장바구니 주문')
@@ -1474,7 +1489,7 @@ def main():
             page.wait_for_selector('[data-testid="pay-success"]', timeout=5000)
             page.wait_for_timeout(270)
             check(page.inner_text('[data-testid="success-amount"]') == '25,900원', 'p9 결제 완료 25,900원')
-            check(page.inner_text('[data-testid="header-balance"]') == f'{bal_before_p9 - 25900:,}원', 'p9 결제 잔액 차감')
+            check(header_wallet_aria(page) == f'상상페이 잔액 {bal_before_p9 - 25900:,}원', 'p9 결제 잔액 차감(v26: 헤더 아이콘 aria-label)')
             saved = read_saved(page)
             p9_order = saved['orders'][0]
             check(p9_order['platform'] == 'nava' and p9_order['final'] == 25900 and p9_order['basePrice'] == 22900 and p9_order['shipping'] == 3000 and p9_order['discounts'] == 0,
@@ -1665,7 +1680,7 @@ def main():
             page.reload(wait_until='load')
             page.wait_for_selector('[data-testid="product-grid"]', timeout=6000)
             page.wait_for_timeout(320)
-            check(page.inner_text('[data-testid="header-balance"]') == '1,000원', '잔액 1,000원 상태로 재진입')
+            check(header_wallet_aria(page) == '상상페이 잔액 1,000원', '잔액 1,000원 상태로 재진입(v26: 헤더 아이콘 aria-label)')
             open_product_detail(page, 'p1')
             check(page.get_attribute('[data-testid="final-price"]', 'data-value') == '89000', '상세 최종가 89,000원')
             page.click('[data-testid="checkout-btn"]')
@@ -2292,8 +2307,8 @@ def main():
             page.wait_for_timeout(260)
             bal_after_bonus = read_saved(page)['balance']
             check(bal_after_bonus == bal_before_bonus + 500000, f"월급·지갑 보상형 완료 → 상상페이 잔액 즉시 +500,000원 ({bal_before_bonus:,} → {bal_after_bonus:,})")
-            check(page.inner_text('[data-testid="wallet-balance"]') == f'{bal_after_bonus:,}원' and page.inner_text('[data-testid="header-balance"]') == f'{bal_after_bonus:,}원',
-                  '지갑 카드·헤더 잔액 즉시 갱신')
+            check(page.inner_text('[data-testid="wallet-balance"]') == f'{bal_after_bonus:,}원' and header_wallet_aria(page) == f'상상페이 잔액 {bal_after_bonus:,}원',
+                  '지갑 카드·헤더 아이콘 aria-label 잔액 즉시 갱신')
             bonus_hist = page.locator('[data-testid="wallet-history-item"][data-type="bonus"]').first.inner_text()
             check('야근 보너스' in bonus_hist and '+500,000원' in bonus_hist, f"상상페이 입출금 내역에 야근 보너스 +500,000원 기록: {bonus_hist.replace(chr(10), ' ')}")
             saved_hist = read_saved(page).get('walletHistory', [])
@@ -4627,9 +4642,9 @@ def main():
 
         info = v24_page.inner_text('[data-testid="settings-app-info"]')
         notice = v24_page.inner_text('[data-testid="settings-about-notice"]')
-        check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v25' in info and 'is-cache-v25' in info
+        check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v26' in info and 'is-cache-v26' in info
               and '100% 가상' in info and '가상 플랫폼' in info and 'localStorage' in info,
-              f'v24: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v25·캐시 is-cache-v25·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
+              f'v24/v26: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v26·캐시 is-cache-v26·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
         check('실제 금전 결제' in notice and '가상' in notice and '배송' in notice and '상상페이' in notice, 'v24: 앱 정보 — 실제 금전 결제·배송 없음 가상 시뮬레이션 안내(가상 플랫폼·결제·배송)')
         v24_page.click('[data-testid="settings-toggle-terms"]'); v24_page.wait_for_timeout(260)
         terms = v24_page.inner_text('[data-testid="settings-terms-body"]')
@@ -4669,13 +4684,13 @@ def main():
             for(const sel of sels){const el=document.querySelector(sel); if(!el) continue; const cs=getComputedStyle(el); if(cs.display==='none'||cs.visibility==='hidden') continue; const fg=parse(cs.color), bg=effBg(el); const r=ratio(fg,bg); const fs=parseFloat(cs.fontSize); const large=fs>=18||(fs>=14&&parseInt(cs.fontWeight)>=700); const need=large?3:4.5; out.push({sel, ratio:Math.round(r*100)/100, need, ok:r>=need});}
             return out;
         }"""
-        c_set = v24_page.evaluate(contrast_js, ['.brand-title', '[data-testid="settings-title"]', '.settings-card h3', '.sa-toggle .sa-title', '.sa-body .settings-info-list dd', '.settings-info-list dt', '.settings-notice', '.segmented .seg-btn.active', '.segmented .seg-btn:not(.active)', '.nav-item.active', '.nav-item:not(.active)', '.app-header .wallet-chip-balance'])
+        c_set = v24_page.evaluate(contrast_js, ['.brand-title', '[data-testid="settings-title"]', '.settings-card h3', '.sa-toggle .sa-title', '.sa-body .settings-info-list dd', '.settings-info-list dt', '.settings-notice', '.segmented .seg-btn.active', '.segmented .seg-btn:not(.active)', '.nav-item.active', '.nav-item:not(.active)'])
         bad = [c for c in c_set if not c['ok']]
         check(len(c_set) >= 10 and not bad, f'v24: 다크 테마 설정 화면 주요 텍스트 대비 기준 충족({len(c_set)}개 요소, 4.5/3.0): 실패 {bad}')
 
         # 다크 메인 포털 · 상세 대비 확인
         v24_page.click('[data-testid="nav-shop"]'); v24_page.wait_for_timeout(380)
-        c_main = v24_page.evaluate(contrast_js, ['.card-title', '.card-price-row .price', '.card-price-row .rate', '.feed-footer-note', '.platform-chip:not(.active)', '.platform-chip.active', '.cat-chip:not(.active)', '.sort-toggle', '.ba-title-btn', '.ba-sponsored', '.brand-title', '.wallet-chip-balance'])
+        c_main = v24_page.evaluate(contrast_js, ['.card-title', '.card-price-row .price', '.card-price-row .rate', '.feed-footer-note', '.platform-chip:not(.active)', '.platform-chip.active', '.cat-chip:not(.active)', '.sort-toggle', '.ba-title-btn', '.ba-sponsored', '.brand-title'])
         bad_m = [c for c in c_main if not c['ok']]
         check(len(c_main) >= 10 and not bad_m, f'v24: 다크 테마 메인 포털 주요 텍스트 대비 충족({len(c_main)}개 요소): 실패 {bad_m}')
         v24_page.locator('[data-testid="product-grid"] [data-testid="product-card"][data-id="p9"] .card-title').first.click()
@@ -4719,13 +4734,13 @@ def main():
         en_plat = v24_page.locator('[data-testid="platform-chip-all"]').inner_text().strip()
         en_meta = v24_page.evaluate("""() => ({brand: document.querySelector('.brand-title').innerText.trim(), sub: document.querySelector('.brand-sub').innerText.trim(),
             sort: document.querySelector('[data-testid="sort-toggle-label"]').innerText.trim(), footer: document.querySelector('.feed-footer-note').innerText,
-            price: document.querySelector('[data-testid="product-card"] .price').innerText.trim(), wallet: document.querySelector('[data-testid="wallet-chip"] .wallet-chip-label').innerText.trim(),
+            price: document.querySelector('[data-testid="product-card"] .price').innerText.trim(), wallet: document.querySelector('[data-testid="wallet-chip"]').getAttribute('aria-label').trim(),
             nav: Array.from(document.querySelectorAll('.nav-item .nav-label')).map(e => e.innerText.trim())})""")
         check(en_meta['brand'] == 'Sangsang Shopping' and en_meta['sub'] == 'Virtual Multi-Platform' and 'All' in en_plat and en_chips == ['All', 'Tech', 'Fashion', 'Food', 'Living', 'Appliances'],
               f"v24 EN: 헤더·플랫폼 칩·카테고리 칩 전환: brand={en_meta['brand']!r} platform={en_plat!r} cats={en_chips}")
         check(en_meta['sort'] == 'Sales High to low' and 'native ads' in en_meta['footer'] and 'virtual data' in en_meta['footer'] and en_meta['price'].endswith('KRW~') and '원' not in en_meta['price'],
               f"v24 EN: 정렬 드롭다운·피드 안내·통화 단위(KRW) 전환: sort={en_meta['sort']!r} price={en_meta['price']!r}")
-        check(en_meta['wallet'] == 'Sangsang Pay balance' and en_meta['nav'] == ['Shop', '🏛️ Dept.', '🛒 Cart', 'Wallet', 'Orders', 'Settings'], f"v24 EN: 헤더 지갑 라벨·하단 6탭 라벨 전환: {en_meta['nav']}")
+        check(en_meta['wallet'].startswith('Sangsang Pay balance ') and 'KRW' in en_meta['wallet'] and en_meta['nav'] == ['Shop', '🏛️ Dept.', '🛒 Cart', 'Orders', 'Wallet', 'Settings'], f"v24/v26 EN: 헤더 지갑 버튼 aria-label·하단 6탭 라벨 전환: {en_meta['wallet']!r} / {en_meta['nav']}")
         v24_page.locator('[data-testid="product-grid"] [data-testid="product-card"][data-id="p9"] .card-title').first.click()
         v24_page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000); v24_page.wait_for_timeout(420)
         en_det = v24_page.evaluate("""() => ({title: document.querySelector('#detail-layer .detail-header-title').innerText.trim(),
@@ -4766,7 +4781,7 @@ def main():
         check(ja['brand'] == 'サンサンショッピング' and ja['sub'] == '仮想マルチプラットフォーム' and 'すべて' in ja['all'] and ja['cats'] == ['すべて', 'テック', 'ファッション', '食品', 'リビング', '家電'],
               f"v24 JA: 헤더·플랫폼/카테고리 칩 전환: {ja['brand']!r} / {ja['cats']}")
         check(ja['sort'] == '販売量 高い順' and '仮想データ' in ja['footer'] and 'ネイティブ広告' in ja['footer'] and ja['price'].endswith('ウォン~') and '원' not in ja['price']
-              and ja['nav'] == ['ショップ', '🏛️ 百貨店', '🛒 カート', '給料・財布', '注文履歴', '設定'] and 'サンサンショッピング' in ja['ad'],
+              and ja['nav'] == ['ショップ', '🏛️ 百貨店', '🛒 カート', '注文履歴', '給料・財布', '設定'] and 'サンサンショッピング' in ja['ad'],
               f"v24 JA: 정렬·피드 안내·통화 단위(ウォン)·하단 탭·하단 광고 문구 전환: sort={ja['sort']!r} price={ja['price']!r} ad={ja['ad']!r}")
         wait_toasts_clear(v24_page); v24_page.wait_for_timeout(200)
         v24_page.evaluate("document.getElementById('main').scrollTop = 0"); v24_page.wait_for_timeout(180)
@@ -4796,7 +4811,7 @@ def main():
             sort: document.querySelector('[data-testid="sort-toggle-label"]').innerText.trim(), footer: document.querySelector('.feed-footer-note').innerText,
             price: document.querySelector('[data-testid="product-card"] .price').innerText.trim(), nav: Array.from(document.querySelectorAll('.nav-item .nav-label')).map(e => e.innerText.trim())})""")
         check(es['cats'] == ['Todo', 'Tecnología', 'Moda', 'Comida', 'Hogar', 'Electrodomésticos'] and es['sort'] == 'Ventas Mayor a menor' and 'datos virtuales' in es['footer']
-              and es['price'].endswith('KRW~') and es['nav'] == ['Tienda', '🏛️ Almacén', '🛒 Carrito', 'Salario', 'Pedidos', 'Ajustes'],
+              and es['price'].endswith('KRW~') and es['nav'] == ['Tienda', '🏛️ Almacén', '🛒 Carrito', 'Pedidos', 'Salario', 'Ajustes'],
               f"v24 ES: 카테고리 칩·정렬·피드 안내·통화 단위·하단 탭 전환: sort={es['sort']!r} nav={es['nav']}")
 
         # es → ko 수동 전환 · 기기 언어 자동 초기화
@@ -5132,7 +5147,251 @@ def main():
         v25_ctx.close()
 
         # ------------------------------------------------------------
-        print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v25) · 스크린샷')
+        print('\n[16h] v26: 상단 헤더 정렬 수정 · 잔액 로고 아이콘 버튼(금액 제거) · 장바구니 탭 잔액 · 하단 탭 순서')
+        V26_NAMES = {'ko': '상상 쇼핑', 'en': 'Sangsang Shopping', 'ja': 'サンサンショッピング', 'es': 'Sangsang Shopping'}
+        V26_SUBS = {'ko': '가상 멀티플랫폼', 'en': 'Virtual Multi-Platform', 'ja': '仮想マルチプラットフォーム', 'es': 'Multiplataforma virtual'}
+        V26_NAV = {
+            'ko': ['쇼핑', '🏛️ 백화점', '🛒 장바구니', '주문내역', '월급·지갑', '설정'],
+            'en': ['Shop', '🏛️ Dept.', '🛒 Cart', 'Orders', 'Wallet', 'Settings'],
+            'ja': ['ショップ', '🏛️ 百貨店', '🛒 カート', '注文履歴', '給料・財布', '設定'],
+            'es': ['Tienda', '🏛️ Almacén', '🛒 Carrito', 'Pedidos', 'Salario', 'Ajustes'],
+        }
+        V26_ARIA = {
+            'ko': '상상페이 잔액 3,117,200원',
+            'en': 'Sangsang Pay balance 3,117,200 KRW',
+            'ja': 'サンサンペイ残高 3,117,200ウォン',
+            'es': 'Saldo de Sangsang Pay 3,117,200 KRW',
+        }
+        V26_SHOTS = {
+            (390, 'en', 'dark'): '91-v26-header-en-dark.png',
+            (390, 'ko', 'light'): '92-v26-header-ko-light.png',
+            (390, 'ja', 'dark'): '93-v26-header-ja-dark.png',
+            (390, 'es', 'dark'): '94-v26-header-es-dark.png',
+        }
+        v26_header_js = """() => {
+            const h = document.getElementById('app-header');
+            const hr = h.getBoundingClientRect();
+            const brand = document.querySelector('.brand');
+            const gen = document.querySelector('[data-testid="generate-btn"]');
+            const chip = document.querySelector('[data-testid="wallet-chip"]');
+            const ti = document.querySelector('.brand-title'), su = document.querySelector('.brand-sub');
+            const svg = chip.querySelector('svg.pay-logo');
+            const cs = (el) => getComputedStyle(el);
+            const rect = (el) => { const r = el.getBoundingClientRect(); return {l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height}; };
+            const lines = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getClientRects().length; };
+            const rb = rect(brand), rs = rect(chip), rsvg = svg ? rect(svg) : null;
+            return {
+                headerSW: h.scrollWidth, headerCW: h.clientWidth, headerH: hr.height,
+                titleTA: cs(ti).textAlign, subTA: cs(su).textAlign, titleFS: cs(ti).fontSize, subFS: cs(su).fontSize,
+                titleWS: cs(ti).whiteSpace,
+                titleSW: ti.scrollWidth, titleCW: ti.clientWidth, subSW: su.scrollWidth, subCW: su.clientWidth,
+                titleLines: lines(ti), subLines: lines(su), titleText: ti.innerText.trim(), subText: su.innerText.trim(),
+                brandLeft: rb.l, titleLeft: rect(ti).l, subLeft: rect(su).l,
+                chipText: chip.innerText.trim(), chipSVG: chip.querySelectorAll('svg.pay-logo').length,
+                chipW: rs.w, chipH: rs.h, svgW: rsvg ? rsvg.w : 0, svgH: rsvg ? rsvg.h : 0,
+                chipSW: chip.scrollWidth, chipCW: chip.clientWidth, chipSH: chip.scrollHeight, chipCH: chip.clientHeight,
+                chipAria: chip.getAttribute('aria-label'), chipRadius: cs(chip).borderRadius,
+                chipInHeader: rs.l >= hr.left - 0.5 && rs.r <= hr.right + 0.5 && rs.t >= hr.top - 0.5 && rs.b <= hr.bottom + 0.5,
+                chipCenterDy: Math.abs((rs.t + rs.b) / 2 - (hr.top + hr.bottom) / 2),
+                brandCenterDy: Math.abs((rb.t + rb.b) / 2 - (hr.top + hr.bottom) / 2),
+                gapBrandGen: gen ? rect(gen).l - rb.r : 999,
+                gapGenChip: gen ? rs.l - rect(gen).r : rs.l - rb.r,
+                headerText: h.innerText.trim(),
+                nav: Array.from(document.querySelectorAll('.nav-item .nav-label')).map(e => e.innerText.trim()),
+                navIds: Array.from(document.querySelectorAll('.nav-item')).map(e => e.getAttribute('data-testid')),
+            };
+        }"""
+        v26_matrix = [(vp, lang, theme) for vp in (360, 390) for lang in ('ko', 'en', 'ja', 'es') for theme in ('light', 'dark')]
+        for (vp, lang, theme) in v26_matrix:
+            v26_ctx = browser.new_context(viewport={'width': vp, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+            add_fixture_address(v26_ctx)
+            v26_err = []
+            v26_page = v26_ctx.new_page()
+            v26_page.on('pageerror', lambda e, _err=v26_err: _err.append(f'pageerror: {e}'))
+            v26_page.on('console', lambda m, _err=v26_err: _err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+            v26_page.goto(base_url, wait_until='load')
+            v26_page.wait_for_selector('#job-layer.active [data-testid="job-modal"]', timeout=5000)
+            v26_page.click('[data-job-id="newbie"]'); v26_page.wait_for_timeout(90)
+            v26_page.click('[data-testid="confirm-job-btn"]'); v26_page.wait_for_timeout(320)
+            v26_page.click('[data-testid="nav-settings"]'); v26_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26_page.wait_for_timeout(120)
+            if lang != 'ko':
+                v26_page.click(f'[data-testid="lang-option-{lang}"]'); v26_page.wait_for_timeout(200)
+            if theme == 'dark':
+                v26_page.click('[data-testid="theme-option-dark"]'); v26_page.wait_for_timeout(160)
+            v26_page.click('[data-testid="nav-shop"]'); v26_page.wait_for_timeout(300)
+            wait_toasts_clear(v26_page); v26_page.wait_for_timeout(60)
+            hdr = v26_page.evaluate(v26_header_js)
+            tag = f'{vp}px {lang} {theme}'
+            check(hdr['headerSW'] <= hdr['headerCW'] and abs(hdr['headerH'] - 54) <= 1
+                  and hdr['titleTA'] == 'left' and hdr['subTA'] == 'left' and hdr['titleWS'] == 'nowrap'
+                  and hdr['titleLines'] == 1 and hdr['subLines'] == 1
+                  and hdr['titleSW'] <= hdr['titleCW'] + 1 and hdr['subSW'] <= hdr['subCW'] + 1
+                  and hdr['titleText'] == V26_NAMES[lang] and hdr['subText'] == V26_SUBS[lang]
+                  and hdr['titleLeft'] >= hdr['brandLeft'] and abs(hdr['titleLeft'] - hdr['subLeft']) <= 0.5,
+                  f"v26 헤더 {tag}: 타이틀·부제 왼쪽 정렬(text-align: left)·1줄·클리핑 0 — title {hdr['titleFS']} ({hdr['titleSW']}/{hdr['titleCW']}), sub {hdr['subFS']} ({hdr['subSW']}/{hdr['subCW']}), header {hdr['headerSW']}/{hdr['headerCW']}, 높이 {hdr['headerH']}px")
+            check(hdr['chipText'] == '' and hdr['chipSVG'] == 1 and hdr['svgW'] >= 17 and hdr['svgH'] >= 17
+                  and abs(hdr['chipW'] - hdr['chipH']) <= 1 and hdr['chipH'] >= 30 and hdr['chipRadius'] == '50%'
+                  and hdr['chipAria'] == V26_ARIA[lang] and hdr['chipInHeader']
+                  and hdr['chipSW'] <= hdr['chipCW'] and hdr['chipSH'] <= hdr['chipCH']
+                  and hdr['chipCenterDy'] <= 1.2 and hdr['brandCenterDy'] <= 1.2,
+                  f"v26 헤더 {tag}: 우측 잔액 버튼은 상상페이 로고 SVG 아이콘만(원형 {hdr['chipW']:.0f}×{hdr['chipH']:.0f} · svg {hdr['svgW']:.0f}px · 가시 텍스트 {hdr['chipText']!r}) · aria-label {hdr['chipAria']!r} · 헤더 안 · 수직 중앙")
+            hdr_low = hdr['headerText'].lower()
+            hdr_digits = re.findall(r'\d', hdr['headerText'])
+            check(all(tok not in hdr_low for tok in ('balance', '잔액', '残高', 'saldo')) and not hdr_digits,
+                  f"v26 헤더 {tag}: 상단 헤더 가시 텍스트에 BALANCE/잔액/残高/Saldo·금액 숫자 0 — {hdr['headerText'].replace(chr(10), ' | ')!r}")
+            check(hdr['gapBrandGen'] >= -0.5 and hdr['gapGenChip'] >= -0.5 and hdr['gapGenChip'] >= 0,
+                  f"v26 헤더 {tag}: 요소 겹침 0 — brand→✨ {hdr['gapBrandGen']:.1f}px · ✨→잔액 아이콘 {hdr['gapGenChip']:.1f}px")
+            check(hdr['nav'] == V26_NAV[lang] and hdr['navIds'] == ['nav-shop', 'nav-dept', 'nav-cart', 'nav-orders', 'nav-wallet', 'nav-settings'],
+                  f"v26 하단 탭 순서 {tag}: {hdr['nav']} (지갑 탭이 오른쪽에서 두 번째 = 설정 바로 왼쪽)")
+            shot_name = V26_SHOTS.get((vp, lang, theme))
+            if shot_name:
+                wait_toasts_clear(v26_page); v26_page.wait_for_timeout(140)
+                shot_path = os.path.join(SHOTS, shot_name)
+                v26_page.screenshot(path=shot_path); shots_to_verify.append(shot_path)
+            if (vp, lang, theme) == (390, 'ko', 'light'):
+                # 헤더 잔액 아이콘 버튼 클릭 → 지갑 탭 이동(기존 클릭 동작 유지)
+                v26_page.click('[data-testid="wallet-chip"]'); v26_page.wait_for_timeout(300)
+                check('active' in (v26_page.get_attribute('[data-testid="nav-wallet"]', 'class') or '')
+                      and v26_page.locator('[data-testid="wallet-balance"]').count() == 1
+                      and v26_page.inner_text('[data-testid="wallet-balance"]') == '3,117,200원'
+                      and v26_page.evaluate("document.querySelectorAll('#app-header svg.pay-logo').length") == 1,
+                      'v26: 헤더 잔액 아이콘 버튼 클릭 → 월급·지갑 탭 이동 · 지갑 화면 잔액 표시(기존 클릭 동작 유지)')
+                check('3,117,200' not in v26_page.inner_text('#app-header'),
+                      'v26: 월급·지갑 탭에서도 상단 헤더에는 금액 텍스트 없음')
+            check(not v26_err, f'v26 헤더 {tag}: 콘솔/페이지 에러 0건: {v26_err[:2]}')
+            v26_ctx.close()
+
+        # 430px 넓은 모바일 폭에서도 English/日本語 헤더 정렬·1줄 확인
+        for (lang430, theme430) in (('en', 'dark'), ('ja', 'light')):
+            w430_ctx = browser.new_context(viewport={'width': 430, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+            add_fixture_address(w430_ctx)
+            w430_page = w430_ctx.new_page()
+            w430_page.goto(base_url, wait_until='load')
+            w430_page.wait_for_selector('#job-layer.active [data-testid="job-modal"]', timeout=5000)
+            w430_page.click('[data-job-id="newbie"]'); w430_page.wait_for_timeout(90)
+            w430_page.click('[data-testid="confirm-job-btn"]'); w430_page.wait_for_timeout(320)
+            w430_page.click('[data-testid="nav-settings"]'); w430_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); w430_page.wait_for_timeout(120)
+            w430_page.click(f'[data-testid="lang-option-{lang430}"]'); w430_page.wait_for_timeout(200)
+            if theme430 == 'dark':
+                w430_page.click('[data-testid="theme-option-dark"]'); w430_page.wait_for_timeout(160)
+            w430_page.click('[data-testid="nav-shop"]'); w430_page.wait_for_timeout(280)
+            h430 = w430_page.evaluate(v26_header_js)
+            check(h430['headerSW'] <= h430['headerCW'] and h430['titleLines'] == 1 and h430['subLines'] == 1
+                  and h430['titleSW'] <= h430['titleCW'] + 1 and h430['subSW'] <= h430['subCW'] + 1
+                  and h430['titleTA'] == 'left' and h430['chipText'] == '' and h430['chipAria'] == V26_ARIA[lang430],
+                  f"v26 헤더 430px {lang430} {theme430}: 가로 넘침 0 · 타이틀 {h430['titleFS']} 1줄 · 아이콘 전용 버튼({h430['chipW']:.0f}px)")
+            w430_ctx.close()
+
+        # 장바구니 탭 본문 상상페이 잔액 카드 + 다른 탭 금액 비노출 + 결제 가능/부족 연동 · 스크린샷 95
+        v26c_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        add_fixture_address(v26c_ctx)
+        v26c_err = []
+        v26c_page = v26c_ctx.new_page()
+        v26c_page.on('pageerror', lambda e: v26c_err.append(f'pageerror: {e}'))
+        v26c_page.on('console', lambda m: v26c_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+        v26c_page.goto(base_url, wait_until='load')
+        v26c_page.wait_for_selector('#job-layer.active [data-testid="job-modal"]', timeout=5000)
+        v26c_page.click('[data-job-id="newbie"]'); v26c_page.wait_for_timeout(90)
+        v26c_page.click('[data-testid="confirm-job-btn"]'); v26c_page.wait_for_timeout(320)
+        wait_toasts_clear(v26c_page); v26c_page.wait_for_timeout(80)
+
+        # 1) 상품 상세 → 장바구니 담기
+        v26c_page.locator('[data-testid="product-grid"] [data-testid="product-card"][data-id="p9"] .card-title').first.click()
+        v26c_page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000); v26c_page.wait_for_timeout(240)
+        v26c_page.locator('#detail-layer.active [data-testid="offer-row"][data-pid-test="nava"]').click(); v26c_page.wait_for_timeout(200)
+        v26c_page.click('#detail-layer.active [data-testid="detail-add-cart-btn"]'); v26c_page.wait_for_timeout(240)
+        v26c_page.locator('.detail-header [data-action="close-detail"]').first.click(); v26c_page.wait_for_timeout(240)
+        wait_toasts_clear(v26c_page); v26c_page.wait_for_timeout(80)
+
+        v26c_page.click('[data-testid="nav-cart"]'); v26c_page.wait_for_timeout(360)
+        v26c_cart_js = """() => {
+            const c = document.querySelector('[data-testid="cart-pay-balance"]');
+            if (!c) return null;
+            const r = c.getBoundingClientRect();
+            const cs = getComputedStyle(c);
+            const amt = c.querySelector('[data-testid="cart-pay-balance-amount"]');
+            const label = c.querySelector('.cpb-label');
+            const st = c.querySelector('[data-testid="cart-pay-balance-status"]');
+            const rs = c.querySelector('svg.pay-logo').getBoundingClientRect();
+            return {text: c.innerText.replace(/\\n/g, ' | ').trim(), w: r.width, sw: c.scrollWidth, cw: c.clientWidth, h: r.height,
+                    enough: c.getAttribute('data-enough'), bg: cs.backgroundColor, bi: cs.backgroundImage,
+                    amount: amt.innerText.trim(), amountColor: getComputedStyle(amt).color,
+                    amountSW: amt.scrollWidth, amountCW: amt.clientWidth, labelSW: label.scrollWidth, labelCW: label.clientWidth,
+                    status: st ? st.innerText.trim() : '', statusColor: st ? getComputedStyle(st).color : '',
+                    svg: c.querySelectorAll('svg.pay-logo').length, svgW: rs.width, svgH: rs.height};
+        }"""
+        v26c = v26c_page.evaluate(v26c_cart_js)
+        v26c_final = v26c_page.inner_text('[data-testid="cart-final-total"]')
+        check(v26c is not None and '상상페이 잔액' in v26c['text'] and v26c['amount'] == '3,117,200원' and v26c['svg'] == 1 and v26c['svgW'] >= 18
+              and v26c['enough'] == 'true' and v26c['status'] == '결제 가능' and v26c['text'] == '상상페이 잔액 | 3,117,200원 | 결제 가능'
+              and v26c['sw'] <= v26c['cw'] and v26c['amountSW'] <= v26c['amountCW'] and v26c['labelSW'] <= v26c['labelCW'],
+              f"v26 장바구니: 본문 상단에 상상페이 잔액 한 줄 카드(로고 SVG {v26c['svgW']:.0f}px + 라벨 + 3,117,200원 + 결제 가능 배지) · 장바구니 결제금액 {v26c_final} 대비 잔액 충분: {v26c['text']}")
+        check(v26c_page.inner_text('[data-testid="wallet-chip"]') == '' and v26c_page.locator('[data-testid="wallet-chip"] svg.pay-logo').count() == 1
+              and '3,117,200' not in v26c_page.inner_text('#app-header'),
+              'v26 장바구니 탭에서도 상단 헤더는 로고 아이콘만(금액 텍스트 0) — 금액은 장바구니 본문에만 표시')
+
+        # 2) 다크 테마 장바구니 잔액 카드 + 스크린샷 95
+        v26c_page.click('[data-testid="nav-settings"]'); v26c_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26c_page.wait_for_timeout(180)
+        v26c_page.click('[data-testid="theme-option-dark"]'); v26c_page.wait_for_timeout(220)
+        check('3,117,200' not in v26c_page.inner_text('#app') and '잔액' not in v26c_page.inner_text('[data-testid="settings-screen"]'),
+              'v26 설정 탭: 상상페이 잔액 금액·잔액 문구 노출 0')
+        v26c_page.click('[data-testid="nav-cart"]'); v26c_page.wait_for_timeout(340)
+        v26c_dark = v26c_page.evaluate(v26c_cart_js)
+        check(v26c_page.evaluate("document.documentElement.dataset.theme") == 'dark' and v26c_dark is not None
+              and v26c_dark['bg'] == 'rgb(23, 30, 43)' and v26c_dark['text'] == '상상페이 잔액 | 3,117,200원 | 결제 가능',
+              f"v26 장바구니 다크: 잔액 카드 다크 배경 {v26c_dark['bg']} · 텍스트 {v26c_dark['text']}")
+        wait_toasts_clear(v26c_page); v26c_page.wait_for_timeout(140)
+        shot95 = os.path.join(SHOTS, '95-v26-cart-balance-dark.png')
+        v26c_page.screenshot(path=shot95); shots_to_verify.append(shot95)
+
+        # 3) English(가장 긴 라벨) 390px·360px 에서도 잔액 카드 한 줄·넘침 0
+        v26c_page.click('[data-testid="nav-settings"]'); v26c_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26c_page.wait_for_timeout(160)
+        v26c_page.click('[data-testid="lang-option-en"]'); v26c_page.wait_for_timeout(220)
+        v26c_page.click('[data-testid="nav-cart"]'); v26c_page.wait_for_timeout(320)
+        v26c_en390 = v26c_page.evaluate(v26c_cart_js)
+        v26c_page.set_viewport_size({'width': 360, 'height': 844}); v26c_page.wait_for_timeout(220)
+        v26c_en360 = v26c_page.evaluate(v26c_cart_js)
+        check(v26c_en390['text'] == 'Pay balance | 3,117,200 KRW | Ready to pay' and v26c_en390['sw'] <= v26c_en390['cw']
+              and v26c_en360['sw'] <= v26c_en360['cw'] and v26c_en360['amountSW'] <= v26c_en360['amountCW'] and v26c_en360['labelSW'] <= v26c_en360['labelCW'] + 1
+              and 'Pay balance' in v26c_en360['text'] and '3,117,200 KRW' in v26c_en360['text'],
+              f"v26 장바구니 EN 390/360: 잔액 카드 한 줄 넘침 0 — 390 {v26c_en390['text']} · 360 {v26c_en360['text']}")
+        v26c_page.set_viewport_size({'width': 390, 'height': 844}); v26c_page.wait_for_timeout(160)
+        v26c_page.click('[data-testid="nav-settings"]'); v26c_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26c_page.wait_for_timeout(140)
+        v26c_page.click('[data-testid="lang-option-ko"]'); v26c_page.wait_for_timeout(200)
+        v26c_page.click('[data-testid="nav-shop"]'); v26c_page.wait_for_timeout(260)
+
+        # 4) 다른 탭(쇼핑·백화점·주문내역·설정)에는 상상페이 잔액 금액이 보이지 않음 · 지갑 탭 본문은 유지
+        v26_leak = {}
+        v26_leak['shop'] = '3,117,200' in v26c_page.inner_text('#app')
+        v26c_page.locator('[data-testid="nav-dept"]').click(); v26c_page.wait_for_timeout(300)
+        v26_leak['dept'] = '3,117,200' in v26c_page.inner_text('#app')
+        v26c_page.locator('[data-testid="nav-orders"]').click(); v26c_page.wait_for_timeout(300)
+        v26_leak['orders'] = '3,117,200' in v26c_page.inner_text('#app')
+        v26c_page.click('[data-testid="nav-settings"]'); v26c_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26c_page.wait_for_timeout(200)
+        v26_leak['settings'] = '3,117,200' in v26c_page.inner_text('#app')
+        v26c_page.click('[data-testid="nav-wallet"]'); v26c_page.wait_for_timeout(300)
+        v26_wallet_txt = v26c_page.inner_text('[data-testid="wallet-balance"]')
+        check(not any(v26_leak.values()) and v26_wallet_txt == '3,117,200원' and v26c_page.locator('[data-testid="wallet-chip"] svg.pay-logo').count() == 1,
+              f"v26: 쇼핑·백화점·주문내역·설정 탭에 상상페이 잔액 금액 0 (탭별 노출 {v26_leak}) · 지갑 탭 본문 잔액 {v26_wallet_txt} 유지 · 헤더는 아이콘만")
+
+        # 5) 잔액 부족 시 장바구니 잔액 카드가 '부족' 배지로 연동
+        v26c_page.evaluate("""() => { const k = 'imaginary-shopping-v1'; const s = JSON.parse(localStorage.getItem(k) || '{}'); s.balance = 1000; localStorage.setItem(k, JSON.stringify(s)); }""")
+        v26c_page.reload(wait_until='load'); v26c_page.wait_for_timeout(520)
+        if v26c_page.locator('#addr-layer.active').count() > 0:
+            v26c_page.click('[data-testid="address-skip-btn"]'); v26c_page.wait_for_timeout(200)
+        v26c_page.click('[data-testid="nav-cart"]'); v26c_page.wait_for_timeout(340)
+        v26c_short = v26c_page.evaluate(v26c_cart_js)
+        v26c_final_short = v26c_page.inner_text('[data-testid="cart-final-total"]')
+        check(v26c_short['enough'] == 'false' and v26c_short['amount'] == '1,000원' and '부족' in v26c_short['status']
+              and v26c_short['amountColor'] != v26c_dark['amountColor'] and v26c_short['sw'] <= v26c_short['cw'],
+              f"v26 장바구니 잔액 부족 연동: 잔액 {v26c_short['amount']} < 결제금액 {v26c_final_short} → 배지 {v26c_short['status']!r} · 금액 강조색 변경 {v26c_short['amountColor']}")
+        check(v26c_page.get_attribute('[data-testid="wallet-chip"]', 'aria-label') == '상상페이 잔액 1,000원' and v26c_page.inner_text('[data-testid="wallet-chip"]') == '',
+              'v26: 잔액 변경 후 헤더 아이콘 버튼은 금액 없이 aria-label만 1,000원으로 갱신')
+        check(not v26c_err, f'v26 장바구니 잔액 컨텍스트 콘솔/페이지 에러 0건: {v26c_err[:2]}')
+        v26c_ctx.close()
+
+        # ------------------------------------------------------------
+        print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v26) · 스크린샷')
         page.wait_for_timeout(290)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -5145,12 +5404,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일·주소 검색(Daum/Nominatim)만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v25')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v26')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, galleryCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v24')) {
-                const c = await caches.open('is-cache-v24');
+            if (keys.includes('is-cache-v26')) {
+                const c = await caches.open('is-cache-v26');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -5177,7 +5436,7 @@ def main():
                        'hasDelivery': bool(_s1.get('hasDelivery') or sw_info.get('hasDelivery')),
                        'hasLeaflet': bool(_s1.get('hasLeaflet') or sw_info.get('hasLeaflet')),
                        'controlled': bool(_s1.get('controlled') or sw_info.get('controlled'))}
-        check('is-cache-v25' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v25 교체: {sw_info["keys"]}')
+        check('is-cache-v26' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v26 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")

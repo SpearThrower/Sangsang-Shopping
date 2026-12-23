@@ -1,5 +1,6 @@
 /* ============================================================
    상상 쇼핑 — i18n (한국어 · English · 日本語 · Español)
+   v26: 상단 헤더 잔액 필 — BALANCE 라벨 제거·상상페이 로고 아이콘 접근성 라벨 4개국어 문구
    v25: 배송지 등록·주소 검색(Daum/Nominatim)·좌표 확인 4개국어 문구
    v24: 설정 탭 언어 전환 · 기기 언어 자동 감지 · 앱 정보/약관 문구
    - 사용자가 수동으로 고른 기록(localStorage 'imaginary-shopping-lang')이 없으면
@@ -11,8 +12,8 @@
 
   const SUPPORTED = ['ko', 'en', 'ja', 'es'];
   const STORAGE_KEY = 'imaginary-shopping-lang';
-  const APP_VERSION = 'v25';
-  const CACHE_VERSION = 'is-cache-v25';
+  const APP_VERSION = 'v26';
+  const CACHE_VERSION = 'is-cache-v26';
   const LANG_LABELS = { ko: '한국어', en: 'English', ja: '日本語', es: 'Español' };
 
   /* ---------- UI 문구 사전 ---------- */
@@ -33,6 +34,7 @@
       'nav.aria': '하단 메뉴',
       'header.generateAria': '새 가상 브랜드·신상 생성',
       'header.walletBalance': '상상페이 잔액',
+      'header.walletAria': '상상페이 잔액 {amount}',
       'header.sangsangpay': '상상페이',
       'header.backPortal': '← 상상 포털',
       'header.backPortalAria': '상상 포털로 돌아가기',
@@ -213,6 +215,9 @@
       'cart.title': '🛒 장바구니',
       'cart.count': '{n}개 담김',
       'cart.infoAria': '장바구니 안내',
+      'cart.payBalance': '상상페이 잔액',
+      'cart.payEnough': '결제 가능',
+      'cart.payShort': '{amount} 부족',
       'cart.emptyTitle': '{name} 장바구니가 비었어요',
       'cart.emptyDesc': '오픈마켓·번개전자 상품을 담아 한 번에 합산 결제해 보세요.<br>백화점 상품은 장바구니 대신 VIP 즉시 결제만 제공됩니다.',
       'cart.goShop': '쇼핑하러 가기',
@@ -507,6 +512,7 @@
       'nav.aria': 'Bottom menu',
       'header.generateAria': 'Generate a new virtual brand and product',
       'header.walletBalance': 'Sangsang Pay balance',
+      'header.walletAria': 'Sangsang Pay balance {amount}',
       'header.sangsangpay': 'Sangsang Pay',
       'header.backPortal': '← Sangsang Portal',
       'header.backPortalAria': 'Back to Sangsang Portal',
@@ -687,6 +693,9 @@
       'cart.title': '🛒 Cart',
       'cart.count': '{n} in cart',
       'cart.infoAria': 'Cart guide',
+      'cart.payBalance': 'Pay balance',
+      'cart.payEnough': 'Ready to pay',
+      'cart.payShort': '{amount} short',
       'cart.emptyTitle': '{name} cart is empty',
       'cart.emptyDesc': 'Add marketplace or Lightning items and check out together.<br>Department store items offer VIP instant checkout only.',
       'cart.goShop': 'Go shopping',
@@ -981,6 +990,7 @@
       'nav.aria': 'ボトムメニュー',
       'header.generateAria': '新しい仮想ブランド・新商品を生成',
       'header.walletBalance': 'サンサンペイ残高',
+      'header.walletAria': 'サンサンペイ残高 {amount}',
       'header.sangsangpay': 'サンサンペイ',
       'header.backPortal': '← サンサンポータル',
       'header.backPortalAria': 'サンサンポータルに戻る',
@@ -1161,6 +1171,9 @@
       'cart.title': '🛒 カート',
       'cart.count': '{n}点入り',
       'cart.infoAria': 'カートの案内',
+      'cart.payBalance': 'サンサンペイ残高',
+      'cart.payEnough': '支払い可能',
+      'cart.payShort': '{amount}不足',
       'cart.emptyTitle': '{name} のカートは空です',
       'cart.emptyDesc': 'オープンマーケット・Lightning の商品を入れてまとめて支払えます。<br>百貨店の商品はカートに入らず VIP 即時支払いのみです。',
       'cart.goShop': 'ショッピングへ',
@@ -1455,6 +1468,7 @@
       'nav.aria': 'Menú inferior',
       'header.generateAria': 'Crear una nueva marca y producto virtual',
       'header.walletBalance': 'Saldo de Sangsang Pay',
+      'header.walletAria': 'Saldo de Sangsang Pay {amount}',
       'header.sangsangpay': 'Sangsang Pay',
       'header.backPortal': '← Portal Sangsang',
       'header.backPortalAria': 'Volver al Portal Sangsang',
@@ -1635,6 +1649,9 @@
       'cart.title': '🛒 Carrito',
       'cart.count': '{n} en el carrito',
       'cart.infoAria': 'Guía del carrito',
+      'cart.payBalance': 'Saldo',
+      'cart.payEnough': 'Listo para pagar',
+      'cart.payShort': 'Faltan {amount}',
       'cart.emptyTitle': 'El carrito de {name} está vacío',
       'cart.emptyDesc': 'Añade artículos del marketplace o de Lightning y paga todo junto.<br>Los artículos del gran almacén solo ofrecen pago VIP inmediato.',
       'cart.goShop': 'Ir de compras',
@@ -1919,7 +1936,7 @@
     ko: {
       terms: `
         <h4>상상 쇼핑 이용약관</h4>
-        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v25</p>
+        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v26</p>
         <ol>
           <li><b>목적</b> — 이 약관은 상상 쇼핑(이하 "앱")이 제공하는 100% 가상 쇼핑 시뮬레이션 서비스의 이용 조건을 정합니다.</li>
           <li><b>가상 서비스의 성격</b> — 앱의 모든 쇼핑몰·브랜드·상품·가격·할인·쿠폰·리뷰·판매량·결제·배송은 재미와 체험을 위한 가상 데이터이며 실제 상품 판매·금전 결제·배송·계약은 일어나지 않습니다. 상상페이와 월급은 실제 화폐나 포인트로 교환되지 않습니다.</li>
@@ -1931,7 +1948,7 @@
         </ol>`,
       privacy: `
         <h4>상상 쇼핑 개인정보처리방침</h4>
-        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v25</p>
+        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v26</p>
         <ol>
           <li><b>저장하는 항목</b> — 직업 선택·가상 월급·상상페이 잔액·장바구니·주문·찜·쿠폰·리뷰·배송 상태·테마·언어 설정.</li>
           <li><b>저장 방법과 위치</b> — 위 정보는 이용자 기기의 브라우저 저장소(localStorage)에만 저장되며 별도 회원가입이나 서버 계정이 없습니다.</li>
@@ -1949,12 +1966,12 @@
           <li><b>OSRM 공개 라우팅 서버</b> — 실도로 경로 시뮬레이션용</li>
           <li><b>상상 쇼핑</b> 화면·가상 브랜드·상품 데이터·이미지 — © 2026 Sangsang Shopping 가상 데모</li>
         </ul>
-        <p class="legal-meta">문의: GitHub 저장소 <b>SpearThrower/Sangsang-Shopping</b>의 Issues 탭 · 앱 이름 상상 쇼핑(Sangsang Shopping) · 버전 v25 · 캐시 is-cache-v25</p>`
+        <p class="legal-meta">문의: GitHub 저장소 <b>SpearThrower/Sangsang-Shopping</b>의 Issues 탭 · 앱 이름 상상 쇼핑(Sangsang Shopping) · 버전 v26 · 캐시 is-cache-v26</p>`
     },
     en: {
       terms: `
         <h4>Sangsang Shopping Terms of Service</h4>
-        <p class="legal-meta">Effective December 23, 2026 · Version v25</p>
+        <p class="legal-meta">Effective December 23, 2026 · Version v26</p>
         <ol>
           <li><b>Purpose</b> — These terms set the conditions for using the 100% virtual shopping simulation service provided by Sangsang Shopping ("the app").</li>
           <li><b>Nature of the service</b> — Every shop, brand, product, price, discount, coupon, review, sales figure, payment and delivery in the app is virtual data for fun and experience. No real sale, payment, shipment or contract takes place. Sangsang Pay and salaries cannot be exchanged for real money or points.</li>
@@ -1966,7 +1983,7 @@
         </ol>`,
       privacy: `
         <h4>Sangsang Shopping Privacy Policy</h4>
-        <p class="legal-meta">Effective December 23, 2026 · Version v25</p>
+        <p class="legal-meta">Effective December 23, 2026 · Version v26</p>
         <ol>
           <li><b>What we store</b> — Selected job, virtual salary, Sangsang Pay balance, cart, orders, wishlist, coupons, reviews, delivery state, theme and language settings.</li>
           <li><b>How and where</b> — The information above is stored only in your device's browser storage (localStorage). There is no sign-up or server account.</li>
@@ -1984,12 +2001,12 @@
           <li><b>OSRM public routing server</b> — for real-road route simulation</li>
           <li><b>Sangsang Shopping</b> screens, virtual brands, product data and images — © 2026 Sangsang Shopping virtual demo</li>
         </ul>
-        <p class="legal-meta">Contact: Issues tab of the GitHub repository <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Version v25 · Cache is-cache-v25</p>`
+        <p class="legal-meta">Contact: Issues tab of the GitHub repository <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Version v26 · Cache is-cache-v26</p>`
     },
     ja: {
       terms: `
         <h4>サンサンショッピング 利用規約</h4>
-        <p class="legal-meta">施行日 2026年12月23日 · バージョン v25</p>
+        <p class="legal-meta">施行日 2026年12月23日 · バージョン v26</p>
         <ol>
           <li><b>目的</b> — 本規約は、サンサンショッピング（以下「本アプリ」）が提供する100%仮想ショッピングシミュレーションサービスの利用条件を定めます。</li>
           <li><b>仮想サービスの性質</b> — 本アプリのすべてのショップ・ブランド・商品・価格・割引・クーポン・レビュー・販売量・支払い・配送はお楽しみと体験のための仮想データであり、実際の商品販売・金銭支払い・配送・契約は発生しません。サンサンペイと給料は実際の通貨やポイントに交換できません。</li>
@@ -2001,7 +2018,7 @@
         </ol>`,
       privacy: `
         <h4>サンサンショッピング プライバシーポリシー</h4>
-        <p class="legal-meta">施行日 2026年12月23日 · バージョン v25</p>
+        <p class="legal-meta">施行日 2026年12月23日 · バージョン v26</p>
         <ol>
           <li><b>保存する項目</b> — 選択した職業・仮想給料・サンサンペイ残高・カート・注文・お気に入り・クーポン・レビュー・配送状態・テーマ・言語設定。</li>
           <li><b>保存方法と場所</b> — 上記の情報は利用者の端末のブラウザ保存領域（localStorage）にのみ保存され、会員登録やサーバーアカウントはありません。</li>
@@ -2019,12 +2036,12 @@
           <li><b>OSRM 公開ルーティングサーバー</b> — 実道路ルートのシミュレーション用</li>
           <li><b>サンサンショッピング</b>の画面・仮想ブランド・商品データ・画像 — © 2026 Sangsang Shopping 仮想デモ</li>
         </ul>
-        <p class="legal-meta">お問い合わせ: GitHub リポジトリ <b>SpearThrower/Sangsang-Shopping</b> の Issues タブ · アプリ名 サンサンショッピング · バージョン v25 · キャッシュ is-cache-v25</p>`
+        <p class="legal-meta">お問い合わせ: GitHub リポジトリ <b>SpearThrower/Sangsang-Shopping</b> の Issues タブ · アプリ名 サンサンショッピング · バージョン v26 · キャッシュ is-cache-v26</p>`
     },
     es: {
       terms: `
         <h4>Términos de servicio de Sangsang Shopping</h4>
-        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v25</p>
+        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v26</p>
         <ol>
           <li><b>Objeto</b> — Estos términos fijan las condiciones de uso del servicio de simulación de compras 100% virtual de Sangsang Shopping («la app»).</li>
           <li><b>Naturaleza del servicio</b> — Todas las tiendas, marcas, productos, precios, descuentos, cupones, reseñas, cifras de ventas, pagos y envíos son datos virtuales por diversión y experiencia. No hay venta, pago, envío ni contrato real. Sangsang Pay y el salario no se cambian por dinero ni puntos reales.</li>
@@ -2036,7 +2053,7 @@
         </ol>`,
       privacy: `
         <h4>Política de privacidad de Sangsang Shopping</h4>
-        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v25</p>
+        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v26</p>
         <ol>
           <li><b>Qué guardamos</b> — Trabajo elegido, salario virtual, saldo de Sangsang Pay, carrito, pedidos, favoritos, cupones, reseñas, estado de envío, tema e idioma.</li>
           <li><b>Cómo y dónde</b> — Esa información se guarda solo en el almacenamiento del navegador de tu dispositivo (localStorage). No hay registro ni cuenta en servidor.</li>
@@ -2054,7 +2071,7 @@
           <li><b>Servidor público de enrutado OSRM</b> — para simular rutas por carreteras reales</li>
           <li>Pantallas, marcas virtuales, datos de producto e imágenes de <b>Sangsang Shopping</b> — © 2026 Sangsang Shopping demo virtual</li>
         </ul>
-        <p class="legal-meta">Contacto: pestaña Issues del repositorio de GitHub <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Versión v25 · Caché is-cache-v25</p>`
+        <p class="legal-meta">Contacto: pestaña Issues del repositorio de GitHub <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Versión v26 · Caché is-cache-v26</p>`
     }
   };
 

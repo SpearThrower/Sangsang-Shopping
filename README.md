@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v25
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v26
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -113,9 +113,10 @@ python3 -m http.server 8080
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(159장)
 - 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.jpg` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
 - 외부 네트워크 사용은 OSRM 라우팅 · OpenStreetMap 타일 · 주소 검색/좌표 확인 시 Daum 우편번호(카카오)와 OpenStreetMap Nominatim뿐
-- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v25`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
+- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v26`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
 - v24: 하단 **설정** 탭(테마 라이트/다크/기기 설정 자동 · 언어 기기 언어 자동/한국어/English/日本語/Español · 앱 정보/이용약관/개인정보처리방침/오픈소스·라이선스·문의) · `i18n.js` 4개국어 자동 감지·즉시 전환 · `html[data-theme="dark"]` 다크 테마
 - v25: 고정 가상 배송지 제거 · 첫 실행 **배송지 등록** 모달(도로명/우편번호 **Daum Postcode embed** + OpenStreetMap Nominatim 폴백 검색 · 상세주소 · 정확한 좌표 미니맵 확인 · `localStorage.shippingAddress`) · 전국 물류 허브/지역거점 30곳 · 도착지 최근접 지역거점 경유 OSRM 실도로 경로 · 설정 탭 **배송지 관리** · 결제창/주문내역/배송 지도에 입력 주소 표시
+- v26: 상단 헤더 정렬 수정(브랜드 타이틀·부제 **왼쪽 정렬**·한 줄 고정·클리핑 0) · 우측 잔액 버튼에서 BALANCE 라벨·금액 텍스트 제거 → **상상페이 로고 SVG 아이콘 전용 원형 버튼**(aria-label에 잔액 유지) · **상상페이 잔액은 장바구니 탭 본문에서만**(로고 + 잔액 + 결제 가능/부족 배지) · 하단 탭 순서 **쇼핑·백화점·장바구니·주문내역·월급·지갑·설정**(지갑 탭이 오른쪽에서 두 번째)
 
 ### 9. v10 합법 광고 4종 (Google AdSense · AdMob 체험 시뮬레이터)
 모든 광고는 실제 광고 요청·수익 없이 정책과 UX를 체험하는 **가상 광고 슬롯**이며, 표시광고법·AdSense·AdMob·다크패턴 규제 원칙을 반영했습니다.
@@ -252,10 +253,17 @@ python3 -m http.server 8080
 - **4개국어·다크 테마**: 배송지 등록/관리·주소 검색·안내 문구를 한국어/English/日本語/Español로 번역하고 `html[data-theme="dark"]`에서 모달·카드·입력·결제창 배송지 행 스타일을 맞췄습니다.
 - **검증**: `tests/test_app.py` **1,048 checks passed / 0 failed**(기존 v1~v24 회귀에는 테스트용 초기 `shippingAddress` fixture 적용 · v25 전용 컨텍스트는 fixture 없이 첫 실행부터 검증 · Playwright 390×844 · 콘솔 error/warning 0) · `tests/test_catalog.py` **96 checks passed / 0 failed** · v25 스크린샷 `87-v25-address-onboarding.png` · `88-v25-address-detail-filled.png` · `89-v25-delivery-busan-route.png` · `90-v25-settings-address-dark.png` · 서비스 워커 `is-cache-v25`.
 
+### 24. v26 상단 헤더 정렬 수정 · 잔액 로고 아이콘 버튼 · 장바구니 탭 잔액 · 하단 탭 순서
+- **헤더 정렬**: `.brand` / `.brand-text`를 `flex`·`min-width: 0`·`text-align: left`로 정돈하고, `.brand-title`·`.brand-sub`에 `white-space: nowrap; overflow: hidden; text-overflow: ellipsis;`와 뷰포트 비례 폰트 크기(`clamp`)를 적용했습니다. 360px~430px 모바일 전 폭·4개국어(`ko`/`en`/`ja`/`es`)에서 `상상 쇼핑` / `Sangsang Shopping` / `サンサンショッピング`과 부제가 두 줄로 어긋나거나 넘치지 않고 왼쪽으로 가지런히 정렬됩니다. 헤더 높이 54px·수직 중앙 정렬을 유지하고 ✨ 생성 버튼·잔액 아이콘 버튼 간격·겹침도 정리했습니다.
+- **우측 잔액 버튼 = 상상페이 로고 아이콘만**: `Sangsang Pay balance` / `상상페이 잔액` / `サンサンペイ残高` / `Saldo de Sangsang Pay` 텍스트 라벨과 금액 텍스트를 상단 헤더에서 완전히 제거하고, 브랜드 그라디언트 배지에 지갑 클래스프·코인을 얹은 22px **상상페이 로고 SVG**(`payLogoSvg()`)만 든 **원형 아이콘 버튼**으로 바꿨습니다(라이트·다크·백화점·몰 헤더 모두). 클릭 시 지갑 탭 이동은 그대로이며, 잔액과 라벨은 `aria-label`(예: `상상페이 잔액 3,117,200원` / `Sangsang Pay balance 3,117,200 KRW`)로 유지합니다.
+- **상상페이 잔액은 장바구니 탭 본문에서만**: 장바구니 화면 상단에 `[페이 로고 SVG] 상상페이 잔액  3,117,200원  [결제 가능]` 한 줄 카드를 추가했습니다. 현재 몰 장바구니의 최종 결제금액과 비교해 잔액이 부족하면 카드가 붉게 강조되고 `N원 부족` 배지로 바뀝니다. 쇼핑·백화점·주문내역·설정 탭과 상단 헤더에는 금액이 보이지 않으며, 지갑 탭 본문의 잔액 관리 화면은 그대로 유지합니다.
+- **하단 내비게이션 탭 순서**: 지갑 탭을 오른쪽에서 두 번째(설정 바로 왼쪽)로 옮겨 **쇼핑 | 🏛️ 백화점 | 🛒 장바구니 | 주문내역 | 월급·지갑 | 설정** 순서로 바꿨습니다(4개국어 라벨 동일 순서).
+- **검증**: `tests/test_app.py` **1,162 checks passed / 0 failed**(v26 80~82 · `360px`·`390px` × 4개국어 × 라이트/다크 = 16조합 + `430px` 헤더 실측 · 장바구니 잔액 카드 결제 가능/부족 연동 · Playwright 390×844 · 콘솔 error/warning 0) · `tests/test_catalog.py` **96 checks passed / 0 failed** · v26 스크린샷 `91-v26-header-en-dark.png` · `92-v26-header-ko-light.png` · `93-v26-header-ja-dark.png` · `94-v26-header-es-dark.png` · `95-v26-cart-balance-dark.png` · 서비스 워커 `is-cache-v26`.
+
 ## 검증
 
 ```bash
-python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,048 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
+python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,162 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
 python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 96 checks
 python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
@@ -279,6 +287,8 @@ python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 �
 - 서비스 워커 `is-cache-v24` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(86장)
 - v25 추가 검증: 고정 가상 배송지(`DELIVERY.DESTINATIONS`·`우리 집`·`yangcheon`) 제거 · 첫 실행 배송지 등록 모달 자동 표시·건너뛰기 후 결제 진입 시 `required` 모달로 차단·저장 후 결제 재개 · Daum Postcode embed(iframe) 로드 + Nominatim 도메인 검색 → 후보 선택 → 상세주소 → 좌표 미니맵 → `shippingAddress` 저장·새로고침 유지 · 부산 해운대구(해운대로 620, 35.16298/129.15844 → 부산 동부 물류센터 4.2km) vs 강원 강릉시(경강로 2050, 37.75188/128.89254 → 강원 강릉 물류센터 1.5km) vs 서울 송파구(→ 서울 강남 물류센터) 최단거리 거점 자동 선택·지도 마커 좌표 일치·타임라인 최종 단계 입력 주소·핀 tooltip/popup · 대전 유성구 중복 경유 생략(4단계) · 주문내역/결제창/설정 탭 배송지 표시·변경 · 다크 테마 + English/日本語 주소 모달 · SW `is-cache-v25`
 - 서비스 워커 `is-cache-v25` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(90장)
+- v26 추가 검증: 360px·390px × 4개국어(ko/en/ja/es) × 라이트/다크 16조합(+430px 2조합)에서 상단 헤더 타이틀·부제 `text-align: left`·1줄·클리핑 0·헤더 가로 넘침 0·요소 겹침 0 · 우측 잔액 버튼은 상상페이 로고 SVG 아이콘만(원형 34~36px·가시 금액/BALANCE 텍스트 0·aria-label 잔액 유지·클릭 시 지갑 탭 이동) · 하단 탭 순서 `쇼핑 | 백화점 | 장바구니 | 주문내역 | 월급·지갑 | 설정`(4개국어) · 장바구니 탭 본문 잔액 카드(결제 가능/부족 배지 연동·다크 테마·EN 360px 넘침 0) · 쇼핑·백화점·주문내역·설정 탭 및 상단 헤더 금액 노출 0 · SW `is-cache-v26`
+- 서비스 워커 `is-cache-v26` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(95장)
 
 ## 참고
 

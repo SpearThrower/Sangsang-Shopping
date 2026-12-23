@@ -67,34 +67,44 @@ img { -webkit-user-drag: none; user-select: none; }
   border-bottom: 1px solid rgba(17, 24, 39, .06);
   z-index: 20;
 }
+/* v26: 상단 헤더 정렬 — 브랜드 텍스트 왼쪽 정렬·한 줄 고정 · 잔액 필 로고 + 한 줄 금액 */
 .brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
   background: none;
   border: none;
   padding: 0;
+  margin: 0;
+  text-align: left;
+  overflow: hidden;
   cursor: pointer;
 }
-.brand-mark { display: flex; width: 34px; height: 34px; border-radius: 11px; overflow: hidden; box-shadow: 0 4px 12px rgba(255, 61, 113, .3); }
-.brand-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
-.brand-title { font-size: 17.5px; font-weight: 900; letter-spacing: -.6px; color: var(--ink); }
-.brand-sub { font-size: 9.5px; font-weight: 700; color: var(--accent); letter-spacing: .1px; margin-top: 1px; }
+.brand-mark { display: flex; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(255, 61, 113, .3); }
+.brand-mark svg { display: block; width: 100%; height: 100%; }
+.brand-text { display: flex; flex-direction: column; align-items: flex-start; flex: 1 1 auto; min-width: 0; text-align: left; line-height: 1.15; overflow: hidden; }
+.brand-title { display: block; max-width: 100%; font-size: clamp(13px, 3.55vw, 16.5px); font-weight: 900; letter-spacing: -.55px; line-height: 1.18; color: var(--ink); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-sub { display: block; max-width: 100%; font-size: clamp(8px, 2.35vw, 9.5px); font-weight: 700; color: var(--accent); letter-spacing: .05px; line-height: 1.2; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+/* v26: 잔액 버튼은 상상페이 로고 아이콘만 — 금액은 장바구니 탭 본문에서 표시 */
 .wallet-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   background: #f8f9fb;
   border: 1px solid rgba(17, 24, 39, .08);
-  border-radius: 14px;
-  padding: 6px 11px;
+  border-radius: 50%;
   cursor: pointer;
   transition: transform .15s;
 }
 .wallet-chip:active { transform: scale(.96); }
-.wallet-chip-label { font-size: 9px; font-weight: 700; color: var(--muted2); letter-spacing: .1px; }
-.wallet-chip-balance { font-size: 13px; font-weight: 900; letter-spacing: -.3px; color: var(--ink); }
+.pay-logo { display: block; flex: 0 0 auto; width: 22px; height: 22px; filter: drop-shadow(0 1px 2px rgba(255, 61, 113, .35)); }
 
 /* ---------- Scroll area ---------- */
 .scroll-area {
@@ -1272,8 +1282,6 @@ img { -webkit-user-drag: none; user-select: none; }
   background: rgba(212, 175, 55, .08);
   border-color: rgba(212, 175, 55, .35);
 }
-.phone.boutique-mode .wallet-chip-label { color: #a99f88; }
-.phone.boutique-mode .wallet-chip-balance { color: #f0d98f; }
 .phone.boutique-mode .platform-strip { background: #121214; }
 .phone.boutique-mode .platform-chip { background: #1d1d21; color: #d8cdb4; border-color: rgba(212, 175, 55, .16); box-shadow: none; }
 .phone.boutique-mode .platform-chip.active { background: #f3e6c4; color: #191714; border-color: #d4af37; }
@@ -1920,9 +1928,8 @@ img { -webkit-user-drag: none; user-select: none; }
 .mall-names { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
 .mall-name { font-size: 14px; font-weight: 900; letter-spacing: -.45px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mall-en { font-size: 7.5px; font-weight: 800; letter-spacing: .9px; color: var(--plat-dark, #64748b); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-.app-header.mall-header .mall-wallet-chip { flex: 0 0 auto; padding: 4px 8px; border-radius: 11px; background: #fff; }
-.app-header.mall-header .mall-wallet-chip .wallet-chip-label { font-size: 7.5px; color: var(--plat-dark, #9ca3af); }
-.app-header.mall-header .mall-wallet-chip .wallet-chip-balance { font-size: 11px; }
+.app-header.mall-header .mall-wallet-chip { flex: 0 0 auto; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: #fff; }
+.app-header.mall-header .mall-wallet-chip .pay-logo { width: 20px; height: 20px; }
 .app-header.mall-header[data-mall="coupbang"] { background: linear-gradient(120deg, #ffffff, #ffe4e9); border-bottom-color: rgba(225, 29, 72, .16); }
 .app-header.mall-header[data-mall="nava"] { background: linear-gradient(120deg, #ffffff, #dcfce7); border-bottom-color: rgba(3, 199, 90, .2); }
 .app-header.mall-header[data-mall="12st"] { background: linear-gradient(120deg, #ffffff, #ffedd5); border-bottom-color: rgba(249, 115, 22, .2); }
@@ -1938,10 +1945,6 @@ img { -webkit-user-drag: none; user-select: none; }
 .app-header.mall-header[data-mall="dept"] .mall-portal-back { background: rgba(255, 255, 255, .1); color: #fff; border-color: rgba(255, 255, 255, .24); }
 .app-header.mall-header[data-mall="otsinsa"] .mall-wallet-chip,
 .app-header.mall-header[data-mall="dept"] .mall-wallet-chip { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .18); box-shadow: none; }
-.app-header.mall-header[data-mall="otsinsa"] .mall-wallet-chip .wallet-chip-label { color: #a1a1aa; }
-.app-header.mall-header[data-mall="dept"] .mall-wallet-chip .wallet-chip-label { color: #a99f88; }
-.app-header.mall-header[data-mall="otsinsa"] .mall-wallet-chip .wallet-chip-balance { color: #fff; }
-.app-header.mall-header[data-mall="dept"] .mall-wallet-chip .wallet-chip-balance { color: #f0d98f; }
 
 /* ---------- 몰 전용 내비게이션 & 검색창 ---------- */
 .mall-site { min-height: 100%; }
@@ -2521,8 +2524,8 @@ img { -webkit-user-drag: none; user-select: none; }
    v17: 모바일 UI 간결화 (쿠팡·네이버 쇼핑·무신사 기준)
    ============================================================ */
 /* 하단 고정 고지 띠 제거 → 월급·지갑 탭 하단 안내 */
-.app-header { height: 54px; padding: 0 14px; }
-.header-right { display: flex; align-items: center; gap: 6px; }
+.app-header { height: 54px; padding: 0 12px; gap: 8px; }
+.header-right { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 .header-generate-btn {
   width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 61, 113, .22);
   background: linear-gradient(135deg, #fff5f8, #fff1e6); font-size: 16px; line-height: 1;
@@ -3262,8 +3265,6 @@ html[data-theme="dark"] .app-header { background: rgba(15, 19, 27, .94); border-
 html[data-theme="dark"] .brand-title { color: var(--ink); }
 html[data-theme="dark"] .brand-sub { color: #ff7096; }
 html[data-theme="dark"] .wallet-chip { background: #1a2130; border-color: rgba(255, 255, 255, .1); }
-html[data-theme="dark"] .wallet-chip-label { color: var(--muted); }
-html[data-theme="dark"] .wallet-chip-balance { color: var(--ink); }
 html[data-theme="dark"] .header-generate-btn { background: #1a2130; border-color: rgba(255, 255, 255, .12); }
 html[data-theme="dark"] .mall-portal-back { background: rgba(255, 255, 255, .08); color: var(--ink); }
 html[data-theme="dark"] .mall-name { color: var(--ink); }
@@ -3688,3 +3689,60 @@ html[data-theme="dark"] .pa-edit, html[data-theme="dark"] .oac-edit-btn, html[da
 html[data-theme="dark"] .track-address-strip { background: var(--card); border-color: rgba(255, 255, 255, .08); color: var(--muted); }
 html[data-theme="dark"] .track-address-strip b { color: var(--ink); }
 html[data-theme="dark"] .track-tip { background: #1a2130; border-color: #3a465a; color: #e2e8f0; }
+
+/* ============================================================
+   v26: 상단 헤더 정렬 수정 · 우측 잔액 로고 아이콘 버튼 · 장바구니 잔액 카드
+   ============================================================ */
+.app-header { padding: 0 11px; gap: 7px; }
+.brand { gap: 7px; }
+.brand-title { font-size: clamp(16px, 4.5vw, 17.5px); letter-spacing: -.6px; }
+.brand-sub { font-size: clamp(9px, 2.45vw, 9.5px); }
+.header-right { gap: 5px; }
+.header-generate-btn { width: 32px; height: 32px; font-size: 15px; }
+
+/* 장바구니 탭 본문 — 상상페이 잔액 한 줄 카드 */
+.cart-pay-balance {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 8px 0 10px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #fff5f8, #fff8f0);
+  border: 1px solid rgba(255, 61, 113, .18);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.cart-pay-balance .cpb-logo { display: inline-flex; flex: 0 0 auto; }
+.cart-pay-balance .cpb-logo .pay-logo { width: 20px; height: 20px; }
+.cart-pay-balance .cpb-label { font-size: 11px; font-weight: 800; color: #6b7280; letter-spacing: -.1px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cart-pay-balance .cpb-amount { flex: 0 0 auto; font-size: 14px; font-weight: 900; color: #111827; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+.cart-pay-balance .cpb-status { margin-left: auto; flex: 0 0 auto; font-size: 9.5px; font-weight: 800; padding: 4px 7px; border-radius: 999px; background: rgba(5, 150, 105, .12); color: #047857; }
+.cart-pay-balance.is-short { background: linear-gradient(120deg, #fff1f2, #fff7ed); border-color: rgba(225, 29, 72, .3); }
+.cart-pay-balance.is-short .cpb-status { background: rgba(225, 29, 72, .12); color: #be123c; }
+.cart-pay-balance.is-short .cpb-amount { color: #be123c; }
+html[data-theme="dark"] .cart-pay-balance { background: #171e2b; border-color: rgba(255, 92, 133, .28); }
+html[data-theme="dark"] .cart-pay-balance .cpb-label { color: var(--muted); }
+html[data-theme="dark"] .cart-pay-balance .cpb-amount { color: var(--ink); }
+html[data-theme="dark"] .cart-pay-balance .cpb-status { background: rgba(52, 211, 153, .16); color: #6ee7b7; }
+html[data-theme="dark"] .cart-pay-balance.is-short .cpb-status { background: rgba(251, 113, 133, .18); color: #fda4af; }
+html[data-theme="dark"] .cart-pay-balance.is-short .cpb-amount { color: #fda4af; }
+
+@media (max-width: 389px) {
+  .app-header { padding: 0 9px; gap: 6px; }
+  .brand { gap: 6px; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 9px; }
+  .brand-title { font-size: 16px; letter-spacing: -.5px; }
+  .brand-sub { font-size: 8.8px; }
+  .header-right { gap: 4px; }
+  .header-generate-btn { width: 30px; height: 30px; font-size: 14px; }
+  .wallet-chip { width: 34px; height: 34px; }
+  .wallet-chip .pay-logo { width: 21px; height: 21px; }
+  .app-header.mall-header { padding: 0 8px; gap: 4px; }
+  .app-header.mall-header .mall-wallet-chip { width: 30px; height: 30px; }
+  .app-header.mall-header .mall-wallet-chip .pay-logo { width: 18px; height: 18px; }
+  .cart-pay-balance { gap: 6px; padding: 8px 10px; }
+  .cart-pay-balance .cpb-label { font-size: 10.5px; }
+  .cart-pay-balance .cpb-amount { font-size: 13px; }
+  .cart-pay-balance .cpb-status { font-size: 9px; padding: 3px 6px; }
+}

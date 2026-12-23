@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-23T11:37:24",
+  "ran_at": "2026-12-23T13:44:46",
   "viewport": "390x844 @2x",
-  "checks_passed": 1048,
+  "checks_passed": 1162,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -9,12 +9,12 @@
   "external_hosts": {},
   "sw_cache": {
     "keys": [
-      "is-cache-v25"
+      "is-cache-v26"
     ],
     "photoCount": 159,
     "detailCount": 159,
-    "galleryCount": 26,
-    "total": 363,
+    "galleryCount": 25,
+    "total": 362,
     "hasElec": 30,
     "hasLux": 26,
     "hasOts": 9,
@@ -83,7 +83,12 @@
     "screenshots/87-v25-address-onboarding.png",
     "screenshots/88-v25-address-detail-filled.png",
     "screenshots/89-v25-delivery-busan-route.png",
-    "screenshots/90-v25-settings-address-dark.png"
+    "screenshots/90-v25-settings-address-dark.png",
+    "screenshots/92-v26-header-ko-light.png",
+    "screenshots/91-v26-header-en-dark.png",
+    "screenshots/93-v26-header-ja-dark.png",
+    "screenshots/94-v26-header-es-dark.png",
+    "screenshots/95-v26-cart-balance-dark.png"
   ],
   "failures": []
 }
