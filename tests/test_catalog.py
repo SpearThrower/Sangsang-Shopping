@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""상상 쇼핑 v27 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 검증 테스트.
+"""상상 쇼핑 v28 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 검증 테스트.
 
 tests/test_app.py(966개 스냅샷 회귀)와 별개로, 데이터 분리 아키텍처와
 tools/ai_weekly_update.py 의 규칙 검증·파싱·이미지/상세 이미지 연동을 검사합니다.
@@ -159,7 +159,7 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v27';" in sw, 'sw.js CACHE_NAME is-cache-v27 · i18n.js 프리캐시')
+    check("const CACHE_NAME = 'is-cache-v28';" in sw, 'sw.js CACHE_NAME is-cache-v28 · i18n.js 프리캐시')
     check("'./i18n.js'" in sw, 'sw.js 프리캐시 목록에 i18n.js 포함(v24)')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
@@ -326,7 +326,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v27' and new == 'is-cache-v28' and "const CACHE_NAME = 'is-cache-v28';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v28' and new == 'is-cache-v29' and "const CACHE_NAME = 'is-cache-v29';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')

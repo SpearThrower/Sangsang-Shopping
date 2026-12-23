@@ -148,10 +148,11 @@
   let app, mainEl, headerEl, navEl, overlayRoot, toastRoot;
   let lastStageSig = '';
 
-  /* v23: 배송 시뮬레이션 이동 시간(1x) — 기존 v22의 전 구간 30초에서 0.05배(20배 느림)로 줄여
-     전 구간 이동 = 600초(10분). 배속(1x·5x·20x)은 이 기준에 비례합니다.
+  /* v23: 배송 시뮬레이션 이동 시간(1x) — 기존 v22의 전 구간 30초에서 0.05배(20배 느림)로 줄여 600초.
+     v28: 차량 이동 속도를 v23의 0.5배로 추가 감속 — 전 구간 이동 = 1,200초(20분). 배속(1x·5x·20x)은 이 기준에 비례합니다.
      거점별 정차(대기) 시간은 주문 생성 시 주문 ID 기준 랜덤 배정되어 order.delivery에 저장됩니다. */
-  const DELIVERY_BASE_MS = (DELIVERY && DELIVERY.MOVE_BASE_MS) || 600000;
+  const DELIVERY_BASE_MS = (DELIVERY && DELIVERY.MOVE_BASE_MS) || 1200000;
+  const DELIVERY_SKIP_PRICE = 500; /* v28: '다음 구간' 유료 건너뛰기 가격(상상페이에서 차감) */
 
   /* v25: 등록 배송지 유효성 검사 · 배송 엔진에 넘길 도착지 객체 */
   function validShippingAddress(a) {
@@ -3674,7 +3675,7 @@
         <section class="wallet-ledger" data-testid="wallet-ledger">
           <div class="tab-title-row" style="margin-top:16px"><h2>상상페이 입출금 내역</h2><span>${state.walletHistory.length}건</span></div>
           ${state.walletHistory.length
-            ? state.walletHistory.slice(0, 12).map((h) => `<div class="ledger-item" data-testid="wallet-history-item" data-type="${h.type}"><span class="li-icon">${h.type === 'bonus' ? '🎬' : h.type === 'salary' ? '💸' : '💳'}</span><span class="li-body"><strong>${escHtml(h.label)}</strong><small>${fmtDate(h.at)} · 잔액 ${won(h.balanceAfter)}</small></span><span class="li-amount ${h.amount >= 0 ? 'plus' : 'minus'}">${h.amount >= 0 ? '+' : '-'}${won(Math.abs(h.amount))}</span></div>`).join('')
+            ? state.walletHistory.slice(0, 12).map((h) => `<div class="ledger-item" data-testid="wallet-history-item" data-type="${h.type}"><span class="li-icon">${h.type === 'bonus' ? '🎬' : h.type === 'salary' ? '💸' : h.type === 'delivery-skip' ? '🚚' : '💳'}</span><span class="li-body"><strong>${escHtml(h.label)}</strong><small>${fmtDate(h.at)} · 잔액 ${won(h.balanceAfter)}</small></span><span class="li-amount ${h.amount >= 0 ? 'plus' : 'minus'}">${h.amount >= 0 ? '+' : '-'}${won(Math.abs(h.amount))}</span></div>`).join('')
             : '<div class="ledger-empty" data-testid="wallet-history-empty">아직 상상페이 입출금 내역이 없어요.</div>'}
         </section>
         <p class="wallet-tip">※ 위 세금·4대보험은 실제 요율을 참고한 가상 간이 계산이며, 실제 급여·세무와 다를 수 있습니다. '다음 달 월급 받기'를 누르면 월차가 넘어가고 이번 달 사용액이 초기화돼요.</p>
@@ -4277,36 +4278,43 @@
   }
 
   /* ============================================================
-     v25: 배송지 등록·관리 — 도로명/우편번호 검색(Daum Postcode embed + Nominatim 폴백)
-           · 상세주소 · 정확한 좌표 확인(미니 맵) · localStorage 저장 · 4개국어/다크 테마
+     v28: 배송지 등록·관리 — 단일 통합 주소 검색(외부 우편번호 위젯 iframe/스크립트 완전 제거)
+           · 앱 테마(라이트/다크·4개국어)에 녹아드는 단일 검색 입력창 + 결과 리스트
+           · OpenStreetMap Nominatim + 검색어 정제/재시도 + 주요 지역 로컬 폴백 인덱스
+           · 상세주소 · 미니 Leaflet 지도 핀 미리보기 · localStorage shippingAddress
      ============================================================ */
-  const DAUM_POSTCODE_URLS = [
-    'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js',
-    'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'
-  ];
   const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
-  let daumPostcodePromise = null;
+  const ADDRESS_SEARCH_LIMIT = 8;
+  const ADDRESS_DEBOUNCE_MS = 420;
+  const ADDRESS_QUICK_QUERIES = ['서울역', '강남역', '광화문역', '홍대입구역', '잠실역', '역삼동', '목동', '신림동', '해운대'];
+  const ADDRESS_SIDO_BY_SIGUNGU = {
+    '강남구': '서울특별시', '송파구': '서울특별시', '마포구': '서울특별시', '강서구': '서울특별시', '노원구': '서울특별시', '성동구': '서울특별시',
+    '해운대구': '부산광역시', '부산진구': '부산광역시', '수영구': '부산광역시', '사상구': '부산광역시', '동래구': '부산광역시',
+    '강릉시': '강원특별자치도', '원주시': '강원특별자치도', '춘천시': '강원특별자치도',
+    '청주시': '충청북도', '천안시': '충청남도', '전주시': '전북특별자치도', '순천시': '전라남도',
+    '창원시': '경상남도', '김해시': '경상남도', '구미시': '경상북도', '포항시': '경상북도',
+    '제주시': '제주특별자치도', '수원시': '경기도', '성남시': '경기도', '고양시': '경기도'
+  };
+  /* 로컬 폴백·빠른 추천용 주요 역·동 — Nominatim 응답이 없거나 0건일 때 사용 */
+  const ADDRESS_LOCAL_PLACES = [
+    { name: '서울역', kind: 'station', roadAddress: '서울특별시 용산구 청파로 378', zonecode: '04301', sido: '서울특별시', sigungu: '용산구', lat: 37.5538871, lng: 126.9698806, subLabel: '서울역 · 서울특별시 용산구' },
+    { name: '강남역', kind: 'station', roadAddress: '서울특별시 강남구 강남대로', zonecode: '06241', sido: '서울특별시', sigungu: '강남구', lat: 37.4942635, lng: 127.0296323, subLabel: '강남역 · 서울특별시 강남구' },
+    { name: '광화문역', kind: 'station', roadAddress: '서울특별시 종로구 새문안로', zonecode: '03186', sido: '서울특별시', sigungu: '종로구', lat: 37.5701729, lng: 126.9765911, subLabel: '광화문역 · 서울특별시 종로구' },
+    { name: '홍대입구역', kind: 'station', roadAddress: '서울특별시 마포구 양화로', zonecode: '04050', sido: '서울특별시', sigungu: '마포구', lat: 37.5566777, lng: 126.9236124, subLabel: '홍대입구역 · 서울특별시 마포구' },
+    { name: '잠실역', kind: 'station', roadAddress: '서울특별시 송파구 올림픽로', zonecode: '05553', sido: '서울특별시', sigungu: '송파구', lat: 37.5127453, lng: 127.0973401, subLabel: '잠실역 · 서울특별시 송파구' },
+    { name: '부산역', kind: 'station', roadAddress: '부산광역시 동구 중앙대로214번길 1187-21', zonecode: '48760', sido: '부산광역시', sigungu: '동구', lat: 35.1155532, lng: 129.0425868, subLabel: '부산역 · 부산광역시 동구' },
+    { name: '대전역', kind: 'station', roadAddress: '대전광역시 동구 중앙로', zonecode: '34626', sido: '대전광역시', sigungu: '동구', lat: 36.3313521, lng: 127.4333650, subLabel: '대전역 · 대전광역시 동구' },
+    { name: '역삼동', kind: 'dong', roadAddress: '서울특별시 강남구 역삼동', zonecode: '06220', sido: '서울특별시', sigungu: '강남구', lat: 37.4998800, lng: 127.0385600, subLabel: '역삼동 · 서울특별시 강남구' },
+    { name: '목동', kind: 'dong', roadAddress: '서울특별시 양천구 목동', zonecode: '08022', sido: '서울특별시', sigungu: '양천구', lat: 37.5261241, lng: 126.8645174, subLabel: '목동 · 서울특별시 양천구' },
+    { name: '신림동', kind: 'dong', roadAddress: '서울특별시 관악구 신림동', zonecode: '08844', sido: '서울특별시', sigungu: '관악구', lat: 37.4868970, lng: 126.9281770, subLabel: '신림동 · 서울특별시 관악구' },
+    { name: '해운대구', kind: 'district', roadAddress: '부산광역시 해운대구', zonecode: '', sido: '부산광역시', sigungu: '해운대구', lat: 35.1631, lng: 129.1638, subLabel: '부산광역시 해운대구 대표 좌표' }
+  ];
   let addressPreviewMap = null;
   let addressSearchSeq = 0;
-  let addressGeocodeSeq = 0;
+  let addressDebounceTimer = null;
 
-  function loadDaumPostcodeScript() {
-    if (window.daum && window.daum.Postcode) return Promise.resolve(true);
-    if (daumPostcodePromise) return daumPostcodePromise;
-    daumPostcodePromise = new Promise((resolve) => {
-      let idx = 0;
-      const tryNext = () => {
-        if (idx >= DAUM_POSTCODE_URLS.length) { daumPostcodePromise = null; resolve(false); return; }
-        const s = document.createElement('script');
-        s.src = DAUM_POSTCODE_URLS[idx++];
-        s.async = true;
-        s.onload = () => { if (window.daum && window.daum.Postcode) resolve(true); else tryNext(); };
-        s.onerror = () => { try { s.remove(); } catch (err) { /* noop */ } tryNext(); };
-        document.head.appendChild(s);
-      };
-      tryNext();
-    });
-    return daumPostcodePromise;
+  function clearAddressDebounce() {
+    if (addressDebounceTimer) { clearTimeout(addressDebounceTimer); addressDebounceTimer = null; }
   }
 
   function freshAddressDraft(saved) {
@@ -4326,15 +4334,15 @@
       candidates: [],
       query: '',
       searching: false,
+      searched: false,
       searchError: '',
-      daumOpen: false,
-      daumFailed: false,
       error: ''
     };
   }
 
   function openAddressModal(opts = {}) {
     const mode = opts.mode === 'required' ? 'required' : (opts.mode === 'edit' || validShippingAddress(state.shippingAddress)) ? 'edit' : 'onboarding';
+    clearAddressDebounce();
     state.addressModal = {
       mode,
       resume: opts.resume || null,
@@ -4352,6 +4360,7 @@
   /* v25: 주문·결제·배송 추적 진입 전에 배송지가 없으면 등록 모달을 띄우고 막습니다 */
   function requireShippingAddress(resume) {
     if (validShippingAddress(state.shippingAddress)) return true;
+    clearAddressDebounce();
     state.addressModal = { mode: 'required', resume: resume || null, draft: freshAddressDraft(null) };
     renderAddressModal();
     toast(t('address.requiredToast'), 'info');
@@ -4362,6 +4371,7 @@
     const m = state.addressModal;
     if (!m) return;
     const mode = m.mode;
+    clearAddressDebounce();
     state.addressModal = null;
     destroyAddressPreviewMap();
     hideLayer('addr-layer');
@@ -4413,7 +4423,7 @@
       if (d.geocodeStatus === 'fallback') {
         return `⚠️ ${t('address.geocodeFallback')} ${coords}`;
       }
-      const srcKey = d.geocodeSource === 'nominatim' ? 'address.geocodeOkNominatim' : d.geocodeSource === 'saved' ? 'address.geocodeOkSaved' : 'address.geocodeOkDaum';
+      const srcKey = d.geocodeSource === 'nominatim' ? 'address.geocodeOkNominatim' : d.geocodeSource === 'local' ? 'address.geocodeOkLocal' : d.geocodeSource === 'saved' ? 'address.geocodeOkSaved' : 'address.geocodeOkNominatim';
       return `📍 ${t('address.coords')}: ${coords} <small>${t(srcKey)}</small>`;
     }
     return t('address.geocodeIdle');
@@ -4437,183 +4447,245 @@
     } catch (err) { destroyAddressPreviewMap(); }
   }
 
-  function daumDataToDraft(d, data) {
-    const nextRoad = String(data.roadAddress || data.address || '').trim();
-    if (d.roadAddress !== nextRoad) d.detailAddress = '';
-    d.roadAddress = nextRoad;
-    d.jibunAddress = String(data.jibunAddress || '').trim();
-    d.zonecode = String(data.zonecode || '').trim();
-    d.sido = String(data.sido || '').trim();
-    d.sigungu = String(data.sigungu || '').trim();
-    d.source = 'daum';
-    d.candidates = [];
-    d.searchError = '';
-    d.error = '';
-    d.lat = null; d.lng = null;
-    d.geocodeStatus = 'loading';
-    d.geocodeSource = 'daum';
-  }
-
-  function embedDaumPostcode() {
-    const el = document.getElementById('daum-postcode-container');
-    if (!el || !(window.daum && window.daum.Postcode)) return;
-    try {
-      el.innerHTML = '';
-      const width = Math.max(280, Math.min(350, el.clientWidth || 320));
-      const height = 380;
-      new window.daum.Postcode({
-        width: width + 'px',
-        height: height + 'px',
-        oncomplete: (data) => {
-          const m = state.addressModal;
-          if (!m) return;
-          const d = m.draft;
-          d.daumOpen = false;
-          daumDataToDraft(d, data);
-          renderAddressModal();
-          geocodeDraftWithNominatim();
-        }
-      }).embed(el);
-    } catch (err) {
-      const m = state.addressModal;
-      if (m) { m.draft.daumOpen = false; m.draft.daumFailed = true; renderAddressModal(); }
-    }
-  }
-
-  /* v25: Nominatim address → 한국 행정구역(시·도 / 시·군·구).
-     city_district가 '중앙동'처럼 동 단위일 수 있어 시/군/구 접미사를 우선합니다. */
+  /* v28: Nominatim address → 한국 행정구역(시·도 / 시·군·구).
+     도(道) 아래 시·군이 있으면 '성남시 분당구'처럼 합치고, 서울·부산 같은 광역시는 구를 씁니다. */
   function parseNominatimRegion(a) {
     if (!a) return { sido: '', sigungu: '' };
     const province = a.province || a.state || '';
     const cityName = a.city || a.town || a.village || a.municipality || '';
     const sido = province || cityName || '';
-    let sigungu = a.borough || a.county || '';
-    const cd = a.city_district || '';
-    if (!sigungu) {
-      if (cd && /(시|군|구)$/.test(cd)) sigungu = cd;
-      else if (province && cityName && cityName !== province && /(시|군|구)$/.test(cityName)) sigungu = cityName;
-      else sigungu = cd || (cityName && cityName !== province ? cityName : '');
+    let sigungu = '';
+    if (province && cityName && cityName !== province && /(시|군)$/.test(cityName)) {
+      const gu = a.borough && /(구)$/.test(a.borough) ? a.borough : '';
+      sigungu = gu ? `${cityName} ${gu}` : cityName;
+    } else {
+      sigungu = a.borough || a.county || '';
+      const cd = a.city_district || '';
+      if (!sigungu && cd && /(시|군|구)$/.test(cd)) sigungu = cd;
     }
     return { sido, sigungu };
   }
-  function fillRegionFromNominatim(d, a) {
-    if (!a) return;
-    const r = parseNominatimRegion(a);
-    if (!d.sido) d.sido = r.sido;
-    if (!d.sigungu) d.sigungu = r.sigungu;
-    if (!d.zonecode && a.postcode) d.zonecode = String(a.postcode);
+
+  function normalizeAddressQuery(raw) {
+    return String(raw || '').replace(/[\u00a0\t]/g, ' ').replace(/[,·]/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
-  async function geocodeAddressNominatim(addressText, jibunText) {
-    const run = async (q) => {
-      const url = `${NOMINATIM_SEARCH_URL}?format=jsonv2&countrycodes=kr&addressdetails=1&limit=1&accept-language=${encodeURIComponent(curLang())}&q=${encodeURIComponent(q)}`;
-      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  /* v28: 검색어 정제·재시도 계획 — 원문 → 번호 분리(신림동 808-152 → 신림동) → 도로명+번호 붙임(봉천로167 → 봉천로 167) */
+  function addressQueryPlan(raw) {
+    const q0 = normalizeAddressQuery(raw);
+    const plan = [];
+    const add = (q, mode, number) => {
+      q = normalizeAddressQuery(q);
+      if (q.length >= 2 && !plan.some((p) => p.q === q)) plan.push({ q, mode: mode || 'exact', number: number || '' });
+    };
+    add(q0, 'exact');
+    const m = q0.match(/^(.+?)\s+(\d+(?:-\d+)?)$/);
+    if (m) {
+      add(m[1], 'base', m[2]);
+      add(`${m[2]} ${m[1]}`, 'exact');
+    }
+    const m2 = q0.match(/^([가-힣A-Za-z]+(?:로|길))(\d+(?:-\d+)?)$/);
+    if (m2) add(`${m2[1]} ${m2[2]}`, 'exact');
+    return plan;
+  }
+
+  async function fetchNominatimAddress(q) {
+    const url = `${NOMINATIM_SEARCH_URL}?format=jsonv2&countrycodes=kr&addressdetails=1&limit=${ADDRESS_SEARCH_LIMIT}&accept-language=${encodeURIComponent(curLang())}&q=${encodeURIComponent(q)}`;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
+    try {
+      const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined });
       if (!res.ok) throw new Error('Nominatim HTTP ' + res.status);
       const list = await res.json();
-      return Array.isArray(list) && list.length ? list[0] : null;
-    };
-    let hit = null;
-    try { hit = await run(addressText); } catch (err) { hit = null; }
-    if (!hit && jibunText) { try { hit = await run(jibunText); } catch (err) { hit = null; } }
-    return hit;
-  }
-
-  async function geocodeDraftWithNominatim() {
-    const m = state.addressModal;
-    if (!m) return;
-    const d = m.draft;
-    const seq = ++addressGeocodeSeq;
-    d.geocodeStatus = 'loading';
-    d.error = '';
-    const road = d.roadAddress, jibun = d.jibunAddress;
-    let hit = null;
-    try { hit = await geocodeAddressNominatim(road, jibun); } catch (err) { hit = null; }
-    if (!state.addressModal || state.addressModal.draft !== d || seq !== addressGeocodeSeq) return;
-    if (hit && Number.isFinite(Number(hit.lat)) && Number.isFinite(Number(hit.lon))) {
-      d.lat = Number(hit.lat); d.lng = Number(hit.lon);
-      d.geocodeStatus = 'ok';
-      d.geocodeSource = 'nominatim';
-      fillRegionFromNominatim(d, hit.address);
-    } else {
-      const fb = (DELIVERY && DELIVERY.fallbackCenterFor) ? DELIVERY.fallbackCenterFor({ sido: d.sido, sigungu: d.sigungu, roadAddress: d.roadAddress }) : { lat: 36.5, lng: 127.5 };
-      d.lat = fb.lat; d.lng = fb.lng;
-      d.geocodeStatus = 'fallback';
-      d.geocodeSource = 'fallback';
+      return Array.isArray(list) ? list : [];
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    renderAddressModal();
   }
 
-  function nominatimToCandidate(item, query) {
+  /* v28: Nominatim 결과 → 앱 테마 후보 객체(도로명 굵게 + 지번/지역 보조 줄 + 우편번호) */
+  function nominatimToCandidate(item, query, step) {
     const lat = Number(item.lat), lng = Number(item.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
     const a = item.address || {};
     const { sido, sigungu } = parseNominatimRegion(a);
     const road = a.road || a.pedestrian || a.footway || '';
     const house = a.house_number || '';
-    let queryNum = '';
-    const qm = String(query || '').match(/(\d+(?:-\d+)?)\s*$/);
-    if (qm) queryNum = qm[1];
+    const itemName = String(item.name || '').trim();
+    const dong = a.suburb || a.neighbourhood || a.quarter || '';
+    const q = normalizeAddressQuery(query);
+    const qNumMatch = q.match(/(\d+(?:-\d+)?)\s*$/);
+    const queryNum = qNumMatch ? qNumMatch[1] : '';
+    const retryNum = step && step.mode === 'base' ? (step.number || '') : '';
+    const region = [sido, sigungu].filter(Boolean).join(' ');
+    const subParts = [];
     let roadAddress = '';
+    let jibunAddress = '';
+    let zonecode = String(a.postcode || '').trim();
+    let precision = 'place';
+    const geocodeStatus = 'ok';
+    const geocodeSource = 'nominatim';
+
     if (road) {
-      roadAddress = [sido, sigungu, road, house || queryNum].filter(Boolean).join(' ');
+      const num = house || (step && step.mode === 'base' ? retryNum : queryNum);
+      roadAddress = [region, road, num].filter(Boolean).join(' ');
+      precision = house ? 'building' : (num ? 'road-segment' : 'road');
+      if (itemName && itemName !== road) subParts.push(itemName);
+      if (dong) subParts.push(dong);
+      if (precision === 'road-segment') subParts.push(t('address.resultRoadSegment'));
     } else {
-      const parts = String(item.display_name || '').split(',').map((s) => s.trim()).filter(Boolean);
-      roadAddress = parts.slice(0, 3).join(' ');
+      const area = a.quarter || a.suburb || a.legal || itemName || '';
+      const isPostcodeArea = String(item.type || '') === 'postcode';
+      if (retryNum && area) {
+        roadAddress = [region, area, retryNum].filter(Boolean).join(' ');
+        jibunAddress = roadAddress;
+        precision = 'jibun-dong';
+        subParts.push(t('address.jibunDongNote'));
+      } else if (isPostcodeArea) {
+        roadAddress = [region, a.suburb || area].filter(Boolean).join(' ');
+        precision = 'postcode';
+        subParts.push(t('address.postcodeArea'));
+      } else {
+        roadAddress = [region, area].filter(Boolean).join(' ');
+        precision = /(동|가|리)$/.test(area) ? 'dong' : 'place';
+        if (a.suburb && a.suburb !== area) subParts.push(a.suburb);
+        if (itemName && itemName !== area) subParts.push(itemName);
+      }
     }
     roadAddress = roadAddress.replace(/\s+/g, ' ').trim();
     if (!roadAddress) return null;
-    const subParts = String(item.display_name || '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (zonecode && !/^\d{5}$/.test(zonecode)) zonecode = '';
     return {
-      roadAddress,
-      jibunAddress: '',
-      zonecode: String(a.postcode || ''),
-      sido, sigungu,
-      lat, lng,
-      subLabel: subParts.slice(0, 4).join(' · ')
+      roadAddress, jibunAddress, zonecode, sido, sigungu, lat, lng,
+      precision, geocodeStatus, geocodeSource,
+      subLabel: subParts.filter((s, i, arr) => s && arr.indexOf(s) === i).join(' · ')
     };
   }
 
-  async function searchAddressNominatim(rawQuery) {
+  function scoreAddressCandidate(c, query, step) {
+    const q = normalizeAddressQuery(query).replace(/\s+/g, '');
+    const road = String(c.roadAddress || '').replace(/\s+/g, '');
+    let s = 0;
+    if (c.precision === 'building') s += 60;
+    else if (c.precision === 'road-segment') s += 25;
+    else if (c.precision === 'postcode') s += 25;
+    else if (c.precision === 'road') s += 20;
+    else if (c.precision === 'dong' || c.precision === 'jibun-dong') s += 15;
+    if (road.includes(q)) s += 30;
+    if (c.sigungu) s += 6;
+    if (c.zonecode) s += 2;
+    if (step && step.mode === 'base') s += 4;
+    return s;
+  }
+
+  function localAddressPool() {
+    const D = window.DELIVERY;
+    const out = ADDRESS_LOCAL_PLACES.map((p) => ({
+      name: p.name, kind: p.kind, roadAddress: p.roadAddress, jibunAddress: '', zonecode: p.zonecode || '',
+      sido: p.sido, sigungu: p.sigungu, lat: p.lat, lng: p.lng, subLabel: p.subLabel || '',
+      precision: p.kind === 'station' ? 'place' : p.kind === 'district' ? 'district' : 'dong',
+      geocodeStatus: p.kind === 'district' ? 'fallback' : 'ok', geocodeSource: 'local'
+    }));
+    if (D && D.SIGUNGU_CENTERS) {
+      Object.keys(D.SIGUNGU_CENTERS).forEach((sg) => {
+        const sido = ADDRESS_SIDO_BY_SIGUNGU[sg] || '';
+        const pt = D.SIGUNGU_CENTERS[sg];
+        out.push({
+          name: sg, kind: 'district', roadAddress: `${sido} ${sg}`.trim(), jibunAddress: '', zonecode: '',
+          sido, sigungu: sg, lat: pt[0], lng: pt[1],
+          subLabel: `${sido} ${sg} 대표 좌표`.trim(), precision: 'district', geocodeStatus: 'fallback', geocodeSource: 'local'
+        });
+      });
+    }
+    return out;
+  }
+
+  function localAddressFallback(query, step) {
+    const qn = normalizeAddressQuery(query);
+    const retryNum = step && step.mode === 'base' ? (step.number || '') : '';
+    const nameTokens = qn.replace(/\d+(?:-\d+)?/g, ' ').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+    if (!nameTokens.length) return [];
+    const out = [];
+    const seen = new Set();
+    localAddressPool().forEach((p) => {
+      const hay = `${p.name} ${p.roadAddress} ${p.sido} ${p.sigungu} ${p.subLabel}`;
+      if (!nameTokens.every((tok) => hay.includes(tok))) return;
+      const c = Object.assign({}, p, { subLabel: p.subLabel });
+      if (retryNum && (p.kind === 'dong' || /(동|가|리)$/.test(p.name))) {
+        c.roadAddress = `${p.roadAddress} ${retryNum}`.trim();
+        c.jibunAddress = c.roadAddress;
+        c.precision = 'jibun-dong';
+        c.subLabel = t('address.jibunDongNote');
+      }
+      const key = `${c.roadAddress}|${c.zonecode}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(c);
+    });
+    return out.slice(0, ADDRESS_SEARCH_LIMIT);
+  }
+
+  async function searchAddressUnified(rawQuery) {
     const m = state.addressModal;
     if (!m) return;
     const d = m.draft;
-    const q = String(rawQuery || '').trim();
-    d.query = q;
+    clearAddressDebounce();
+    const q = normalizeAddressQuery(rawQuery);
+    d.query = String(rawQuery == null ? '' : rawQuery).trim();
     d.error = '';
-    if (q.length < 2) { d.searchError = t('address.queryShort'); d.candidates = []; renderAddressModal(); return; }
-    const seq = ++addressSearchSeq;
-    d.searching = true;
-    d.searchError = '';
-    d.candidates = [];
-    renderAddressModal();
-    let list = [];
-    try {
-      const url = `${NOMINATIM_SEARCH_URL}?format=jsonv2&countrycodes=kr&addressdetails=1&limit=6&accept-language=${encodeURIComponent(curLang())}&q=${encodeURIComponent(q)}`;
-      const res = await fetch(url, { headers: { Accept: 'application/json' } });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      list = await res.json();
-    } catch (err) {
-      if (!state.addressModal || state.addressModal.draft !== d || seq !== addressSearchSeq) return;
+    if (q.length < 2) {
+      d.candidates = [];
+      d.searched = false;
       d.searching = false;
-      d.searchError = t('address.searchFailed');
-      renderAddressModal();
+      d.searchError = t('address.queryShort');
+      renderAddressModal({ refocus: true });
       return;
     }
+    const seq = ++addressSearchSeq;
+    d.searching = true;
+    d.searched = true;
+    d.searchError = '';
+    d.candidates = [];
+    renderAddressModal({ refocus: true });
+    const plan = addressQueryPlan(q);
+    let raw = [];
+    let used = plan[0] || { q: q, mode: 'exact', number: '' };
+    let netError = false;
+    for (const step of plan) {
+      try {
+        const list = await fetchNominatimAddress(step.q);
+        if (seq !== addressSearchSeq) return;
+        if (list.length) { raw = list; used = step; break; }
+      } catch (err) { netError = true; }
+      if (seq !== addressSearchSeq) return;
+      await new Promise((r) => setTimeout(r, 80));
+      if (seq !== addressSearchSeq) return;
+    }
     if (!state.addressModal || state.addressModal.draft !== d || seq !== addressSearchSeq) return;
+    let cands = [];
+    (Array.isArray(raw) ? raw : []).forEach((item) => {
+      const c = nominatimToCandidate(item, q, used);
+      if (c) cands.push(c);
+    });
+    const hasRegion = cands.some((c) => c.sigungu);
+    if (hasRegion) cands = cands.filter((c) => c.sigungu || c.precision === 'postcode');
+    cands.forEach((c) => { c._score = scoreAddressCandidate(c, q, used); });
+    cands.sort((a, b) => b._score - a._score);
     const seen = new Set();
-    const cands = [];
-    (Array.isArray(list) ? list : []).forEach((item) => {
-      const c = nominatimToCandidate(item, q);
-      if (!c) return;
-      const key = `${c.roadAddress}|${c.lat.toFixed(4)}|${c.lng.toFixed(4)}`;
+    const deduped = [];
+    cands.forEach((c) => {
+      const key = c.roadAddress.replace(/\s+/g, ' ').trim();
       if (seen.has(key)) return;
       seen.add(key);
-      cands.push(c);
+      deduped.push(c);
     });
+    let finalList = deduped.slice(0, ADDRESS_SEARCH_LIMIT);
+    if (!finalList.length) finalList = localAddressFallback(q, used);
+    finalList.forEach((c) => { delete c._score; });
     d.searching = false;
-    d.candidates = cands.slice(0, 6);
-    if (!d.candidates.length) d.searchError = t('address.noResults');
-    renderAddressModal();
+    d.candidates = finalList;
+    if (!d.candidates.length) d.searchError = netError ? t('address.searchFailed') : t('address.noResults');
+    renderAddressModal({ refocus: true });
   }
 
   function pickAddressCandidate(index) {
@@ -4621,6 +4693,7 @@
     if (!m) return;
     const c = m.draft.candidates[Number(index)];
     if (!c) return;
+    clearAddressDebounce();
     const d = m.draft;
     if (d.roadAddress !== c.roadAddress) d.detailAddress = '';
     d.roadAddress = c.roadAddress;
@@ -4629,13 +4702,18 @@
     d.sido = c.sido || '';
     d.sigungu = c.sigungu || '';
     d.lat = c.lat; d.lng = c.lng;
-    d.source = 'nominatim';
-    d.geocodeStatus = 'ok';
-    d.geocodeSource = 'nominatim';
+    d.source = c.geocodeSource || 'nominatim';
+    d.geocodeStatus = c.geocodeStatus || 'ok';
+    d.geocodeSource = c.geocodeSource || 'nominatim';
     d.candidates = [];
     d.searchError = '';
+    d.searched = false;
     d.error = '';
     renderAddressModal();
+    setTimeout(() => {
+      const mapEl = document.getElementById('addr-preview-map');
+      if (mapEl && state.addressModal) { try { mapEl.scrollIntoView({ block: 'nearest' }); } catch (err) { /* noop */ } }
+    }, 90);
   }
 
   function saveAddressFromModal() {
@@ -4648,6 +4726,7 @@
     if (d.lat == null || d.lng == null || !Number.isFinite(Number(d.lat)) || !Number.isFinite(Number(d.lng))) {
       d.error = t('address.errNoCoords'); renderAddressModal(); return;
     }
+    clearAddressDebounce();
     const addr = {
       zonecode: String(d.zonecode || '').trim(),
       roadAddress: String(d.roadAddress).trim(),
@@ -4679,7 +4758,7 @@
     }
   }
 
-  function renderAddressModal() {
+  function renderAddressModal(opts = {}) {
     const m = state.addressModal;
     if (!m) { hideLayer('addr-layer'); return; }
     const d = m.draft;
@@ -4687,6 +4766,8 @@
     const pillKey = `address.pill.${m.mode}`;
     const hasCoords = d.lat != null && d.lng != null && Number.isFinite(Number(d.lat)) && Number.isFinite(Number(d.lng));
     const canSave = !!(d.roadAddress && String(d.roadAddress).trim() && hasCoords && d.geocodeStatus !== 'loading');
+    const showQuick = !d.searching && !d.candidates.length && !d.roadAddress;
+    const quickChips = ADDRESS_QUICK_QUERIES.map((q) => `<button type="button" class="addr-quick-chip" data-action="quick-address-search" data-query="${escHtml(q)}" data-testid="address-quick-chip">${escHtml(q)}</button>`).join('');
     const html = `
       <div class="modal-backdrop" data-action="close-address"></div>
       <section class="addr-modal" data-testid="address-modal" data-mode="${m.mode}" role="dialog" aria-modal="true" aria-label="${t(titleKey)}">
@@ -4700,21 +4781,25 @@
         <div class="addr-body">
           <p class="addr-privacy" data-testid="address-privacy">🔒 ${t('address.privacy')}</p>
           ${m.mode === 'required' ? `<p class="addr-required-note" data-testid="address-required-note">${t('address.requiredNote')}</p>` : ''}
-          <div class="addr-section">
+          <div class="addr-section addr-search-section">
             <div class="addr-section-head"><strong>${t('address.searchTitle')}</strong><small>${t('address.searchHint')}</small></div>
-            <button type="button" class="addr-search-btn" data-action="open-daum-postcode" data-testid="address-search-btn" aria-expanded="${d.daumOpen}">🔍 ${t('address.searchBtn')}</button>
-            <div id="daum-postcode-container" class="daum-postcode-container${d.daumOpen ? ' open' : ''}" data-testid="daum-postcode-container">${d.daumOpen ? '<div class="addr-daum-loading">…</div>' : ''}</div>
-            ${d.daumFailed ? `<p class="addr-search-error" data-testid="address-daum-failed">${t('address.daumFailed')}</p>` : ''}
-            <div class="addr-fallback">
-              <label class="addr-fallback-label" for="addr-nominatim-input">${t('address.fallbackLabel')}</label>
-              <div class="addr-fallback-row">
-                <input id="addr-nominatim-input" class="addr-nominatim-input" type="search" data-testid="address-nominatim-input" value="${escHtml(d.query)}" placeholder="${t('address.fallbackPlaceholder')}" autocomplete="off">
-                <button type="button" class="addr-fallback-btn" data-action="search-address-nominatim" data-testid="address-nominatim-search-btn">${t('address.search')}</button>
-              </div>
-              ${d.searching ? `<div class="addr-search-status" data-testid="address-search-status">${t('address.searching')}</div>` : ''}
-              ${d.searchError ? `<div class="addr-search-error" data-testid="address-search-error">${escHtml(d.searchError)}</div>` : ''}
-              ${d.candidates.length ? `<div class="addr-candidates" data-testid="address-suggestions">${d.candidates.map((c, i) => `<button type="button" class="addr-candidate" data-action="pick-address-candidate" data-index="${i}" data-testid="address-candidate" data-road="${escHtml(c.roadAddress)}"><strong>${escHtml(c.roadAddress)}</strong><small>${escHtml(c.subLabel || '')}</small></button>`).join('')}</div>` : ''}
+            <div class="addr-search-row">
+              <span class="addr-search-icon" aria-hidden="true">🔍</span>
+              <input id="addr-search-input" class="addr-search-input" type="search" data-testid="address-search-input" value="${escHtml(d.query)}" placeholder="${t('address.searchPlaceholder')}" autocomplete="off" enterkeyhint="search" aria-label="${t('address.searchTitle')}">
+              <button type="button" class="addr-search-submit" data-action="search-address" data-testid="address-search-submit">${t('address.search')}</button>
             </div>
+            ${showQuick ? `<div class="addr-quick" data-testid="address-quick"><span class="addr-quick-label">${t('address.quickLabel')}</span><div class="addr-quick-row">${quickChips}</div></div>` : ''}
+            ${d.searching ? `<div class="addr-search-status" data-testid="address-search-status"><span class="ag-spinner"></span> ${t('address.searching')}</div>` : ''}
+            ${d.searchError ? `<div class="addr-search-error" data-testid="address-search-error">${escHtml(d.searchError)}</div>` : ''}
+            ${d.candidates.length ? `<div class="addr-result-count" data-testid="address-result-count">${t('address.resultCount', { n: d.candidates.length })}</div>
+              <div class="addr-candidates" data-testid="address-suggestions">${d.candidates.map((c, i) => `<button type="button" class="addr-candidate" data-action="pick-address-candidate" data-index="${i}" data-testid="address-candidate" data-road="${escHtml(c.roadAddress)}" data-zone="${escHtml(c.zonecode || '')}" data-lat="${Number(c.lat).toFixed(6)}" data-lng="${Number(c.lng).toFixed(6)}" data-precision="${escHtml(c.precision || '')}">
+                ${c.zonecode ? `<span class="addr-cand-zone" data-testid="address-candidate-zone">${escHtml(c.zonecode)}</span>` : `<span class="addr-cand-zone addr-cand-zone-empty" aria-hidden="true">📍</span>`}
+                <span class="addr-cand-body">
+                  <strong data-testid="address-candidate-road">${escHtml(c.roadAddress)}</strong>
+                  <small>${c.jibunAddress && c.jibunAddress !== c.roadAddress ? `<span class="addr-cand-jibun">${t('address.jibun')} ${escHtml(c.jibunAddress)} · </span>` : ''}${escHtml(c.subLabel || '')}</small>
+                </span>
+                <span class="addr-cand-arrow" aria-hidden="true">›</span>
+              </button>`).join('')}</div>` : ''}
           </div>
           ${d.roadAddress ? `<div class="addr-section addr-selected" data-testid="address-selected-card">
             <div class="addr-section-head"><strong>${t('address.selectedTitle')}</strong></div>
@@ -4734,13 +4819,38 @@
         </div>
       </section>`;
     showLayer('addr-layer', html);
-    const ni = document.getElementById('addr-nominatim-input');
-    if (ni) ni.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchAddressNominatim(ni.value); } });
+    const si = document.getElementById('addr-search-input');
+    if (si) {
+      si.addEventListener('input', () => {
+        const mm = state.addressModal;
+        if (!mm) return;
+        mm.draft.query = si.value;
+        clearAddressDebounce();
+        if (si.value.trim().length >= 2) {
+          addressDebounceTimer = setTimeout(() => {
+            const m2 = state.addressModal;
+            if (m2 && m2.draft.query.trim() === si.value.trim()) searchAddressUnified(si.value);
+          }, ADDRESS_DEBOUNCE_MS);
+        }
+      });
+      si.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          searchAddressUnified(si.value);
+        }
+      });
+      if (opts.refocus) {
+        setTimeout(() => {
+          const el = document.getElementById('addr-search-input');
+          if (el && state.addressModal) {
+            el.focus();
+            try { el.setSelectionRange(el.value.length, el.value.length); } catch (err) { /* noop */ }
+          }
+        }, 0);
+      }
+    }
     const di = document.getElementById('addr-detail-input');
     if (di) di.addEventListener('input', () => { if (state.addressModal) state.addressModal.draft.detailAddress = di.value; });
-    if (d.daumOpen && window.daum && window.daum.Postcode) {
-      setTimeout(() => { if (state.addressModal && state.addressModal.draft.daumOpen) embedDaumPostcode(); }, 30);
-    }
     if (hasCoords) setTimeout(() => { if (state.addressModal && state.addressModal.draft === d) initAddressPreviewMap(d); }, 70);
   }
 
@@ -5451,6 +5561,19 @@
     if (rem) rem.textContent = `${Math.max(0, route.totalKm - loc.kmTraveled).toFixed(1)}km`;
     const legPos = document.getElementById('track-leg-pos');
     if (legPos) legPos.textContent = `${loc.legIndex + 1}/${route.legs.length}`;
+    /* v28: 배송 완료 시 유료 '다음 구간' 버튼 비활성화 */
+    const nextBtnEl = document.querySelector('#track-layer [data-testid="track-next-btn"]');
+    if (nextBtnEl) {
+      const doneNow = p >= 1 - 1e-6;
+      if (nextBtnEl.disabled !== doneNow) {
+        nextBtnEl.disabled = doneNow;
+        nextBtnEl.dataset.done = doneNow ? 'true' : 'false';
+        nextBtnEl.classList.toggle('is-done', doneNow);
+        nextBtnEl.textContent = doneNow ? t('track.nextDone') : t('track.next', { amount: won(DELIVERY_SKIP_PRICE) });
+        const noteEl = document.querySelector('#track-layer [data-testid="track-next-note"]');
+        if (noteEl) noteEl.textContent = doneNow ? '' : `💳 ${t('track.skipHint', { amount: won(DELIVERY_SKIP_PRICE) })}`;
+      }
+    }
     const logEl = document.getElementById('track-log');
     if (logEl) {
       const done = p >= 1 - 1e-6;
@@ -5545,6 +5668,7 @@
     const loc = DELIVERY.locate(route, d.progress);
     const icon = trackModeIcon(loc.mode);
     const dwelling = deliveryIsDwelling(order);
+    const isDone = d.progress >= 1 - 1e-6 || !!d.done;
     const osrmCount = route.sources.filter((s) => s === 'osrm').length;
     const truckCount = route.sources.filter((s) => s !== 'great-circle').length;
     const html = `
@@ -5590,8 +5714,9 @@
               <div class="speed-group" role="group" aria-label="${t('track.speedAria')}">
                 ${speedButtonsInnerHtml(d)}
               </div>
-              <button class="track-next-btn" data-action="track-next" data-testid="track-next-btn">${t('track.next')}</button>
+              <button class="track-next-btn${isDone ? ' is-done' : ''}" data-action="track-next" data-testid="track-next-btn" data-price="${DELIVERY_SKIP_PRICE}" data-done="${isDone ? 'true' : 'false'}" ${isDone ? 'disabled aria-disabled="true"' : ''}>${isDone ? t('track.nextDone') : t('track.next', { amount: won(DELIVERY_SKIP_PRICE) })}</button>
             </div>
+            ${isDone ? '' : `<div class="track-next-note" data-testid="track-next-note">💳 ${t('track.skipHint', { amount: won(DELIVERY_SKIP_PRICE) })}</div>`}
             <div class="track-source-note" data-testid="track-source">${t('track.source', { osrm: osrmCount, truck: truckCount, fallback: truckCount - osrmCount > 0 ? t('track.sourceFallback', { n: truckCount - osrmCount }) : '', km: route.totalKm.toFixed(1), nodes: route.nodes.length })}</div>
           </section>
           <section class="track-timeline-card">
@@ -5632,6 +5757,8 @@
     trackView = null;
     hideLayer('track-layer');
   }
+  /* v28: '다음 구간' 유료화 — 상상페이에서 500원 차감 후 다음 구간으로 이동.
+     잔액이 부족하면 건너뛰지 않고 안내 토스트만 표시(월급·지갑 탭에서 충전). */
   function trackSkipNext() {
     const tr = state.tracking;
     if (!tr || !tr.route) return;
@@ -5640,7 +5767,16 @@
     const d = ensureDelivery(order);
     const p = advanceDelivery(order);
     if (p >= 1 - 1e-6) return;
-    /* v23: '다음 구간 →' — 현재 정차 대기와 건너뛴 거점의 정차를 생략하고 다음 구간 이동을 바로 시작 */
+    const price = DELIVERY_SKIP_PRICE;
+    if (Number(state.balance) < price) {
+      const short = price - Math.max(0, Number(state.balance) || 0);
+      toast(t('track.skipInsufficient', { amount: won(price), short: won(short) }), 'error');
+      return;
+    }
+    state.balance -= price;
+    state.spentThisMonth = (Number(state.spentThisMonth) || 0) + price;
+    recordWalletHistory('delivery-skip', t('track.skipHistory'), -price);
+    /* 현재 정차 대기와 건너뛴 거점의 정차를 생략하고 다음 구간 이동을 바로 시작(v23) */
     const nextNode = tr.route.nodes.find((n) => n.arriveProgress > p + 0.002);
     const nextIdx = nextNode ? tr.route.nodes.indexOf(nextNode) : -1;
     if (!nextNode || nextNode.arriveProgress >= 1 - 1e-6) {
@@ -5656,6 +5792,7 @@
     d.at = Date.now();
     persist();
     tickTracking();
+    toast(t('track.skipToast', { amount: won(price), balance: won(state.balance) }), 'success');
   }
   function speedButtonsInnerHtml(d) {
     const speeds = (DELIVERY && DELIVERY.SPEEDS) || [1, 5, 20];
@@ -6645,39 +6782,23 @@
         }
         break;
       }
-      /* ---- v25: 배송지 등록·관리 · 도로명/우편번호 검색 ---- */
+      /* ---- v28: 배송지 등록·관리 · 단일 통합 주소 검색 ---- */
       case 'open-address-edit':
         openAddressModal({ mode: 'edit' });
         break;
       case 'close-address':
         closeAddressModal();
         break;
-      case 'open-daum-postcode': {
-        const m = state.addressModal;
-        if (!m) break;
-        const d = m.draft;
-        if (d.daumOpen) { d.daumOpen = false; d.daumFailed = false; renderAddressModal(); break; }
-        d.daumOpen = true;
-        d.daumFailed = false;
-        renderAddressModal();
-        loadDaumPostcodeScript().then((ok) => {
-          if (!state.addressModal) return;
-          const dd = state.addressModal.draft;
-          if (!ok) {
-            dd.daumOpen = false;
-            dd.daumFailed = true;
-            renderAddressModal();
-            const ni = document.getElementById('addr-nominatim-input');
-            if (ni) ni.focus();
-            return;
-          }
-          if (dd.daumOpen) embedDaumPostcode();
-        });
+      case 'search-address': {
+        const input = document.getElementById('addr-search-input');
+        const val = input ? input.value : ((state.addressModal && state.addressModal.draft.query) || '');
+        searchAddressUnified(val);
         break;
       }
-      case 'search-address-nominatim': {
-        const input = document.getElementById('addr-nominatim-input');
-        searchAddressNominatim(input ? input.value : '');
+      case 'quick-address-search': {
+        const q = target.dataset.query || '';
+        if (state.addressModal) state.addressModal.draft.query = q;
+        searchAddressUnified(q);
         break;
       }
       case 'pick-address-candidate':

@@ -1,8 +1,9 @@
 /* ============================================================
    상상 쇼핑 — i18n (한국어 · English · 日本語 · Español)
+   v28: 배송지 단일 통합 주소 검색(Nominatim 정제/재시도·로컬 폴백) · 유료 다음 구간 건너뛰기 · 차량 이동 속도 0.5배 4개국어 문구
    v27: 번개전자 2열 사진 전용 그리드(카드 텍스트·오버레이 제거, aria-label·alt 상품명 유지)
    v26: 상단 헤더 잔액 필 — BALANCE 라벨 제거·상상페이 로고 아이콘 접근성 라벨 4개국어 문구
-   v25: 배송지 등록·주소 검색(Daum/Nominatim)·좌표 확인 4개국어 문구
+   v25: 배송지 등록·주소 검색·좌표 확인 4개국어 문구
    v24: 설정 탭 언어 전환 · 기기 언어 자동 감지 · 앱 정보/약관 문구
    - 사용자가 수동으로 고른 기록(localStorage 'imaginary-shopping-lang')이 없으면
      navigator.languages / navigator.language 로 첫 언어를 자동 설정합니다.
@@ -13,8 +14,8 @@
 
   const SUPPORTED = ['ko', 'en', 'ja', 'es'];
   const STORAGE_KEY = 'imaginary-shopping-lang';
-  const APP_VERSION = 'v27';
-  const CACHE_VERSION = 'is-cache-v27';
+  const APP_VERSION = 'v28';
+  const CACHE_VERSION = 'is-cache-v28';
   const LANG_LABELS = { ko: '한국어', en: 'English', ja: '日本語', es: 'Español' };
 
   /* ---------- UI 문구 사전 ---------- */
@@ -350,23 +351,25 @@
       'address.pill.onboarding': '첫 실행 · 배송지 설정',
       'address.pill.required': '주문 전 필수',
       'address.pill.edit': '배송지 관리',
-      'address.desc': '도로명이나 우편번호로 주소를 검색해 고르고, 상세주소(동·호수·층)를 입력해 주세요. 등록한 주소가 배송 지도와 주변 물류센터 경로의 도착지가 됩니다.',
-      'address.privacy': '입력한 주소는 이 브라우저의 localStorage에만 저장되며 외부 서버 계정에 저장되지 않습니다. 주소 검색·좌표 확인을 할 때만 주소 문자열이 Daum(카카오) 우편번호 서비스와 OpenStreetMap Nominatim에 전달됩니다.',
+      'address.desc': '도로명·지번·동명·역명·우편번호로 주소를 검색해 고르고, 상세주소(동·호수·층)를 입력해 주세요. 등록한 주소가 배송 지도와 주변 물류센터 경로의 도착지가 됩니다.',
+      'address.privacy': '입력한 주소는 이 브라우저의 localStorage에만 저장되며 외부 서버 계정에 저장되지 않습니다. 주소를 검색할 때만 검색어가 OpenStreetMap Nominatim으로 전달됩니다.',
       'address.privacyShort': '주소는 이 기기의 localStorage에만 저장됩니다. 좌표 확인 시에만 OpenStreetMap Nominatim에 주소가 전달됩니다.',
       'address.requiredNote': '주문·결제·배송 추적을 하려면 배송지를 먼저 등록해야 합니다.',
       'address.requiredToast': '📍 주문하려면 배송지를 먼저 등록해 주세요',
       'address.skippedToast': '배송지는 주문·결제·배송 추적 전에 꼭 입력해 주세요',
-      'address.searchTitle': '도로명·우편번호 주소 검색',
-      'address.searchHint': 'Daum 우편번호 서비스에서 도로명·지번·건물명으로 찾습니다',
-      'address.searchBtn': '도로명·우편번호 검색 (Daum)',
+      'address.searchTitle': '주소 검색',
+      'address.searchHint': '도로명·지번·동명·역명·우편번호로 찾습니다',
+      'address.postcodeArea': '우편번호 지역',
+      'address.jibunDongNote': '지번 주소 · 동 중심 좌표',
+      'address.resultRoadSegment': '도로 구간 기준',
+      'address.resultCount': '검색 결과 {n}건',
+      'address.quickLabel': '빠른 검색',
+      'address.searchPlaceholder': '예: 봉천로 167, 강남역, 08706',
       'address.searching': '주소를 찾는 중…',
       'address.search': '검색',
-      'address.noResults': '검색 결과가 없어요. 도로명·지번·동명을 바꿔 검색해 보세요.',
+      'address.noResults': '검색 결과가 없어요. 도로명·지번·동명·역명·우편번호를 바꿔 검색해 보세요.',
       'address.searchFailed': '주소 검색에 실패했어요. 잠시 후 다시 시도해 주세요.',
       'address.queryShort': '검색어를 2글자 이상 입력해 주세요.',
-      'address.daumFailed': 'Daum 우편번호 스크립트를 불러오지 못했어요. 아래 직접 검색(OpenStreetMap)을 이용해 주세요.',
-      'address.fallbackLabel': '직접 검색 (OpenStreetMap Nominatim · 차단/오프라인 폴백)',
-      'address.fallbackPlaceholder': '예: 부산 해운대구 해운대로 620',
       'address.selectedTitle': '선택한 주소',
       'address.jibun': '지번',
       'address.zonecode': '우편번호',
@@ -376,7 +379,7 @@
       'address.geocoding': '정확한 좌표를 확인하는 중…',
       'address.coords': '지도 좌표',
       'address.geocodeOkNominatim': 'OpenStreetMap 좌표 확인 완료',
-      'address.geocodeOkDaum': 'Daum 주소 · OpenStreetMap 좌표 확인 완료',
+      'address.geocodeOkLocal': '선택한 지역 좌표',
       'address.geocodeOkSaved': '저장된 좌표',
       'address.geocodeFallback': '정확한 좌표를 찾지 못해 시·군·구 대표좌표로 설정했어요',
       'address.previewPinTooltip': '입력한 배송지 위치',
@@ -417,7 +420,12 @@
       'track.remaining': '남은 거리',
       'track.leg': '구간',
       'track.speedAria': '배속 조절',
-      'track.next': '다음 구간 →',
+      'track.next': '다음 구간 · {amount} →',
+      'track.skipHistory': '배송 구간 건너뛰기',
+      'track.skipInsufficient': '💳 상상페이 잔액이 부족해요 · {amount} 필요 (부족 {short}) · 월급·지갑 탭에서 충전하세요',
+      'track.skipToast': '💸 {amount} 차감 · 다음 구간으로 이동했어요 (잔액 {balance})',
+      'track.skipHint': '유료 기능 · 상상페이에서 {amount} 차감',
+      'track.nextDone': '🏠 배송 완료',
       'track.source': '경로 출처: OSRM 실도로 라우팅 {osrm}/{truck}구간{fallback} · 총 {km}km · 경유 {nodes}곳',
       'track.sourceFallback': ' · 사전계산 폴백 {n}구간',
       'track.timeline': '배송 타임라인',
@@ -860,23 +868,25 @@
       'address.pill.onboarding': 'First run · Address setup',
       'address.pill.required': 'Required before order',
       'address.pill.edit': 'Delivery address',
-      'address.desc': 'Search by street name or postal code, pick your address, then add the detail (unit, floor). This exact spot becomes the destination on the delivery map and the nearby hub route.',
-      'address.privacy': 'Your address is stored only in the localStorage of this browser and never on an external server account. The address string is sent to the Daum (Kakao) postcode service and OpenStreetMap Nominatim only when searching and checking coordinates.',
+      'address.desc': 'Search by street, lot number, district, station or postal code, pick your address, then add the detail (unit, floor). This exact spot becomes the destination on the delivery map and the nearby hub route.',
+      'address.privacy': 'Your address is stored only in the localStorage of this browser and never on an external server account. The search text is sent to OpenStreetMap Nominatim only when searching for an address.',
       'address.privacyShort': 'The address is stored only on this device (localStorage). It is sent to OpenStreetMap Nominatim only to confirm coordinates.',
       'address.requiredNote': 'Please register a delivery address before ordering, paying, or viewing delivery tracking.',
       'address.requiredToast': '📍 Register your delivery address before ordering',
       'address.skippedToast': 'You can enter the address right before ordering, paying, or tracking delivery',
-      'address.searchTitle': 'Search street name & postal code',
-      'address.searchHint': 'Find by street, lot number or building name with the Daum Postcode Service',
-      'address.searchBtn': 'Search street name / postal code (Daum)',
+      'address.searchTitle': 'Search address',
+      'address.searchHint': 'Search by street, lot number, district, station or postal code',
+      'address.postcodeArea': 'Postal code area',
+      'address.jibunDongNote': 'Lot address · district center coordinates',
+      'address.resultRoadSegment': 'Road segment',
+      'address.resultCount': '{n} results',
+      'address.quickLabel': 'Quick search',
+      'address.searchPlaceholder': 'e.g. 167 Bongcheon-ro, Gangnam Stn, 08706',
       'address.searching': 'Searching addresses…',
       'address.search': 'Search',
-      'address.noResults': 'No results. Try a different street, lot number or district name.',
+      'address.noResults': 'No results. Try a different street, lot number, district, station or postal code.',
       'address.searchFailed': 'Address search failed. Please try again shortly.',
       'address.queryShort': 'Please type at least 2 characters.',
-      'address.daumFailed': 'Could not load the Daum postcode script. Use the direct search (OpenStreetMap) below.',
-      'address.fallbackLabel': 'Direct search (OpenStreetMap Nominatim · blocked/offline fallback)',
-      'address.fallbackPlaceholder': 'e.g. 620 Haeun-daero, Haeundae-gu, Busan',
       'address.selectedTitle': 'Selected address',
       'address.jibun': 'Lot',
       'address.zonecode': 'Postal code',
@@ -886,7 +896,7 @@
       'address.geocoding': 'Checking exact coordinates…',
       'address.coords': 'Map coordinates',
       'address.geocodeOkNominatim': 'Coordinates confirmed via OpenStreetMap',
-      'address.geocodeOkDaum': 'Daum address · OpenStreetMap coordinates confirmed',
+      'address.geocodeOkLocal': 'Selected area coordinates',
       'address.geocodeOkSaved': 'Saved coordinates',
       'address.geocodeFallback': 'Could not find exact coordinates; using the district center instead',
       'address.previewPinTooltip': 'Your delivery address',
@@ -927,7 +937,12 @@
       'track.remaining': 'Remaining',
       'track.leg': 'Leg',
       'track.speedAria': 'Delivery speed',
-      'track.next': 'Next leg →',
+      'track.next': 'Next leg · {amount} →',
+      'track.skipHistory': 'Delivery leg skip',
+      'track.skipInsufficient': '💳 Not enough Sangsang Pay balance · {amount} needed (short {short}) · Top up in the Salary · Wallet tab',
+      'track.skipToast': '💸 {amount} charged · moved to the next leg (balance {balance})',
+      'track.skipHint': 'Paid feature · {amount} charged from Sangsang Pay',
+      'track.nextDone': '🏠 Delivered',
       'track.source': 'Route source: OSRM road routing {osrm}/{truck} legs{fallback} · {km} km total · {nodes} stops',
       'track.sourceFallback': ' · precomputed fallback {n} legs',
       'track.timeline': 'Delivery timeline',
@@ -1370,23 +1385,25 @@
       'address.pill.onboarding': '初回起動 · お届け先設定',
       'address.pill.required': '注文前必須',
       'address.pill.edit': 'お届け先管理',
-      'address.desc': '道路名や郵便番号で住所を検索して選び、詳細住所（棟・号・階）を入力してください。登録した住所が配送マップと周辺物流センター経路の目的地になります。',
-      'address.privacy': '入力した住所はこのブラウザの localStorage にのみ保存され、外部サーバーのアカウントには保存されません。住所検索・座標確認のときだけ、住所文字列が Daum(カカオ) 郵便番号サービスと OpenStreetMap Nominatim に送信されます。',
+      'address.desc': '道路名・地番・洞名・駅名・郵便番号で住所を検索して選び、詳細住所（棟・号・階）を入力してください。登録した住所が配送マップと周辺物流センター経路の目的地になります。',
+      'address.privacy': '入力した住所はこのブラウザの localStorage にのみ保存され、外部サーバーのアカウントには保存されません。住所を検索するときだけ、検索語が OpenStreetMap Nominatim に送信されます。',
       'address.privacyShort': '住所はこの端末の localStorage にのみ保存されます。座標確認時のみ OpenStreetMap Nominatim に送信されます。',
       'address.requiredNote': '注文・決済・配送追跡の前に、お届け先を登録してください。',
       'address.requiredToast': '📍 注文するにはお届け先を先に登録してください',
       'address.skippedToast': 'お届け先は注文・決済・配送追跡の前に必ず入力してください',
-      'address.searchTitle': '道路名・郵便番号の住所検索',
-      'address.searchHint': 'Daum 郵便番号サービスで道路名・地番・建物名から探します',
-      'address.searchBtn': '道路名・郵便番号検索 (Daum)',
+      'address.searchTitle': '住所検索',
+      'address.searchHint': '道路名・地番・洞名・駅名・郵便番号から探します',
+      'address.postcodeArea': '郵便番号地域',
+      'address.jibunDongNote': '地番住所 · 洞中心の座標',
+      'address.resultRoadSegment': '道路区間基準',
+      'address.resultCount': '検索結果 {n}件',
+      'address.quickLabel': 'クイック検索',
+      'address.searchPlaceholder': '例: ポンチョン路 167、江南駅、08706',
       'address.searching': '住所を検索中…',
       'address.search': '検索',
-      'address.noResults': '検索結果がありません。道路名・地番・洞名を変えてお試しください。',
+      'address.noResults': '検索結果がありません。道路名・地番・洞名・駅名・郵便番号を変えてお試しください。',
       'address.searchFailed': '住所検索に失敗しました。しばらくしてから再度お試しください。',
       'address.queryShort': '検索語を2文字以上入力してください。',
-      'address.daumFailed': 'Daum 郵便番号スクリプトを読み込めませんでした。下の直接検索（OpenStreetMap）をご利用ください。',
-      'address.fallbackLabel': '直接検索 (OpenStreetMap Nominatim · 遮断/オフライン時)',
-      'address.fallbackPlaceholder': '例: 釜山 海雲台区 海雲大路 620',
       'address.selectedTitle': '選択した住所',
       'address.jibun': '地番',
       'address.zonecode': '郵便番号',
@@ -1396,7 +1413,7 @@
       'address.geocoding': '正確な座標を確認中…',
       'address.coords': '地図座標',
       'address.geocodeOkNominatim': 'OpenStreetMap で座標確認済み',
-      'address.geocodeOkDaum': 'Daum 住所 · OpenStreetMap 座標確認済み',
+      'address.geocodeOkLocal': '選択地域の座標',
       'address.geocodeOkSaved': '保存済みの座標',
       'address.geocodeFallback': '正確な座標が見つからず、市区郡の代表座標を設定しました',
       'address.previewPinTooltip': '入力したお届け先',
@@ -1437,7 +1454,12 @@
       'track.remaining': '残り距離',
       'track.leg': '区間',
       'track.speedAria': '速度調整',
-      'track.next': '次の区間 →',
+      'track.next': '次の区間 · {amount} →',
+      'track.skipHistory': '配送区間スキップ',
+      'track.skipInsufficient': '💳 サンサンペイ残高が不足しています · {amount} 必要（不足 {short}）· 給与・財布タブでチャージしてください',
+      'track.skipToast': '💸 {amount} 差引 · 次の区間へ移動しました（残高 {balance}）',
+      'track.skipHint': '有料機能 · サンサンペイから {amount} 差引',
+      'track.nextDone': '🏠 配達完了',
       'track.source': 'ルート出典: OSRM 実道路ルーティング {osrm}/{truck}区間{fallback} · 合計 {km}km · 経由 {nodes}か所',
       'track.sourceFallback': ' · 事前計算フォールバック {n}区間',
       'track.timeline': '配送タイムライン',
@@ -1880,23 +1902,25 @@
       'address.pill.onboarding': 'Primer uso · Configurar dirección',
       'address.pill.required': 'Obligatorio para pedir',
       'address.pill.edit': 'Dirección de entrega',
-      'address.desc': 'Busca por nombre de calle o código postal, elige tu dirección y añade el detalle (unidad, piso). Esa ubicación exacta será el destino en el mapa de entrega y la ruta por el centro logístico cercano.',
-      'address.privacy': 'La dirección se guarda solo en el localStorage de este navegador y no en una cuenta de servidor externo. La cadena de dirección se envía al servicio de códigos postales Daum (Kakao) y a OpenStreetMap Nominatim solo al buscar y comprobar coordenadas.',
+      'address.desc': 'Busca por calle, lote, distrito, estación o código postal, elige tu dirección y añade el detalle (unidad, piso). Esa ubicación exacta será el destino en el mapa de entrega y la ruta por el centro logístico cercano.',
+      'address.privacy': 'La dirección se guarda solo en el localStorage de este navegador y no en una cuenta de servidor externo. El texto de búsqueda se envía a OpenStreetMap Nominatim solo al buscar una dirección.',
       'address.privacyShort': 'La dirección se guarda solo en este dispositivo (localStorage) y se envía a OpenStreetMap Nominatim solo para confirmar coordenadas.',
       'address.requiredNote': 'Registra una dirección de entrega antes de pedir, pagar o ver el seguimiento.',
       'address.requiredToast': '📍 Registra tu dirección de entrega antes de pedir',
       'address.skippedToast': 'Introduce la dirección antes de pedir, pagar o seguir el envío',
-      'address.searchTitle': 'Buscar calle y código postal',
-      'address.searchHint': 'Encuentra por calle, lote o edificio con el servicio Daum Postcode',
-      'address.searchBtn': 'Buscar calle / código postal (Daum)',
+      'address.searchTitle': 'Buscar dirección',
+      'address.searchHint': 'Busca por calle, lote, distrito, estación o código postal',
+      'address.postcodeArea': 'Zona de código postal',
+      'address.jibunDongNote': 'Dirección de lote · coordenadas del centro del distrito',
+      'address.resultRoadSegment': 'Tramo de calle',
+      'address.resultCount': '{n} resultados',
+      'address.quickLabel': 'Búsqueda rápida',
+      'address.searchPlaceholder': 'Ej.: 167 Bongcheon-ro, Est. Gangnam, 08706',
       'address.searching': 'Buscando direcciones…',
       'address.search': 'Buscar',
-      'address.noResults': 'Sin resultados. Prueba con otra calle, lote o distrito.',
+      'address.noResults': 'Sin resultados. Prueba con otra calle, lote, distrito, estación o código postal.',
       'address.searchFailed': 'No se pudo buscar la dirección. Inténtalo de nuevo en un momento.',
       'address.queryShort': 'Escribe al menos 2 caracteres.',
-      'address.daumFailed': 'No se pudo cargar el script de Daum. Usa la búsqueda directa (OpenStreetMap) de abajo.',
-      'address.fallbackLabel': 'Búsqueda directa (OpenStreetMap Nominatim · alternativa si se bloquea o sin conexión)',
-      'address.fallbackPlaceholder': 'Ej.: 620 Haeun-daero, Haeundae-gu, Busan',
       'address.selectedTitle': 'Dirección seleccionada',
       'address.jibun': 'Lote',
       'address.zonecode': 'Código postal',
@@ -1906,7 +1930,7 @@
       'address.geocoding': 'Comprobando coordenadas exactas…',
       'address.coords': 'Coordenadas del mapa',
       'address.geocodeOkNominatim': 'Coordenadas confirmadas en OpenStreetMap',
-      'address.geocodeOkDaum': 'Dirección Daum · coordenadas OpenStreetMap confirmadas',
+      'address.geocodeOkLocal': 'Coordenadas del área seleccionada',
       'address.geocodeOkSaved': 'Coordenadas guardadas',
       'address.geocodeFallback': 'No se hallaron coordenadas exactas; se usó el centro del distrito',
       'address.previewPinTooltip': 'Tu dirección de entrega',
@@ -1947,7 +1971,12 @@
       'track.remaining': 'Distancia',
       'track.leg': 'Tramo',
       'track.speedAria': 'Velocidad de entrega',
-      'track.next': 'Siguiente tramo →',
+      'track.next': 'Siguiente tramo · {amount} →',
+      'track.skipHistory': 'Saltar tramo de entrega',
+      'track.skipInsufficient': '💳 Saldo insuficiente en Sangsang Pay · necesita {amount} (faltan {short}) · Recarga en la pestaña Salario · Cartera',
+      'track.skipToast': '💸 {amount} descontados · avance al siguiente tramo (saldo {balance})',
+      'track.skipHint': 'Función de pago · se descuentan {amount} de Sangsang Pay',
+      'track.nextDone': '🏠 Entregado',
       'track.source': 'Origen de ruta: OSRM carreteras reales {osrm}/{truck} tramos{fallback} · {km} km en total · {nodes} paradas',
       'track.sourceFallback': ' · respaldo precalculado {n} tramos',
       'track.timeline': 'Línea de tiempo de entrega',
@@ -2081,7 +2110,7 @@
         <ol>
           <li><b>저장하는 항목</b> — 직업 선택·가상 월급·상상페이 잔액·장바구니·주문·찜·쿠폰·리뷰·배송 상태·테마·언어 설정.</li>
           <li><b>저장 방법과 위치</b> — 위 정보는 이용자 기기의 브라우저 저장소(localStorage)에만 저장되며 별도 회원가입이나 서버 계정이 없습니다.</li>
-          <li><b>외부 전송 및 제3자 제공</b> — 앱이 저장한 개인 입력 정보를 외부 서버로 전송하거나 제3자에게 제공하지 않습니다. 다만 배송 지도 시뮬레이션을 위해 경로 좌표만 OpenStreetMap 타일과 OSRM 라우팅에 요청하며, 개인 입력 정보는 포함되지 않습니다.</li>
+          <li><b>외부 전송 및 제3자 제공</b> — 앱이 저장한 개인 입력 정보를 외부 서버로 전송하거나 제3자에게 제공하지 않습니다. 다만 주소를 검색할 때 검색어가 OpenStreetMap Nominatim으로, 배송 지도 시뮬레이션을 위해 경로 좌표만 OpenStreetMap 타일과 OSRM 라우팅으로 요청됩니다.</li>
           <li><b>가상 광고</b> — 앱의 광고는 모두 가상이며 외부 광고 네트워크로 데이터를 보내지 않습니다.</li>
           <li><b>보관 기간과 삭제</b> — 데이터는 브라우저에 남아 있는 동안 보관됩니다. 브라우저의 사이트 데이터 삭제, 또는 '월급·지갑' 탭의 '가상 데이터 초기화'로 언제든 모두 지울 수 있습니다.</li>
           <li><b>이용자 권리</b> — 저장된 가상 데이터를 조회·초기화할 수 있으며, 초기화한 데이터는 복구되지 않습니다.</li>
@@ -2116,7 +2145,7 @@
         <ol>
           <li><b>What we store</b> — Selected job, virtual salary, Sangsang Pay balance, cart, orders, wishlist, coupons, reviews, delivery state, theme and language settings.</li>
           <li><b>How and where</b> — The information above is stored only in your device's browser storage (localStorage). There is no sign-up or server account.</li>
-          <li><b>External transfer and third parties</b> — Personal input stored by the app is not sent to external servers or provided to third parties. For the delivery map simulation, only route coordinates are requested from OpenStreetMap tiles and OSRM routing, and no personal input is included.</li>
+          <li><b>External transfer and third parties</b> — Personal input stored by the app is not sent to external servers or provided to third parties. The address search text is sent to OpenStreetMap Nominatim when searching, and only route coordinates are requested from OpenStreetMap tiles and OSRM routing for the delivery map simulation.</li>
           <li><b>Virtual ads</b> — All ads in the app are virtual, and no data is sent to external ad networks.</li>
           <li><b>Retention and deletion</b> — Data stays in your browser while it remains. You can delete everything at any time by clearing site data in your browser or tapping "Reset virtual data" in the Pay & Wallet tab.</li>
           <li><b>Your rights</b> — You can view and reset stored virtual data; reset data cannot be recovered.</li>
@@ -2151,7 +2180,7 @@
         <ol>
           <li><b>保存する項目</b> — 選択した職業・仮想給料・サンサンペイ残高・カート・注文・お気に入り・クーポン・レビュー・配送状態・テーマ・言語設定。</li>
           <li><b>保存方法と場所</b> — 上記の情報は利用者の端末のブラウザ保存領域（localStorage）にのみ保存され、会員登録やサーバーアカウントはありません。</li>
-          <li><b>外部送信と第三者提供</b> — 本アプリが保存した個人入力情報を外部サーバーに送信したり第三者に提供したりしません。ただし配送マップのシミュレーションのため、経路座標のみを OpenStreetMap タイルと OSRM ルーティングに要求し、個人入力情報は含まれません。</li>
+          <li><b>外部送信と第三者提供</b> — 本アプリが保存した個人入力情報を外部サーバーに送信したり第三者に提供したりしません。ただし住所検索時は検索語が OpenStreetMap Nominatim に、配送マップのシミュレーションでは経路座標のみが OpenStreetMap タイルと OSRM ルーティングに要求されます。</li>
           <li><b>仮想広告</b> — 本アプリの広告はすべて仮想であり、外部の広告ネットワークにデータを送りません。</li>
           <li><b>保管期間と削除</b> — データはブラウザに残っている間のみ保管されます。ブラウザのサイトデータ削除、または「給料・財布」タブの「仮想データ初期化」でいつでもすべて消せます。</li>
           <li><b>利用者の権利</b> — 保存された仮想データを確認・初期化でき、初期化したデータは復元できません。</li>
@@ -2186,7 +2215,7 @@
         <ol>
           <li><b>Qué guardamos</b> — Trabajo elegido, salario virtual, saldo de Sangsang Pay, carrito, pedidos, favoritos, cupones, reseñas, estado de envío, tema e idioma.</li>
           <li><b>Cómo y dónde</b> — Esa información se guarda solo en el almacenamiento del navegador de tu dispositivo (localStorage). No hay registro ni cuenta en servidor.</li>
-          <li><b>Envío externo y terceros</b> — La información personal introducida en la app no se envía a servidores externos ni a terceros. Para simular el mapa de envío solo se piden coordenadas de ruta a los tiles de OpenStreetMap y al enrutado OSRM, sin datos personales.</li>
+          <li><b>Envío externo y terceros</b> — La información personal introducida en la app no se envía a servidores externos ni a terceros. Al buscar una dirección se envía el texto de búsqueda a OpenStreetMap Nominatim, y para simular el mapa de envío solo se piden coordenadas de ruta a los tiles de OpenStreetMap y al enrutado OSRM.</li>
           <li><b>Anuncios virtuales</b> — Todos los anuncios de la app son virtuales y no envían datos a redes publicitarias externas.</li>
           <li><b>Conservación y borrado</b> — Los datos permanecen mientras sigan en el navegador. Puedes borrarlo todo en cualquier momento limpiando los datos del sitio en el navegador o pulsando «Restablecer datos virtuales» en la pestaña Salario · Cartera.</li>
           <li><b>Tus derechos</b> — Puedes consultar y restablecer los datos virtuales guardados; lo restablecido no se recupera.</li>

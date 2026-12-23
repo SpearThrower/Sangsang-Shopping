@@ -648,11 +648,12 @@
        · 물류허브(허브/간선터미널/물류창고/공항): 2시간 ~ 12시간 (7,200 ~ 43,200초)
        · 지역거점(배달캠프/서브터미널/대리점): 1시간 ~ 4시간 (3,600 ~ 14,400초)
      정차 시간은 '시뮬레이션 초' 기준이며 배속(1x/5x/20x)에 비례해 줄어듭니다.
-     하단 이동 구간 총 시간(1x)은 기존 30초의 0.05배 = 600초.
+     하단 이동 구간 총 시간(1x): v23 = 기존 30초의 0.05배(600초) → v28 = 차량 이동 속도 0.5배 추가 감속(기존 대비 0.025배 = 1,200초).
      ============================================================ */
-  const SPEED_SCALE = 0.05;
+  const SPEED_SCALE = 0.05;          // v23: 기존 대비 0.05배 속도
+  const SPEED_SCALE_V28 = 0.025;     // v28: v23의 0.5배 속도(이동 소요 시간 2배)
   const LEGACY_BASE_MS = 30000;
-  const MOVE_BASE_MS = Math.round(LEGACY_BASE_MS / SPEED_SCALE); // 600,000ms (10분)
+  const MOVE_BASE_MS = Math.round(LEGACY_BASE_MS / SPEED_SCALE_V28); // 1,200,000ms (20분)
   const DWELL_RANGES = {
     sender:   { min: 600,   max: 18000, label: '최초 배송 업체' },
     hub:      { min: 7200,  max: 43200, label: '물류허브' },
@@ -866,8 +867,8 @@
     LUX_BOUTIQUE, LUX_ATELIER,
     OSRM_BASE,
     SPEEDS, FREE_SPEEDS, REWARDED_SPEED,
-    /* v23: 1x 이동 속도 = 기존의 0.05배(20배 느림) · 단계별 정차(대기) 시간 */
-    SPEED_SCALE, LEGACY_BASE_MS, MOVE_BASE_MS,
+    /* v23: 1x 이동 속도 = 기존의 0.05배(20배 느림) · v28: 그 0.5배 추가 감속(0.025배) · 단계별 정차(대기) 시간 */
+    SPEED_SCALE, SPEED_SCALE_V28, LEGACY_BASE_MS, MOVE_BASE_MS,
     DWELL_RANGES, DWELL_GROUPS_BY_TYPE, dwellGroupsForOrder,
     assignDwells, createDelivery, ensureDwellState, advanceDeliveryState, isDwelling, formatDwellRemain,
     buildRouteSpec, arrivalsFor, shapeKmForLeg,
