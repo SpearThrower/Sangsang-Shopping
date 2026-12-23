@@ -141,6 +141,10 @@
     addressModal: null
   };
 
+  /* v27: 번개전자(삼성닷컴형) 목록 UI 상태 — 필터 패널 열림·가격대/상품유형 필터·카드 갤러리 슬라이드·가격 안내 펼침 */
+  const lcUI = { filterOpen: false, filter: { price: 'all', kind: 'all' }, slide: {}, notes: {} };
+  let lcSuppressClick = null;
+
   let app, mainEl, headerEl, navEl, overlayRoot, toastRoot;
   let lastStageSig = '';
 
@@ -955,7 +959,7 @@
     '12st': { list: 'timedeal-list', label: '긴급 타임딜 랭킹 카드' },
     otsinsa: { list: 'lookbook-grid', label: '패션 룩북 2열 화보 카드' },
     alibana: { list: 'ali-tile-grid', label: '콤팩트 3열 직구 타일' },
-    lightning: { list: 'tech-list', label: '1열 스펙 비교 테크 카드' }
+    lightning: { list: 'tech-photo-grid', label: '2열 사진 전용 테크 그리드' }
   };
   const SALES_MALL_MULT = { coupbang: 1.5, nava: 1.25, '12st': 0.95, otsinsa: 0.55, alibana: 1.9, lightning: 0.75 };
   const salesState = { malls: {}, updatedAt: 0, portalRanks: {}, portalMeta: {} };
@@ -1287,8 +1291,9 @@
     const pool = mallProductPool(pid);
     const cats = ['전체', ...Array.from(new Set(pool.map((x) => x.category)))];
     const activeCat = cats.includes(state.category) ? state.category : '전체';
-    const visible = pool.filter((x) => activeCat === '전체' || x.category === activeCat);
-    listEl.innerHTML = sortMallProducts(pid, visible).map((x) => mallCardHtml(pid, x)).join('');
+    let visible = pool.filter((x) => activeCat === '전체' || x.category === activeCat);
+    if (pid === 'lightning') visible = lightningFilterProducts(visible);
+    listEl.innerHTML = visible.length ? sortMallProducts(pid, visible).map((x) => mallCardHtml(pid, x)).join('') : `<div class="lc-empty" data-testid="lc-empty">${t('lightning.empty')}</div>`;
     listEl.classList.remove('ranking-refresh');
     void listEl.offsetWidth;
     listEl.classList.add('ranking-refresh');
@@ -2159,19 +2164,180 @@
     </article>`;
   }
 
+  /* ============================================================
+     v27: 번개전자 — 삼성닷컴 모바일 상품 목록 스타일(번개전자 몰 전용)
+     · 상단 카테고리 탭 바 · 필터/정렬 바 · 2열 둥근 테두리 카드 그리드
+     · 카드: 라벨 → 사진 갤러리(도트/스와이프·색상) → 상품명 → 모델코드 → 별점·리뷰 수 →
+       색상명·스와치 → 최대 혜택가(할인%·안내 토글) → 포인트/월 납입 혜택 → 구매하기 버튼
+     · 모든 가격은 offerQuote() 단일 공급원(q.maxPrice·q.rate·q.maxDiscount)과 1원 단위 일치
+     ============================================================ */
+  const LC_BADGE_KEYS = { '베스트': 'lightning.badgeBest', '인기': 'lightning.badgePopular', '신상': 'lightning.badgeNew', '단독특가': 'lightning.badgeExclusive' };
+  const LC_PRICE_FILTERS = {
+    under50: (v) => v <= 500000,
+    '50to100': (v) => v > 500000 && v <= 1000000,
+    '100to200': (v) => v > 1000000 && v <= 2000000,
+    over200: (v) => v > 2000000
+  };
+  function lightningFilterOf() {
+    if (!lcUI.filter) lcUI.filter = { price: 'all', kind: 'all' };
+    return lcUI.filter;
+  }
+  function lightningFilterActiveCount() {
+    const f = lightningFilterOf();
+    return (f.price && f.price !== 'all' ? 1 : 0) + (f.kind && f.kind !== 'all' ? 1 : 0);
+  }
+  function lightningResetFilter(closePanel = true) {
+    lcUI.filter = { price: 'all', kind: 'all' };
+    if (closePanel) lcUI.filterOpen = false;
+  }
+  function lightningFilterProducts(list) {
+    const f = lightningFilterOf();
+    return list.filter((p) => {
+      if (f.price && f.price !== 'all') {
+        const fn = LC_PRICE_FILTERS[f.price];
+        const offer = getOffer(p, 'lightning') || defaultOffer(p);
+        const q = offer ? offerQuote(p, offer) : null;
+        if (fn && q && !fn(q.maxPrice)) return false;
+      }
+      if (f.kind === 'exclusive' && p.exclusivePlatform !== 'lightning') return false;
+      if (f.kind === 'color' && productColors(p).length === 0) return false;
+      return true;
+    });
+  }
+  /* 상품 ID·브랜드 기반 일관된 영문+숫자 모델코드 생성 (예: LE01K4A7) — 원본 데이터에 모델명이 없어 파생 */
+  function lightningModelCode(p) {
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const n = parseInt(String(p.id).replace(/[^0-9]/g, ''), 10) || 0;
+    const h = hashStr(`${p.brand}|${p.id}|lightning-model-v1`);
+    return `LE${String(n).padStart(2, '0')}${A[h % A.length]}${(h >>> 5) % 10}${A[(h >>> 9) % A.length]}${(h >>> 13) % 10}`;
+  }
+  function lightningSlideOf(p) {
+    const g = productGallery(p);
+    const idx = Number(lcUI.slide[p.id]);
+    return Number.isFinite(idx) && idx >= 0 && idx < g.length ? Math.floor(idx) : 0;
+  }
   function lightningCardHtml(p, card) {
-    const { displayPrice, rate, anchorP, ri } = card;
-    const rt = card.rating;
-    return `<article class="product-card tech-card spec-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="lightning" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" ${cardQuoteAttrs(card)} data-layout="tech-card">
-      <div class="spec-media">
-        <img src="${p.img}" alt="${p.name}" loading="lazy">
+    const { q, ri } = card;
+    const rt = card.rating || { avg: Number(p.rating) || 0, count: Number(p.reviews) || 0 };
+    const gallery = productGallery(p);
+    const slide = lightningSlideOf(p);
+    const imgSrc = gallery[slide] || p.img;
+    const colors = productColors(p);
+    const selColor = colors.length ? selectedColorOf(p) : null;
+    const colorName = selColor ? selColor.name : t('lightning.defaultColor');
+    const swatchesHtml = colors.length
+      ? colors.map((c) => {
+          const on = selColor && c.slug === selColor.slug;
+          return `<button type="button" class="lc-swatch ${on ? 'selected' : ''}" style="--sw:${c.swatch || '#cfd5dd'}" data-action="lc-color" data-id="${p.id}" data-slug="${c.slug}" data-testid="lc-swatch" aria-label="${escHtml(c.name)}" aria-pressed="${on ? 'true' : 'false'}"></button>`;
+        }).join('')
+      : `<span class="lc-swatch lc-swatch-default" style="--sw:#d7dce3" data-testid="lc-swatch-default" aria-hidden="true"></span>`;
+    const badgeKey = LC_BADGE_KEYS[p.badge];
+    const badgeText = badgeKey ? t(badgeKey) : t('lightning.recommend');
+    const model = lightningModelCode(p);
+    const points = Math.round(q.maxPrice * 0.01);
+    const monthly = Math.round(q.maxPrice / 6 / 10) * 10;
+    const noteOpen = !!lcUI.notes[p.id];
+    return `<article class="product-card tech-card spec-card lc-card${p.exclusivePlatform === 'lightning' ? ' lc-exclusive' : ''}" data-action="open-product" data-id="${p.id}" data-ctx-pid="lightning" data-testid="product-card" data-lc-card="true" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt.count || 0}" ${cardQuoteAttrs(card)} data-layout="tech-photo" data-slide="${slide}">
+      <div class="lc-label-row"><span class="lc-label" data-testid="lc-label">${badgeText}</span></div>
+      <div class="lc-gallery" data-testid="lc-gallery" data-id="${p.id}" data-count="${gallery.length}" data-index="${slide}">
+        <img class="lc-img" data-testid="lc-img" src="${imgSrc}" alt="${escHtml(p.name)}" loading="lazy">
       </div>
-      <div class="spec-body">
-        <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}</div>
-        <h3 class="card-title">${p.name}</h3>
-        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="spec-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="spec-cart" data-action="add-cart" data-id="${p.id}" data-pid="lightning" data-testid="card-add-cart-btn">${t('card.add')}</button></div></div>
+      <div class="lc-dots" data-testid="lc-dots" role="tablist" aria-label="${t('lightning.galleryAria')}">
+        ${gallery.map((_, i) => `<button type="button" class="lc-dot ${i === slide ? 'on' : ''}" data-action="lc-dot" data-id="${p.id}" data-index="${i}" data-testid="lc-dot" role="tab" aria-selected="${i === slide ? 'true' : 'false'}" aria-label="${t('lightning.slideAria', { n: i + 1, total: gallery.length })}"></button>`).join('')}
       </div>
+      <h3 class="lc-name" data-testid="lc-name">${escHtml(p.name)}</h3>
+      <div class="lc-model" data-testid="lc-model">${model}</div>
+      <div class="lc-rating" data-testid="lc-rating" aria-label="${t('lightning.ratingAria', { avg: rt.avg.toFixed(1), n: num(rt.count) })}"><span class="lc-star" aria-hidden="true">★</span> <b class="lc-score">${rt.avg.toFixed(1)}/5</b> <span class="lc-review-count">(${num(rt.count)})</span></div>
+      <div class="lc-colors" data-testid="lc-colors">
+        <span class="lc-color-name" data-testid="lc-color-name">${escHtml(colorName)}</span>
+        <div class="lc-swatches" data-testid="lc-swatches">${swatchesHtml}</div>
+      </div>
+      <div class="lc-price-block">
+        <div class="lc-benefit-label">${t('lightning.maxBenefit')}</div>
+        <div class="lc-price-row">
+          <strong class="lc-price" data-testid="lc-price" data-value="${q.maxPrice}">${won(q.maxPrice)}</strong>
+          <span class="lc-rate" data-testid="lc-rate">${q.rate}%</span>
+          <button type="button" class="lc-note-toggle ${noteOpen ? 'open' : ''}" data-action="lc-note" data-id="${p.id}" data-testid="lc-note-btn" aria-expanded="${noteOpen ? 'true' : 'false'}" aria-label="${t('lightning.priceNoteToggle')}">▾</button>
+        </div>
+        <p class="lc-note" data-testid="lc-note" ${noteOpen ? '' : 'hidden'}>${t('lightning.priceNote')} <span class="lc-note-extra">${t('lightning.priceNoteExtra', { discount: num(q.maxDiscount) })}</span></p>
+      </div>
+      <div class="lc-perks" data-testid="lc-perks">
+        <div class="lc-perk" data-testid="lc-perk-points">${t('lightning.points', { n: num(points) })}</div>
+        <div class="lc-perk" data-testid="lc-perk-monthly">${t('lightning.monthly', { amount: won(monthly) })}</div>
+      </div>
+      <button type="button" class="lc-buy-btn" data-action="open-product" data-id="${p.id}" data-ctx-pid="lightning" data-testid="lc-buy-btn">${t('lightning.buy')}</button>
     </article>`;
+  }
+  /* 카드 갤러리 슬라이드 전환 — 도트·색상 스와치·스와이프 공용 (DOM만 갱신, 재렌더 없음) */
+  function lightningApplySlide(cardEl, index) {
+    if (!cardEl) return null;
+    const id = cardEl.dataset.id;
+    const product = findProduct(id);
+    if (!product) return null;
+    const g = productGallery(product);
+    const idx = ((Math.floor(Number(index) || 0) % g.length) + g.length) % g.length;
+    lcUI.slide[id] = idx;
+    cardEl.dataset.slide = String(idx);
+    const src = g[idx];
+    const gal = cardEl.querySelector('[data-testid="lc-gallery"]');
+    if (gal) gal.dataset.index = String(idx);
+    const img = cardEl.querySelector('.lc-img');
+    if (img && img.getAttribute('src') !== src) img.setAttribute('src', src);
+    cardEl.querySelectorAll('[data-testid="lc-dot"]').forEach((d, i) => {
+      const on = i === idx;
+      d.classList.toggle('on', on);
+      d.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    /* 색상 옵션 상품: 색상 이미지 슬라이드로 오면 색상명·스와치 선택·colorPick 동기화 */
+    const colors = productColors(product);
+    if (colors.length) {
+      const hit = colors.find((c) => c.img === src);
+      if (hit) {
+        if (!state.colorPick || typeof state.colorPick !== 'object') state.colorPick = {};
+        if (state.colorPick[id] !== hit.slug) { state.colorPick[id] = hit.slug; persist(); }
+        const nameEl = cardEl.querySelector('[data-testid="lc-color-name"]');
+        if (nameEl) nameEl.textContent = hit.name;
+        cardEl.querySelectorAll('[data-testid="lc-swatch"]').forEach((b) => {
+          const on = b.dataset.slug === hit.slug;
+          b.classList.toggle('selected', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      }
+    }
+    return idx;
+  }
+  function lightningListHeadHtml(cats, activeCat) {
+    const f = lightningFilterOf();
+    const activeCount = lightningFilterActiveCount();
+    const priceOpts = [['all', 'lightning.priceAll'], ['under50', 'lightning.priceUnder50'], ['50to100', 'lightning.price50to100'], ['100to200', 'lightning.price100to200'], ['over200', 'lightning.priceOver200']];
+    const kindOpts = [['all', 'lightning.kindAll'], ['exclusive', 'lightning.kindExclusive'], ['color', 'lightning.kindColor']];
+    const chip = (group, val, key) => `<button type="button" class="lc-filter-chip ${f[group] === val ? 'active' : ''}" data-action="lc-filter-pick" data-group="${group}" data-val="${val}" data-testid="lc-filter-chip" data-group-val="${group}:${val}" aria-pressed="${f[group] === val ? 'true' : 'false'}">${t(key)}</button>`;
+    return `<div class="lc-head" data-testid="lc-head">
+      <div class="lc-cat-tabs" role="tablist" data-testid="lc-cat-tabs" aria-label="${t('lightning.catTabsAria')}">
+        ${cats.map((c) => `<button type="button" class="lc-cat-tab ${activeCat === c ? 'active' : ''}" data-action="select-category" data-cat="${escHtml(c)}" data-testid="cat-chip" role="tab" aria-selected="${activeCat === c ? 'true' : 'false'}">${catLabel(c)}</button>`).join('')}
+      </div>
+      <div class="lc-bar" data-testid="mall-toolbar">
+        <button type="button" class="lc-filter-btn ${activeCount ? 'active' : ''}" data-action="lc-toggle-filter" data-testid="lc-filter-btn" aria-expanded="${lcUI.filterOpen ? 'true' : 'false'}" aria-controls="lc-filter-panel">
+          <svg class="lc-filter-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="16" cy="7" r="2.4" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="8" cy="17" r="2.4" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+          <span>${t('lightning.filter')}</span>${activeCount ? `<em class="lc-filter-count" data-testid="lc-filter-count">${activeCount}</em>` : ''}
+        </button>
+        ${sortControlsHtml()}
+      </div>
+      ${lcUI.filterOpen ? `<div class="lc-filter-panel" id="lc-filter-panel" data-testid="lc-filter-panel">
+        <div class="lc-filter-group">
+          <div class="lc-filter-title">${t('lightning.filterPrice')}</div>
+          <div class="lc-filter-chips" data-testid="lc-filter-price-chips">${priceOpts.map(([v, k]) => chip('price', v, k)).join('')}</div>
+        </div>
+        <div class="lc-filter-group">
+          <div class="lc-filter-title">${t('lightning.filterKind')}</div>
+          <div class="lc-filter-chips" data-testid="lc-filter-kind-chips">${kindOpts.map(([v, k]) => chip('kind', v, k)).join('')}</div>
+        </div>
+        <div class="lc-filter-actions">
+          <button type="button" class="lc-filter-reset" data-action="lc-filter-reset" data-testid="lc-filter-reset">${t('lightning.filterReset')}</button>
+          <button type="button" class="lc-filter-apply" data-action="lc-toggle-filter" data-testid="lc-filter-apply">${t('lightning.filterApply')}</button>
+        </div>
+      </div>` : ''}
+    </div>`;
   }
 
   function mallCardHtml(pid, product) {
@@ -2199,16 +2365,20 @@
     const p = PLATFORMS[pid];
     const layout = MALL_LAYOUTS[pid] || { list: 'mall-list', label: '기본 상품 목록' };
     const ranked = sortMallProducts(pid, visible);
-    return `<section class="platform-home platform-home-${pid}" data-testid="platform-home" data-layout="${layout.list}">
-      ${platformBannerHtml(pid)}
-      <div class="mall-toolbar" data-testid="mall-toolbar">
+    const toolbarHtml = pid === 'lightning'
+      ? lightningListHeadHtml(cats, activeCat)
+      : `<div class="mall-toolbar" data-testid="mall-toolbar">
         <div class="cat-chips platform-cat-chips">
           ${cats.map((c) => `<button class="cat-chip ${activeCat === c ? 'active' : ''}" data-action="select-category" data-cat="${c}" data-testid="cat-chip">${catLabel(c)}</button>`).join('')}
         </div>
         ${sortControlsHtml()}
-      </div>
+      </div>`;
+    const emptyHtml = (pid === 'lightning' && !ranked.length) ? `<div class="lc-empty" data-testid="lc-empty">${t('lightning.empty')}</div>` : '';
+    return `<section class="platform-home platform-home-${pid}" data-testid="platform-home" data-layout="${layout.list}">
+      ${platformBannerHtml(pid)}
+      ${toolbarHtml}
       <div class="mall-product-list ${layout.list}" data-testid="product-list" data-layout="${layout.list}" data-platform="${pid}">
-        ${ranked.map((x) => mallCardHtml(pid, x)).join('')}
+        ${emptyHtml}${ranked.map((x) => mallCardHtml(pid, x)).join('')}
       </div>
       <p class="feed-footer-note">${t('mall.footer', { name: platformName(pid), n: visible.length })}</p>
     </section>`;
@@ -2218,7 +2388,8 @@
     const pool = mallProductPool(pid);
     const cats = ['전체', ...Array.from(new Set(pool.map((x) => x.category)))];
     const activeCat = cats.includes(state.category) ? state.category : '전체';
-    const visible = pool.filter((x) => activeCat === '전체' || x.category === activeCat);
+    let visible = pool.filter((x) => activeCat === '전체' || x.category === activeCat);
+    if (pid === 'lightning') visible = lightningFilterProducts(visible);
     let content = '';
     if (state.platformTab === 'event') content = renderEventPageHtml(pid);
     else if (state.search && state.search.pid === pid) content = renderSearchPage(pid, state.search.query);
@@ -4597,8 +4768,8 @@
     const infoBody = `
       <dl class="settings-info-list" data-testid="settings-app-info">
         <div><dt>${t('settings.infoName')}</dt><dd data-testid="settings-app-name">${appNameLine}</dd></div>
-        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v26'}</dd></div>
-        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v26'}</dd></div>
+        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v27'}</dd></div>
+        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v27'}</dd></div>
         <div><dt>${t('settings.infoMode')}</dt><dd>${t('settings.infoModeVal')}</dd></div>
         <div><dt>${t('settings.infoPlatform')}</dt><dd>${t('settings.infoPlatformVal')}</dd></div>
         <div><dt>${t('settings.infoStorage')}</dt><dd>${t('settings.infoStorageVal')}</dd></div>
@@ -4634,7 +4805,7 @@
           <div class="settings-card-head"><h3>${t('settings.legalTitle')}</h3></div>
           <div class="settings-accordions">${accordions}</div>
         </section>
-        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v26', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v26' })}</p>
+        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v27', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v27' })}</p>
       </section>`;
   }
 
@@ -5954,6 +6125,7 @@
         state.luxuryHouse = null;
         state.category = '전체';
         state.search = null;
+        lightningResetFilter(true);
         renderHeader();
         renderNav();
         renderMain();
@@ -5966,6 +6138,7 @@
         state.luxuryHouse = null;
         state.category = '전체';
         state.search = null;
+        lightningResetFilter(true);
         renderHeader();
         renderNav();
         renderMain();
@@ -6123,6 +6296,53 @@
         state.category = target.dataset.cat;
         renderMain();
         mainEl.scrollTop = 0;
+        break;
+      }
+      /* v27: 번개전자 필터 패널·필터 칩 · 카드 갤러리 도트/색상 스와치 · 가격 안내 펼침 */
+      case 'lc-toggle-filter': {
+        lcUI.filterOpen = !lcUI.filterOpen;
+        refreshMainKeepScroll();
+        break;
+      }
+      case 'lc-filter-pick': {
+        const f = lightningFilterOf();
+        f[target.dataset.group] = target.dataset.val;
+        refreshMainKeepScroll();
+        break;
+      }
+      case 'lc-filter-reset': {
+        lightningResetFilter(false);
+        refreshMainKeepScroll();
+        break;
+      }
+      case 'lc-dot': {
+        const cardEl = target.closest('.lc-card');
+        if (cardEl) lightningApplySlide(cardEl, Number(target.dataset.index) || 0);
+        break;
+      }
+      case 'lc-color': {
+        const cardEl = target.closest('.lc-card');
+        const product = findProduct(target.dataset.id);
+        if (!cardEl || !product) break;
+        const c = productColors(product).find((x) => x.slug === target.dataset.slug);
+        if (!c) break;
+        if (!state.colorPick || typeof state.colorPick !== 'object') state.colorPick = {};
+        state.colorPick[product.id] = c.slug;
+        persist();
+        const g = productGallery(product);
+        lightningApplySlide(cardEl, Math.max(0, g.indexOf(c.img)));
+        break;
+      }
+      case 'lc-note': {
+        const cardEl = target.closest('.lc-card');
+        if (!cardEl) break;
+        const id = cardEl.dataset.id;
+        const note = cardEl.querySelector('[data-testid="lc-note"]');
+        const willOpen = note ? note.hasAttribute('hidden') : false;
+        if (note) { if (willOpen) note.removeAttribute('hidden'); else note.setAttribute('hidden', ''); }
+        target.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        target.classList.toggle('open', willOpen);
+        if (willOpen) lcUI.notes[id] = true; else delete lcUI.notes[id];
         break;
       }
       case 'platform-tab': {
@@ -6504,6 +6724,15 @@
     }
 
     app.addEventListener('click', (e) => {
+      /* v27: 번개전자 카드 사진을 좌우로 스와이프한 직후의 클릭은 상세 열림으로 이어지지 않게 억제 */
+      if (lcSuppressClick && Date.now() < lcSuppressClick.until && e.target.closest) {
+        const sc = e.target.closest('.lc-card');
+        if (sc && e.target.closest('.lc-gallery') && sc.dataset.id === lcSuppressClick.id) {
+          lcSuppressClick = null;
+          e.preventDefault();
+          return;
+        }
+      }
       const target = e.target.closest('[data-action]');
       /* v17: 정렬 팝오버 바깥을 누르면 닫기 */
       if (!e.target.closest('.sort-dropdown')) closeSortPopovers();
@@ -6511,12 +6740,39 @@
       handleAction(target.dataset.action, target, e);
     });
 
+    /* v27: 번개전자 카드 사진 스와이프(좌우 드래그/스와이프)로 갤러리 슬라이드 전환 */
+    let lcPointer = null;
+    app.addEventListener('pointerdown', (e) => {
+      const gal = e.target && e.target.closest ? e.target.closest('.lc-gallery') : null;
+      if (gal) lcPointer = { id: gal.dataset.id, x: e.clientX, y: e.clientY };
+    });
+    app.addEventListener('pointerup', (e) => {
+      if (!lcPointer) return;
+      const s = lcPointer; lcPointer = null;
+      const gal = e.target && e.target.closest ? e.target.closest('.lc-gallery') : null;
+      if (!gal || gal.dataset.id !== s.id) return;
+      const dx = e.clientX - s.x, dy = e.clientY - s.y;
+      if (Math.abs(dx) < 28 || Math.abs(dx) < Math.abs(dy)) return;
+      const cardEl = gal.closest('.lc-card');
+      const product = findProduct(s.id);
+      if (!cardEl || !product) return;
+      const g = productGallery(product);
+      const cur = Number(cardEl.dataset.slide) || 0;
+      const next = ((cur + (dx < 0 ? 1 : -1)) % g.length + g.length) % g.length;
+      lightningApplySlide(cardEl, next);
+      lcSuppressClick = { id: s.id, until: Date.now() + 400 };
+    });
+    app.addEventListener('pointercancel', () => { lcPointer = null; });
+
     app.addEventListener('change', (e) => {
       const evm = e.target && e.target.closest ? e.target.closest('[data-action="change-event-month"]') : null;
       if (evm) { setEventMonth(evm.value); return; }
     });
 
     app.addEventListener('keydown', (e) => {
+      /* v27: 키보드 접근성 — tabindex="0"인 data-action 카드(번개전자 사진 카드)는 Enter/Space로 열기 */
+      const actEl = e.target && e.target.closest ? e.target.closest('[data-action][tabindex="0"]') : null;
+      if (actEl && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); actEl.click(); return; }
       if (e.key !== 'Enter') return;
       const input = e.target && e.target.closest ? e.target.closest('.mall-searchbar input') : null;
       if (!input) return;

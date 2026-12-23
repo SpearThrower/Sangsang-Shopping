@@ -1,5 +1,6 @@
 /* ============================================================
    상상 쇼핑 — i18n (한국어 · English · 日本語 · Español)
+   v27: 번개전자 2열 사진 전용 그리드(카드 텍스트·오버레이 제거, aria-label·alt 상품명 유지)
    v26: 상단 헤더 잔액 필 — BALANCE 라벨 제거·상상페이 로고 아이콘 접근성 라벨 4개국어 문구
    v25: 배송지 등록·주소 검색(Daum/Nominatim)·좌표 확인 4개국어 문구
    v24: 설정 탭 언어 전환 · 기기 언어 자동 감지 · 앱 정보/약관 문구
@@ -12,8 +13,8 @@
 
   const SUPPORTED = ['ko', 'en', 'ja', 'es'];
   const STORAGE_KEY = 'imaginary-shopping-lang';
-  const APP_VERSION = 'v26';
-  const CACHE_VERSION = 'is-cache-v26';
+  const APP_VERSION = 'v27';
+  const CACHE_VERSION = 'is-cache-v27';
   const LANG_LABELS = { ko: '한국어', en: 'English', ja: '日本語', es: 'Español' };
 
   /* ---------- UI 문구 사전 ---------- */
@@ -91,6 +92,38 @@
       'ad.sponsored': '광고',
       'card.addNow': '바로 담기',
       'card.add': '🛒 담기',
+      /* v27: 번개전자 삼성닷컴형 상품 목록 카드 · 필터 */
+      'lightning.filter': '필터',
+      'lightning.filterPrice': '가격대',
+      'lightning.filterKind': '상품 유형',
+      'lightning.priceAll': '전체',
+      'lightning.priceUnder50': '50만원 이하',
+      'lightning.price50to100': '50만~100만원',
+      'lightning.price100to200': '100만~200만원',
+      'lightning.priceOver200': '200만원 이상',
+      'lightning.kindAll': '전체',
+      'lightning.kindExclusive': '단독판매',
+      'lightning.kindColor': '색상 선택',
+      'lightning.filterReset': '초기화',
+      'lightning.filterApply': '적용',
+      'lightning.maxBenefit': '최대 혜택가',
+      'lightning.priceNote': '* 해당 가격은 쿠폰 적용 예상가에 카드사별 결제 혜택이 반영된 가격입니다.',
+      'lightning.priceNoteExtra': '쿠폰 최대 {discount}원 할인 포함',
+      'lightning.priceNoteToggle': '혜택 안내 펼치기·접기',
+      'lightning.points': '일시불 적립 {n}P',
+      'lightning.monthly': '6개월 무이자 월 {amount}~',
+      'lightning.buy': '구매하기',
+      'lightning.badgeBest': '베스트',
+      'lightning.badgePopular': '인기',
+      'lightning.badgeNew': '신상',
+      'lightning.badgeExclusive': '단독특가',
+      'lightning.recommend': '추천',
+      'lightning.defaultColor': '기본 컬러',
+      'lightning.catTabsAria': '번개전자 카테고리',
+      'lightning.galleryAria': '상품 사진',
+      'lightning.slideAria': '{n} / {total}번째 사진 보기',
+      'lightning.ratingAria': '별점 {avg}점(5점 만점), 리뷰 {n}개',
+      'lightning.empty': '선택한 필터 조건에 맞는 상품이 없습니다.',
       'ad.viewProduct': '상품 보기 →',
       'ad.aria': 'AdChoices 광고 정보',
       'detail.compareTitle': '가격비교 · 쿠폰 조합',
@@ -569,6 +602,38 @@
       'ad.sponsored': 'Ad',
       'card.addNow': 'Add now',
       'card.add': '🛒 Add',
+      /* v27: Lightning Electronics Samsung-style product cards */
+      'lightning.filter': 'Filter',
+      'lightning.filterPrice': 'Price',
+      'lightning.filterKind': 'Type',
+      'lightning.priceAll': 'All',
+      'lightning.priceUnder50': 'Under 500K',
+      'lightning.price50to100': '500K–1M',
+      'lightning.price100to200': '1M–2M',
+      'lightning.priceOver200': 'Over 2M',
+      'lightning.kindAll': 'All',
+      'lightning.kindExclusive': 'Exclusive',
+      'lightning.kindColor': 'Color options',
+      'lightning.filterReset': 'Reset',
+      'lightning.filterApply': 'Apply',
+      'lightning.maxBenefit': 'Best price',
+      'lightning.priceNote': '* Estimated price with coupons and card payment benefits applied.',
+      'lightning.priceNoteExtra': 'Includes up to {discount} KRW coupon discount',
+      'lightning.priceNoteToggle': 'Show or hide price details',
+      'lightning.points': 'Pay in full: {n}P earned',
+      'lightning.monthly': '6-mo. interest-free from {amount}/mo',
+      'lightning.buy': 'Buy now',
+      'lightning.badgeBest': 'Best',
+      'lightning.badgePopular': 'Popular',
+      'lightning.badgeNew': 'New',
+      'lightning.badgeExclusive': 'Exclusive deal',
+      'lightning.recommend': 'Recommended',
+      'lightning.defaultColor': 'Standard',
+      'lightning.catTabsAria': 'Lightning Electronics categories',
+      'lightning.galleryAria': 'Product photos',
+      'lightning.slideAria': 'View photo {n} of {total}',
+      'lightning.ratingAria': 'Rated {avg} out of 5, {n} reviews',
+      'lightning.empty': 'No products match the selected filters.',
       'ad.viewProduct': 'View product →',
       'ad.aria': 'AdChoices ad info',
       'detail.compareTitle': 'Price comparison · Coupon combo',
@@ -1047,6 +1112,38 @@
       'ad.sponsored': '広告',
       'card.addNow': '今すぐ追加',
       'card.add': '🛒 追加',
+      /* v27: ライトニング電子 サムスン型商品カード */
+      'lightning.filter': 'フィルター',
+      'lightning.filterPrice': '価格帯',
+      'lightning.filterKind': '商品タイプ',
+      'lightning.priceAll': 'すべて',
+      'lightning.priceUnder50': '50万ウォン以下',
+      'lightning.price50to100': '50万~100万ウォン',
+      'lightning.price100to200': '100万~200万ウォン',
+      'lightning.priceOver200': '200万ウォン以上',
+      'lightning.kindAll': 'すべて',
+      'lightning.kindExclusive': '独占販売',
+      'lightning.kindColor': 'カラー選択',
+      'lightning.filterReset': 'リセット',
+      'lightning.filterApply': '適用',
+      'lightning.maxBenefit': '最大お得価格',
+      'lightning.priceNote': '* この価格はクーポン適用予想価格にカード会社別の決済特典が反映された価格です。',
+      'lightning.priceNoteExtra': 'クーポン最大 {discount}ウォン割引を含む',
+      'lightning.priceNoteToggle': '価格詳細を開く・閉じる',
+      'lightning.points': '一括決済で{n}P還元',
+      'lightning.monthly': '6回払い無金利 月額{amount}~',
+      'lightning.buy': '購入する',
+      'lightning.badgeBest': 'ベスト',
+      'lightning.badgePopular': '人気',
+      'lightning.badgeNew': '新着',
+      'lightning.badgeExclusive': '独占特価',
+      'lightning.recommend': 'おすすめ',
+      'lightning.defaultColor': '標準カラー',
+      'lightning.catTabsAria': 'ライトニング電子カテゴリ',
+      'lightning.galleryAria': '商品写真',
+      'lightning.slideAria': '{total}枚中{n}枚目の写真を表示',
+      'lightning.ratingAria': '評価{avg}点(5点満点)、レビュー{n}件',
+      'lightning.empty': '選択したフィルターに一致する商品がありません。',
       'ad.viewProduct': '商品を見る →',
       'ad.aria': 'AdChoices 広告情報',
       'detail.compareTitle': '価格比較・クーポン組み合わせ',
@@ -1525,6 +1622,38 @@
       'ad.sponsored': 'Anuncio',
       'card.addNow': 'Añadir ya',
       'card.add': '🛒 Añadir',
+      /* v27: tarjetas de producto de Lightning Electronics estilo Samsung */
+      'lightning.filter': 'Filtro',
+      'lightning.filterPrice': 'Precio',
+      'lightning.filterKind': 'Tipo',
+      'lightning.priceAll': 'Todo',
+      'lightning.priceUnder50': 'Hasta 500 mil',
+      'lightning.price50to100': '500 mil–1 M',
+      'lightning.price100to200': '1–2 M',
+      'lightning.priceOver200': 'Más de 2 M',
+      'lightning.kindAll': 'Todo',
+      'lightning.kindExclusive': 'Exclusivo',
+      'lightning.kindColor': 'Opciones de color',
+      'lightning.filterReset': 'Restablecer',
+      'lightning.filterApply': 'Aplicar',
+      'lightning.maxBenefit': 'Mejor precio',
+      'lightning.priceNote': '* Precio estimado con cupones y beneficios de pago de tarjetas aplicados.',
+      'lightning.priceNoteExtra': 'Incluye hasta {discount} KRW de descuento en cupones',
+      'lightning.priceNoteToggle': 'Mostrar u ocultar detalles del precio',
+      'lightning.points': 'Pago único: acumula {n}P',
+      'lightning.monthly': '6 meses sin intereses desde {amount}/mes',
+      'lightning.buy': 'Comprar',
+      'lightning.badgeBest': 'Mejor',
+      'lightning.badgePopular': 'Popular',
+      'lightning.badgeNew': 'Novedad',
+      'lightning.badgeExclusive': 'Oferta exclusiva',
+      'lightning.recommend': 'Recomendado',
+      'lightning.defaultColor': 'Estándar',
+      'lightning.catTabsAria': 'Categorías de Lightning Electronics',
+      'lightning.galleryAria': 'Fotos del producto',
+      'lightning.slideAria': 'Ver foto {n} de {total}',
+      'lightning.ratingAria': 'Valoración {avg} de 5, {n} reseñas',
+      'lightning.empty': 'No hay productos que coincidan con los filtros.',
       'ad.viewProduct': 'Ver producto →',
       'ad.aria': 'Información de anuncio AdChoices',
       'detail.compareTitle': 'Comparar precios · Cupones',
@@ -1936,7 +2065,7 @@
     ko: {
       terms: `
         <h4>상상 쇼핑 이용약관</h4>
-        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v26</p>
+        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v27</p>
         <ol>
           <li><b>목적</b> — 이 약관은 상상 쇼핑(이하 "앱")이 제공하는 100% 가상 쇼핑 시뮬레이션 서비스의 이용 조건을 정합니다.</li>
           <li><b>가상 서비스의 성격</b> — 앱의 모든 쇼핑몰·브랜드·상품·가격·할인·쿠폰·리뷰·판매량·결제·배송은 재미와 체험을 위한 가상 데이터이며 실제 상품 판매·금전 결제·배송·계약은 일어나지 않습니다. 상상페이와 월급은 실제 화폐나 포인트로 교환되지 않습니다.</li>
@@ -1948,7 +2077,7 @@
         </ol>`,
       privacy: `
         <h4>상상 쇼핑 개인정보처리방침</h4>
-        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v26</p>
+        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v27</p>
         <ol>
           <li><b>저장하는 항목</b> — 직업 선택·가상 월급·상상페이 잔액·장바구니·주문·찜·쿠폰·리뷰·배송 상태·테마·언어 설정.</li>
           <li><b>저장 방법과 위치</b> — 위 정보는 이용자 기기의 브라우저 저장소(localStorage)에만 저장되며 별도 회원가입이나 서버 계정이 없습니다.</li>
@@ -1966,12 +2095,12 @@
           <li><b>OSRM 공개 라우팅 서버</b> — 실도로 경로 시뮬레이션용</li>
           <li><b>상상 쇼핑</b> 화면·가상 브랜드·상품 데이터·이미지 — © 2026 Sangsang Shopping 가상 데모</li>
         </ul>
-        <p class="legal-meta">문의: GitHub 저장소 <b>SpearThrower/Sangsang-Shopping</b>의 Issues 탭 · 앱 이름 상상 쇼핑(Sangsang Shopping) · 버전 v26 · 캐시 is-cache-v26</p>`
+        <p class="legal-meta">문의: GitHub 저장소 <b>SpearThrower/Sangsang-Shopping</b>의 Issues 탭 · 앱 이름 상상 쇼핑(Sangsang Shopping) · 버전 v27 · 캐시 is-cache-v27</p>`
     },
     en: {
       terms: `
         <h4>Sangsang Shopping Terms of Service</h4>
-        <p class="legal-meta">Effective December 23, 2026 · Version v26</p>
+        <p class="legal-meta">Effective December 23, 2026 · Version v27</p>
         <ol>
           <li><b>Purpose</b> — These terms set the conditions for using the 100% virtual shopping simulation service provided by Sangsang Shopping ("the app").</li>
           <li><b>Nature of the service</b> — Every shop, brand, product, price, discount, coupon, review, sales figure, payment and delivery in the app is virtual data for fun and experience. No real sale, payment, shipment or contract takes place. Sangsang Pay and salaries cannot be exchanged for real money or points.</li>
@@ -1983,7 +2112,7 @@
         </ol>`,
       privacy: `
         <h4>Sangsang Shopping Privacy Policy</h4>
-        <p class="legal-meta">Effective December 23, 2026 · Version v26</p>
+        <p class="legal-meta">Effective December 23, 2026 · Version v27</p>
         <ol>
           <li><b>What we store</b> — Selected job, virtual salary, Sangsang Pay balance, cart, orders, wishlist, coupons, reviews, delivery state, theme and language settings.</li>
           <li><b>How and where</b> — The information above is stored only in your device's browser storage (localStorage). There is no sign-up or server account.</li>
@@ -2001,12 +2130,12 @@
           <li><b>OSRM public routing server</b> — for real-road route simulation</li>
           <li><b>Sangsang Shopping</b> screens, virtual brands, product data and images — © 2026 Sangsang Shopping virtual demo</li>
         </ul>
-        <p class="legal-meta">Contact: Issues tab of the GitHub repository <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Version v26 · Cache is-cache-v26</p>`
+        <p class="legal-meta">Contact: Issues tab of the GitHub repository <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Version v27 · Cache is-cache-v27</p>`
     },
     ja: {
       terms: `
         <h4>サンサンショッピング 利用規約</h4>
-        <p class="legal-meta">施行日 2026年12月23日 · バージョン v26</p>
+        <p class="legal-meta">施行日 2026年12月23日 · バージョン v27</p>
         <ol>
           <li><b>目的</b> — 本規約は、サンサンショッピング（以下「本アプリ」）が提供する100%仮想ショッピングシミュレーションサービスの利用条件を定めます。</li>
           <li><b>仮想サービスの性質</b> — 本アプリのすべてのショップ・ブランド・商品・価格・割引・クーポン・レビュー・販売量・支払い・配送はお楽しみと体験のための仮想データであり、実際の商品販売・金銭支払い・配送・契約は発生しません。サンサンペイと給料は実際の通貨やポイントに交換できません。</li>
@@ -2018,7 +2147,7 @@
         </ol>`,
       privacy: `
         <h4>サンサンショッピング プライバシーポリシー</h4>
-        <p class="legal-meta">施行日 2026年12月23日 · バージョン v26</p>
+        <p class="legal-meta">施行日 2026年12月23日 · バージョン v27</p>
         <ol>
           <li><b>保存する項目</b> — 選択した職業・仮想給料・サンサンペイ残高・カート・注文・お気に入り・クーポン・レビュー・配送状態・テーマ・言語設定。</li>
           <li><b>保存方法と場所</b> — 上記の情報は利用者の端末のブラウザ保存領域（localStorage）にのみ保存され、会員登録やサーバーアカウントはありません。</li>
@@ -2036,12 +2165,12 @@
           <li><b>OSRM 公開ルーティングサーバー</b> — 実道路ルートのシミュレーション用</li>
           <li><b>サンサンショッピング</b>の画面・仮想ブランド・商品データ・画像 — © 2026 Sangsang Shopping 仮想デモ</li>
         </ul>
-        <p class="legal-meta">お問い合わせ: GitHub リポジトリ <b>SpearThrower/Sangsang-Shopping</b> の Issues タブ · アプリ名 サンサンショッピング · バージョン v26 · キャッシュ is-cache-v26</p>`
+        <p class="legal-meta">お問い合わせ: GitHub リポジトリ <b>SpearThrower/Sangsang-Shopping</b> の Issues タブ · アプリ名 サンサンショッピング · バージョン v27 · キャッシュ is-cache-v27</p>`
     },
     es: {
       terms: `
         <h4>Términos de servicio de Sangsang Shopping</h4>
-        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v26</p>
+        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v27</p>
         <ol>
           <li><b>Objeto</b> — Estos términos fijan las condiciones de uso del servicio de simulación de compras 100% virtual de Sangsang Shopping («la app»).</li>
           <li><b>Naturaleza del servicio</b> — Todas las tiendas, marcas, productos, precios, descuentos, cupones, reseñas, cifras de ventas, pagos y envíos son datos virtuales por diversión y experiencia. No hay venta, pago, envío ni contrato real. Sangsang Pay y el salario no se cambian por dinero ni puntos reales.</li>
@@ -2053,7 +2182,7 @@
         </ol>`,
       privacy: `
         <h4>Política de privacidad de Sangsang Shopping</h4>
-        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v26</p>
+        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v27</p>
         <ol>
           <li><b>Qué guardamos</b> — Trabajo elegido, salario virtual, saldo de Sangsang Pay, carrito, pedidos, favoritos, cupones, reseñas, estado de envío, tema e idioma.</li>
           <li><b>Cómo y dónde</b> — Esa información se guarda solo en el almacenamiento del navegador de tu dispositivo (localStorage). No hay registro ni cuenta en servidor.</li>
@@ -2071,7 +2200,7 @@
           <li><b>Servidor público de enrutado OSRM</b> — para simular rutas por carreteras reales</li>
           <li>Pantallas, marcas virtuales, datos de producto e imágenes de <b>Sangsang Shopping</b> — © 2026 Sangsang Shopping demo virtual</li>
         </ul>
-        <p class="legal-meta">Contacto: pestaña Issues del repositorio de GitHub <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Versión v26 · Caché is-cache-v26</p>`
+        <p class="legal-meta">Contacto: pestaña Issues del repositorio de GitHub <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Versión v27 · Caché is-cache-v27</p>`
     }
   };
 

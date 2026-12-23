@@ -2100,22 +2100,72 @@ img { -webkit-user-drag: none; user-select: none; }
 .ali-sales { font-size: 7.5px; font-weight: 800; color: #b45309; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ali-meta { display: flex; gap: 3px; font-size: 7.5px; color: #6b7280; margin-top: 2px; white-space: nowrap; overflow: hidden; }
 
-/* ---------- 번개전자: 딥 블루/사이버 화이트 1열 스펙 비교 테크 카드 ---------- */
+/* ---------- 번개전자(v27): 삼성닷컴 모바일 스타일 — 카테고리 탭 바 · 필터/정렬 바 · 2열 둥근 테두리 카드 ---------- */
 .tech-strip { display: flex; gap: 4px; margin: 9px 14px 0; flex-wrap: wrap; }
 .tech-strip span { font-size: 8px; font-weight: 800; color: #1d4ed8; background: #fff; border: 1px solid #bfdbfe; padding: 3px 7px; border-radius: 999px; white-space: nowrap; }
-.tech-list { display: flex; flex-direction: column; gap: 9px; padding: 8px 14px 20px; }
-.spec-card { display: flex; gap: 10px; padding: 9px; border-radius: 16px; border: 1px solid rgba(37, 99, 235, .18); background: linear-gradient(180deg, #fbfdff, #fff); box-shadow: 0 3px 12px rgba(37, 99, 235, .08); }
-.spec-media { position: relative; flex: 0 0 104px; width: 104px; height: 104px; border-radius: 12px; overflow: hidden; background: #eef4ff; }
-.spec-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.spec-media .rank-wrap { position: absolute; left: 5px; bottom: 5px; z-index: 2; }
-.spec-media .tech-energy-badge { top: 5px; right: 5px; font-size: 6.5px; padding: 1.5px 4px; }
-.spec-media .exclusive-badge { left: 5px; top: 5px; bottom: auto; font-size: 6.5px; padding: 2px 4px; background: linear-gradient(90deg, #1d4ed8, #facc15); color: #0f172a; box-shadow: 0 2px 6px rgba(37, 99, 235, .25); }
-.spec-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.spec-card .card-brand { font-size: 9px; }
-.spec-card .card-title { font-size: 12.5px; font-weight: 800; min-height: 0; margin: 2px 0 1px; -webkit-line-clamp: 1; color: #0f172a; }
-.spec-card .card-tagline { font-size: 9px; margin-bottom: 3px; }
-.spec-card .tech-spec-row { margin-top: 2px; gap: 3px; }
-.spec-card .tech-spec-chip { font-size: 7px; padding: 1.5px 4px; }
+.lc-head { margin: 6px 0 0; }
+.lc-cat-tabs { display: flex; gap: 18px; margin: 0 14px; padding: 2px 2px 0; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid rgba(17, 24, 39, .08); }
+.lc-cat-tabs::-webkit-scrollbar { display: none; }
+.lc-cat-tab { flex: 0 0 auto; border: none; background: none; padding: 9px 1px 9px; font-family: inherit; font-size: 13.5px; font-weight: 500; color: #9ca3af; letter-spacing: -.3px; white-space: nowrap; cursor: pointer; border-bottom: 2.5px solid transparent; margin-bottom: -1px; }
+.lc-cat-tab.active { color: #111827; font-weight: 800; border-bottom-color: #111827; }
+.lc-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px 8px; }
+.lc-filter-btn { display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 13px; border-radius: 11px; border: 1px solid #d1d5db; background: #fff; color: #111827; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.lc-filter-btn.active { border-color: #007d94; color: #007d94; background: #ecf9fb; }
+.lc-filter-btn:active { transform: scale(.97); }
+.lc-filter-count { font-style: normal; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #007d94; color: #fff; font-size: 9px; font-weight: 900; display: inline-grid; place-items: center; }
+.lc-bar .sort-toggle { height: 36px; border-color: transparent; background: transparent; box-shadow: none; padding: 0 2px 0 8px; font-size: 13px; font-weight: 800; color: #111827; }
+.lc-bar .sort-toggle .sort-caret { font-size: 11px; color: #4b5563; }
+.lc-filter-panel { margin: 0 14px 8px; padding: 11px 12px 10px; border-radius: 14px; border: 1px solid #dbe6e9; background: #f8fbfc; }
+.lc-filter-group + .lc-filter-group { margin-top: 9px; }
+.lc-filter-title { font-size: 10px; font-weight: 800; color: #6b7280; margin-bottom: 5px; }
+.lc-filter-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.lc-filter-chip { border: 1px solid #d1d5db; background: #fff; color: #374151; font-family: inherit; font-size: 10.5px; font-weight: 700; padding: 5px 9px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.lc-filter-chip.active { background: #007d94; border-color: #007d94; color: #fff; }
+.lc-filter-actions { display: flex; gap: 6px; margin-top: 10px; }
+.lc-filter-reset, .lc-filter-apply { flex: 1; height: 33px; border-radius: 9px; font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+.lc-filter-reset { border: 1px solid #d1d5db; background: #fff; color: #4b5563; }
+.lc-filter-apply { border: none; background: #111827; color: #fff; }
+.lc-empty { grid-column: 1 / -1; padding: 34px 10px; text-align: center; font-size: 12px; color: #6b7280; }
+
+/* 2열 둥근 테두리 카드 그리드 — 카드 동일 높이 정렬(flex column) + 구매하기 버튼 margin-top:auto */
+.tech-photo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px 12px 22px; align-items: stretch; }
+.tech-photo-grid .spec-card.lc-card { display: flex; flex-direction: column; align-items: stretch; position: relative; padding: 11px 10px 12px; border-radius: 18px; border: 1.5px solid #007d94; background: #fff; box-shadow: 0 3px 12px rgba(0, 125, 148, .08); overflow: hidden; cursor: pointer; min-width: 0; }
+.tech-photo-grid .spec-card.lc-card:active { transform: scale(.992); }
+.tech-photo-grid .spec-card.lc-card:focus-visible { outline: 2px solid #007d94; outline-offset: 2px; }
+.lc-label-row { min-height: 15px; }
+.lc-label { display: inline-block; font-size: 10px; font-weight: 800; color: #007d94; letter-spacing: -.1px; line-height: 15px; }
+.lc-gallery { position: relative; margin: 2px auto 0; width: 100%; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; background: #f4f7f9; touch-action: pan-y; }
+.lc-gallery .lc-img { width: 100%; height: 100%; object-fit: contain; display: block; background: #f4f7f9; }
+.lc-dots { display: flex; align-items: center; justify-content: center; gap: 5px; height: 18px; margin: 4px 0 3px; }
+.lc-dot { flex: 0 0 auto; width: 6px; height: 6px; padding: 0; border: none; border-radius: 50%; background: #d1d5db; cursor: pointer; }
+.lc-dot.on { background: #111827; transform: scale(1.15); }
+.lc-name { margin: 2px 0 3px; font-size: 13px; font-weight: 800; line-height: 1.3; color: #111827; letter-spacing: -.3px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(1.3em * 3); word-break: keep-all; }
+.lc-model { font-size: 10px; font-weight: 600; color: #6b7280; letter-spacing: .2px; line-height: 1.25; }
+.lc-rating { margin-top: 6px; font-size: 11.5px; color: #111827; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc-rating .lc-star { color: #f59e0b; font-size: 12px; }
+.lc-rating .lc-score { font-weight: 800; }
+.lc-review-count { color: #4b5563; text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }
+.lc-colors { margin-top: 8px; min-height: 46px; }
+.lc-color-name { display: block; font-size: 10px; font-weight: 600; color: #4b5563; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc-swatches { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.lc-swatch { width: 21px; height: 21px; padding: 0; border-radius: 50%; border: 1.5px solid #d1d5db; background: var(--sw, #d7dce3); cursor: pointer; box-shadow: inset 0 0 0 2px #fff; }
+button.lc-swatch.selected { border-color: #111827; box-shadow: inset 0 0 0 2px #fff, 0 0 0 1.5px #111827; }
+.lc-swatch-default { cursor: default; }
+.lc-price-block { margin-top: 6px; }
+.lc-benefit-label { font-size: 10.5px; font-weight: 800; color: #111827; line-height: 1.2; }
+.lc-price-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.lc-price { font-size: 15px; font-weight: 900; letter-spacing: -.5px; color: #111827; line-height: 1.15; }
+.lc-rate { font-size: 12px; font-weight: 900; color: #007d94; }
+.lc-note-toggle { margin-left: auto; width: 19px; height: 19px; border-radius: 50%; border: none; background: #111827; color: #fff; font-size: 10px; line-height: 1; display: inline-grid; place-items: center; cursor: pointer; padding: 0; align-self: center; transition: transform .15s; }
+.lc-note-toggle.open { transform: rotate(180deg); }
+.lc-note { margin: 5px 0 0; font-size: 8.5px; line-height: 1.45; color: #6b7280; word-break: keep-all; }
+.lc-note[hidden] { display: none; }
+.lc-note-extra { display: block; color: #007d94; font-weight: 700; }
+.lc-perks { margin-top: 7px; padding-top: 6px; border-top: 1px dashed rgba(17, 24, 39, .12); font-size: 9px; line-height: 1.4; color: #4b5563; margin-bottom: 9px; }
+.lc-perk + .lc-perk { margin-top: 1px; }
+.lc-perk:first-child { color: #111827; font-weight: 700; }
+.lc-buy-btn { margin-top: auto; width: 100%; height: 37px; border: none; border-radius: 999px; background: #111827; color: #fff; font-family: inherit; font-size: 12px; font-weight: 800; letter-spacing: -.2px; cursor: pointer; padding: 0; }
+.lc-buy-btn:active { transform: scale(.98); }
 .perf-row { display: flex; align-items: center; gap: 5px; margin-top: 5px; }
 .perf-bar { flex: 1; height: 5px; border-radius: 999px; background: #dbeafe; overflow: hidden; }
 .perf-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #facc15); }
@@ -2802,17 +2852,8 @@ img { -webkit-user-drag: none; user-select: none; }
 .ali-price-row .rate { font-size: 9px; }
 .ali-price-row .price { font-size: 11px; }
 
-/* 번개전자 1열 스펙 비교 카드 — 썸네일 120px */
-.tech-list { gap: 8px; padding: 8px 12px 20px; }
-.spec-card { gap: 10px; padding: 9px; }
-.spec-media { flex: 0 0 120px; width: 120px; height: 120px; border-radius: 14px; }
-.spec-card .card-brand { font-size: 9.5px; }
-.spec-card .card-title { -webkit-line-clamp: 2; font-size: 13px; margin: 2px 0 0; }
-.spec-body .card-price-stack { margin-top: auto; padding-top: 4px; }
-.spec-price-row { margin-top: 0; padding-top: 0; gap: 2px; flex-wrap: nowrap; }
-.spec-price-row .rate { font-size: 11.5px; }
-.spec-price-row .price { font-size: 12px; }
-.spec-cart { font-size: 8px; padding: 4px 6px; }
+/* 번개전자 v27: 2열 둥근 테두리 카드 그리드 (390px 기준 카드 약 178px · 간격 10px) */
+.tech-photo-grid { gap: 10px; padding: 4px 12px 22px; }
 .ali-brand { font-size: 8.5px; font-weight: 700; color: var(--muted2); margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.1px; }
 
 /* v20: 백화점 카드 가격 스택 — 브랜드/상품명 아래 원가(윗줄) → VIP 우대 적용가 */
@@ -3305,6 +3346,41 @@ html[data-theme="dark"] .ad-card { background: var(--card); }
 html[data-theme="dark"] .rocket-card, html[data-theme="dark"] .lookbook-card { background: var(--card); border-color: rgba(255, 255, 255, .1); box-shadow: none; }
 html[data-theme="dark"] .nava-tag-strip span { background: #14251c; color: #6ee7b7; border-color: #1f5a3c; }
 html[data-theme="dark"] .tech-strip span { background: #142033; color: #93c5fd; border-color: #1e3a5f; }
+/* v27: 다크 테마 번개전자 — 삼성닷컴형 목록(탭·필터 바·2열 테두리 카드) 딥 네이비 + 톤 다운 틸 */
+html[data-theme="dark"] .app-header.mall-header[data-mall="lightning"] { background: linear-gradient(120deg, #0f1624, #14243f); border-bottom-color: rgba(37, 99, 235, .35); }
+html[data-theme="dark"] .app-header.mall-header[data-mall="lightning"] .mall-name { color: #f1f5f9; }
+html[data-theme="dark"] .app-header.mall-header[data-mall="lightning"] .mall-en { color: #93c5fd; }
+html[data-theme="dark"] .app-header.mall-header[data-mall="lightning"] .mall-portal-back { background: rgba(255, 255, 255, .1); color: #f1f5f9; border-color: rgba(255, 255, 255, .22); }
+html[data-theme="dark"] .app-header.mall-header[data-mall="lightning"] .mall-wallet-chip { background: #1a2130; border-color: rgba(255, 255, 255, .12); }
+html[data-theme="dark"] .phone.platform-mode[data-platform="lightning"] { background: #0b0e14; }
+html[data-theme="dark"] .lc-cat-tabs { border-bottom-color: rgba(255, 255, 255, .1); }
+html[data-theme="dark"] .lc-cat-tab { color: #808b9c; }
+html[data-theme="dark"] .lc-cat-tab.active { color: #f1f5f9; border-bottom-color: #f1f5f9; }
+html[data-theme="dark"] .lc-filter-btn { background: #1a2130; border-color: #2a3342; color: #f1f5f9; }
+html[data-theme="dark"] .lc-filter-btn.active { background: #12303a; border-color: #2f8494; color: #5cc8d8; }
+html[data-theme="dark"] .lc-bar .sort-toggle { background: transparent; border-color: transparent; color: var(--ink); box-shadow: none; }
+html[data-theme="dark"] .lc-filter-panel { background: #141b29; border-color: #2a3342; }
+html[data-theme="dark"] .lc-filter-title { color: #a6b0c0; }
+html[data-theme="dark"] .lc-filter-chip { background: #1a2130; border-color: #2a3342; color: #cbd5e1; }
+html[data-theme="dark"] .lc-filter-chip.active { background: #2f8494; border-color: #2f8494; color: #fff; }
+html[data-theme="dark"] .lc-filter-reset { background: #1a2130; border-color: #2a3342; color: #cbd5e1; }
+html[data-theme="dark"] .lc-filter-apply { background: #f1f5f9; color: #0b0e14; }
+html[data-theme="dark"] .lc-empty { color: #a6b0c0; }
+html[data-theme="dark"] .tech-photo-grid .spec-card.lc-card { background: #141b29; border-color: #2f8494; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
+html[data-theme="dark"] .tech-photo-grid .spec-card.lc-card:focus-visible { outline-color: #5cc8d8; }
+html[data-theme="dark"] .lc-label { color: #5cc8d8; }
+html[data-theme="dark"] .lc-gallery, html[data-theme="dark"] .lc-gallery .lc-img { background: #0f1624; }
+html[data-theme="dark"] .lc-dot { background: #3a4659; }
+html[data-theme="dark"] .lc-dot.on { background: #f1f5f9; }
+html[data-theme="dark"] .lc-name, html[data-theme="dark"] .lc-price, html[data-theme="dark"] .lc-rating, html[data-theme="dark"] .lc-benefit-label, html[data-theme="dark"] .lc-perk:first-child { color: var(--ink); }
+html[data-theme="dark"] .lc-model, html[data-theme="dark"] .lc-color-name, html[data-theme="dark"] .lc-note, html[data-theme="dark"] .lc-perks { color: #a6b0c0; }
+html[data-theme="dark"] .lc-rate, html[data-theme="dark"] .lc-note-extra { color: #5cc8d8; }
+html[data-theme="dark"] .lc-review-count { color: #cbd5e1; }
+html[data-theme="dark"] .lc-swatch { border-color: #3a4659; box-shadow: inset 0 0 0 2px #141b29; }
+html[data-theme="dark"] button.lc-swatch.selected { border-color: #f1f5f9; box-shadow: inset 0 0 0 2px #141b29, 0 0 0 1.5px #f1f5f9; }
+html[data-theme="dark"] .lc-note-toggle { background: #f1f5f9; color: #0b0e14; }
+html[data-theme="dark"] .lc-perks { border-top-color: rgba(255, 255, 255, .12); }
+html[data-theme="dark"] .lc-buy-btn { background: #f1f5f9; color: #0b0e14; }
 html[data-theme="dark"] .timedeal-bar .td-chip { background: #2a1c10; color: #fdba74; }
 html[data-theme="dark"] .search-back-btn { background: #1a2130; color: var(--ink); border-color: #2a3342; }
 html[data-theme="dark"] .search-title { color: var(--ink); }

@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-23T13:44:46",
+  "ran_at": "2026-12-23T22:16:58",
   "viewport": "390x844 @2x",
-  "checks_passed": 1162,
+  "checks_passed": 1209,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -9,12 +9,12 @@
   "external_hosts": {},
   "sw_cache": {
     "keys": [
-      "is-cache-v26"
+      "is-cache-v27"
     ],
     "photoCount": 159,
     "detailCount": 159,
-    "galleryCount": 25,
-    "total": 362,
+    "galleryCount": 26,
+    "total": 363,
     "hasElec": 30,
     "hasLux": 26,
     "hasOts": 9,
@@ -88,7 +88,10 @@
     "screenshots/91-v26-header-en-dark.png",
     "screenshots/93-v26-header-ja-dark.png",
     "screenshots/94-v26-header-es-dark.png",
-    "screenshots/95-v26-cart-balance-dark.png"
+    "screenshots/95-v26-cart-balance-dark.png",
+    "screenshots/96-v27-lightning-grid-light.png",
+    "screenshots/98-v27-lightning-detail.png",
+    "screenshots/97-v27-lightning-grid-dark.png"
   ],
   "failures": []
 }
