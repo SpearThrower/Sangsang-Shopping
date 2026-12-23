@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""상상 쇼핑 v29 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 검증 테스트.
+"""상상 쇼핑 v30 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 검증 테스트.
 
 tests/test_app.py(966개 스냅샷 회귀)와 별개로, 데이터 분리 아키텍처와
 tools/ai_weekly_update.py 의 규칙 검증·파싱·이미지/상세 이미지 연동을 검사합니다.
@@ -159,7 +159,7 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v29';" in sw, 'sw.js CACHE_NAME is-cache-v29 · i18n.js 프리캐시')
+    check("const CACHE_NAME = 'is-cache-v30';" in sw, 'sw.js CACHE_NAME is-cache-v30 · i18n.js 프리캐시')
     check("'./i18n.js'" in sw, 'sw.js 프리캐시 목록에 i18n.js 포함(v24)')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
@@ -196,14 +196,14 @@ def run_loader_browser_tests():
             source: IS.catalogSource, base: IS.BASE_PRODUCTS.length, elec: IS.ELEC_PRODUCTS.length,
             ad: IS.AD_UNITS.length, lux: IS.LUXURY_PRODUCTS.length,
             cards: document.querySelectorAll('[data-testid="product-card"]').length,
-            meta: IS.CATALOG_META.weekLabel, jobModal: !!document.querySelector('#job-layer.active'),
+            meta: IS.CATALOG_META.weekLabel, jobModal: !!document.querySelector('#job-layer, [data-testid="job-modal"]'), career: !!localStorage.getItem('careerState'),
             firstMeta: IS.CATALOG_META };
         }""")
         cat_reqs = [r for r in reqs if r[0].endswith('/catalog.json')]
         check(info['source'] == 'catalog.json', f"HTTP 로딩 시 IS.catalogSource == 'catalog.json' ({info['source']})")
         check(cat_reqs and all(s == 200 for _, s in cat_reqs), f'catalog.json 요청 200 ({cat_reqs[:2]})')
         check(info['base'] == 99 and info['elec'] == 30 and info['ad'] == 4 and info['lux'] == 26, 'HTTP 로딩 상품 수 99/30/4/26')
-        check(info['cards'] == 129 and info['jobModal'], f"피드 카드 129종 렌더링 · 온보딩 모달 표시 ({info['cards']}, {info['jobModal']})")
+        check(info['cards'] == 129 and not info['jobModal'] and info['career'], f"피드 카드 129종 렌더링 · v30 자유 직업 선택 모달 없음 · careerState 기본값 저장 ({info['cards']}, jobModal={info['jobModal']}, career={info['career']})")
         check(info['meta'] == '2026년 12월 4주차', f"카탈로그 메타 표시: {info['meta']}")
         check(not errors and not failed, f'콘솔 에러/경고 0 · 실패 요청 0 (errors={errors[:2]}, failed={failed[:2]})')
         page.close()
@@ -326,7 +326,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v29' and new == 'is-cache-v30' and "const CACHE_NAME = 'is-cache-v30';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v30' and new == 'is-cache-v31' and "const CACHE_NAME = 'is-cache-v31';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')

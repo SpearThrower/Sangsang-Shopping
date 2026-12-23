@@ -563,6 +563,57 @@
 
   const JOBS_WITH_PAY = JOBS.map((j) => ({ ...j, payroll: calcPayroll(j.preTax, !!j.taxFree) }));
 
+  /* ---------- v30: 가상 출근 커리어 사다리(21단계) · 월급 상승 공식 ----------
+     - 직업은 자유 선택이 아니라 출근(출석체크) 레벨업으로만 올라갑니다. 순서 고정.
+     - Lv.1 월급 50,000원 → 레벨업 k회차(1회차 Lv.1→2)마다 k × 50,000원 인상:
+       Lv.1 50,000 · Lv.2 100,000(+50,000) · Lv.3 200,000(+100,000) · Lv.4 350,000(+150,000) · Lv.5 550,000(+200,000) …
+     - v30 수정: 출근·광고 야근에는 돈이 지급되지 않습니다. 월급은 한 달에 1회만, 그리고 승진(레벨업) 시에는
+       새 직업의 월급이 즉시 1회 지급됩니다. */
+  const CAREER_POINTS_PER_LEVEL = 30;
+  const CAREER_BASE_SALARY = 50000;
+  const CAREER_SALARY_STEP = 50000;
+  const CAREER_LADDER = [
+    { level: 1, id: 'construction', name: '건설 막노동', emoji: '🧱' },
+    { level: 2, id: 'delivery', name: '배달기사', emoji: '🛵' },
+    { level: 3, id: 'factory', name: '중소기업 공장노동자', emoji: '🏭' },
+    { level: 4, id: 'sme-contract', name: '중소기업 비정규직', emoji: '📄' },
+    { level: 5, id: 'sme-regular', name: '중소기업 정규직', emoji: '💼' },
+    { level: 6, id: 'good-sme-contract', name: '좋소기업 비정규직', emoji: '📋' },
+    { level: 7, id: 'good-sme-regular', name: '좋소기업 정규직', emoji: '🏢' },
+    { level: 8, id: 'big-contract', name: '대기업 비정규직', emoji: '📑' },
+    { level: 9, id: 'big-intern', name: '대기업 정규직 인턴', emoji: '🪪' },
+    { level: 10, id: 'big-staff', name: '대기업 사원', emoji: '👔' },
+    { level: 11, id: 'big-assistant', name: '대기업 대리', emoji: '🗂️' },
+    { level: 12, id: 'big-manager', name: '대기업 과장', emoji: '📊' },
+    { level: 13, id: 'big-deputy', name: '대기업 차장', emoji: '📈' },
+    { level: 14, id: 'big-director', name: '대기업 부장', emoji: '🏅' },
+    { level: 15, id: 'big-executive', name: '대기업 이사', emoji: '🎖️' },
+    { level: 16, id: 'big-senior', name: '대기업 상무', emoji: '💠' },
+    { level: 17, id: 'big-vp-senior', name: '대기업 전무', emoji: '🔷' },
+    { level: 18, id: 'big-vicepresident', name: '대기업 부사장', emoji: '💎' },
+    { level: 19, id: 'big-president', name: '대기업 사장', emoji: '🏆' },
+    { level: 20, id: 'chairman', name: '회장', emoji: '👑' },
+    { level: 21, id: 'chaebol', name: '재벌', emoji: '💰' }
+  ];
+  const CAREER_MAX_LEVEL = CAREER_LADDER.length;
+  function careerSalaryForLevel(level) {
+    const n = Math.max(1, Math.min(CAREER_MAX_LEVEL, Math.floor(Number(level) || 1)));
+    return CAREER_BASE_SALARY * (1 + ((n - 1) * n) / 2);
+  }
+  function careerRaiseForLevel(level) {
+    const n = Math.max(1, Math.floor(Number(level) || 1));
+    if (n >= CAREER_MAX_LEVEL) return 0;
+    return n * CAREER_SALARY_STEP;
+  }
+  function careerDailyWageForLevel(level) {
+    return Math.round(careerSalaryForLevel(level) / 20);
+  }
+  CAREER_LADDER.forEach((e) => {
+    e.nameKey = 'career.job.' + e.id;
+    e.salary = careerSalaryForLevel(e.level);
+    e.raise = careerRaiseForLevel(e.level);
+  });
+
   /* ---------- 가상 브랜드 · 신상 생성 엔진 ---------- */
   /* 카테고리별 전용 브랜드 접두사·접미사 풀 — 한 브랜드가 서로 무관한 카테고리를 팔지 않도록
      카테고리마다 다른 풀만 조합합니다. (예: 식품 → ~키친/~팩토리/~농원/~로스터스, 테크 → ~랩스/~테크/~펄스,
@@ -5646,6 +5697,8 @@
     get LUXURY_SPECS() { return LUXURY_SPECS; },
     VIP_TIERS,
     JOBS: JOBS_WITH_PAY, calcPayroll,
+    CAREER_LADDER, CAREER_POINTS_PER_LEVEL, CAREER_BASE_SALARY, CAREER_MAX_LEVEL,
+    careerSalaryForLevel, careerRaiseForLevel, careerDailyWageForLevel,
     GEN_ITEMS, GEN_BRANDS_BY_CAT, DEFAULT_PHOTO, isRealPhoto, resolveProductPhoto, detailImgForPhoto,
     photoStem, knownDetailStems, hasDetailAsset, resolveDetailInfo, DETAIL_FALLBACK_BY_CAT,
     galleryFallbackFor,

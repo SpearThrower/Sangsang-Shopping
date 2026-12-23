@@ -3843,3 +3843,92 @@ html[data-theme="dark"] .cart-pay-balance.is-short .cpb-amount { color: #fda4af;
   .cart-pay-balance .cpb-amount { font-size: 13px; }
   .cart-pay-balance .cpb-status { font-size: 9px; padding: 3px 6px; }
 }
+
+/* ============================================================
+   v30: 주문내역 '실시간 배송 추적' 버튼 가독성(라이트/다크 대비) + 지갑 가상 출근·커리어 레벨업
+   ============================================================ */
+.track-open-btn { border-color: #bfdbfe; background: linear-gradient(110deg, #eff6ff, #fff7ed); }
+.track-open-btn.is-overseas { border-color: #bae6fd; background: linear-gradient(110deg, #f0f9ff, #eff6ff); }
+.track-open-btn .tob-text strong { color: #0f172a; font-size: 12.5px; letter-spacing: -.2px; }
+.track-open-btn .tob-text small { color: #475569; font-size: 9.5px; font-weight: 700; }
+.track-open-btn .tob-arrow { color: #1d4ed8; font-size: 10.5px; }
+.track-open-btn.is-boutique .tob-text strong,
+.track-open-btn.is-boutique .tob-arrow { color: #f0d98f; }
+.track-open-btn.is-boutique .tob-text small { color: #c9bea4; }
+html[data-theme="dark"] .track-open-btn { border-color: rgba(125, 211, 252, .32); background: linear-gradient(110deg, #182233, #1d2739); }
+html[data-theme="dark"] .track-open-btn.is-overseas { border-color: rgba(56, 189, 248, .45); background: linear-gradient(110deg, #14243a, #1a2c44); }
+html[data-theme="dark"] .track-open-btn .tob-text strong { color: #f8fafc; }
+html[data-theme="dark"] .track-open-btn .tob-text small { color: #cbd5e1; }
+html[data-theme="dark"] .track-open-btn .tob-arrow { color: #7dd3fc; }
+html[data-theme="dark"] .track-open-btn.is-boutique { border-color: rgba(212, 175, 55, .5); background: linear-gradient(110deg, #1c1c1f, #322a1c); }
+html[data-theme="dark"] .track-open-btn.is-boutique .tob-text strong,
+html[data-theme="dark"] .track-open-btn.is-boutique .tob-arrow { color: #f0d98f; }
+html[data-theme="dark"] .track-open-btn.is-boutique .tob-text small { color: #c9bea4; }
+
+.career-card { background: linear-gradient(140deg, #ffffff 0%, #fff7fa 52%, #eef6ff 100%); border: 1px solid rgba(255, 61, 113, .18); border-radius: 22px; padding: 14px 15px 13px; box-shadow: 0 10px 24px rgba(255, 61, 113, .10); }
+.cc-top { display: flex; align-items: center; justify-content: space-between; }
+.cc-kicker { font-size: 11px; font-weight: 900; color: #be123c; letter-spacing: .1px; }
+.cc-level { font-size: 11px; font-weight: 900; color: #fff; background: linear-gradient(135deg, #ff3d71, #ff8a3d); padding: 3px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.cc-job-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.cc-emoji { width: 44px; height: 44px; border-radius: 14px; background: #ffe4ea; display: grid; place-items: center; font-size: 22px; flex: 0 0 auto; }
+.cc-job-text { min-width: 0; }
+.cc-job { display: block; font-size: 19px; font-weight: 900; letter-spacing: -.5px; color: var(--ink); line-height: 1.2; }
+.cc-salary { display: block; font-size: 12px; font-weight: 800; color: #be123c; margin-top: 2px; }
+.cc-next { margin-top: 9px; font-size: 10.5px; font-weight: 800; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 6px 9px; line-height: 1.35; }
+.cc-next.cc-max { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
+.cc-progress { margin-top: 11px; }
+.cc-progress-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; font-weight: 800; color: #374151; }
+.cc-progress-head strong { font-size: 13px; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cc-bar { height: 12px; border-radius: 999px; background: #e5e7eb; overflow: hidden; margin-top: 5px; box-shadow: inset 0 1px 2px rgba(15, 23, 42, .12); }
+.cc-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ff3d71 0%, #ff8a3d 55%, #fbbf24 100%); transition: width .5s ease; box-shadow: 0 0 8px rgba(255, 61, 113, .35); }
+.cc-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 10.5px; font-weight: 800; color: #374151; }
+.cc-penalty { margin-top: 8px; font-size: 10.5px; font-weight: 800; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 6px 9px; }
+.cc-actions { display: flex; flex-direction: column; gap: 7px; margin-top: 11px; }
+.cc-work-btn { width: 100%; padding: 13px; border-radius: 15px; border: none; background: linear-gradient(115deg, #ff3d71, #ff8a3d); color: #fff; font-size: 14px; font-weight: 900; letter-spacing: -.2px; cursor: pointer; box-shadow: 0 8px 18px rgba(255, 61, 113, .28); transition: transform .15s; }
+.cc-work-btn:active { transform: scale(.985); }
+.cc-work-btn:disabled { background: #e5e7eb; color: #4b5563; box-shadow: none; cursor: default; }
+.cc-overtime-btn { width: 100%; padding: 11px; border-radius: 14px; border: 1.5px solid #c4b5fd; background: #f5f3ff; color: #4c1d95; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+.cc-overtime-btn:active { transform: scale(.985); }
+.cc-adnote { margin: 8px 0 0; font-size: 10px; font-weight: 700; color: #6d28d9; line-height: 1.45; }
+.cc-rules { margin: 5px 0 0; font-size: 9.5px; font-weight: 600; color: var(--muted); line-height: 1.5; }
+.mp-note { margin: 8px 0 0; font-size: 9.5px; font-weight: 600; color: var(--muted); line-height: 1.45; }
+.salary-btn.is-paid, .salary-btn:disabled { background: #e5e7eb; color: #4b5563; box-shadow: none; cursor: default; }
+.career-ladder-card { margin-top: 12px; background: #fff; border: 1px solid rgba(17, 24, 39, .06); border-radius: 18px; padding: 10px 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, .045); }
+.cl-toggle { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: none; padding: 2px 0; cursor: pointer; text-align: left; }
+.cl-toggle-title { font-size: 13px; font-weight: 900; color: var(--ink); }
+.cl-toggle-sub { flex: 1; font-size: 10px; font-weight: 700; color: var(--muted); }
+.cl-chevron { font-size: 13px; color: var(--muted); }
+.cl-list { display: none; list-style: none; margin: 8px 0 0; padding: 0; }
+.cl-list.open { display: block; }
+.cl-item { display: flex; align-items: center; gap: 7px; padding: 6px 4px; border-top: 1px solid #f1f5f9; font-size: 11px; color: #374151; font-weight: 700; }
+.cl-item .cl-lv { width: 38px; flex: 0 0 auto; font-size: 10px; font-weight: 900; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cl-item .cl-emoji { font-size: 14px; width: 18px; text-align: center; flex: 0 0 auto; }
+.cl-item .cl-name { flex: 1; min-width: 0; }
+.cl-item .cl-sal { font-size: 10.5px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cl-item.passed { opacity: .62; }
+.cl-item.current { background: #fff1f4; border-radius: 10px; border-top-color: transparent; color: #be123c; font-weight: 900; }
+.cl-item.current .cl-lv, .cl-item.current .cl-sal { color: #be123c; }
+.cl-now { font-size: 8.5px; font-weight: 900; color: #fff; background: #ff3d71; border-radius: 999px; padding: 2px 6px; flex: 0 0 auto; }
+html[data-theme="dark"] .career-card { background: linear-gradient(140deg, #171e2b 0%, #1c1a2e 100%); border-color: rgba(255, 92, 133, .28); box-shadow: none; }
+html[data-theme="dark"] .cc-kicker { color: #ff8fa8; }
+html[data-theme="dark"] .cc-emoji { background: #232c3c; }
+html[data-theme="dark"] .cc-salary { color: #ff8fa8; }
+html[data-theme="dark"] .cc-next { color: #93c5fd; background: #16233a; border-color: #2b4270; }
+html[data-theme="dark"] .cc-next.cc-max { color: #fcd34d; background: #2a2213; border-color: #b45309; }
+html[data-theme="dark"] .cc-progress-head { color: #cbd5e1; }
+html[data-theme="dark"] .cc-progress-head strong { color: var(--ink); }
+html[data-theme="dark"] .cc-bar { background: #232c3c; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .45); }
+html[data-theme="dark"] .cc-meta { color: #cbd5e1; }
+html[data-theme="dark"] .cc-penalty { color: #fda4af; background: #2a1418; border-color: #7f1d2d; }
+html[data-theme="dark"] .cc-work-btn:disabled { background: #232c3c; color: #808b9c; }
+html[data-theme="dark"] .cc-overtime-btn { background: #231d3d; border-color: #6d5bd0; color: #ddd6fe; }
+html[data-theme="dark"] .cc-adnote { color: #c4b5fd; }
+html[data-theme="dark"] .cc-rules, html[data-theme="dark"] .mp-note { color: var(--muted2); }
+html[data-theme="dark"] .salary-btn.is-paid, html[data-theme="dark"] .salary-btn:disabled { background: #232c3c; color: #808b9c; }
+html[data-theme="dark"] .career-ladder-card { background: var(--card); border-color: rgba(255, 255, 255, .08); box-shadow: none; }
+html[data-theme="dark"] .cl-toggle-title { color: var(--ink); }
+html[data-theme="dark"] .cl-toggle-sub, html[data-theme="dark"] .cl-chevron { color: var(--muted); }
+html[data-theme="dark"] .cl-item { color: #cbd5e1; border-top-color: #232c3c; }
+html[data-theme="dark"] .cl-item .cl-lv, html[data-theme="dark"] .cl-item .cl-sal { color: var(--muted); }
+html[data-theme="dark"] .cl-item.current { background: #2a1721; color: #ff8fa8; border-top-color: transparent; }
+html[data-theme="dark"] .cl-item.current .cl-lv, html[data-theme="dark"] .cl-item.current .cl-sal { color: #ff8fa8; }

@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-23T23:23:44",
+  "ran_at": "2026-12-24T00:47:46",
   "viewport": "390x844 @2x",
-  "checks_passed": 1238,
+  "checks_passed": 1293,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -9,7 +9,7 @@
   "external_hosts": {},
   "sw_cache": {
     "keys": [
-      "is-cache-v29"
+      "is-cache-v30"
     ],
     "photoCount": 159,
     "detailCount": 159,
@@ -95,7 +95,11 @@
     "screenshots/105-v29-address-button-dark.png",
     "screenshots/106-v29-daum-sheet-dark.png",
     "screenshots/103-v29-delivery-ad-skip-btn.png",
-    "screenshots/104-v29-delivery-ad-modal.png"
+    "screenshots/104-v29-delivery-ad-modal.png",
+    "screenshots/109-v30-wallet-career-light.png",
+    "screenshots/108-v30-wallet-career-top-dark.png",
+    "screenshots/110-v30-wallet-levelup-checked.png",
+    "screenshots/107-v30-orders-tracking-btn-dark.png"
   ],
   "failures": []
 }

@@ -18,6 +18,8 @@
   const {
     PLATFORMS, PLATFORM_ORDER, PLATFORM_ALL_ORDER, num, won,
     platformLogoSvg, JOBS, generateImaginaryProduct,
+    CAREER_LADDER, CAREER_POINTS_PER_LEVEL, CAREER_MAX_LEVEL, CAREER_BASE_SALARY,
+    careerSalaryForLevel, careerRaiseForLevel, calcPayroll,
     resolveProductPhoto, isRealPhoto, detailImgForPhoto,
     MONTH_THEMES, EVENT_QUICK_MONTHS, currentMonthNumber, getMonthTheme, getPlatformCoupons,
     shippingFor, getShippingPolicy
@@ -85,6 +87,10 @@
     claimedCoupons: {},
     couponPicks: {},
     jobId: null,
+    /* v30: 가상 출근 커리어 상태 — 별도 localStorage 키 'careerState'에 저장 */
+    career: { level: 1, score: 0, streak: 0, lastWorkDate: null, lastAccountedDate: null, lastPenaltyDate: null, lastPenalty: null, lastMonthlyPayMonth: null, totalScore: 0, totalWorkDays: 0, overtimeDays: 0 },
+    careerOpen: false,
+    careerNotice: null,
     balance: 0,
     monthlyIncome: 0,
     spentThisMonth: 0,
@@ -226,7 +232,12 @@
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
+      if (!raw) {
+        state.onboarded = true;
+        loadCareer();
+        state.monthlyIncome = careerSalaryForLevel(state.career.level);
+        return;
+      }
       const saved = JSON.parse(raw);
       state.jobId = saved.jobId ?? null;
       state.balance = Number(saved.balance) || 0;
@@ -237,6 +248,8 @@
       state.wishlist = Array.isArray(saved.wishlist) ? saved.wishlist : [];
       state.onboarded = !!saved.onboarded;
       state.shippingAddress = normalizeStoredAddress(saved.shippingAddress);
+      /* v30: 자유 직업 선택 제거 — 커리어는 출근 레벨업으로만 성장하므로 항상 시작 가능 */
+      state.onboarded = true;
       state.vipSpent = Number(saved.vipSpent) || 0;
       state.claimedCoupons = saved.claimedCoupons && typeof saved.claimedCoupons === 'object' ? saved.claimedCoupons : {};
       state.couponPicks = saved.couponPicks && typeof saved.couponPicks === 'object' && !Array.isArray(saved.couponPicks) ? saved.couponPicks : {};
@@ -247,6 +260,9 @@
       state.cartPlatform = ([...PLATFORM_ORDER, 'lightning'].includes(cp)) ? cp : 'coupbang';
       state.userReviews = saved.userReviews && typeof saved.userReviews === 'object' && !Array.isArray(saved.userReviews) ? saved.userReviews : {};
       state.walletHistory = Array.isArray(saved.walletHistory) ? saved.walletHistory.slice(0, 60) : [];
+      /* v30: 커리어 상태(별도 키 careerState) 복원 + 월급 기준을 현재 직급 월급으로 동기화 */
+      loadCareer();
+      state.monthlyIncome = careerSalaryForLevel(state.career.level);
       state.sortKey = ['sales', 'reviews', 'price'].includes(saved.sortKey) ? saved.sortKey : 'sales';
       state.sortDir = (saved.sortDir === 'asc' || saved.sortDir === 'desc') ? saved.sortDir : 'desc';
       state.reviewExtra = saved.reviewExtra && typeof saved.reviewExtra === 'object' && !Array.isArray(saved.reviewExtra) ? saved.reviewExtra : {};
@@ -621,7 +637,171 @@
       </figure>
     </section>`;
   }
-  function currentJob() { return JOBS.find((j) => j.id === state.jobId) || null; }
+  function currentJob() {
+    const e = careerEntry();
+    return { id: e.id, name: careerJobName(e), emoji: e.emoji, level: e.level, badge: 'Lv.' + e.level,
+      desc: t('career.jobDesc', { salary: won(e.salary) }, `${careerJobName(e)} · 월급 ${won(e.salary)}`) };
+  }
+
+  /* ============================================================
+     v30: 가상 출근(출석체크) · 커리어 레벨업
+     - 정식 출근: 하루 1회, 연속 출근일수만큼 출석 점수(+streak) · 돈은 지급하지 않음
+     - 광고 야근(하루 더 출근): 출석 점수 +5점만 지급 · 돈은 지급하지 않음
+     - 출석 30점마다 승진(초과분 이월) — 승진 시 새 직업 월급을 상상페이에 즉시 1회 지급
+     - 월급은 한 달에 한 번만 (lastMonthlyPayMonth YYYY-MM)
+     - 결근: 빠진 날 하루당 -1점(0점 하한), 연속 출근 초기화
+     ============================================================ */
+  const CAREER_STORAGE_KEY = 'careerState';
+  function todayDateStr() { return dateStrOf(new Date()); }
+  function currentMonthKey() { return todayDateStr().slice(0, 7); }
+  function dateStrDiffDays(a, b) {
+    const pa = String(a).split('-').map(Number), pb = String(b).split('-').map(Number);
+    return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000);
+  }
+  function defaultCareerState() {
+    return { level: 1, score: 0, streak: 0, lastWorkDate: null, lastAccountedDate: null, lastPenaltyDate: null, lastPenalty: null, lastMonthlyPayMonth: null, totalScore: 0, totalWorkDays: 0, overtimeDays: 0 };
+  }
+  function normalizeCareerState(raw) {
+    const d = defaultCareerState();
+    if (!raw || typeof raw !== 'object') return d;
+    const lv = Math.floor(Number(raw.level) || 1);
+    d.level = Math.max(1, Math.min(CAREER_MAX_LEVEL, lv));
+    d.score = Math.max(0, Math.floor(Number(raw.score) || 0));
+    d.streak = Math.max(0, Math.floor(Number(raw.streak) || 0));
+    const okDate = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? v : null;
+    d.lastWorkDate = okDate(raw.lastWorkDate);
+    d.lastAccountedDate = okDate(raw.lastAccountedDate) || d.lastWorkDate;
+    d.lastPenaltyDate = okDate(raw.lastPenaltyDate);
+    d.lastPenalty = (raw.lastPenalty && okDate(raw.lastPenalty.date))
+      ? { date: raw.lastPenalty.date, missedDays: Math.max(0, Math.floor(Number(raw.lastPenalty.missedDays) || 0)), deducted: Math.max(0, Math.floor(Number(raw.lastPenalty.deducted) || 0)) }
+      : null;
+    d.lastMonthlyPayMonth = (typeof raw.lastMonthlyPayMonth === 'string' && /^\d{4}-\d{2}$/.test(raw.lastMonthlyPayMonth)) ? raw.lastMonthlyPayMonth : null;
+    d.totalScore = Math.max(0, Math.floor(Number(raw.totalScore) || 0));
+    d.totalWorkDays = Math.max(0, Math.floor(Number(raw.totalWorkDays) || 0));
+    d.overtimeDays = Math.max(0, Math.floor(Number(raw.overtimeDays) || 0));
+    return d;
+  }
+  function loadCareer() {
+    try {
+      const raw = localStorage.getItem(CAREER_STORAGE_KEY);
+      state.career = normalizeCareerState(raw ? JSON.parse(raw) : null);
+      /* 첫 실행이면 기본값(Lv.1 건설 막노동 · score 0 · streak 0 · lastWorkDate null)을 별도 키 careerState에 바로 기록 */
+      if (!raw) persistCareer();
+    } catch (err) { state.career = defaultCareerState(); }
+    return state.career;
+  }
+  function persistCareer() {
+    try { localStorage.setItem(CAREER_STORAGE_KEY, JSON.stringify(state.career)); } catch (err) { /* noop */ }
+  }
+  function careerEntry(level = state.career.level) {
+    return CAREER_LADDER[Math.max(0, Math.min(CAREER_LADDER.length - 1, (Number(level) || 1) - 1))];
+  }
+  function careerJobName(entry) {
+    const e = entry || careerEntry();
+    return t(e.nameKey || ('career.job.' + e.id), null, e.name);
+  }
+  /* 출석 점수 추가 + 30점마다 자동 레벨업(초과분 이월, 최고 Lv.21 이후에는 점수만 계속 누적) */
+  function addCareerPoints(points) {
+    const c = state.career;
+    const prevLevel = c.level;
+    const add = Math.max(0, Math.floor(Number(points) || 0));
+    c.score += add;
+    c.totalScore += add;
+    while (c.score >= CAREER_POINTS_PER_LEVEL && c.level < CAREER_MAX_LEVEL) {
+      c.score -= CAREER_POINTS_PER_LEVEL;
+      c.level += 1;
+    }
+    if (c.level !== prevLevel) state.monthlyIncome = careerSalaryForLevel(c.level);
+    return { prevLevel, level: c.level, leveled: c.level - prevLevel };
+  }
+  /* v30: 승진(레벨업) 시 새 직업의 월급을 상상페이에 즉시 1회 지급 */
+  function payPromotionSalary(res) {
+    if (!res || res.leveled <= 0) return 0;
+    const c = state.career;
+    let paid = 0;
+    for (let lv = res.prevLevel + 1; lv <= res.level; lv++) {
+      const entry = careerEntry(lv);
+      const amount = careerSalaryForLevel(lv);
+      state.balance += amount;
+      recordWalletHistory('promotion', t('career.promotionHistory', { name: careerJobName(entry) }, `승진 월급 · ${careerJobName(entry)}`), amount);
+      paid += amount;
+    }
+    return paid;
+  }
+  /* v30: 결근 패널티 — 마지막 출근/정산일과 오늘 사이 빠진 날 하루당 -1점(0점 하한), 연속 출근 0으로 초기화 */
+  function applyCareerAbsence(nowDate = todayDateStr()) {
+    const c = state.career;
+    const today = nowDate;
+    if (c.lastWorkDate === today) return null;
+    const base = c.lastAccountedDate || c.lastWorkDate;
+    if (!base) return null;
+    const diff = dateStrDiffDays(base, today);
+    const missed = Math.max(0, diff - 1);
+    if (missed <= 0) return null;
+    if (c.lastPenaltyDate === today) return null;
+    const before = c.score;
+    c.score = Math.max(0, c.score - missed);
+    c.streak = 0;
+    c.lastAccountedDate = dateStrAddDays(today, -1);
+    c.lastPenaltyDate = today;
+    c.lastPenalty = { date: today, missedDays: missed, deducted: before - c.score };
+    state.careerNotice = { missedDays: missed, deducted: before - c.score };
+    persistCareer();
+    return state.careerNotice;
+  }
+  function doWorkClockIn() {
+    const today = todayDateStr();
+    const c = state.career;
+    applyCareerAbsence(today);
+    if (c.lastWorkDate === today) {
+      toast(t('career.alreadyWorked', null, '오늘은 이미 출근했어요 · 내일 다시 출근할 수 있어요'), 'info');
+      return;
+    }
+    const yest = dateStrAddDays(today, -1);
+    c.streak = c.lastWorkDate === yest ? (c.streak + 1) : 1;
+    const points = c.streak;
+    const res = addCareerPoints(points);
+    c.lastWorkDate = today;
+    c.lastAccountedDate = today;
+    c.totalWorkDays += 1;
+    const paid = payPromotionSalary(res);
+    persistCareer();
+    persist();
+    renderHeader();
+    renderNav();
+    refreshMainKeepScroll();
+    burstConfetti(res.leveled > 0 ? 24 : 12);
+    toast(t('career.workToast', { points, streak: c.streak }, `🪪 출근 완료! +${points}점 (${c.streak}연속 출근)`), 'success');
+    if (res.leveled > 0) {
+      const ne = careerEntry();
+      toast(t('career.levelUpToast', { level: ne.level, name: careerJobName(ne), salary: won(ne.salary) }, `🎉 승진! Lv.${ne.level} ${careerJobName(ne)} · 월급 ${won(ne.salary)} 즉시 지급!`), 'success');
+    }
+  }
+  function openRewardForWorkOvertime() {
+    openReward({
+      kind: 'work-overtime', title: t('career.overtimeTitle', null, '야근 · 하루 더 출근 (광고 +5점)'),
+      sponsor: t('career.overtimeSponsor', null, '상상페이 · 가상 리워드 광고'),
+      rewardLabel: t('career.overtimeReward', null, '출석 점수 +5점만 지급 (월급은 광고로 지급되지 않음)')
+    });
+  }
+  /* v30: 광고 야근(하루 더 출근) — 출석 점수 +5점만 지급, 돈은 지급하지 않음 */
+  function applyWorkOvertimeReward() {
+    const c = state.career;
+    const res = addCareerPoints(5);
+    c.overtimeDays = (c.overtimeDays || 0) + 1;
+    const paid = payPromotionSalary(res);
+    persistCareer();
+    persist();
+    renderHeader();
+    renderNav();
+    refreshMainKeepScroll();
+    burstConfetti(res.leveled > 0 ? 24 : 12);
+    toast(t('career.overtimeDoneToast', null, '🌙 야근 완료! 출석 점수 +5점 적립 (광고는 점수만 지급)'), 'success');
+    if (res.leveled > 0) {
+      const ne = careerEntry();
+      toast(t('career.levelUpToast', { level: ne.level, name: careerJobName(ne), salary: won(ne.salary) }, `🎉 승진! Lv.${ne.level} ${careerJobName(ne)} · 월급 ${won(ne.salary)} 즉시 지급!`), 'success');
+    }
+  }
   function getOffer(product, pid) { return product.offers.find((o) => o.pid === pid) || null; }
 
   /* ---------- 플랫폼 이벤트 쿠폰 발급/적용 (v11: 수동 조합 · 최대할인 한도 · 조건별 차단) ---------- */
@@ -1697,7 +1877,6 @@
   function initLayers() {
     overlayRoot.innerHTML = `
       <div id="detail-layer" class="layer detail-layer"></div>
-      <div id="job-layer" class="layer job-layer"></div>
       <div id="pay-layer" class="layer pay-layer"></div>
       <div id="addr-layer" class="layer addr-layer"></div>
       <div id="daum-layer" class="layer daum-layer"></div>
@@ -1876,6 +2055,11 @@
       state.search = null;
     } else {
       state.tab = tab;
+    }
+    if (state.tab === 'wallet') {
+      /* v30: 지갑 진입 시 빠진 날만큼 결근 감점 적용(이미 적용한 날은 다시 차감하지 않음) */
+      const notice = applyCareerAbsence();
+      if (notice) toast(t('career.absenceToast', { days: notice.missedDays, deducted: notice.deducted }, `⚠️ 결근 ${notice.missedDays}일 · 출석 점수 ${notice.deducted}점 감점 (연속 출근 초기화)`), 'info');
     }
     renderHeader();
     renderMain();
@@ -3621,64 +3805,115 @@
      WALLET / SALARY TAB
      ============================================================ */
   function renderWallet() {
-    const job = currentJob();
-    if (!job) {
-      mainEl.innerHTML = `<section class="wallet-screen"><div class="empty-state"><div class="empty-emoji">💼</div><h3>직업을 먼저 선택해 주세요</h3><p>직업을 고르면 세후 월급 명세서가 만들어져요.</p><button class="primary-btn" data-action="open-jobs">직업 선택하기</button></div></section>`;
-      return;
-    }
-    const p = job.payroll;
-    const net = state.monthlyIncome || p.net;
-    const ratio = net > 0 ? Math.min(999, Math.round((state.spentThisMonth / net) * 100)) : 0;
+    const c = state.career;
+    const entry = careerEntry();
+    const jobName = careerJobName(entry);
+    const salary = careerSalaryForLevel(c.level);
+    const ratio = salary > 0 ? Math.min(999, Math.round((state.spentThisMonth / salary) * 100)) : 0;
+    const today = todayDateStr();
+    const workedToday = c.lastWorkDate === today;
+    const yest = dateStrAddDays(today, -1);
+    const nextStreak = c.lastWorkDate === yest ? c.streak + 1 : 1;
+    const isMax = c.level >= CAREER_MAX_LEVEL;
+    const nextEntry = isMax ? null : careerEntry(c.level + 1);
+    const raise = isMax ? 0 : careerRaiseForLevel(c.level);
+    const nextSalary = isMax ? salary : careerSalaryForLevel(c.level + 1);
+    const pct = isMax ? 100 : Math.min(100, Math.round((c.score / CAREER_POINTS_PER_LEVEL) * 100));
+    const penalty = (c.lastPenalty && c.lastPenalty.date === today) ? c.lastPenalty : null;
+    const paidThisMonth = c.lastMonthlyPayMonth === currentMonthKey();
+    const histIcon = (type) => type === 'salary' || type === 'promotion' ? '💸' : type === 'work' ? '🪪' : type === 'overtime' ? '🌙' : type === 'bonus' ? '🎬' : type === 'delivery-skip' ? '🚚' : '💳';
 
     mainEl.innerHTML = `
       <section class="wallet-screen" data-testid="wallet-screen">
+        <section class="career-card" data-testid="career-card" data-level="${c.level}" data-score="${c.score}" data-streak="${c.streak}" data-worked-today="${workedToday}" data-paid-month="${paidThisMonth}">
+          <div class="cc-top">
+            <span class="cc-kicker" data-testid="career-kicker">🪪 ${t('career.kicker', null, '가상 출근')}</span>
+            <span class="cc-level" data-testid="career-level">Lv.${c.level}</span>
+          </div>
+          <div class="cc-job-row">
+            <span class="cc-emoji" aria-hidden="true">${entry.emoji}</span>
+            <div class="cc-job-text">
+              <strong class="cc-job" data-testid="career-name">${escHtml(jobName)}</strong>
+              <small class="cc-salary" data-testid="career-salary">${t('career.salary', { amount: won(salary) }, `월급 ${won(salary)}`)}</small>
+            </div>
+          </div>
+          ${isMax
+            ? `<div class="cc-next cc-max" data-testid="career-next">${t('career.maxLevel', null, '최고 레벨 달성 · 재벌')}</div>`
+            : `<div class="cc-next" data-testid="career-next">${t('career.next', { raise: won(raise), name: escHtml(careerJobName(nextEntry)), salary: won(nextSalary) }, `다음 승진 +${won(raise)} → ${careerJobName(nextEntry)} · 월급 ${won(nextSalary)}`)}</div>`}
+          <div class="cc-progress">
+            <div class="cc-progress-head"><span>${t('career.scoreLabel', null, '출석 점수')}</span><strong data-testid="career-score">${isMax ? t('career.scoreMax', { score: c.score }, `${c.score}점 · 최고 레벨`) : t('career.scorePct', { score: c.score, max: CAREER_POINTS_PER_LEVEL, pct }, `${c.score} / ${CAREER_POINTS_PER_LEVEL}점 · ${pct}%`)}</strong></div>
+            <div class="cc-bar" data-testid="career-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${CAREER_POINTS_PER_LEVEL}" aria-valuenow="${isMax ? CAREER_POINTS_PER_LEVEL : c.score}" data-pct="${pct}"><i data-testid="career-progress-fill" style="width:${pct}%"></i></div>
+          </div>
+          <div class="cc-meta">
+            <span data-testid="career-streak">${t('career.streak', { n: c.streak }, `🔥 연속 출근 ${c.streak}일`)}</span>
+            <span data-testid="career-today">${workedToday ? t('career.todayDone', null, '✅ 오늘 출근 완료') : t('career.todayPending', null, '⏳ 오늘 출근 전')}</span>
+          </div>
+          ${penalty ? `<div class="cc-penalty" data-testid="career-penalty">${t('career.absenceBadge', { days: penalty.missedDays, deducted: penalty.deducted }, `⚠️ 결근 ${penalty.missedDays}일 · 출석 점수 -${penalty.deducted}점`)}</div>` : ''}
+          <div class="cc-actions">
+            <button type="button" class="cc-work-btn" data-action="work-clock-in" data-testid="work-clock-in-btn" ${workedToday ? 'disabled' : ''}>${workedToday ? t('career.workDoneBtn', null, '✅ 오늘 출근 완료') : t('career.workBtn', { points: nextStreak }, `🪪 출근하기 · +${nextStreak}점`)}</button>
+            <button type="button" class="cc-overtime-btn" data-action="work-overtime" data-testid="work-overtime-btn">${t('career.overtimeBtn', null, '🎬 야근 · 하루 더 출근 (광고 +5점)')}</button>
+          </div>
+          <p class="cc-adnote" data-testid="career-ad-note">${t('career.adNote', null, '광고는 출석 점수 +5점만 지급되며 월급·수당 등 돈은 지급되지 않아요.')}</p>
+          <p class="cc-rules" data-testid="career-rules">${t('career.rules', null, '정식 출근은 하루 1회 · 연속 출근일수만큼 점수 적립 · 출석 30점마다 승진하고 승진한 직업의 월급을 즉시 1회 지급 · 월급은 한 달에 한 번만 · 결근 하루 -1점(0점 아래로 내려가지 않음)')}</p>
+        </section>
+
         <div class="wallet-card" data-testid="wallet-card">
           <div class="wc-top"><span>상상페이 머니</span><span class="wc-month">${state.month}개월차</span></div>
           <div class="wc-balance" data-testid="wallet-balance">${won(state.balance)}</div>
-          <div class="wc-row"><span>이번 달 월급 ${won(net)}</span><span>${ratio}% 소진</span></div>
+          <div class="wc-row"><span>이번 달 월급 ${won(salary)}</span><span>${ratio}% 소진</span></div>
           <div class="wc-bar"><i style="width:${Math.min(100, ratio)}%"></i></div>
-          <div class="wc-spent">이번 달 사용 ${won(state.spentThisMonth)} · 월급 기준 ${won(net)}</div>
+          <div class="wc-spent">이번 달 사용 ${won(state.spentThisMonth)} · 월급 기준 ${won(salary)}</div>
         </div>
 
-        <div class="tab-title-row" style="margin-top:16px"><h2>내 직업과 월급</h2><span>가상 급여명세서</span></div>
+        <div class="tab-title-row" style="margin-top:16px"><h2>${t('career.title', null, '내 커리어와 월급')}</h2><span>${t('career.sub', null, '출근으로만 승진해요')}</span></div>
 
         <div class="job-card" data-testid="job-card">
           <div class="job-head">
-            <div class="job-emoji">${job.emoji}</div>
+            <div class="job-emoji">${entry.emoji}</div>
             <div class="job-head-text">
-              <div class="job-name" data-testid="job-name">${job.name}<span class="mini-badge">${job.badge}</span></div>
-              <div class="job-desc">${job.desc}</div>
+              <div class="job-name" data-testid="job-name">${escHtml(jobName)}<span class="mini-badge" data-testid="job-level-badge">Lv.${c.level}</span></div>
+              <div class="job-desc">${t('career.jobDesc', { salary: won(salary) }, `월급 ${won(salary)} · 출석 30점마다 승진`)}</div>
             </div>
-            <button class="small-btn" data-action="open-jobs" data-testid="change-job-btn">직업 바꾸기</button>
           </div>
-          <div class="job-net-row"><span>세후 실수령액</span><strong data-testid="net-salary">${won(p.net)}</strong></div>
-          <button class="salary-btn" data-action="receive-salary" data-testid="receive-salary-btn">💸 다음 달 월급 받기 · +${won(p.net)}</button>
+          <div class="job-net-row"><span>${t('career.salaryLabel', null, '월급')}</span><strong data-testid="net-salary">${won(salary)}</strong></div>
+          <button class="salary-btn ${paidThisMonth ? 'is-paid' : ''}" data-action="receive-salary" data-testid="receive-salary-btn" ${paidThisMonth ? 'disabled' : ''}>${paidThisMonth ? t('career.monthlyDoneBtn', null, '✅ 이번 달 월급 지급 완료') : t('career.monthlyBtn', { amount: won(salary) }, `💸 이번 달 월급 받기 · +${won(salary)}`)}</button>
+          <p class="mp-note" data-testid="career-monthly-note">${t('career.monthlyNote', null, '월급은 한 달에 한 번만 지급돼요 · 승진하면 새 직업 월급이 즉시 1회 지급돼요')}</p>
         </div>
 
         <div class="payslip" data-testid="payslip">
-          <div class="payslip-title">급여명세서 <span>가상 간이계산 · 2026년 요율</span></div>
-          <div class="payslip-row"><span>기본급 (세전 월급)</span><strong data-testid="gross-salary">${won(p.gross)}</strong></div>
-          ${p.taxFree
-            ? `<div class="tax-free-note">🌿 비과세 용돈이라 4대보험·소득세 공제가 없어요. 세전 = 세후 ${won(p.gross)}</div>`
-            : `<div class="payslip-divider"><span>공제 내역 (${p.items.length}항목)</span><span data-testid="total-deduction">-${won(p.totalDeduction)} · ${p.deductionRate}%</span></div>
-               ${p.items.map((it) => `<div class="payslip-item" data-testid="deduction-item"><span class="pi-label">${it.label}<span>${it.rate}</span></span><span class="pi-amt">-${won(it.amount)}</span></div>`).join('')}`}
-          <div class="payslip-total"><span>실수령액 (세후 월급)</span><strong>${won(p.net)}</strong></div>
+          <div class="payslip-title">급여명세서 <span>가상 커리어 월급</span></div>
+          <div class="payslip-row"><span>기본급 (월급)</span><strong data-testid="gross-salary">${won(salary)}</strong></div>
+          <div class="tax-free-note">🌿 가상 커리어 월급은 세금·4대보험 공제가 없는 가상 금액이에요. 승진하면 새 직업의 월급이 즉시 1회 지급됩니다.</div>
+          <div class="payslip-total"><span>실수령액 (월급)</span><strong>${won(salary)}</strong></div>
         </div>
 
-        <section class="reward-bonus-card" data-testid="reward-bonus-card">
-          <div class="rbc-head"><span class="rbc-kicker">🎬 보상형 동영상 광고 (가상)</span><span class="rbc-pill">자발적 선택</span></div>
-          <strong class="rbc-title">야근 보너스 +500,000원</strong>
-          <p class="rbc-desc">5초 광고 시청 완료 시 상상페이 잔액에 즉시 적립되고 입출금 내역에 기록됩니다. 중단하면 보상이 없습니다.</p>
-          <button type="button" class="reward-btn wallet-reward-btn" data-action="reward-wallet-bonus" data-testid="reward-bonus-btn">🎬 5초 광고 보고 야근 보너스 +500,000원 받기</button>
+        <section class="career-ladder-card" data-testid="career-ladder" data-open="${state.careerOpen ? 'true' : 'false'}">
+          <button type="button" class="cl-toggle" data-action="toggle-career-ladder" data-testid="career-ladder-toggle" aria-expanded="${state.careerOpen ? 'true' : 'false'}" aria-label="${t('career.ladderAria', null, '커리어 계급도 펼치기/접기')}">
+            <span class="cl-toggle-title">🏆 ${t('career.ladderTitle', null, '커리어 계급도')}</span>
+            <span class="cl-toggle-sub">${t('career.ladderSub', { total: CAREER_LADDER.length, level: c.level }, `전체 ${CAREER_LADDER.length}단계 · 현재 Lv.${c.level}`)}</span>
+            <span class="cl-chevron" aria-hidden="true">${state.careerOpen ? '▾' : '▸'}</span>
+          </button>
+          <ol class="cl-list ${state.careerOpen ? 'open' : ''}" data-testid="career-ladder-list">
+            ${CAREER_LADDER.map((e) => {
+              const cls = e.level === c.level ? 'current' : (e.level < c.level ? 'passed' : '');
+              return `<li class="cl-item ${cls}" data-testid="career-ladder-item" data-level="${e.level}" data-job="${e.id}">
+                <span class="cl-lv">Lv.${e.level}</span>
+                <span class="cl-emoji" aria-hidden="true">${e.emoji}</span>
+                <span class="cl-name">${escHtml(careerJobName(e))}</span>
+                <span class="cl-sal">${won(e.salary)}</span>
+                ${e.level === c.level ? `<span class="cl-now">${t('career.currentBadge', null, '현재')}</span>` : ''}
+              </li>`;
+            }).join('')}
+          </ol>
         </section>
 
         <section class="wallet-ledger" data-testid="wallet-ledger">
           <div class="tab-title-row" style="margin-top:16px"><h2>상상페이 입출금 내역</h2><span>${state.walletHistory.length}건</span></div>
           ${state.walletHistory.length
-            ? state.walletHistory.slice(0, 12).map((h) => `<div class="ledger-item" data-testid="wallet-history-item" data-type="${h.type}"><span class="li-icon">${h.type === 'bonus' ? '🎬' : h.type === 'salary' ? '💸' : h.type === 'delivery-skip' ? '🚚' : '💳'}</span><span class="li-body"><strong>${escHtml(h.label)}</strong><small>${fmtDate(h.at)} · 잔액 ${won(h.balanceAfter)}</small></span><span class="li-amount ${h.amount >= 0 ? 'plus' : 'minus'}">${h.amount >= 0 ? '+' : '-'}${won(Math.abs(h.amount))}</span></div>`).join('')
+            ? state.walletHistory.slice(0, 12).map((h) => `<div class="ledger-item" data-testid="wallet-history-item" data-type="${h.type}"><span class="li-icon">${histIcon(h.type)}</span><span class="li-body"><strong>${escHtml(h.label)}</strong><small>${fmtDate(h.at)} · 잔액 ${won(h.balanceAfter)}</small></span><span class="li-amount ${h.amount >= 0 ? 'plus' : 'minus'}">${h.amount >= 0 ? '+' : '-'}${won(Math.abs(h.amount))}</span></div>`).join('')
             : '<div class="ledger-empty" data-testid="wallet-history-empty">아직 상상페이 입출금 내역이 없어요.</div>'}
         </section>
-        <p class="wallet-tip">※ 위 세금·4대보험은 실제 요율을 참고한 가상 간이 계산이며, 실제 급여·세무와 다를 수 있습니다. '다음 달 월급 받기'를 누르면 월차가 넘어가고 이번 달 사용액이 초기화돼요.</p>
+        <p class="wallet-tip">※ 가상 커리어 월급은 세금·4대보험 공제가 없는 가상 금액이며, 월급은 한 달에 한 번만 지급돼요. 출근과 광고 야근은 출석 점수만 올리고 돈은 지급되지 않아요. '이번 달 월급 받기'를 누르면 월차가 넘어가고 이번 달 사용액이 초기화돼요.</p>
         <div class="catalog-meta wallet-catalog-meta" data-testid="catalog-meta">
           <div class="catalog-meta-top">
             <span class="catalog-week"><i class="catalog-dot"></i>${CATALOG_META.weekLabel} 카탈로그</span>
@@ -3691,103 +3926,29 @@
       </section>`;
   }
 
-  function startWithJob(jobId) {
-    const job = JOBS.find((j) => j.id === jobId) || JOBS[0];
-    state.jobId = job.id;
-    state.onboarded = true;
-    state.month = 1;
-    state.balance = job.payroll.net;
-    state.monthlyIncome = job.payroll.net;
-    state.spentThisMonth = 0;
-    recordWalletHistory('salary', '💸 첫 월급 입금', job.payroll.net);
-    persist();
-  }
-
+  /* v30: 월급은 한 달에 한 번만 지급 (lastMonthlyPayMonth YYYY-MM) */
   function receiveSalary() {
-    const job = currentJob();
-    if (!job) {
-      state.jobModal = { mode: 'onboarding', selectedId: 'newbie' };
-      renderJobModal();
+    const c = state.career;
+    const mk = currentMonthKey();
+    if (c.lastMonthlyPayMonth === mk) {
+      toast(t('career.monthlyDoneToast', null, '이번 달 월급은 이미 지급됐어요 · 다음 달에 다시 받을 수 있어요'), 'info');
       return;
     }
-    const net = job.payroll.net;
+    const amount = careerSalaryForLevel(c.level);
     const prev = state.month;
+    c.lastMonthlyPayMonth = mk;
     state.month += 1;
-    state.balance += net;
-    state.monthlyIncome = net;
+    state.balance += amount;
+    state.monthlyIncome = amount;
     state.spentThisMonth = 0;
-    recordWalletHistory('salary', `💸 ${state.month}개월차 월급 입금`, net);
+    recordWalletHistory('salary', t('career.monthlyHistory', { month: state.month }, `💸 ${state.month}개월차 월급 입금`), amount);
+    persistCareer();
     persist();
     renderHeader();
     renderNav();
     refreshMainKeepScroll();
     burstConfetti(18);
-    toast(`💸 ${state.month}개월차 월급 ${won(net)} 입금! (${prev}개월차 → ${state.month}개월차)`, 'success');
-  }
-
-  function renderJobModal() {
-    const jm = state.jobModal;
-    if (!jm) {
-      hideLayer('job-layer');
-      return;
-    }
-    const onboarding = jm.mode === 'onboarding';
-    const selJob = JOBS.find((j) => j.id === jm.selectedId) || JOBS[1];
-    const html = `
-      ${onboarding ? '' : '<div class="sheet-backdrop" data-action="close-jobs"></div>'}
-      <section class="job-modal" data-testid="job-modal">
-        <div class="sheet-handle"></div>
-        <header class="modal-head">
-          ${onboarding ? `<span class="onboard-pill">${t('job.onboardPill')}</span>` : ''}
-          <h2>${onboarding ? t('job.onboardTitle') : t('job.selectTitle')}</h2>
-          <p>${onboarding ? t('job.onboardDesc') : t('job.desc')}</p>
-        </header>
-        <div class="job-options">
-          ${JOBS.map((j) => {
-            const selected = j.id === jm.selectedId;
-            const p = j.payroll;
-            return `<button class="job-option ${selected ? 'selected' : ''}" data-action="pick-job" data-job="${j.id}" data-testid="job-option" data-job-id="${j.id}">
-              <span class="jo-emoji">${j.emoji}</span>
-              <span class="jo-main">
-                <strong>${j.name}<span class="mini-badge">${j.badge}</span></strong>
-                <small>${t('job.preTax', { amount: won(j.preTax), deduction: p.taxFree ? t('job.taxFreeZero') : won(p.totalDeduction) })}</small>
-              </span>
-              <span class="jo-net"><strong>${won(p.net)}</strong><small>${t('job.netSalary')}</small></span>
-              <span class="jo-radio">✓</span>
-            </button>`;
-          }).join('')}
-        </div>
-        <div class="job-modal-bottom">
-          <button class="primary-btn" data-action="confirm-job" data-testid="confirm-job-btn">${onboarding ? t('job.startBtn', { amount: won(selJob.payroll.net) }) : t('job.changeBtn', { name: selJob.name, amount: won(selJob.payroll.net) })}</button>
-        </div>
-      </section>`;
-    showLayer('job-layer', html);
-  }
-
-  function confirmJob() {
-    const jm = state.jobModal;
-    if (!jm) return;
-    const job = JOBS.find((j) => j.id === jm.selectedId);
-    if (!job) return;
-    if (jm.mode === 'onboarding') {
-      startWithJob(job.id);
-      state.jobModal = null;
-      hideLayer('job-layer');
-      renderApp();
-      mainEl.scrollTop = 0;
-      burstConfetti(28);
-      toast(`🎉 ${job.name} 시작! 세후 월급 ${won(job.payroll.net)} 입금 완료`, 'success');
-      /* v25: 직업 선택 다음에는 배송지 등록 모달 */
-      maybeOpenAddressOnboarding();
-    } else {
-      state.jobId = job.id;
-      state.monthlyIncome = job.payroll.net;
-      state.jobModal = null;
-      persist();
-      hideLayer('job-layer');
-      renderApp();
-      toast(`직업 변경 완료 · ${job.name} (다음 월급부터 세후 ${won(job.payroll.net)})`, 'info');
-    }
+    toast(t('career.monthlyPaidToast', { amount: won(amount) }, `💸 이번 달 월급 ${won(amount)} 입금! (${prev}개월차 → ${state.month}개월차)`), 'success');
   }
 
   function handleReset() {
@@ -3803,6 +3964,8 @@
       return;
     }
     try { localStorage.removeItem(STORAGE_KEY); } catch (err) { /* noop */ }
+    /* v30: 커리어 상태도 함께 초기화 */
+    try { localStorage.removeItem(CAREER_STORAGE_KEY); } catch (err) { /* noop */ }
     location.reload();
   }
 
@@ -4207,9 +4370,9 @@
         <div class="op-price">${won(order.final)}<small>${t('orders.savedVsMsrp', { amount: won(order.savings) })}</small></div>
       </div>
       <div class="order-stages">${stagesHtml}</div>
-      <button class="track-open-btn ${order.platform === 'dept' ? 'is-boutique' : order.platform === 'alibana' ? 'is-overseas' : ''}" data-action="open-tracking" data-id="${order.id}" data-testid="track-btn">
+      <button class="track-open-btn ${order.platform === 'dept' ? 'is-boutique' : order.platform === 'alibana' ? 'is-overseas' : ''}" data-action="open-tracking" data-id="${order.id}" data-testid="track-btn" aria-label="${t('orders.trackTitle', null, '실시간 배송 추적')}">
         <span class="tob-icon">${order.platform === 'dept' ? '🏛️' : order.platform === 'alibana' ? '✈️' : '🚚'}</span>
-        <span class="tob-text"><strong>${order.platform === 'dept' ? t('orders.trackBoutique') : order.platform === 'alibana' ? t('orders.trackOverseas') : t('orders.trackDomestic')}</strong><small>${t('orders.trackSub')}</small></span>
+        <span class="tob-text"><strong data-testid="track-btn-title">${t('orders.trackTitle', null, '실시간 배송 추적')}</strong><small data-testid="track-btn-sub">${order.platform === 'dept' ? t('orders.trackKindBoutique', null, '🏛️ 화이트글러브 프리미엄') : order.platform === 'alibana' ? t('orders.trackKindOverseas', null, '✈️ 해외 직배송') : t('orders.trackKindDomestic', null, '🚚 국내 배송')} · ${t('orders.trackSub')}</small></span>
         <span class="tob-arrow">${t('orders.open')}</span>
       </button>
       <div class="receipt" data-testid="receipt">
@@ -4861,8 +5024,8 @@
     const infoBody = `
       <dl class="settings-info-list" data-testid="settings-app-info">
         <div><dt>${t('settings.infoName')}</dt><dd data-testid="settings-app-name">${appNameLine}</dd></div>
-        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v29'}</dd></div>
-        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v29'}</dd></div>
+        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v30'}</dd></div>
+        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v30'}</dd></div>
         <div><dt>${t('settings.infoMode')}</dt><dd>${t('settings.infoModeVal')}</dd></div>
         <div><dt>${t('settings.infoPlatform')}</dt><dd>${t('settings.infoPlatformVal')}</dd></div>
         <div><dt>${t('settings.infoStorage')}</dt><dd>${t('settings.infoStorageVal')}</dd></div>
@@ -4898,7 +5061,7 @@
           <div class="settings-card-head"><h3>${t('settings.legalTitle')}</h3></div>
           <div class="settings-accordions">${accordions}</div>
         </section>
-        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v29', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v29' })}</p>
+        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v30', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v30' })}</p>
       </section>`;
   }
 
@@ -5905,13 +6068,6 @@
     });
   }
 
-  function openRewardForWalletBonus() {
-    openReward({
-      kind: 'wallet-bonus', title: '야근 보너스 +500,000원', sponsor: '상상페이 · 가상 리워드 광고',
-      rewardLabel: '상상페이 +500,000원 즉시 적립'
-    });
-  }
-
   function openRewardForSpeed20() {
     openReward({
       kind: 'speed20', title: '배송 속도 20배속 해금', sponsor: '상상 배송 지도 · 가상 리워드 광고',
@@ -6001,15 +6157,9 @@
       toast('🎬 비밀 15% 추가 쿠폰 해금! 중복 슬롯에 선택됐어요 (최대 10,000원)', 'success');
       return;
     }
-    if (rw.kind === 'wallet-bonus') {
-      state.balance += 500000;
-      recordWalletHistory('bonus', '🎬 광고 시청 야근 보너스', 500000);
-      persist();
-      renderHeader();
-      renderNav();
-      refreshMainKeepScroll();
-      burstConfetti(20);
-      toast('🎬 보상 완료! 상상페이에 야근 보너스 +500,000원이 적립됐어요', 'success');
+    if (rw.kind === 'work-overtime') {
+      /* v30: 광고 야근(하루 더 출근) — 출석 점수 +5점만 지급, 돈은 지급하지 않음(승진 시 승진 월급만 예외) */
+      applyWorkOvertimeReward();
       return;
     }
     if (rw.kind === 'speed20') {
@@ -6550,9 +6700,6 @@
       case 'reward-secret':
         openRewardForSecret();
         break;
-      case 'reward-wallet-bonus':
-        openRewardForWalletBonus();
-        break;
       case 'unlock-speed-ad':
         openRewardForSpeed20();
         break;
@@ -6694,22 +6841,15 @@
         renderMain();
         mainEl.scrollTop = 0;
         break;
-      case 'open-jobs':
-        state.jobModal = { mode: 'change', selectedId: state.jobId || 'newbie' };
-        renderJobModal();
+      case 'work-clock-in':
+        doWorkClockIn();
         break;
-      case 'close-jobs':
-        if (state.jobModal && state.jobModal.mode === 'onboarding') break;
-        state.jobModal = null;
-        hideLayer('job-layer');
+      case 'work-overtime':
+        openRewardForWorkOvertime();
         break;
-      case 'pick-job':
-        if (!state.jobModal) break;
-        state.jobModal.selectedId = target.dataset.job;
-        renderJobModal();
-        break;
-      case 'confirm-job':
-        confirmJob();
+      case 'toggle-career-ladder':
+        state.careerOpen = !state.careerOpen;
+        refreshMainKeepScroll();
         break;
       case 'receive-salary':
         receiveSalary();
@@ -6810,6 +6950,12 @@
     toastRoot = document.getElementById('toast-root');
 
     loadState();
+    /* v30: 서비스 워커 리로드 가드는 한 번 리로드한 뒤 잠시 후 해제 (이후 새 업데이트도 한 번 더 반영 가능) */
+    try {
+      if (sessionStorage.getItem('is-sw-reload-guard') === '1') {
+        setTimeout(() => { try { sessionStorage.removeItem('is-sw-reload-guard'); } catch (e) { /* noop */ } }, 1500);
+      }
+    } catch (e) { /* noop */ }
     /* v24: 저장된 테마 적용 · 시스템 테마 변화 감지 · 언어 변경 이벤트 연결 */
     applyTheme(state.theme, { saveState: false });
     initThemeWatcher();
@@ -6817,21 +6963,28 @@
     initLayers();
     /* v17: 테스트/디버깅용 — 포털 실시간 판매량·순위 메타 조회 */
     if (window.IS) window.IS.portalMetrics = portalProductMetrics;
-    /* v29: 테스트/디버깅용 — 주소 포매팅(중복 토큰 제거)·Daum 테마 옵션 헬퍼 */
-    if (window.IS) window.IS.addressHelpers = { dedupeAddressTokens, parseNominatimRegion, nominatimToCandidate, daumThemeOption, DAUM_POSTCODE_SCRIPT_URL, ADDRESS_SEARCH_LIMIT };
+    if (window.IS) {
+      window.IS.addressHelpers = { dedupeAddressTokens, parseNominatimRegion, nominatimToCandidate, daumThemeOption, DAUM_POSTCODE_SCRIPT_URL, ADDRESS_SEARCH_LIMIT };
+      /* v30: 테스트/디버깅용 — 커리어(출근) 헬퍼·현재 상태 조회 */
+      window.IS.careerHelpers = {
+        storageKey: CAREER_STORAGE_KEY, todayDateStr, currentMonthKey, dateStrDiffDays, dateStrAddDays,
+        normalizeCareerState, salaryForLevel: careerSalaryForLevel, raiseForLevel: careerRaiseForLevel, pointsPerLevel: CAREER_POINTS_PER_LEVEL,
+        getCareer: () => ({ ...state.career })
+      };
+    }
     /* v15: 저장된 판매량을 복원하고 경과 틱만큼 따라잡은 뒤 첫 화면을 그립니다. */
     initSalesState();
     const reviewDays = advanceReviewDaysTo(dateStrOf(new Date()));
     if (reviewDays > 0) persist();
+    /* v30: 출근/결근 정산 — 빠진 날이 있으면 출석 점수 감점 */
+    const absenceNotice = applyCareerAbsence();
     renderBottomAd();
     renderApp();
 
-    if (!state.onboarded || !currentJob()) {
-      state.jobModal = { mode: 'onboarding', selectedId: 'newbie' };
-      renderJobModal();
-    } else {
-      /* v25: 첫 실행 — 저장된 배송지가 없으면 배송지 등록 모달을 바로 띄웁니다 */
-      maybeOpenAddressOnboarding();
+    /* v30: 자유 직업 선택 제거 — 첫 실행에는 커리어 Lv.1 기본값으로 바로 시작하고, 배송지가 없으면 배송지 등록 모달만 띄웁니다 */
+    maybeOpenAddressOnboarding();
+    if (absenceNotice) {
+      toast(t('career.absenceToast', { days: absenceNotice.missedDays, deducted: absenceNotice.deducted }, `⚠️ 결근 ${absenceNotice.missedDays}일 · 출석 점수 ${absenceNotice.deducted}점 감점 (연속 출근 초기화)`), 'info');
     }
 
     app.addEventListener('click', (e) => {
@@ -6899,7 +7052,28 @@
     setInterval(updateDealTimers, 1000);
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      const registerSw = () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); };
+      const registerSw = () => {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+          /* v30: 새 서비스 워커가 있으면 즉시 업데이트 확인 — 구버전 캐시가 오래 남는 문제 방지 */
+          if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+          if (reg && reg.waiting && typeof reg.waiting.postMessage === 'function') reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        }).catch(() => {});
+      };
+      /* v30: 새 서비스 워커가 제어권을 가져가면(구버전 캐시 → 새 캐시 교체) 한 번만 부드럽게 리로드
+         - 첫 설치(이전 컨트롤러 없음)에는 리로드하지 않음 · sessionStorage 가드로 무한 리로드 방지 */
+      if (navigator.serviceWorker.controller) {
+        let swGuarded = false;
+        try { swGuarded = sessionStorage.getItem('is-sw-reload-guard') === '1'; } catch (err) { /* noop */ }
+        if (!swGuarded) {
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            try {
+              if (sessionStorage.getItem('is-sw-reload-guard') === '1') return;
+              sessionStorage.setItem('is-sw-reload-guard', '1');
+            } catch (err) { /* noop */ }
+            window.location.reload();
+          });
+        }
+      }
       /* v17: catalog.json 로드 후 boot가 늦게 돌면 load 이벤트가 이미 끝난 뒤라 등록을 놓치지 않도록 바로 등록 */
       if (document.readyState === 'complete') registerSw();
       else window.addEventListener('load', registerSw);
