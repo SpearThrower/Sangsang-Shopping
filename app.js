@@ -93,7 +93,8 @@
     orders: [],
     wishlist: [],
     onboarded: false,
-    destination: 'yangcheon',
+    /* v25: 고정 가상 배송지 제거 — 사용자가 직접 등록한 실제 배송지(도로명·상세주소·좌표) */
+    shippingAddress: null,
     vipSpent: 0,
     boutiqueFilter: 'all',
     luxuryHouse: null,
@@ -135,7 +136,9 @@
     colorPick: {},
     /* v24: 다크 테마(light·dark·system) · 설정 탭 아코디언 열림 상태 */
     theme: 'light',
-    settingsOpen: { info: true }
+    settingsOpen: { info: true },
+    /* v25: 배송지 등록/관리 모달 초안·재개 동작 (ephemeral) */
+    addressModal: null
   };
 
   let app, mainEl, headerEl, navEl, overlayRoot, toastRoot;
@@ -146,10 +149,41 @@
      거점별 정차(대기) 시간은 주문 생성 시 주문 ID 기준 랜덤 배정되어 order.delivery에 저장됩니다. */
   const DELIVERY_BASE_MS = (DELIVERY && DELIVERY.MOVE_BASE_MS) || 600000;
 
+  /* v25: 등록 배송지 유효성 검사 · 배송 엔진에 넘길 도착지 객체 */
+  function validShippingAddress(a) {
+    return !!(a && typeof a === 'object' && String(a.roadAddress || '').trim()
+      && Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lng)));
+  }
+  function shippingAddressText(a) {
+    if (!a) return '';
+    return [a.roadAddress, a.detailAddress].filter((s) => s && String(s).trim()).join(' ');
+  }
+  function deliveryDest() {
+    const a = state.shippingAddress;
+    if (!validShippingAddress(a)) return null;
+    return { ...a, lat: Number(a.lat), lng: Number(a.lng) };
+  }
+  function normalizeStoredAddress(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const lat = Number(raw.lat), lng = Number(raw.lng);
+    const roadAddress = String(raw.roadAddress || '').trim();
+    if (!roadAddress || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    return {
+      zonecode: String(raw.zonecode || '').trim(),
+      roadAddress,
+      jibunAddress: String(raw.jibunAddress || '').trim(),
+      detailAddress: String(raw.detailAddress || '').trim(),
+      sido: String(raw.sido || '').trim(),
+      sigungu: String(raw.sigungu || '').trim(),
+      lat, lng,
+      updatedAt: Number(raw.updatedAt) || Date.now()
+    };
+  }
+
   function newDeliveryState(order) {
     const base = { progress: 0, at: Date.now(), speed: 1 };
     if (DELIVERY && DELIVERY.createDelivery) {
-      return Object.assign(base, DELIVERY.createDelivery(order, state.destination, DELIVERY_BASE_MS));
+      return Object.assign(base, DELIVERY.createDelivery(order, deliveryDest(), DELIVERY_BASE_MS));
     }
     return base;
   }
@@ -163,13 +197,13 @@
     if (![1, 5, 20].includes(sp)) d.speed = 1;
     if (typeof d.progress !== 'number' || !Number.isFinite(d.progress)) d.progress = 0;
     if (!d.at) d.at = order.createdAt || Date.now();
-    if (DELIVERY && DELIVERY.ensureDwellState) DELIVERY.ensureDwellState(order, d, state.destination, DELIVERY_BASE_MS);
+    if (DELIVERY && DELIVERY.ensureDwellState) DELIVERY.ensureDwellState(order, d, deliveryDest(), DELIVERY_BASE_MS);
     return d;
   }
   function advanceDelivery(order, now = Date.now()) {
     const d = ensureDelivery(order);
     if (DELIVERY && DELIVERY.advanceDeliveryState) {
-      DELIVERY.advanceDeliveryState(order, d, now, state.destination, DELIVERY_BASE_MS);
+      DELIVERY.advanceDeliveryState(order, d, now, deliveryDest(), DELIVERY_BASE_MS);
     } else if (d.progress < 1) {
       const dur = DELIVERY_BASE_MS / (Number(d.speed) || 1);
       const dt = Math.max(0, now - d.at);
@@ -198,7 +232,7 @@
       state.orders = Array.isArray(saved.orders) ? saved.orders : [];
       state.wishlist = Array.isArray(saved.wishlist) ? saved.wishlist : [];
       state.onboarded = !!saved.onboarded;
-      state.destination = typeof saved.destination === 'string' ? saved.destination : 'yangcheon';
+      state.shippingAddress = normalizeStoredAddress(saved.shippingAddress);
       state.vipSpent = Number(saved.vipSpent) || 0;
       state.claimedCoupons = saved.claimedCoupons && typeof saved.claimedCoupons === 'object' ? saved.claimedCoupons : {};
       state.couponPicks = saved.couponPicks && typeof saved.couponPicks === 'object' && !Array.isArray(saved.couponPicks) ? saved.couponPicks : {};
@@ -283,7 +317,7 @@
         orders: state.orders,
         wishlist: state.wishlist,
         onboarded: state.onboarded,
-        destination: state.destination,
+        shippingAddress: state.shippingAddress,
         vipSpent: state.vipSpent,
         eventMonth: state.eventMonth,
         claimedCoupons: state.claimedCoupons,
@@ -1648,6 +1682,7 @@
       <div id="detail-layer" class="layer detail-layer"></div>
       <div id="job-layer" class="layer job-layer"></div>
       <div id="pay-layer" class="layer pay-layer"></div>
+      <div id="addr-layer" class="layer addr-layer"></div>
       <div id="track-layer" class="layer track-layer"></div>
       <div id="ad-layer" class="layer ad-layer"></div>
       <div id="reward-layer" class="layer reward-layer"></div>
@@ -1743,6 +1778,8 @@
     if (state.detail) renderDetail();
     if (state.pay) renderPay();
     if (state.cartPay) renderCartPay();
+    if (state.vipPay) renderVipPay();
+    if (state.addressModal) renderAddressModal();
     if (app) app.setAttribute('data-lang', curLang());
     mainEl.scrollTop = 0;
   }
@@ -3215,6 +3252,8 @@
     const product = findProduct(d.productId);
     const offer = getOffer(product, d.pid);
     if (!offer) return;
+    /* v25: 배송지 미등록 시 결제창 대신 배송지 등록 모달 → 저장 후 결제창 재개 */
+    if (!requireShippingAddress({ type: 'pay' })) return;
     state.pay = { productId: product.id, pid: offer.pid, successOrder: null };
     renderPay();
   }
@@ -3280,6 +3319,7 @@
             <div class="pay-amount" data-testid="pay-amount" data-value="${q.final}">${won(q.final)}</div>
             <div class="pay-save-pill">${t('pay.saved', { amount: won(savings), rate })}</div>
           </div>
+          ${payAddressHtml()}
           <div class="pay-breakdown">
             ${colorOptionLabel(product) ? `<div data-testid="pay-option"><span>${t('pay.option')}</span><span>${colorOptionLabel(product)}</span></div>` : ''}
             <div><span>${t('pay.basePrice', { name: platformName(offer.pid) })}</span><span data-testid="pay-base-price" data-value="${q.salePrice}">${won(q.salePrice)}</span></div>
@@ -3552,6 +3592,8 @@
       mainEl.scrollTop = 0;
       burstConfetti(28);
       toast(`🎉 ${job.name} 시작! 세후 월급 ${won(job.payroll.net)} 입금 완료`, 'success');
+      /* v25: 직업 선택 다음에는 배송지 등록 모달 */
+      maybeOpenAddressOnboarding();
     } else {
       state.jobId = job.id;
       state.monthlyIncome = job.payroll.net;
@@ -3795,6 +3837,7 @@
   function openCartPay() {
     const pricing = calcCartPricing(state.cartPlatform);
     if (!pricing.items.length) return;
+    if (!requireShippingAddress({ type: 'cartPay' })) return;
     state.cartPay = { platform: state.cartPlatform, successOrder: null };
     renderCartPay();
   }
@@ -3840,6 +3883,7 @@
           <div class="pay-amount" data-testid="cart-pay-amount">${won(pricing.final)}</div>
           <div class="pay-save-pill">${pricing.lines.length ? t('pay.savedCart', { amount: won(pricing.discounts) }) : ''}${t('pay.shipping')} ${pricing.shipping ? won(pricing.shipping) : t('compare.free')}</div>
         </div>
+        ${payAddressHtml()}
         <div class="pay-breakdown cart-pay-breakdown" data-testid="cart-pay-breakdown">
           ${itemsHtml}
           <div><span>${t('cart.sumBase')}</span><span>${won(pricing.baseTotal)}</span></div>
@@ -3989,13 +4033,21 @@
     </article>`;
   }
 
-  function destSettingHtml() {
-    return `<label class="dest-setting" data-testid="dest-setting">
-      <span class="dest-setting-label">${t('orders.dest')}</span>
-      <select class="dest-select" data-action="change-dest" data-testid="dest-select" aria-label="${t('orders.dest')}">
-        ${DELIVERY.DESTINATIONS.map((d) => `<option value="${d.id}" ${state.destination === d.id ? 'selected' : ''}>${d.label}</option>`).join('')}
-      </select>
-    </label>`;
+  /* v25: 주문내역 화면의 배송지 요약 카드 (고정 가상 도착지 선택 → 실제 등록 주소) */
+  function orderAddressCardHtml() {
+    const a = state.shippingAddress;
+    const has = validShippingAddress(a);
+    return `<section class="dest-setting orders-address-card" data-testid="dest-setting" data-has-address="${has}">
+      <div class="oac-main">
+        <span class="dest-setting-label">📍 ${t('orders.dest')}</span>
+        ${has
+          ? `<strong class="oac-road" data-testid="orders-address-road">${escHtml(a.roadAddress)}</strong>
+             ${a.detailAddress ? `<small class="oac-detail" data-testid="orders-address-detail">${escHtml(a.detailAddress)}</small>` : ''}
+             <small class="oac-meta">${a.zonecode ? `(${escHtml(a.zonecode)}) ` : ''}${Number(a.lat).toFixed(5)}, ${Number(a.lng).toFixed(5)}</small>`
+          : `<small class="oac-empty" data-testid="orders-address-empty">${t('address.none')}</small>`}
+      </div>
+      <button type="button" class="oac-edit-btn" data-action="open-address-edit" data-testid="orders-address-edit-btn">${has ? t('address.edit') : t('address.register')}</button>
+    </section>`;
   }
 
   function renderOrders() {
@@ -4003,7 +4055,7 @@
       mainEl.innerHTML = `
         <section class="orders-screen" data-testid="orders-screen">
           <div class="orders-head"><h2>${t('orders.title')}</h2><span>${t('orders.countEmpty')}</span></div>
-          ${destSettingHtml()}
+          ${orderAddressCardHtml()}
           <div class="empty-state">
             <div class="empty-emoji">🧾</div>
             <h3>${t('orders.emptyTitle')}</h3>
@@ -4016,7 +4068,7 @@
     mainEl.innerHTML = `
       <section class="orders-screen" data-testid="orders-screen">
         <div class="orders-head"><h2>${t('orders.title')}</h2><span>${t('orders.count', { n: state.orders.length })}</span></div>
-        ${destSettingHtml()}
+        ${orderAddressCardHtml()}
         ${state.orders.map(orderCardHtml).join('')}
       </section>`;
   }
@@ -4029,6 +4081,474 @@
       lastStageSig = sig;
       refreshMainKeepScroll();
     }
+  }
+
+  /* ============================================================
+     v25: 배송지 등록·관리 — 도로명/우편번호 검색(Daum Postcode embed + Nominatim 폴백)
+           · 상세주소 · 정확한 좌표 확인(미니 맵) · localStorage 저장 · 4개국어/다크 테마
+     ============================================================ */
+  const DAUM_POSTCODE_URLS = [
+    'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js',
+    'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'
+  ];
+  const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
+  let daumPostcodePromise = null;
+  let addressPreviewMap = null;
+  let addressSearchSeq = 0;
+  let addressGeocodeSeq = 0;
+
+  function loadDaumPostcodeScript() {
+    if (window.daum && window.daum.Postcode) return Promise.resolve(true);
+    if (daumPostcodePromise) return daumPostcodePromise;
+    daumPostcodePromise = new Promise((resolve) => {
+      let idx = 0;
+      const tryNext = () => {
+        if (idx >= DAUM_POSTCODE_URLS.length) { daumPostcodePromise = null; resolve(false); return; }
+        const s = document.createElement('script');
+        s.src = DAUM_POSTCODE_URLS[idx++];
+        s.async = true;
+        s.onload = () => { if (window.daum && window.daum.Postcode) resolve(true); else tryNext(); };
+        s.onerror = () => { try { s.remove(); } catch (err) { /* noop */ } tryNext(); };
+        document.head.appendChild(s);
+      };
+      tryNext();
+    });
+    return daumPostcodePromise;
+  }
+
+  function freshAddressDraft(saved) {
+    const a = saved && validShippingAddress(saved) ? saved : null;
+    return {
+      zonecode: a ? (a.zonecode || '') : '',
+      roadAddress: a ? (a.roadAddress || '') : '',
+      jibunAddress: a ? (a.jibunAddress || '') : '',
+      detailAddress: a ? (a.detailAddress || '') : '',
+      sido: a ? (a.sido || '') : '',
+      sigungu: a ? (a.sigungu || '') : '',
+      lat: a ? Number(a.lat) : null,
+      lng: a ? Number(a.lng) : null,
+      source: a ? 'saved' : '',
+      geocodeStatus: a ? 'ok' : 'idle',
+      geocodeSource: a ? 'saved' : '',
+      candidates: [],
+      query: '',
+      searching: false,
+      searchError: '',
+      daumOpen: false,
+      daumFailed: false,
+      error: ''
+    };
+  }
+
+  function openAddressModal(opts = {}) {
+    const mode = opts.mode === 'required' ? 'required' : (opts.mode === 'edit' || validShippingAddress(state.shippingAddress)) ? 'edit' : 'onboarding';
+    state.addressModal = {
+      mode,
+      resume: opts.resume || null,
+      draft: freshAddressDraft(mode === 'onboarding' ? null : state.shippingAddress)
+    };
+    renderAddressModal();
+  }
+
+  function maybeOpenAddressOnboarding() {
+    if (validShippingAddress(state.shippingAddress)) return;
+    if (!state.onboarded || !currentJob()) return;
+    openAddressModal({ mode: 'onboarding' });
+  }
+
+  /* v25: 주문·결제·배송 추적 진입 전에 배송지가 없으면 등록 모달을 띄우고 막습니다 */
+  function requireShippingAddress(resume) {
+    if (validShippingAddress(state.shippingAddress)) return true;
+    state.addressModal = { mode: 'required', resume: resume || null, draft: freshAddressDraft(null) };
+    renderAddressModal();
+    toast(t('address.requiredToast'), 'info');
+    return false;
+  }
+
+  function closeAddressModal() {
+    const m = state.addressModal;
+    if (!m) return;
+    const mode = m.mode;
+    state.addressModal = null;
+    destroyAddressPreviewMap();
+    hideLayer('addr-layer');
+    if (mode === 'onboarding') toast(t('address.skippedToast'), 'info');
+  }
+
+  function settingsAddressCardHtml() {
+    const a = state.shippingAddress;
+    const has = validShippingAddress(a);
+    return `<section class="settings-card settings-address-card" data-testid="settings-address-card">
+      <div class="settings-card-head"><h3>📍 ${t('settings.addressTitle')}</h3><span class="settings-current" data-testid="settings-address-status">${has ? t('settings.addressStatusSet') : t('settings.addressStatusEmpty')}</span></div>
+      ${has
+        ? `<div class="sac-text" data-testid="settings-address-text"><strong>${escHtml(a.roadAddress)}</strong>${a.detailAddress ? `<small>${escHtml(a.detailAddress)}</small>` : ''}<small class="sac-meta">${a.zonecode ? `(${escHtml(a.zonecode)}) ` : ''}${Number(a.lat).toFixed(5)}, ${Number(a.lng).toFixed(5)}</small></div>`
+        : `<p class="sac-empty" data-testid="settings-address-empty">${t('address.none')}</p>`}
+      <button type="button" class="th-btn sac-edit-btn" data-action="open-address-edit" data-testid="settings-address-edit-btn">${has ? t('address.edit') : t('address.register')}</button>
+      <p class="settings-desc">${t('address.privacyShort')}</p>
+    </section>`;
+  }
+
+  /* 결제창(단일·장바구니·백화점 VIP)에 표시하는 배송지 행 */
+  function payAddressHtml() {
+    const a = state.shippingAddress;
+    const has = validShippingAddress(a);
+    if (!has) {
+      return `<div class="pay-address pay-address-empty" data-testid="pay-address" data-has-address="false">
+        <span class="pa-icon">📍</span>
+        <div class="pa-body"><strong>${t('address.none')}</strong><small>${t('address.payRequiredHint')}</small></div>
+        <button type="button" class="pa-edit" data-action="open-address-edit" data-testid="pay-address-edit-btn">${t('address.register')}</button>
+      </div>`;
+    }
+    return `<div class="pay-address" data-testid="pay-address" data-has-address="true">
+      <span class="pa-icon">📍</span>
+      <div class="pa-body">
+        <small class="pa-label">${t('address.deliverTo')}</small>
+        <strong data-testid="pay-address-road">${escHtml(a.roadAddress)}</strong>
+        ${a.detailAddress ? `<small data-testid="pay-address-detail">${escHtml(a.detailAddress)}</small>` : ''}
+        <small class="pa-coords">${a.zonecode ? `(${escHtml(a.zonecode)}) ` : ''}${Number(a.lat).toFixed(5)}, ${Number(a.lng).toFixed(5)}</small>
+      </div>
+      <button type="button" class="pa-edit" data-action="open-address-edit" data-testid="pay-address-edit-btn">${t('address.edit')}</button>
+    </div>`;
+  }
+
+  function geocodeStatusHtml(d) {
+    if (d.geocodeStatus === 'loading') {
+      return `<span class="ag-spinner"></span> ${t('address.geocoding')}`;
+    }
+    if (d.lat != null && d.lng != null && Number.isFinite(Number(d.lat)) && Number.isFinite(Number(d.lng))) {
+      const coords = `<b data-testid="address-preview-coords">${Number(d.lat).toFixed(5)}, ${Number(d.lng).toFixed(5)}</b>`;
+      if (d.geocodeStatus === 'fallback') {
+        return `⚠️ ${t('address.geocodeFallback')} ${coords}`;
+      }
+      const srcKey = d.geocodeSource === 'nominatim' ? 'address.geocodeOkNominatim' : d.geocodeSource === 'saved' ? 'address.geocodeOkSaved' : 'address.geocodeOkDaum';
+      return `📍 ${t('address.coords')}: ${coords} <small>${t(srcKey)}</small>`;
+    }
+    return t('address.geocodeIdle');
+  }
+
+  function destroyAddressPreviewMap() {
+    if (addressPreviewMap) { try { addressPreviewMap.remove(); } catch (err) { /* noop */ } addressPreviewMap = null; }
+  }
+
+  function initAddressPreviewMap(d) {
+    destroyAddressPreviewMap();
+    const el = document.getElementById('addr-preview-map');
+    if (!el || typeof L === 'undefined' || d.lat == null || d.lng == null) return;
+    if (!Number.isFinite(Number(d.lat)) || !Number.isFinite(Number(d.lng))) return;
+    try {
+      addressPreviewMap = L.map(el, { zoomControl: false, attributionControl: false, scrollWheelZoom: false, dragging: false, touchZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false })
+        .setView([Number(d.lat), Number(d.lng)], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abc' }).addTo(addressPreviewMap);
+      L.marker([Number(d.lat), Number(d.lng)], { keyboard: false }).addTo(addressPreviewMap).bindTooltip(t('address.previewPinTooltip'), { direction: 'top', offset: [0, -10] });
+      setTimeout(() => { if (addressPreviewMap) { try { addressPreviewMap.invalidateSize(); } catch (err) { /* noop */ } } }, 120);
+    } catch (err) { destroyAddressPreviewMap(); }
+  }
+
+  function daumDataToDraft(d, data) {
+    const nextRoad = String(data.roadAddress || data.address || '').trim();
+    if (d.roadAddress !== nextRoad) d.detailAddress = '';
+    d.roadAddress = nextRoad;
+    d.jibunAddress = String(data.jibunAddress || '').trim();
+    d.zonecode = String(data.zonecode || '').trim();
+    d.sido = String(data.sido || '').trim();
+    d.sigungu = String(data.sigungu || '').trim();
+    d.source = 'daum';
+    d.candidates = [];
+    d.searchError = '';
+    d.error = '';
+    d.lat = null; d.lng = null;
+    d.geocodeStatus = 'loading';
+    d.geocodeSource = 'daum';
+  }
+
+  function embedDaumPostcode() {
+    const el = document.getElementById('daum-postcode-container');
+    if (!el || !(window.daum && window.daum.Postcode)) return;
+    try {
+      el.innerHTML = '';
+      const width = Math.max(280, Math.min(350, el.clientWidth || 320));
+      const height = 380;
+      new window.daum.Postcode({
+        width: width + 'px',
+        height: height + 'px',
+        oncomplete: (data) => {
+          const m = state.addressModal;
+          if (!m) return;
+          const d = m.draft;
+          d.daumOpen = false;
+          daumDataToDraft(d, data);
+          renderAddressModal();
+          geocodeDraftWithNominatim();
+        }
+      }).embed(el);
+    } catch (err) {
+      const m = state.addressModal;
+      if (m) { m.draft.daumOpen = false; m.draft.daumFailed = true; renderAddressModal(); }
+    }
+  }
+
+  /* v25: Nominatim address → 한국 행정구역(시·도 / 시·군·구).
+     city_district가 '중앙동'처럼 동 단위일 수 있어 시/군/구 접미사를 우선합니다. */
+  function parseNominatimRegion(a) {
+    if (!a) return { sido: '', sigungu: '' };
+    const province = a.province || a.state || '';
+    const cityName = a.city || a.town || a.village || a.municipality || '';
+    const sido = province || cityName || '';
+    let sigungu = a.borough || a.county || '';
+    const cd = a.city_district || '';
+    if (!sigungu) {
+      if (cd && /(시|군|구)$/.test(cd)) sigungu = cd;
+      else if (province && cityName && cityName !== province && /(시|군|구)$/.test(cityName)) sigungu = cityName;
+      else sigungu = cd || (cityName && cityName !== province ? cityName : '');
+    }
+    return { sido, sigungu };
+  }
+  function fillRegionFromNominatim(d, a) {
+    if (!a) return;
+    const r = parseNominatimRegion(a);
+    if (!d.sido) d.sido = r.sido;
+    if (!d.sigungu) d.sigungu = r.sigungu;
+    if (!d.zonecode && a.postcode) d.zonecode = String(a.postcode);
+  }
+
+  async function geocodeAddressNominatim(addressText, jibunText) {
+    const run = async (q) => {
+      const url = `${NOMINATIM_SEARCH_URL}?format=jsonv2&countrycodes=kr&addressdetails=1&limit=1&accept-language=${encodeURIComponent(curLang())}&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('Nominatim HTTP ' + res.status);
+      const list = await res.json();
+      return Array.isArray(list) && list.length ? list[0] : null;
+    };
+    let hit = null;
+    try { hit = await run(addressText); } catch (err) { hit = null; }
+    if (!hit && jibunText) { try { hit = await run(jibunText); } catch (err) { hit = null; } }
+    return hit;
+  }
+
+  async function geocodeDraftWithNominatim() {
+    const m = state.addressModal;
+    if (!m) return;
+    const d = m.draft;
+    const seq = ++addressGeocodeSeq;
+    d.geocodeStatus = 'loading';
+    d.error = '';
+    const road = d.roadAddress, jibun = d.jibunAddress;
+    let hit = null;
+    try { hit = await geocodeAddressNominatim(road, jibun); } catch (err) { hit = null; }
+    if (!state.addressModal || state.addressModal.draft !== d || seq !== addressGeocodeSeq) return;
+    if (hit && Number.isFinite(Number(hit.lat)) && Number.isFinite(Number(hit.lon))) {
+      d.lat = Number(hit.lat); d.lng = Number(hit.lon);
+      d.geocodeStatus = 'ok';
+      d.geocodeSource = 'nominatim';
+      fillRegionFromNominatim(d, hit.address);
+    } else {
+      const fb = (DELIVERY && DELIVERY.fallbackCenterFor) ? DELIVERY.fallbackCenterFor({ sido: d.sido, sigungu: d.sigungu, roadAddress: d.roadAddress }) : { lat: 36.5, lng: 127.5 };
+      d.lat = fb.lat; d.lng = fb.lng;
+      d.geocodeStatus = 'fallback';
+      d.geocodeSource = 'fallback';
+    }
+    renderAddressModal();
+  }
+
+  function nominatimToCandidate(item, query) {
+    const lat = Number(item.lat), lng = Number(item.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    const a = item.address || {};
+    const { sido, sigungu } = parseNominatimRegion(a);
+    const road = a.road || a.pedestrian || a.footway || '';
+    const house = a.house_number || '';
+    let queryNum = '';
+    const qm = String(query || '').match(/(\d+(?:-\d+)?)\s*$/);
+    if (qm) queryNum = qm[1];
+    let roadAddress = '';
+    if (road) {
+      roadAddress = [sido, sigungu, road, house || queryNum].filter(Boolean).join(' ');
+    } else {
+      const parts = String(item.display_name || '').split(',').map((s) => s.trim()).filter(Boolean);
+      roadAddress = parts.slice(0, 3).join(' ');
+    }
+    roadAddress = roadAddress.replace(/\s+/g, ' ').trim();
+    if (!roadAddress) return null;
+    const subParts = String(item.display_name || '').split(',').map((s) => s.trim()).filter(Boolean);
+    return {
+      roadAddress,
+      jibunAddress: '',
+      zonecode: String(a.postcode || ''),
+      sido, sigungu,
+      lat, lng,
+      subLabel: subParts.slice(0, 4).join(' · ')
+    };
+  }
+
+  async function searchAddressNominatim(rawQuery) {
+    const m = state.addressModal;
+    if (!m) return;
+    const d = m.draft;
+    const q = String(rawQuery || '').trim();
+    d.query = q;
+    d.error = '';
+    if (q.length < 2) { d.searchError = t('address.queryShort'); d.candidates = []; renderAddressModal(); return; }
+    const seq = ++addressSearchSeq;
+    d.searching = true;
+    d.searchError = '';
+    d.candidates = [];
+    renderAddressModal();
+    let list = [];
+    try {
+      const url = `${NOMINATIM_SEARCH_URL}?format=jsonv2&countrycodes=kr&addressdetails=1&limit=6&accept-language=${encodeURIComponent(curLang())}&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      list = await res.json();
+    } catch (err) {
+      if (!state.addressModal || state.addressModal.draft !== d || seq !== addressSearchSeq) return;
+      d.searching = false;
+      d.searchError = t('address.searchFailed');
+      renderAddressModal();
+      return;
+    }
+    if (!state.addressModal || state.addressModal.draft !== d || seq !== addressSearchSeq) return;
+    const seen = new Set();
+    const cands = [];
+    (Array.isArray(list) ? list : []).forEach((item) => {
+      const c = nominatimToCandidate(item, q);
+      if (!c) return;
+      const key = `${c.roadAddress}|${c.lat.toFixed(4)}|${c.lng.toFixed(4)}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      cands.push(c);
+    });
+    d.searching = false;
+    d.candidates = cands.slice(0, 6);
+    if (!d.candidates.length) d.searchError = t('address.noResults');
+    renderAddressModal();
+  }
+
+  function pickAddressCandidate(index) {
+    const m = state.addressModal;
+    if (!m) return;
+    const c = m.draft.candidates[Number(index)];
+    if (!c) return;
+    const d = m.draft;
+    if (d.roadAddress !== c.roadAddress) d.detailAddress = '';
+    d.roadAddress = c.roadAddress;
+    d.jibunAddress = c.jibunAddress || '';
+    d.zonecode = c.zonecode || '';
+    d.sido = c.sido || '';
+    d.sigungu = c.sigungu || '';
+    d.lat = c.lat; d.lng = c.lng;
+    d.source = 'nominatim';
+    d.geocodeStatus = 'ok';
+    d.geocodeSource = 'nominatim';
+    d.candidates = [];
+    d.searchError = '';
+    d.error = '';
+    renderAddressModal();
+  }
+
+  function saveAddressFromModal() {
+    const m = state.addressModal;
+    if (!m) return;
+    const d = m.draft;
+    const detailEl = document.getElementById('addr-detail-input');
+    if (detailEl) d.detailAddress = detailEl.value;
+    if (!d.roadAddress || !String(d.roadAddress).trim()) { d.error = t('address.errNoRoad'); renderAddressModal(); return; }
+    if (d.lat == null || d.lng == null || !Number.isFinite(Number(d.lat)) || !Number.isFinite(Number(d.lng))) {
+      d.error = t('address.errNoCoords'); renderAddressModal(); return;
+    }
+    const addr = {
+      zonecode: String(d.zonecode || '').trim(),
+      roadAddress: String(d.roadAddress).trim(),
+      jibunAddress: String(d.jibunAddress || '').trim(),
+      detailAddress: String(d.detailAddress || '').trim(),
+      sido: String(d.sido || '').trim(),
+      sigungu: String(d.sigungu || '').trim(),
+      lat: Number(Number(d.lat).toFixed(6)),
+      lng: Number(Number(d.lng).toFixed(6)),
+      updatedAt: Date.now()
+    };
+    state.shippingAddress = addr;
+    persist();
+    const resume = m.resume;
+    const mode = m.mode;
+    state.addressModal = null;
+    destroyAddressPreviewMap();
+    hideLayer('addr-layer');
+    toast(mode === 'edit' ? t('address.savedToastEdit') : t('address.savedToast'), 'success');
+    if (state.pay) renderPay();
+    if (state.cartPay) renderCartPay();
+    if (state.vipPay) renderVipPay();
+    refreshMainKeepScroll();
+    if (resume) {
+      if (resume.type === 'pay') openPay();
+      else if (resume.type === 'cartPay') openCartPay();
+      else if (resume.type === 'vipPay') openVipPay();
+      else if (resume.type === 'track') openTracking(resume.orderId);
+    }
+  }
+
+  function renderAddressModal() {
+    const m = state.addressModal;
+    if (!m) { hideLayer('addr-layer'); return; }
+    const d = m.draft;
+    const titleKey = `address.title.${m.mode}`;
+    const pillKey = `address.pill.${m.mode}`;
+    const hasCoords = d.lat != null && d.lng != null && Number.isFinite(Number(d.lat)) && Number.isFinite(Number(d.lng));
+    const canSave = !!(d.roadAddress && String(d.roadAddress).trim() && hasCoords && d.geocodeStatus !== 'loading');
+    const html = `
+      <div class="modal-backdrop" data-action="close-address"></div>
+      <section class="addr-modal" data-testid="address-modal" data-mode="${m.mode}" role="dialog" aria-modal="true" aria-label="${t(titleKey)}">
+        <div class="sheet-handle"></div>
+        <header class="modal-head addr-head">
+          <span class="onboard-pill">${t(pillKey)}</span>
+          <h2 data-testid="address-title">${t(titleKey)}</h2>
+          <p>${t('address.desc')}</p>
+          <button type="button" class="icon-btn addr-close" data-action="close-address" data-testid="address-close-btn" aria-label="${t('address.close')}">✕</button>
+        </header>
+        <div class="addr-body">
+          <p class="addr-privacy" data-testid="address-privacy">🔒 ${t('address.privacy')}</p>
+          ${m.mode === 'required' ? `<p class="addr-required-note" data-testid="address-required-note">${t('address.requiredNote')}</p>` : ''}
+          <div class="addr-section">
+            <div class="addr-section-head"><strong>${t('address.searchTitle')}</strong><small>${t('address.searchHint')}</small></div>
+            <button type="button" class="addr-search-btn" data-action="open-daum-postcode" data-testid="address-search-btn" aria-expanded="${d.daumOpen}">🔍 ${t('address.searchBtn')}</button>
+            <div id="daum-postcode-container" class="daum-postcode-container${d.daumOpen ? ' open' : ''}" data-testid="daum-postcode-container">${d.daumOpen ? '<div class="addr-daum-loading">…</div>' : ''}</div>
+            ${d.daumFailed ? `<p class="addr-search-error" data-testid="address-daum-failed">${t('address.daumFailed')}</p>` : ''}
+            <div class="addr-fallback">
+              <label class="addr-fallback-label" for="addr-nominatim-input">${t('address.fallbackLabel')}</label>
+              <div class="addr-fallback-row">
+                <input id="addr-nominatim-input" class="addr-nominatim-input" type="search" data-testid="address-nominatim-input" value="${escHtml(d.query)}" placeholder="${t('address.fallbackPlaceholder')}" autocomplete="off">
+                <button type="button" class="addr-fallback-btn" data-action="search-address-nominatim" data-testid="address-nominatim-search-btn">${t('address.search')}</button>
+              </div>
+              ${d.searching ? `<div class="addr-search-status" data-testid="address-search-status">${t('address.searching')}</div>` : ''}
+              ${d.searchError ? `<div class="addr-search-error" data-testid="address-search-error">${escHtml(d.searchError)}</div>` : ''}
+              ${d.candidates.length ? `<div class="addr-candidates" data-testid="address-suggestions">${d.candidates.map((c, i) => `<button type="button" class="addr-candidate" data-action="pick-address-candidate" data-index="${i}" data-testid="address-candidate" data-road="${escHtml(c.roadAddress)}"><strong>${escHtml(c.roadAddress)}</strong><small>${escHtml(c.subLabel || '')}</small></button>`).join('')}</div>` : ''}
+            </div>
+          </div>
+          ${d.roadAddress ? `<div class="addr-section addr-selected" data-testid="address-selected-card">
+            <div class="addr-section-head"><strong>${t('address.selectedTitle')}</strong></div>
+            <div class="addr-selected-road" data-testid="address-selected-road">${escHtml(d.roadAddress)}</div>
+            ${d.jibunAddress ? `<small class="addr-selected-sub" data-testid="address-selected-jibun">${t('address.jibun')} ${escHtml(d.jibunAddress)}</small>` : ''}
+            ${d.zonecode ? `<small class="addr-selected-sub" data-testid="address-selected-zone">${t('address.zonecode')} ${escHtml(d.zonecode)}</small>` : ''}
+            <label class="addr-detail-label" for="addr-detail-input">${t('address.detailLabel')}</label>
+            <input id="addr-detail-input" class="addr-detail-input" type="text" data-testid="address-detail-input" value="${escHtml(d.detailAddress)}" placeholder="${t('address.detailPlaceholder')}" autocomplete="off">
+            <div class="addr-geocode" data-testid="address-geocode-status" data-status="${d.geocodeStatus}" data-source="${d.geocodeSource || ''}">${geocodeStatusHtml(d)}</div>
+            ${hasCoords ? `<div id="addr-preview-map" class="addr-preview-map" data-testid="address-preview-map"></div>` : ''}
+          </div>` : ''}
+          ${d.error ? `<p class="addr-error" data-testid="address-error">${escHtml(d.error)}</p>` : ''}
+        </div>
+        <div class="addr-bottom">
+          ${m.mode === 'onboarding' ? `<button type="button" class="ghost-btn addr-skip-btn" data-action="close-address" data-testid="address-skip-btn">${t('address.skip')}</button>` : ''}
+          <button type="button" class="primary-btn addr-save-btn" data-action="save-address" data-testid="address-save-btn" ${canSave ? '' : 'disabled'}>${t('address.save')}</button>
+        </div>
+      </section>`;
+    showLayer('addr-layer', html);
+    const ni = document.getElementById('addr-nominatim-input');
+    if (ni) ni.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchAddressNominatim(ni.value); } });
+    const di = document.getElementById('addr-detail-input');
+    if (di) di.addEventListener('input', () => { if (state.addressModal) state.addressModal.draft.detailAddress = di.value; });
+    if (d.daumOpen && window.daum && window.daum.Postcode) {
+      setTimeout(() => { if (state.addressModal && state.addressModal.draft.daumOpen) embedDaumPostcode(); }, 30);
+    }
+    if (hasCoords) setTimeout(() => { if (state.addressModal && state.addressModal.draft === d) initAddressPreviewMap(d); }, 70);
   }
 
   /* ============================================================
@@ -4055,8 +4575,8 @@
     const infoBody = `
       <dl class="settings-info-list" data-testid="settings-app-info">
         <div><dt>${t('settings.infoName')}</dt><dd data-testid="settings-app-name">${appNameLine}</dd></div>
-        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v24'}</dd></div>
-        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v24'}</dd></div>
+        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v25'}</dd></div>
+        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v25'}</dd></div>
         <div><dt>${t('settings.infoMode')}</dt><dd>${t('settings.infoModeVal')}</dd></div>
         <div><dt>${t('settings.infoPlatform')}</dt><dd>${t('settings.infoPlatformVal')}</dd></div>
         <div><dt>${t('settings.infoStorage')}</dt><dd>${t('settings.infoStorageVal')}</dd></div>
@@ -4087,11 +4607,12 @@
           </div>
           <p class="settings-desc">${t('settings.languageDesc')}</p>
         </section>
+        ${settingsAddressCardHtml()}
         <section class="settings-card settings-legal" data-testid="settings-legal-card">
           <div class="settings-card-head"><h3>${t('settings.legalTitle')}</h3></div>
           <div class="settings-accordions">${accordions}</div>
         </section>
-        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v24', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v24' })}</p>
+        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v25', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v25' })}</p>
       </section>`;
   }
 
@@ -4342,6 +4863,7 @@
     if (!d || !d.luxury) return;
     const p = LUXURY_PRODUCTS.find((x) => x.id === d.productId);
     if (!p) return;
+    if (!requireShippingAddress({ type: 'vipPay' })) return;
     state.vipPay = { productId: p.id, successOrder: null };
     renderVipPay();
   }
@@ -4401,6 +4923,7 @@
             <div class="pay-amount" data-testid="vip-pay-amount">${won(totalDue)}</div>
             <div class="pay-save-pill vip-pill">${vip.cur.name} 등급 · 상시 ${vip.cur.rate}% VIP 우대</div>
           </div>
+          ${payAddressHtml()}
           <div class="pay-breakdown vip-breakdown">
             <div><span>백화점 정가</span><span>${won(p.price)}</span></div>
             <div><span>VIP ${vip.cur.name} ${vip.cur.rate}% 우대</span><span>${vipDisc > 0 ? '-' + won(vipDisc) : '-0원'}</span></div>
@@ -4590,7 +5113,7 @@
     const pts = [];
     route.legs.forEach((l) => l.segs.forEach((s) => s.forEach((p) => pts.push(p))));
     if (!pts.length) return;
-    trackMap.fitBounds(L.latLngBounds(pts), { padding: [20, 20], maxZoom: 12 });
+    trackMap.fitBounds(L.latLngBounds(pts), { padding: [34, 34], maxZoom: 12 });
   }
   function syncPolylinePool(pool, segs, style) {
     const valid = (segs || []).filter((s) => s && s.length >= 2);
@@ -4615,10 +5138,20 @@
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, subdomains: 'abc', attribution: '&copy; OpenStreetMap contributors'
     }).addTo(trackMap);
-    const nodeLayers = route.nodes.map((n) => L.marker([n.lat, n.lng], {
-      icon: L.divIcon({ className: 'track-node-wrap', html: `<div class="track-nmark role-${n.role}" data-testid="track-node-marker" data-node-id="${n.id}" title="${n.name}">${n.icon}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] }),
-      interactive: false, keyboard: false, zIndexOffset: 500
-    }).addTo(trackMap));
+    /* v25: 경유지 마커에 tooltip/popup — 특히 도착지(home)는 입력한 도로명+상세주소·좌표 표시 */
+    const nodeLayers = route.nodes.map((n) => {
+      const isHome = n.role === 'home';
+      const marker = L.marker([n.lat, n.lng], {
+        icon: L.divIcon({ className: 'track-node-wrap', html: `<div class="track-nmark role-${n.role}" data-testid="track-node-marker" data-node-id="${n.id}" data-role="${n.role}" data-lat="${Number(n.lat).toFixed(5)}" data-lng="${Number(n.lng).toFixed(5)}" title="${escHtml(n.name)}">${n.icon}</div>`, iconSize: isHome ? [34, 34] : [30, 30], iconAnchor: isHome ? [17, 17] : [15, 15] }),
+        interactive: true, keyboard: false, zIndexOffset: isHome ? 800 : 500
+      }).addTo(trackMap);
+      const tip = isHome
+        ? `<div class="track-home-tip" data-testid="track-home-tooltip"><b>${escHtml(n.name)}</b><br><small>${Number(n.lat).toFixed(5)}, ${Number(n.lng).toFixed(5)}</small></div>`
+        : `<span>${escHtml(n.name)}</span>`;
+      marker.bindTooltip(tip, { direction: 'top', offset: [0, isHome ? -18 : -14], className: isHome ? 'track-tip track-tip-home' : 'track-tip' });
+      if (isHome) marker.bindPopup(`<div data-testid="track-home-popup"><b>🏠 ${escHtml(n.name)}</b><br><small>📍 ${Number(n.lat).toFixed(5)}, ${Number(n.lng).toFixed(5)}</small></div>`, { offset: [0, -10] });
+      return marker;
+    });
     const fullLayers = route.legs.map((leg) => leg.segs.filter((s) => s.length >= 2).map((s) => L.polyline(s, legAheadStyle(leg)).addTo(trackMap)));
     trackView = { fullLayers, dynPassed: [], dynAhead: [], nodeLayers, activeLeg: -1, marker: null };
     fitTrackBounds(route);
@@ -4793,11 +5326,13 @@
   function openTracking(orderId) {
     const order = state.orders.find((o) => o.id === orderId);
     if (!order) return;
+    /* v25: 배송 지도는 등록된 배송지 좌표로만 열립니다(미등록 시 등록 모달 → 저장 후 자동 재개) */
+    if (!requireShippingAddress({ type: 'track', orderId })) return;
     stopTrackingLoop();
     if (trackMap) { try { trackMap.remove(); } catch (err) { /* noop */ } trackMap = null; trackView = null; }
     state.tracking = { orderId, loading: true, route: null };
     renderTrackLoading(order);
-    DELIVERY.buildRoute(order, state.destination).then((route) => {
+    DELIVERY.buildRoute(order, deliveryDest()).then((route) => {
       if (!state.tracking || state.tracking.orderId !== orderId) return;
       state.tracking.route = route;
       state.tracking.loading = false;
@@ -4836,7 +5371,12 @@
               <span><i class="lg-line lg-ahead"></i>${t('track.legend.ahead')}</span>
               ${route.type === 'overseas' ? `<span><i class="lg-line lg-air"></i>${t('track.legend.air')}</span>` : ''}
             </div>
-            <div class="track-map-badge" data-testid="track-route-badge">${route.type === 'overseas' ? t('track.badge.overseas', { city: route.cityLabel }) : route.type === 'boutique' ? t('track.badge.boutique') : t('track.badge.domestic', { city: route.cityLabel, dest: route.destination.short })}</div>
+            <div class="track-map-badge" data-testid="track-route-badge" data-dest-address="${escHtml(route.destination.label)}" data-dest-lat="${Number(route.destination.lat).toFixed(5)}" data-dest-lng="${Number(route.destination.lng).toFixed(5)}">${route.type === 'overseas' ? t('track.badge.overseas', { city: route.cityLabel }) : route.type === 'boutique' ? t('track.badge.boutique') : t('track.badge.domestic', { city: route.cityLabel, dest: route.destination.short })}</div>
+          </div>
+          <div class="track-address-strip" data-testid="track-address-strip">
+            <span class="tas-addr">📍 <b data-testid="track-destination-address">${escHtml(route.destination.label)}</b></span>
+            ${route.nearestHub ? `<span class="tas-hub">🏬 ${t('track.nearestHubLabel')} <b data-testid="track-hub-name">${escHtml(route.nearestHub.name)}</b></span>` : ''}
+            ${route.mainHub ? `<span class="tas-main">🚚 ${t('track.mainHubLabel')} ${escHtml(route.mainHub.name)}</span>` : ''}
           </div>
           <section class="track-status-card" data-testid="track-status">
             <div class="track-status-top">
@@ -4967,15 +5507,6 @@
     persist();
     refreshSpeedGroup();
     tickTracking();
-  }
-  function changeDestination(destId) {
-    state.destination = destId;
-    persist();
-    if (state.tracking && state.tracking.orderId) {
-      const oid = state.tracking.orderId;
-      closeTracking();
-      openTracking(oid);
-    }
   }
 
   /* ============================================================
@@ -5872,6 +6403,47 @@
         }
         break;
       }
+      /* ---- v25: 배송지 등록·관리 · 도로명/우편번호 검색 ---- */
+      case 'open-address-edit':
+        openAddressModal({ mode: 'edit' });
+        break;
+      case 'close-address':
+        closeAddressModal();
+        break;
+      case 'open-daum-postcode': {
+        const m = state.addressModal;
+        if (!m) break;
+        const d = m.draft;
+        if (d.daumOpen) { d.daumOpen = false; d.daumFailed = false; renderAddressModal(); break; }
+        d.daumOpen = true;
+        d.daumFailed = false;
+        renderAddressModal();
+        loadDaumPostcodeScript().then((ok) => {
+          if (!state.addressModal) return;
+          const dd = state.addressModal.draft;
+          if (!ok) {
+            dd.daumOpen = false;
+            dd.daumFailed = true;
+            renderAddressModal();
+            const ni = document.getElementById('addr-nominatim-input');
+            if (ni) ni.focus();
+            return;
+          }
+          if (dd.daumOpen) embedDaumPostcode();
+        });
+        break;
+      }
+      case 'search-address-nominatim': {
+        const input = document.getElementById('addr-nominatim-input');
+        searchAddressNominatim(input ? input.value : '');
+        break;
+      }
+      case 'pick-address-candidate':
+        pickAddressCandidate(target.dataset.index);
+        break;
+      case 'save-address':
+        saveAddressFromModal();
+        break;
       default:
         break;
     }
@@ -5904,6 +6476,9 @@
     if (!state.onboarded || !currentJob()) {
       state.jobModal = { mode: 'onboarding', selectedId: 'newbie' };
       renderJobModal();
+    } else {
+      /* v25: 첫 실행 — 저장된 배송지가 없으면 배송지 등록 모달을 바로 띄웁니다 */
+      maybeOpenAddressOnboarding();
     }
 
     app.addEventListener('click', (e) => {
@@ -5915,8 +6490,6 @@
     });
 
     app.addEventListener('change', (e) => {
-      const dest = e.target && e.target.closest ? e.target.closest('[data-action="change-dest"]') : null;
-      if (dest) { changeDestination(dest.value); return; }
       const evm = e.target && e.target.closest ? e.target.closest('[data-action="change-event-month"]') : null;
       if (evm) { setEventMonth(evm.value); return; }
     });

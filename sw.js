@@ -1,4 +1,5 @@
 /* 상상 쇼핑 — 오프라인 앱 셸 캐시 서비스 워커 */
+/* v25: 고정 가상 배송지 제거 · 첫 실행 배송지 등록 모달(도로명/우편번호 검색 Daum Postcode embed + OpenStreetMap Nominatim 폴백 · 상세주소 · 좌표 확인 미니맵 · localStorage shippingAddress) · 전국 30개 물류 허브/지역거점 데이터셋 · 도착지 최근접 지역거점 경유 실도로(OSRM) 경로 · 설정 탭 배송지 관리 · 결제창/주문내역/배송 지도에 입력 주소 표시 */
 /* v24: 설정(Settings) 탭 · 다크 테마(라이트/다크/기기 설정 자동) · 앱 정보/이용약관/개인정보처리방침/라이선스 · 4개국어(한국어/English/日本語/Español) 자동 감지·전환(i18n.js) */
 /* v23: 가격 단일 진실 공급원(offerQuote) — 목록 카드·가격비교 몰별 행·몰 판매 페이지·하단 결제 바·장바구니·결제창의 원가/할인%/판매가/쿠폰 적용가/최대할인가/배송비/최종 결제가 1원 단위 일치 (카드=쿠폰 전 판매가, 비교 행=판매가+최대할인가+배송비 포함 최종가) · 실시간 배송 추적 1x 속도 기존 대비 0.05배(20배 느림·전 구간 이동 600초) · 단계별 정차(대기) 시간 주문별 랜덤 배정(최초 거점 10분~5시간 · 물류허브 2~12시간 · 지역거점 1~4시간, 주문 ID 기준 고정 저장) · 정차 중 마커 정지·남은 시간 표시 */
 /* v22: 상품 상세 2번째 썸네일 전 상품 159종 AI 실사 라이프스타일 컷(_life.jpg)으로 전수 교체 — 기존 1차 12종 외 147종의 _detail.jpg 삭제(assets/gallery/ = _life.jpg 159장 + _color_*.jpg 14장 = 173장) · catalog.json/data.js gallery 2번째 슬라이드를 assets/gallery/{id}_life.jpg로 통일(기본 [원본, _life.jpg] 2장 + 색상 바리에이션 7종 유지) · meta.updatedAt 2026-12-23 · catalogVersion v22 */
@@ -14,7 +15,7 @@
 /* v12: 전 상품 카테고리별 상세 설명 이미지(assets/details/*.jpg 109종) 추가 — 앱 셸과 상품 사진·상세 이미지 모두 캐시 우선 → 첫 요청 시 런타임 캐시 */
 /* v11: 수동 쿠폰 조합(기본 1 + 중복 1 + 카드 1) · 최대 할인 한도(maxDiscount) · 장바구니 쿠폰 선택기 */
 /* v10: 합법 광고 4종(AdSense·AdMob 체험) — 인피드/검색 스폰서, 하단 Adaptive 배너, 보상형 3곳, 전면 광고 180초 쿨타임 */
-const CACHE_NAME = 'is-cache-v24';
+const CACHE_NAME = 'is-cache-v25';
 const CATALOG_URL = './catalog.json';
 const ASSETS = [
   './',

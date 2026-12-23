@@ -1,5 +1,6 @@
 /* ============================================================
    상상 쇼핑 — i18n (한국어 · English · 日本語 · Español)
+   v25: 배송지 등록·주소 검색(Daum/Nominatim)·좌표 확인 4개국어 문구
    v24: 설정 탭 언어 전환 · 기기 언어 자동 감지 · 앱 정보/약관 문구
    - 사용자가 수동으로 고른 기록(localStorage 'imaginary-shopping-lang')이 없으면
      navigator.languages / navigator.language 로 첫 언어를 자동 설정합니다.
@@ -10,8 +11,8 @@
 
   const SUPPORTED = ['ko', 'en', 'ja', 'es'];
   const STORAGE_KEY = 'imaginary-shopping-lang';
-  const APP_VERSION = 'v24';
-  const CACHE_VERSION = 'is-cache-v24';
+  const APP_VERSION = 'v25';
+  const CACHE_VERSION = 'is-cache-v25';
   const LANG_LABELS = { ko: '한국어', en: 'English', ja: '日本語', es: 'Español' };
 
   /* ---------- UI 문구 사전 ---------- */
@@ -304,7 +305,60 @@
       'orders.receiptMethod': '결제수단',
       'orders.receiptRatio': '결제 시 월급 소진율',
       'orders.receiptNote': '절약액 {saved} · 총 할인율 {rate}% · 가상 결제 영수증',
-      'orders.dest': '🏠 가상 배송 도착지',
+      'orders.dest': '🏠 배송지',
+      'address.title.onboarding': '배송지 등록',
+      'address.title.required': '배송지 등록이 필요해요',
+      'address.title.edit': '배송지 관리',
+      'address.pill.onboarding': '첫 실행 · 배송지 설정',
+      'address.pill.required': '주문 전 필수',
+      'address.pill.edit': '배송지 관리',
+      'address.desc': '도로명이나 우편번호로 주소를 검색해 고르고, 상세주소(동·호수·층)를 입력해 주세요. 등록한 주소가 배송 지도와 주변 물류센터 경로의 도착지가 됩니다.',
+      'address.privacy': '입력한 주소는 이 브라우저의 localStorage에만 저장되며 외부 서버 계정에 저장되지 않습니다. 주소 검색·좌표 확인을 할 때만 주소 문자열이 Daum(카카오) 우편번호 서비스와 OpenStreetMap Nominatim에 전달됩니다.',
+      'address.privacyShort': '주소는 이 기기의 localStorage에만 저장됩니다. 좌표 확인 시에만 OpenStreetMap Nominatim에 주소가 전달됩니다.',
+      'address.requiredNote': '주문·결제·배송 추적을 하려면 배송지를 먼저 등록해야 합니다.',
+      'address.requiredToast': '📍 주문하려면 배송지를 먼저 등록해 주세요',
+      'address.skippedToast': '배송지는 주문·결제·배송 추적 전에 꼭 입력해 주세요',
+      'address.searchTitle': '도로명·우편번호 주소 검색',
+      'address.searchHint': 'Daum 우편번호 서비스에서 도로명·지번·건물명으로 찾습니다',
+      'address.searchBtn': '도로명·우편번호 검색 (Daum)',
+      'address.searching': '주소를 찾는 중…',
+      'address.search': '검색',
+      'address.noResults': '검색 결과가 없어요. 도로명·지번·동명을 바꿔 검색해 보세요.',
+      'address.searchFailed': '주소 검색에 실패했어요. 잠시 후 다시 시도해 주세요.',
+      'address.queryShort': '검색어를 2글자 이상 입력해 주세요.',
+      'address.daumFailed': 'Daum 우편번호 스크립트를 불러오지 못했어요. 아래 직접 검색(OpenStreetMap)을 이용해 주세요.',
+      'address.fallbackLabel': '직접 검색 (OpenStreetMap Nominatim · 차단/오프라인 폴백)',
+      'address.fallbackPlaceholder': '예: 부산 해운대구 해운대로 620',
+      'address.selectedTitle': '선택한 주소',
+      'address.jibun': '지번',
+      'address.zonecode': '우편번호',
+      'address.detailLabel': '상세주소 (동·호수·층)',
+      'address.detailPlaceholder': '예: 101동 1203호',
+      'address.geocodeIdle': '주소를 검색해 고르면 좌표를 확인합니다',
+      'address.geocoding': '정확한 좌표를 확인하는 중…',
+      'address.coords': '지도 좌표',
+      'address.geocodeOkNominatim': 'OpenStreetMap 좌표 확인 완료',
+      'address.geocodeOkDaum': 'Daum 주소 · OpenStreetMap 좌표 확인 완료',
+      'address.geocodeOkSaved': '저장된 좌표',
+      'address.geocodeFallback': '정확한 좌표를 찾지 못해 시·군·구 대표좌표로 설정했어요',
+      'address.previewPinTooltip': '입력한 배송지 위치',
+      'address.save': '이 배송지로 저장',
+      'address.skip': '나중에',
+      'address.close': '닫기',
+      'address.edit': '변경',
+      'address.register': '등록',
+      'address.none': '등록된 배송지가 없어요',
+      'address.savedToast': '📍 배송지를 저장했어요',
+      'address.savedToastEdit': '📍 배송지를 변경했어요',
+      'address.errNoRoad': '도로명 주소를 먼저 검색해 선택해 주세요.',
+      'address.errNoCoords': '좌표를 확인할 수 없어 저장할 수 없어요. 다시 검색해 주세요.',
+      'address.deliverTo': '배송지',
+      'address.payRequiredHint': '주문하려면 배송지를 등록해 주세요',
+      'settings.addressTitle': '배송지 관리',
+      'settings.addressStatusSet': '등록됨',
+      'settings.addressStatusEmpty': '미등록',
+      'track.nearestHubLabel': '주변 물류센터',
+      'track.mainHubLabel': '광역 메인 허브',
       'orders.cartOption': '장바구니 합산 {kinds}종 · {qty}개',
       'orders.defaultBuy': '기본가 구매',
       'orders.vipLine': 'VIP {before} 결제{after}',
@@ -725,7 +779,60 @@
       'orders.receiptMethod': 'Payment method',
       'orders.receiptRatio': 'Salary used at payment',
       'orders.receiptNote': 'Saved {saved} · total discount {rate}% · virtual receipt',
-      'orders.dest': '🏠 Virtual delivery destination',
+      'orders.dest': '🏠 Shipping address',
+      'address.title.onboarding': 'Register delivery address',
+      'address.title.required': 'Delivery address required',
+      'address.title.edit': 'Manage delivery address',
+      'address.pill.onboarding': 'First run · Address setup',
+      'address.pill.required': 'Required before order',
+      'address.pill.edit': 'Delivery address',
+      'address.desc': 'Search by street name or postal code, pick your address, then add the detail (unit, floor). This exact spot becomes the destination on the delivery map and the nearby hub route.',
+      'address.privacy': 'Your address is stored only in the localStorage of this browser and never on an external server account. The address string is sent to the Daum (Kakao) postcode service and OpenStreetMap Nominatim only when searching and checking coordinates.',
+      'address.privacyShort': 'The address is stored only on this device (localStorage). It is sent to OpenStreetMap Nominatim only to confirm coordinates.',
+      'address.requiredNote': 'Please register a delivery address before ordering, paying, or viewing delivery tracking.',
+      'address.requiredToast': '📍 Register your delivery address before ordering',
+      'address.skippedToast': 'You can enter the address right before ordering, paying, or tracking delivery',
+      'address.searchTitle': 'Search street name & postal code',
+      'address.searchHint': 'Find by street, lot number or building name with the Daum Postcode Service',
+      'address.searchBtn': 'Search street name / postal code (Daum)',
+      'address.searching': 'Searching addresses…',
+      'address.search': 'Search',
+      'address.noResults': 'No results. Try a different street, lot number or district name.',
+      'address.searchFailed': 'Address search failed. Please try again shortly.',
+      'address.queryShort': 'Please type at least 2 characters.',
+      'address.daumFailed': 'Could not load the Daum postcode script. Use the direct search (OpenStreetMap) below.',
+      'address.fallbackLabel': 'Direct search (OpenStreetMap Nominatim · blocked/offline fallback)',
+      'address.fallbackPlaceholder': 'e.g. 620 Haeun-daero, Haeundae-gu, Busan',
+      'address.selectedTitle': 'Selected address',
+      'address.jibun': 'Lot',
+      'address.zonecode': 'Postal code',
+      'address.detailLabel': 'Detail address (unit, floor)',
+      'address.detailPlaceholder': 'e.g. Unit 101, 1203',
+      'address.geocodeIdle': 'Pick an address to confirm its coordinates',
+      'address.geocoding': 'Checking exact coordinates…',
+      'address.coords': 'Map coordinates',
+      'address.geocodeOkNominatim': 'Coordinates confirmed via OpenStreetMap',
+      'address.geocodeOkDaum': 'Daum address · OpenStreetMap coordinates confirmed',
+      'address.geocodeOkSaved': 'Saved coordinates',
+      'address.geocodeFallback': 'Could not find exact coordinates; using the district center instead',
+      'address.previewPinTooltip': 'Your delivery address',
+      'address.save': 'Save this address',
+      'address.skip': 'Later',
+      'address.close': 'Close',
+      'address.edit': 'Change',
+      'address.register': 'Register',
+      'address.none': 'No delivery address registered',
+      'address.savedToast': '📍 Delivery address saved',
+      'address.savedToastEdit': '📍 Delivery address updated',
+      'address.errNoRoad': 'Search and select a street address first.',
+      'address.errNoCoords': 'Coordinates are missing; please search again.',
+      'address.deliverTo': 'Deliver to',
+      'address.payRequiredHint': 'Register a delivery address to order',
+      'settings.addressTitle': 'Delivery address',
+      'settings.addressStatusSet': 'Registered',
+      'settings.addressStatusEmpty': 'Not set',
+      'track.nearestHubLabel': 'Nearby hub',
+      'track.mainHubLabel': 'Main hub',
       'orders.cartOption': 'Cart {kinds} kinds · {qty} items',
       'orders.defaultBuy': 'List price purchase',
       'orders.vipLine': 'VIP {before} payment{after}',
@@ -1146,7 +1253,60 @@
       'orders.receiptMethod': '支払い方法',
       'orders.receiptRatio': '支払い時の給料消化率',
       'orders.receiptNote': '節約額 {saved} · 合計割引率 {rate}% · 仮想支払い領収書',
-      'orders.dest': '🏠 仮想配送先',
+      'orders.dest': '🏠 お届け先',
+      'address.title.onboarding': 'お届け先の登録',
+      'address.title.required': 'お届け先の登録が必要です',
+      'address.title.edit': 'お届け先の管理',
+      'address.pill.onboarding': '初回起動 · お届け先設定',
+      'address.pill.required': '注文前必須',
+      'address.pill.edit': 'お届け先管理',
+      'address.desc': '道路名や郵便番号で住所を検索して選び、詳細住所（棟・号・階）を入力してください。登録した住所が配送マップと周辺物流センター経路の目的地になります。',
+      'address.privacy': '入力した住所はこのブラウザの localStorage にのみ保存され、外部サーバーのアカウントには保存されません。住所検索・座標確認のときだけ、住所文字列が Daum(カカオ) 郵便番号サービスと OpenStreetMap Nominatim に送信されます。',
+      'address.privacyShort': '住所はこの端末の localStorage にのみ保存されます。座標確認時のみ OpenStreetMap Nominatim に送信されます。',
+      'address.requiredNote': '注文・決済・配送追跡の前に、お届け先を登録してください。',
+      'address.requiredToast': '📍 注文するにはお届け先を先に登録してください',
+      'address.skippedToast': 'お届け先は注文・決済・配送追跡の前に必ず入力してください',
+      'address.searchTitle': '道路名・郵便番号の住所検索',
+      'address.searchHint': 'Daum 郵便番号サービスで道路名・地番・建物名から探します',
+      'address.searchBtn': '道路名・郵便番号検索 (Daum)',
+      'address.searching': '住所を検索中…',
+      'address.search': '検索',
+      'address.noResults': '検索結果がありません。道路名・地番・洞名を変えてお試しください。',
+      'address.searchFailed': '住所検索に失敗しました。しばらくしてから再度お試しください。',
+      'address.queryShort': '検索語を2文字以上入力してください。',
+      'address.daumFailed': 'Daum 郵便番号スクリプトを読み込めませんでした。下の直接検索（OpenStreetMap）をご利用ください。',
+      'address.fallbackLabel': '直接検索 (OpenStreetMap Nominatim · 遮断/オフライン時)',
+      'address.fallbackPlaceholder': '例: 釜山 海雲台区 海雲大路 620',
+      'address.selectedTitle': '選択した住所',
+      'address.jibun': '地番',
+      'address.zonecode': '郵便番号',
+      'address.detailLabel': '詳細住所（棟・号・階）',
+      'address.detailPlaceholder': '例: 101棟 1203号',
+      'address.geocodeIdle': '住所を検索して選ぶと座標を確認します',
+      'address.geocoding': '正確な座標を確認中…',
+      'address.coords': '地図座標',
+      'address.geocodeOkNominatim': 'OpenStreetMap で座標確認済み',
+      'address.geocodeOkDaum': 'Daum 住所 · OpenStreetMap 座標確認済み',
+      'address.geocodeOkSaved': '保存済みの座標',
+      'address.geocodeFallback': '正確な座標が見つからず、市区郡の代表座標を設定しました',
+      'address.previewPinTooltip': '入力したお届け先',
+      'address.save': 'この住所で保存',
+      'address.skip': '後で',
+      'address.close': '閉じる',
+      'address.edit': '変更',
+      'address.register': '登録',
+      'address.none': '登録されたお届け先がありません',
+      'address.savedToast': '📍 お届け先を保存しました',
+      'address.savedToastEdit': '📍 お届け先を変更しました',
+      'address.errNoRoad': '先に道路名住所を検索して選択してください。',
+      'address.errNoCoords': '座標を確認できないため保存できません。もう一度検索してください。',
+      'address.deliverTo': 'お届け先',
+      'address.payRequiredHint': '注文するにはお届け先を登録してください',
+      'settings.addressTitle': 'お届け先の管理',
+      'settings.addressStatusSet': '登録済み',
+      'settings.addressStatusEmpty': '未登録',
+      'track.nearestHubLabel': '周辺物流センター',
+      'track.mainHubLabel': '広域メインハブ',
       'orders.cartOption': 'カートまとめ {kinds}種類 · {qty}点',
       'orders.defaultBuy': '基本価格購入',
       'orders.vipLine': 'VIP {before} 支払い{after}',
@@ -1567,7 +1727,60 @@
       'orders.receiptMethod': 'Método de pago',
       'orders.receiptRatio': 'Salario usado al pagar',
       'orders.receiptNote': 'Ahorro {saved} · descuento total {rate}% · recibo virtual',
-      'orders.dest': '🏠 Destino virtual de entrega',
+      'orders.dest': '🏠 Dirección de envío',
+      'address.title.onboarding': 'Registrar dirección de entrega',
+      'address.title.required': 'Se necesita dirección de entrega',
+      'address.title.edit': 'Gestionar dirección de entrega',
+      'address.pill.onboarding': 'Primer uso · Configurar dirección',
+      'address.pill.required': 'Obligatorio para pedir',
+      'address.pill.edit': 'Dirección de entrega',
+      'address.desc': 'Busca por nombre de calle o código postal, elige tu dirección y añade el detalle (unidad, piso). Esa ubicación exacta será el destino en el mapa de entrega y la ruta por el centro logístico cercano.',
+      'address.privacy': 'La dirección se guarda solo en el localStorage de este navegador y no en una cuenta de servidor externo. La cadena de dirección se envía al servicio de códigos postales Daum (Kakao) y a OpenStreetMap Nominatim solo al buscar y comprobar coordenadas.',
+      'address.privacyShort': 'La dirección se guarda solo en este dispositivo (localStorage) y se envía a OpenStreetMap Nominatim solo para confirmar coordenadas.',
+      'address.requiredNote': 'Registra una dirección de entrega antes de pedir, pagar o ver el seguimiento.',
+      'address.requiredToast': '📍 Registra tu dirección de entrega antes de pedir',
+      'address.skippedToast': 'Introduce la dirección antes de pedir, pagar o seguir el envío',
+      'address.searchTitle': 'Buscar calle y código postal',
+      'address.searchHint': 'Encuentra por calle, lote o edificio con el servicio Daum Postcode',
+      'address.searchBtn': 'Buscar calle / código postal (Daum)',
+      'address.searching': 'Buscando direcciones…',
+      'address.search': 'Buscar',
+      'address.noResults': 'Sin resultados. Prueba con otra calle, lote o distrito.',
+      'address.searchFailed': 'No se pudo buscar la dirección. Inténtalo de nuevo en un momento.',
+      'address.queryShort': 'Escribe al menos 2 caracteres.',
+      'address.daumFailed': 'No se pudo cargar el script de Daum. Usa la búsqueda directa (OpenStreetMap) de abajo.',
+      'address.fallbackLabel': 'Búsqueda directa (OpenStreetMap Nominatim · alternativa si se bloquea o sin conexión)',
+      'address.fallbackPlaceholder': 'Ej.: 620 Haeun-daero, Haeundae-gu, Busan',
+      'address.selectedTitle': 'Dirección seleccionada',
+      'address.jibun': 'Lote',
+      'address.zonecode': 'Código postal',
+      'address.detailLabel': 'Dirección detallada (unidad, piso)',
+      'address.detailPlaceholder': 'Ej.: Unidad 101, 1203',
+      'address.geocodeIdle': 'Elige una dirección para confirmar sus coordenadas',
+      'address.geocoding': 'Comprobando coordenadas exactas…',
+      'address.coords': 'Coordenadas del mapa',
+      'address.geocodeOkNominatim': 'Coordenadas confirmadas en OpenStreetMap',
+      'address.geocodeOkDaum': 'Dirección Daum · coordenadas OpenStreetMap confirmadas',
+      'address.geocodeOkSaved': 'Coordenadas guardadas',
+      'address.geocodeFallback': 'No se hallaron coordenadas exactas; se usó el centro del distrito',
+      'address.previewPinTooltip': 'Tu dirección de entrega',
+      'address.save': 'Guardar esta dirección',
+      'address.skip': 'Más tarde',
+      'address.close': 'Cerrar',
+      'address.edit': 'Cambiar',
+      'address.register': 'Registrar',
+      'address.none': 'No hay dirección de entrega registrada',
+      'address.savedToast': '📍 Dirección de entrega guardada',
+      'address.savedToastEdit': '📍 Dirección de entrega actualizada',
+      'address.errNoRoad': 'Busca y selecciona primero una dirección de calle.',
+      'address.errNoCoords': 'Faltan las coordenadas; vuelve a buscar.',
+      'address.deliverTo': 'Entregar en',
+      'address.payRequiredHint': 'Registra una dirección para pedir',
+      'settings.addressTitle': 'Dirección de entrega',
+      'settings.addressStatusSet': 'Registrada',
+      'settings.addressStatusEmpty': 'Sin registrar',
+      'track.nearestHubLabel': 'Centro logístico cercano',
+      'track.mainHubLabel': 'Centro principal',
       'orders.cartOption': 'Carrito {kinds} tipos · {qty} artículos',
       'orders.defaultBuy': 'Compra a precio de lista',
       'orders.vipLine': 'Pago VIP {before}{after}',
@@ -1706,7 +1919,7 @@
     ko: {
       terms: `
         <h4>상상 쇼핑 이용약관</h4>
-        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v24</p>
+        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v25</p>
         <ol>
           <li><b>목적</b> — 이 약관은 상상 쇼핑(이하 "앱")이 제공하는 100% 가상 쇼핑 시뮬레이션 서비스의 이용 조건을 정합니다.</li>
           <li><b>가상 서비스의 성격</b> — 앱의 모든 쇼핑몰·브랜드·상품·가격·할인·쿠폰·리뷰·판매량·결제·배송은 재미와 체험을 위한 가상 데이터이며 실제 상품 판매·금전 결제·배송·계약은 일어나지 않습니다. 상상페이와 월급은 실제 화폐나 포인트로 교환되지 않습니다.</li>
@@ -1718,7 +1931,7 @@
         </ol>`,
       privacy: `
         <h4>상상 쇼핑 개인정보처리방침</h4>
-        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v24</p>
+        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v25</p>
         <ol>
           <li><b>저장하는 항목</b> — 직업 선택·가상 월급·상상페이 잔액·장바구니·주문·찜·쿠폰·리뷰·배송 상태·테마·언어 설정.</li>
           <li><b>저장 방법과 위치</b> — 위 정보는 이용자 기기의 브라우저 저장소(localStorage)에만 저장되며 별도 회원가입이나 서버 계정이 없습니다.</li>
@@ -1736,12 +1949,12 @@
           <li><b>OSRM 공개 라우팅 서버</b> — 실도로 경로 시뮬레이션용</li>
           <li><b>상상 쇼핑</b> 화면·가상 브랜드·상품 데이터·이미지 — © 2026 Sangsang Shopping 가상 데모</li>
         </ul>
-        <p class="legal-meta">문의: GitHub 저장소 <b>SpearThrower/Sangsang-Shopping</b>의 Issues 탭 · 앱 이름 상상 쇼핑(Sangsang Shopping) · 버전 v24 · 캐시 is-cache-v24</p>`
+        <p class="legal-meta">문의: GitHub 저장소 <b>SpearThrower/Sangsang-Shopping</b>의 Issues 탭 · 앱 이름 상상 쇼핑(Sangsang Shopping) · 버전 v25 · 캐시 is-cache-v25</p>`
     },
     en: {
       terms: `
         <h4>Sangsang Shopping Terms of Service</h4>
-        <p class="legal-meta">Effective December 23, 2026 · Version v24</p>
+        <p class="legal-meta">Effective December 23, 2026 · Version v25</p>
         <ol>
           <li><b>Purpose</b> — These terms set the conditions for using the 100% virtual shopping simulation service provided by Sangsang Shopping ("the app").</li>
           <li><b>Nature of the service</b> — Every shop, brand, product, price, discount, coupon, review, sales figure, payment and delivery in the app is virtual data for fun and experience. No real sale, payment, shipment or contract takes place. Sangsang Pay and salaries cannot be exchanged for real money or points.</li>
@@ -1753,7 +1966,7 @@
         </ol>`,
       privacy: `
         <h4>Sangsang Shopping Privacy Policy</h4>
-        <p class="legal-meta">Effective December 23, 2026 · Version v24</p>
+        <p class="legal-meta">Effective December 23, 2026 · Version v25</p>
         <ol>
           <li><b>What we store</b> — Selected job, virtual salary, Sangsang Pay balance, cart, orders, wishlist, coupons, reviews, delivery state, theme and language settings.</li>
           <li><b>How and where</b> — The information above is stored only in your device's browser storage (localStorage). There is no sign-up or server account.</li>
@@ -1771,12 +1984,12 @@
           <li><b>OSRM public routing server</b> — for real-road route simulation</li>
           <li><b>Sangsang Shopping</b> screens, virtual brands, product data and images — © 2026 Sangsang Shopping virtual demo</li>
         </ul>
-        <p class="legal-meta">Contact: Issues tab of the GitHub repository <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Version v24 · Cache is-cache-v24</p>`
+        <p class="legal-meta">Contact: Issues tab of the GitHub repository <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Version v25 · Cache is-cache-v25</p>`
     },
     ja: {
       terms: `
         <h4>サンサンショッピング 利用規約</h4>
-        <p class="legal-meta">施行日 2026年12月23日 · バージョン v24</p>
+        <p class="legal-meta">施行日 2026年12月23日 · バージョン v25</p>
         <ol>
           <li><b>目的</b> — 本規約は、サンサンショッピング（以下「本アプリ」）が提供する100%仮想ショッピングシミュレーションサービスの利用条件を定めます。</li>
           <li><b>仮想サービスの性質</b> — 本アプリのすべてのショップ・ブランド・商品・価格・割引・クーポン・レビュー・販売量・支払い・配送はお楽しみと体験のための仮想データであり、実際の商品販売・金銭支払い・配送・契約は発生しません。サンサンペイと給料は実際の通貨やポイントに交換できません。</li>
@@ -1788,7 +2001,7 @@
         </ol>`,
       privacy: `
         <h4>サンサンショッピング プライバシーポリシー</h4>
-        <p class="legal-meta">施行日 2026年12月23日 · バージョン v24</p>
+        <p class="legal-meta">施行日 2026年12月23日 · バージョン v25</p>
         <ol>
           <li><b>保存する項目</b> — 選択した職業・仮想給料・サンサンペイ残高・カート・注文・お気に入り・クーポン・レビュー・配送状態・テーマ・言語設定。</li>
           <li><b>保存方法と場所</b> — 上記の情報は利用者の端末のブラウザ保存領域（localStorage）にのみ保存され、会員登録やサーバーアカウントはありません。</li>
@@ -1806,12 +2019,12 @@
           <li><b>OSRM 公開ルーティングサーバー</b> — 実道路ルートのシミュレーション用</li>
           <li><b>サンサンショッピング</b>の画面・仮想ブランド・商品データ・画像 — © 2026 Sangsang Shopping 仮想デモ</li>
         </ul>
-        <p class="legal-meta">お問い合わせ: GitHub リポジトリ <b>SpearThrower/Sangsang-Shopping</b> の Issues タブ · アプリ名 サンサンショッピング · バージョン v24 · キャッシュ is-cache-v24</p>`
+        <p class="legal-meta">お問い合わせ: GitHub リポジトリ <b>SpearThrower/Sangsang-Shopping</b> の Issues タブ · アプリ名 サンサンショッピング · バージョン v25 · キャッシュ is-cache-v25</p>`
     },
     es: {
       terms: `
         <h4>Términos de servicio de Sangsang Shopping</h4>
-        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v24</p>
+        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v25</p>
         <ol>
           <li><b>Objeto</b> — Estos términos fijan las condiciones de uso del servicio de simulación de compras 100% virtual de Sangsang Shopping («la app»).</li>
           <li><b>Naturaleza del servicio</b> — Todas las tiendas, marcas, productos, precios, descuentos, cupones, reseñas, cifras de ventas, pagos y envíos son datos virtuales por diversión y experiencia. No hay venta, pago, envío ni contrato real. Sangsang Pay y el salario no se cambian por dinero ni puntos reales.</li>
@@ -1823,7 +2036,7 @@
         </ol>`,
       privacy: `
         <h4>Política de privacidad de Sangsang Shopping</h4>
-        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v24</p>
+        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v25</p>
         <ol>
           <li><b>Qué guardamos</b> — Trabajo elegido, salario virtual, saldo de Sangsang Pay, carrito, pedidos, favoritos, cupones, reseñas, estado de envío, tema e idioma.</li>
           <li><b>Cómo y dónde</b> — Esa información se guarda solo en el almacenamiento del navegador de tu dispositivo (localStorage). No hay registro ni cuenta en servidor.</li>
@@ -1841,7 +2054,7 @@
           <li><b>Servidor público de enrutado OSRM</b> — para simular rutas por carreteras reales</li>
           <li>Pantallas, marcas virtuales, datos de producto e imágenes de <b>Sangsang Shopping</b> — © 2026 Sangsang Shopping demo virtual</li>
         </ul>
-        <p class="legal-meta">Contacto: pestaña Issues del repositorio de GitHub <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Versión v24 · Caché is-cache-v24</p>`
+        <p class="legal-meta">Contacto: pestaña Issues del repositorio de GitHub <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Versión v25 · Caché is-cache-v25</p>`
     }
   };
 

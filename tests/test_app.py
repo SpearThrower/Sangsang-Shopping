@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v24 — Playwright(390×844) 전체 검증 + 스크린샷 86장.
+"""상상 쇼핑 모바일 웹앱(PWA) v25 — Playwright(390×844) 전체 검증 + 스크린샷 90장.
 
 검증 범위
   1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 6탭(쇼핑/🏛️ 백화점/🛒 장바구니/월급·지갑/주문내역/설정)
@@ -124,9 +124,20 @@ v23 추가 검증 (가격 단일 진실 공급원 · 배송 추적 0.05배 속�
 v24 추가 검증 (설정 탭 · 다크 테마 · 앱 정보/약관 · 4개국어 자동 감지/전환)
  73) 하단 내비게이션 6탭(설정 추가) · 설정 탭에서 테마(라이트/다크/기기 설정 자동) 전환·localStorage 유지·새로고침 후 유지 ·
      다크 테마에서 주요 화면 대비/에러 0
- 74) 설정 탭 앱 정보(앱 이름·버전 v24·캐시 is-cache-v24·가상 플랫폼/결제/배송 안내) · 이용약관 · 개인정보처리방침 · 오픈소스/라이선스/문의 열람
+ 74) 설정 탭 앱 정보(앱 이름·버전 v25·캐시 is-cache-v25·가상 플랫폼/결제/배송 안내) · 이용약관 · 개인정보처리방침 · 오픈소스/라이선스/문의 열람
  75) 4개국어(ko·en·ja·es) 선택 즉시 화면 전환(새로고침 없음)·document.documentElement.lang 갱신 · 기기 언어 자동 감지(ja-JP→ja · en-US→en · es-ES→es · fr-FR→ko)
      · 서비스 워커 is-cache-v24 · v24 스크린샷 83~86
+
+v25 추가 검증 (고정 가상 배송지 제거 · 첫 실행 배송지 등록 · 실제 주소 검색/상세주소 · 주변 물류센터 실도로 경로)
+ 76) 고정 가상 배송지(서울 양천구 우리 집 · DELIVERY.DESTINATIONS) 제거 · localStorage shippingAddress 저장 ·
+     첫 실행(배송지 없음) 시 배송지 등록 모달 자동 표시 · 건너뛰기 후 주문/결제/배송 추적 진입 시 등록 필수 안내
+ 77) 실제 주소 검색: Daum Postcode embed(iframe) 로드 + OpenStreetMap Nominatim 폴백 검색 → 후보 선택 → 상세주소 입력 →
+     좌표 확인(미니맵 핀) → 저장 · 새로고침 유지 · 설정 탭 '배송지 관리'에서 변경
+ 78) 서로 다른 지역(부산 해운대구 vs 강원 강릉시 vs 서울 송파구): 도착지 마커 좌표 == 등록 주소 좌표 ·
+     Haversine 최단거리 지역거점(부산 동부 / 강원 강릉 / 서울 강남) 자동 선택 · 타임라인 최종 단계에 도로명+상세주소 ·
+     상태 배지/주소 스트립에 입력 주소·주변 물류센터명 표시 · 지도 도착지 핀 tooltip/popup
+ 79) 결제창(단일·장바구니·VIP)에 배송지 표시 · 다크 테마 + English/日本語 주소 등록/수정 화면 호환 · 콘솔 에러 0 ·
+     서비스 워커 is-cache-v25 · v25 스크린샷 87~90
 """
 import functools
 import http.server
@@ -172,6 +183,27 @@ def wait_toasts_clear(page, timeout=7000):
     # v21: 토스트 자동 소멸(2.65s)을 기다리지 않고 즉시 제거해 테스트 실행 시간을 줄입니다(토스트 내용 검증은 별도로 수행).
     page.evaluate("() => document.querySelectorAll('#toast-root .toast').forEach((t) => t.remove())")
     page.wait_for_function("document.querySelectorAll('#toast-root .toast').length === 0", timeout=timeout)
+
+
+# v25: 기존 v1~v24 회귀 흐름용 테스트 초기 배송지 fixture.
+# (v25 전용 컨텍스트는 fixture 없이 새로 시작해 첫 실행 배송지 등록 모달을 검증합니다.)
+FIXTURE_ADDRESS = {
+    'zonecode': '08050',
+    'roadAddress': '서울 양천구 신정로 123',
+    'jibunAddress': '서울 양천구 신정동 123',
+    'detailAddress': '101동 1203호',
+    'sido': '서울특별시',
+    'sigungu': '양천구',
+    'lat': 37.527,
+    'lng': 126.856,
+    'updatedAt': 1766000000000,
+}
+FIXTURE_ADDRESS_TEXT = FIXTURE_ADDRESS['roadAddress'] + ' ' + FIXTURE_ADDRESS['detailAddress']
+FIXTURE_ADDRESS_SCRIPT = "try { const k='imaginary-shopping-v1'; const saved=JSON.parse(localStorage.getItem(k)||'{}'); if (!saved.shippingAddress) { saved.shippingAddress=%s; localStorage.setItem(k, JSON.stringify(saved)); } } catch (e) {}" % json.dumps(FIXTURE_ADDRESS, ensure_ascii=False)
+
+
+def add_fixture_address(ctx):
+    ctx.add_init_script(FIXTURE_ADDRESS_SCRIPT)
 
 
 def layer_closed(page, layer_id):
@@ -265,6 +297,7 @@ def main():
             ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR', storage_state=_split_state)
         else:
             ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        add_fixture_address(ctx)
         page = ctx.new_page()
         page.on('console', lambda m: console_errors.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
         page.on('pageerror', lambda e: page_errors.append(f'pageerror: {e}'))
@@ -1534,7 +1567,7 @@ def main():
             page.wait_for_timeout(610)
             check(page.get_attribute('[data-testid="track-sheet"]', 'data-route-type') == 'overseas' and '해외 직배송' in page.inner_text('[data-testid="track-type"]'), 'p3 알리바나 주문: 해외 직배송 루트')
             ov_nodes = page.locator('[data-testid="track-timeline-item"] .tn-body strong').all_inner_texts()
-            check(len(ov_nodes) == 6 and '인천국제공항 (ICN)' in ov_nodes and ov_nodes[-1] == '서울 양천구 우리 집', f'해외 직배송 6거점 타임라인: {ov_nodes}')
+            check(len(ov_nodes) == 6 and '인천국제공항 (ICN)' in ov_nodes and ov_nodes[-1] == FIXTURE_ADDRESS_TEXT, f'해외 직배송 6거점 타임라인: {ov_nodes}')
             for _ in range(4):
                 if page.get_attribute('[data-testid="delivery-marker"]', 'data-mode') == 'plane':
                     break
@@ -4088,6 +4121,7 @@ def main():
         # ------------------------------------------------------------
         print('\n[16d] v23: 가격 단일 진실 공급원 — 카드 ↔ 가격비교 몰별 행 ↔ 몰 판매 페이지 ↔ 하단 결제 바 ↔ 결제창 1원 단위 일치')
         v23_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        add_fixture_address(v23_ctx)
         v23_errors = []
         v23_page = v23_ctx.new_page()
         v23_page.on('pageerror', lambda e: v23_errors.append(f'pageerror: {e}'))
@@ -4403,21 +4437,22 @@ def main():
               f"v23: 1x 이동 속도 = 기존 30초 × 0.05배(20배 느림) = 전 구간 이동 600초 · 정차 범위 최초 10분~5시간 / 물류허브 2~12시간 / 지역거점 1~4시간: {del_info}")
         speed_probe = v23_page.evaluate("""() => {
             const D = window.DELIVERY;
-            const mk = () => { const o = {id: 'SS-20261223-0099', productId: 'p9', category: '식품', platform: 'nava', name: 'x'}; return {o, d: D.createDelivery(o, 'yangcheon', D.MOVE_BASE_MS)}; };
+            const DEST = {roadAddress: '서울 양천구 신정로 123', detailAddress: '101동 1203호', sido: '서울특별시', sigungu: '양천구', lat: 37.527, lng: 126.856};
+            const mk = () => { const o = {id: 'SS-20261223-0099', productId: 'p9', category: '식품', platform: 'nava', name: 'x'}; return {o, d: D.createDelivery(o, DEST, D.MOVE_BASE_MS)}; };
             const out = {};
             for (const sp of [1, 5, 20]) {
                 const {o, d} = mk();
                 d.speed = sp; d.dwellLeft = 0; d.at = 1000;
-                D.advanceDeliveryState(o, d, 1600, 'yangcheon', D.MOVE_BASE_MS);
+                D.advanceDeliveryState(o, d, 1600, DEST, D.MOVE_BASE_MS);
                 out['p' + sp] = d.progress;
             }
             const {o, d} = mk();
             const t0 = d.dwells[0];
             const t = d.at;
             const halfMs = Math.round(t0 * 500);
-            D.advanceDeliveryState(o, d, t + halfMs, 'yangcheon', D.MOVE_BASE_MS);
+            D.advanceDeliveryState(o, d, t + halfMs, DEST, D.MOVE_BASE_MS);
             out.mid = {progress: d.progress, left: d.dwellLeft};
-            D.advanceDeliveryState(o, d, t + halfMs + halfMs + 600, 'yangcheon', D.MOVE_BASE_MS);
+            D.advanceDeliveryState(o, d, t + halfMs + halfMs + 600, DEST, D.MOVE_BASE_MS);
             out.after = {progress: d.progress, left: d.dwellLeft, idx: d.dwellIdx};
             out.arrivals = d.arrivals;
             return out;
@@ -4563,6 +4598,7 @@ def main():
         # ------------------------------------------------------------
         print('\n[16e] v24: 설정 탭 · 다크 테마 · 앱 정보/약관 · 4개국어 자동 감지/전환')
         v24_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        add_fixture_address(v24_ctx)
         v24_errors = []
         v24_page = v24_ctx.new_page()
         v24_page.on('pageerror', lambda e: v24_errors.append(f'pageerror: {e}'))
@@ -4591,9 +4627,9 @@ def main():
 
         info = v24_page.inner_text('[data-testid="settings-app-info"]')
         notice = v24_page.inner_text('[data-testid="settings-about-notice"]')
-        check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v24' in info and 'is-cache-v24' in info
+        check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v25' in info and 'is-cache-v25' in info
               and '100% 가상' in info and '가상 플랫폼' in info and 'localStorage' in info,
-              f'v24: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v24·캐시 is-cache-v24·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
+              f'v24: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v25·캐시 is-cache-v25·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
         check('실제 금전 결제' in notice and '가상' in notice and '배송' in notice and '상상페이' in notice, 'v24: 앱 정보 — 실제 금전 결제·배송 없음 가상 시뮬레이션 안내(가상 플랫폼·결제·배송)')
         v24_page.click('[data-testid="settings-toggle-terms"]'); v24_page.wait_for_timeout(260)
         terms = v24_page.inner_text('[data-testid="settings-terms-body"]')
@@ -4791,6 +4827,7 @@ def main():
         auto_results = []
         for (loc_tag, exp_lang, exp_title, exp_nav, exp_job) in auto_cases:
             a_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+            add_fixture_address(a_ctx)
             a_ctx.add_init_script("Object.defineProperty(navigator,'language',{get:()=>'%s'}); Object.defineProperty(navigator,'languages',{get:()=>['%s']});" % (loc_tag, loc_tag))
             a_err = []
             a_page = a_ctx.new_page()
@@ -4812,20 +4849,303 @@ def main():
         check(len(auto_results) == 4 and [r['lang'] for r in auto_results] == ['ja', 'en', 'es', 'ko'], f"v24 기기 언어 자동 감지 결과 요약: {[(r['loc'], r['lang']) for r in auto_results]}")
 
         # ------------------------------------------------------------
-        print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v24) · 스크린샷')
+        print('\n[16g] v25: 고정 가상 배송지 제거 · 첫 실행 배송지 등록 · 실제 주소 검색/좌표 · 주변 물류센터 실도로 경로')
+        v25_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        v25_errors = []
+        v25_page = v25_ctx.new_page()
+
+        def _v25_console(m):
+            if m.type not in ('error', 'warning'):
+                return
+            loc = (m.location or {}).get('url', '') or ''
+            if any(h in loc for h in ('daumcdn.net', 'kakaocdn.net', 'postcode.map.kakao.com', 'postcode.map.daum.net')):
+                return  # 우편번호 위젯 iframe 내부 안내는 앱 오류가 아님
+            v25_errors.append(f'console.{m.type}: {m.text}')
+
+        v25_page.on('console', _v25_console)
+        v25_page.on('pageerror', lambda e: v25_errors.append(f'pageerror: {e}'))
+        v25_page.goto(base_url, wait_until='load')
+        v25_page.wait_for_selector('#job-layer.active [data-testid="job-modal"]', timeout=5000)
+        v25_page.wait_for_timeout(140)
+        check(read_saved(v25_page) is None or read_saved(v25_page).get('shippingAddress') is None,
+              'v25: 첫 실행 — 저장된 배송지(shippingAddress) 없음(고정 가상 배송지 없음)')
+        v25_page.click('[data-job-id="newbie"]'); v25_page.wait_for_timeout(110)
+        v25_page.click('[data-testid="confirm-job-btn"]'); v25_page.wait_for_timeout(520)
+        check(v25_page.locator('#addr-layer.active [data-testid="address-modal"]').count() == 1
+              and v25_page.get_attribute('[data-testid="address-modal"]', 'data-mode') == 'onboarding',
+              'v25: 직업 선택 직후 첫 실행 배송지 등록 모달 자동 표시(onboarding)')
+        v25_title = v25_page.inner_text('[data-testid="address-title"]')
+        v25_privacy = v25_page.inner_text('[data-testid="address-privacy"]')
+        check(v25_title == '배송지 등록' and 'localStorage' in v25_privacy and '외부 서버 계정' in v25_privacy
+              and 'Nominatim' in v25_privacy and 'Daum' in v25_privacy,
+              f'v25: 배송지 등록 모달 제목·프라이버시 고지(localStorage만 저장·좌표 변환 시 Nominatim/Daum): {v25_title!r}')
+        v25_meta = v25_page.evaluate("""async () => {
+            const dv = await (await fetch('delivery.js')).text();
+            const ap = await (await fetch('app.js')).text();
+            const D = window.DELIVERY;
+            return {hasDests: Object.prototype.hasOwnProperty.call(D, 'DESTINATIONS'), hubCount: D.REGIONAL_HUBS.length,
+                    mainHubs: D.MAIN_HUBS.map(h => h.name), oldHome: dv.includes('서울 양천구 우리 집') || ap.includes('우리 집'),
+                    oldDefault: dv.includes("destination: 'yangcheon'") || ap.includes("destination: 'yangcheon'")};
+        }""")
+        check(v25_meta['hasDests'] is False and v25_meta['hubCount'] >= 25 and v25_meta['mainHubs']
+              and v25_meta['oldHome'] is False and v25_meta['oldDefault'] is False,
+              f"v25: 고정 가상 배송지 제거 — DELIVERY.DESTINATIONS 없음 · '우리 집'/'yangcheon' 하드코딩 없음 · 전국 물류 허브 {v25_meta['hubCount']}곳 · 광역 메인 허브 {v25_meta['mainHubs']}")
+        wait_toasts_clear(v25_page); v25_page.wait_for_timeout(160)
+        shot87 = os.path.join(SHOTS, '87-v25-address-onboarding.png')
+        v25_page.screenshot(path=shot87); shots_to_verify.append(shot87)
+
+        # 건너뛰기 후에도 주문·결제 진입 전에는 반드시 배송지 등록을 안내
+        v25_page.click('[data-testid="address-skip-btn"]'); layer_closed(v25_page, 'addr-layer'); v25_page.wait_for_timeout(240)
+        check(v25_page.locator('#addr-layer.active').count() == 0 and (read_saved(v25_page) or {}).get('shippingAddress') is None,
+              'v25: 배송지 등록 모달 건너뛰기(나중에) — 저장 없이 닫힘')
+        v25_page.locator('[data-testid="product-grid"] [data-testid="product-card"][data-id="p9"] .card-title').first.click()
+        v25_page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000); v25_page.wait_for_timeout(240)
+        v25_page.locator('#detail-layer.active [data-testid="offer-row"][data-pid-test="nava"]').click(); v25_page.wait_for_timeout(200)
+        v25_page.click('#detail-layer.active [data-testid="checkout-btn"]'); v25_page.wait_for_timeout(420)
+        check(v25_page.locator('#addr-layer.active [data-testid="address-modal"]').count() == 1
+              and v25_page.get_attribute('[data-testid="address-modal"]', 'data-mode') == 'required'
+              and v25_page.locator('#pay-layer.active').count() == 0
+              and '배송지를 먼저 등록' in v25_page.inner_text('[data-testid="address-required-note"]'),
+              'v25: 배송지 없이 결제 진입 → 결제창 대신 배송지 등록 필수 모달(required) · 결제창 열림 차단')
+
+        # 1순위 Daum Postcode embed 로드 확인 (실제 선택은 아래 Nominatim 폴백 검색으로 검증)
+        v25_page.click('[data-testid="address-search-btn"]')
+        v25_page.wait_for_function("() => !!(window.daum && window.daum.Postcode)", timeout=8000)
+        v25_page.wait_for_selector('#daum-postcode-container iframe', timeout=8000)
+        v25_daum = v25_page.evaluate("""() => {
+            const frame = document.querySelector('#daum-postcode-container iframe');
+            return {postcode: typeof window.daum.Postcode, hasFrame: !!frame, height: Math.round(document.querySelector('#daum-postcode-container').getBoundingClientRect().height)};
+        }""")
+        check(v25_daum['postcode'] == 'function' and v25_daum['hasFrame'] and 300 <= v25_daum['height'] <= 420,
+              f"v25: Daum Postcode Service 레이어 임베드(postcode.embed) 로드 — iframe·높이 {v25_daum['height']}px")
+        v25_page.click('[data-testid="address-search-btn"]'); v25_page.wait_for_timeout(220)
+
+        # Nominatim 폴백: 도로명 검색 → 후보 선택 → 상세주소 입력 → 좌표 확인 → 저장 (부산 해운대구)
+        v25_page.fill('[data-testid="address-nominatim-input"]', '부산 해운대구 해운대로 620')
+        v25_page.click('[data-testid="address-nominatim-search-btn"]')
+        v25_page.wait_for_selector('[data-testid="address-candidate"]', timeout=10000)
+        v25_cand_count = v25_page.locator('[data-testid="address-candidate"]').count()
+        v25_cand_text = v25_page.locator('[data-testid="address-candidate"]').first.inner_text().replace('\n', ' | ')
+        check(v25_cand_count >= 1 and '해운대구' in v25_cand_text and '해운대로 620' in v25_cand_text,
+              f'v25: 도로명 검색(부산 해운대구 해운대로 620) → 후보 {v25_cand_count}건: {v25_cand_text[:90]}')
+        v25_page.locator('[data-testid="address-candidate"]').first.click(); v25_page.wait_for_timeout(420)
+        v25_sel_road = v25_page.inner_text('[data-testid="address-selected-road"]')
+        v25_geo_status = v25_page.get_attribute('[data-testid="address-geocode-status"]', 'data-status')
+        v25_geo_text = v25_page.inner_text('[data-testid="address-geocode-status"]')
+        v25_zone = v25_page.inner_text('[data-testid="address-selected-zone"]') if v25_page.locator('[data-testid="address-selected-zone"]').count() else ''
+        check('부산광역시 해운대구 해운대로 620' == v25_sel_road and v25_geo_status == 'ok' and '35.16298, 129.15844' in v25_geo_text and '48904' in v25_zone,
+              f'v25: 후보 선택 → 도로명·우편번호·정확한 좌표 확인: {v25_sel_road} / {v25_zone} / {v25_geo_text}')
+        v25_page.fill('[data-testid="address-detail-input"]', '101동 1203호'); v25_page.wait_for_timeout(260)
+        check(v25_page.locator('#addr-preview-map.leaflet-container').count() == 1
+              and v25_page.locator('#addr-preview-map .leaflet-marker-icon').count() == 1
+              and v25_page.get_attribute('[data-testid="address-save-btn"]', 'disabled') is None,
+              'v25: 상세주소 입력 + 미니맵 좌표 핀 미리보기 + 저장 버튼 활성')
+        v25_page.evaluate("document.querySelector('.addr-body').scrollTop = 9999")
+        wait_toasts_clear(v25_page); v25_page.wait_for_timeout(260)
+        shot88 = os.path.join(SHOTS, '88-v25-address-detail-filled.png')
+        v25_page.screenshot(path=shot88); shots_to_verify.append(shot88)
+        v25_page.click('[data-testid="address-save-btn"]'); v25_page.wait_for_timeout(620)
+        v25_busan = read_saved(v25_page)['shippingAddress']
+        check(v25_page.locator('#addr-layer.active').count() == 0 and v25_page.locator('#pay-layer.active [data-testid="pay-sheet"]').count() == 1,
+              'v25: 배송지 저장 → 자동으로 상품 결제창 재개')
+        check(set(['zonecode', 'roadAddress', 'jibunAddress', 'detailAddress', 'sido', 'sigungu', 'lat', 'lng', 'updatedAt']).issubset(set(v25_busan.keys()))
+              and v25_busan['zonecode'] == '48904' and v25_busan['roadAddress'] == '부산광역시 해운대구 해운대로 620'
+              and v25_busan['detailAddress'] == '101동 1203호' and v25_busan['sido'] == '부산광역시' and v25_busan['sigungu'] == '해운대구'
+              and abs(v25_busan['lat'] - 35.16298) < 0.001 and abs(v25_busan['lng'] - 129.15844) < 0.001 and v25_busan['updatedAt'] > 0,
+              f'v25: localStorage shippingAddress 스키마 저장: {{zonecode:{v25_busan["zonecode"]}, road:{v25_busan["roadAddress"]}, detail:{v25_busan["detailAddress"]}, sido:{v25_busan["sido"]}, sigungu:{v25_busan["sigungu"]}, lat:{v25_busan["lat"]}, lng:{v25_busan["lng"]}}}')
+        v25_pay_addr = v25_page.inner_text('[data-testid="pay-address"]').replace('\n', ' | ')
+        check('부산광역시 해운대구 해운대로 620' in v25_pay_addr and '101동 1203호' in v25_pay_addr and '48904' in v25_pay_addr,
+              f'v25: 결제창에 입력 배송지(도로명+상세주소+우편번호) 표시: {v25_pay_addr[:110]}')
+
+        # 새로고침 후 배송지 유지 · 첫 실행 모달 다시 안 뜸 · 설정 탭 배송지 관리에서 확인
+        v25_page.reload(wait_until='load'); v25_page.wait_for_timeout(620)
+        check(v25_page.locator('#addr-layer.active').count() == 0 and read_saved(v25_page)['shippingAddress']['roadAddress'] == '부산광역시 해운대구 해운대로 620',
+              'v25: 새로고침 후 배송지 유지 · 온보딩 모달 재표시 없음')
+        v25_page.click('[data-testid="nav-settings"]'); v25_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v25_page.wait_for_timeout(320)
+        v25_set_card = v25_page.inner_text('[data-testid="settings-address-card"]').replace('\n', ' | ')
+        check('배송지 관리' in v25_set_card and '부산광역시 해운대구 해운대로 620' in v25_set_card and '101동 1203호' in v25_set_card
+              and v25_page.locator('[data-testid="settings-address-edit-btn"]').count() == 1,
+              f'v25: 설정 탭 배송지 관리 카드에 등록 주소 표시: {v25_set_card[:120]}')
+
+        # 부산 주소로 주문 → 배송 지도: 정확한 도착지 좌표 · 최근접 지역거점(부산 동부) · 실도로 경로
+        v25_page.locator('[data-testid="nav-shop"]').click(); v25_page.wait_for_timeout(360)
+        v25_page.locator('[data-testid="product-grid"] [data-testid="product-card"][data-id="p9"] .card-title').first.click()
+        v25_page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000); v25_page.wait_for_timeout(240)
+        v25_page.locator('#detail-layer.active [data-testid="offer-row"][data-pid-test="nava"]').click(); v25_page.wait_for_timeout(200)
+        v25_page.click('#detail-layer.active [data-testid="checkout-btn"]')
+        v25_page.wait_for_selector('#pay-layer.active [data-testid="pay-sheet"]', timeout=5000); v25_page.wait_for_timeout(260)
+        v25_page.click('[data-testid="pay-confirm-btn"]'); v25_page.wait_for_selector('[data-testid="pay-success"]', timeout=5000); v25_page.wait_for_timeout(320)
+        v25_page.click('[data-testid="pay-track-btn"]'); v25_page.wait_for_timeout(420)
+        if v25_page.locator('#interstitial-layer.active').count() > 0:
+            v25_page.click('[data-testid="interstitial-close"]'); v25_page.wait_for_timeout(220)
+        v25_page.wait_for_selector('#track-layer.active [data-testid="track-sheet"]:not([data-loading])', timeout=30000)
+        v25_page.wait_for_timeout(720)
+        busan_label = '부산광역시 해운대구 해운대로 620 101동 1203호'
+        busan_nodes = v25_page.locator('[data-testid="track-timeline-item"] .tn-body strong').all_inner_texts()
+        busan_hub = v25_page.inner_text('[data-testid="track-hub-name"]') if v25_page.locator('[data-testid="track-hub-name"]').count() else ''
+        busan_badge_addr = v25_page.get_attribute('[data-testid="track-route-badge"]', 'data-dest-address')
+        busan_badge_lat = v25_page.get_attribute('[data-testid="track-route-badge"]', 'data-dest-lat')
+        busan_badge_lng = v25_page.get_attribute('[data-testid="track-route-badge"]', 'data-dest-lng')
+        busan_home = v25_page.evaluate("""() => { const el = document.querySelector('[data-testid="track-node-marker"][data-role="home"]'); return el ? {lat: el.dataset.lat, lng: el.dataset.lng, title: el.title} : null; }""")
+        busan_strip = v25_page.inner_text('[data-testid="track-address-strip"]').replace('\n', ' | ')
+        busan_nearest = v25_page.evaluate("""(addr) => {
+            const D = window.DELIVERY; let best = null, km = 1e9;
+            D.REGIONAL_HUBS.forEach(h => { const d = D.haversineKm([addr.lat, addr.lng], [h.lat, h.lng]); if (d < km) { km = d; best = h; } });
+            return {name: best.name, km: Math.round(km * 10) / 10};
+        }""", {'lat': v25_busan['lat'], 'lng': v25_busan['lng']})
+        check(len(busan_nodes) == 5 and busan_nodes[-1] == busan_label and busan_nodes[2] in ('곤지암 허브 터미널', '대전 허브 터미널', '옥천 허브 터미널'),
+              f'v25 부산: 타임라인 5단계 — 출고지→물류창고→광역 메인 허브→지역거점→입력 주소(도로명+상세주소): {busan_nodes}')
+        check(busan_hub == busan_nearest['name'] and busan_hub == busan_nodes[3] and '부산 동부 물류센터' == busan_hub,
+              f"v25 부산: Haversine 최단거리 주변 물류센터 자동 선택 — {busan_hub} ({busan_nearest['km']}km) == 타임라인 4번째")
+        check(busan_badge_addr == busan_label and busan_badge_lat == f"{v25_busan['lat']:.5f}" and busan_badge_lng == f"{v25_busan['lng']:.5f}"
+              and busan_home and busan_home['lat'] == f"{v25_busan['lat']:.5f}" and busan_home['lng'] == f"{v25_busan['lng']:.5f}" and busan_home['title'] == busan_label,
+              f"v25 부산: 지도 도착지 마커/상태 배지 좌표 == 등록 주소 좌표 ({busan_home['lat'] if busan_home else None}, {busan_home['lng'] if busan_home else None}) · 배지 주소 {busan_badge_addr}")
+        check(busan_label in busan_strip and busan_hub in busan_strip and '광역 메인 허브' in busan_strip,
+              f'v25 부산: 지도 하단 주소·물류센터 스트립: {busan_strip[:120]}')
+        v25_page.hover('.track-nmark.role-home'); v25_page.wait_for_timeout(320)
+        tip_txt = ' '.join(v25_page.locator('.leaflet-tooltip').first.inner_text().split()) if v25_page.locator('.leaflet-tooltip').count() else ''
+        check('부산광역시 해운대구 해운대로 620' in tip_txt and '101동 1203호' in tip_txt and f"{v25_busan['lat']:.5f}" in tip_txt,
+              f'v25 부산: 도착지 핀 툴팁에 입력 주소·좌표 표시: {tip_txt[:100]}')
+        v25_page.click('.track-nmark.role-home'); v25_page.wait_for_timeout(260)
+        check(v25_page.locator('[data-testid="track-home-popup"]').count() == 1 and '부산광역시 해운대구 해운대로 620' in v25_page.inner_text('[data-testid="track-home-popup"]'),
+              'v25 부산: 도착지 핀 클릭 팝업에 입력 주소 표시')
+        v25_source_txt = v25_page.inner_text('[data-testid="track-source"]')
+        check('OSRM 실도로 라우팅' in v25_source_txt
+              and v25_page.locator('#track-map .leaflet-overlay-pane path').count() >= 2,
+              f'v25 부산: OSRM 실도로 경로 렌더링 — {v25_source_txt[:80]}')
+        if v25_page.locator('.leaflet-popup-close-button').count() > 0:
+            v25_page.locator('.leaflet-popup-close-button').first.click(); v25_page.wait_for_timeout(220)
+        wait_toasts_clear(v25_page); v25_page.wait_for_timeout(180)
+        shot89 = os.path.join(SHOTS, '89-v25-delivery-busan-route.png')
+        v25_page.screenshot(path=shot89); shots_to_verify.append(shot89)
+        v25_page.click('.track-header [data-action="close-track"]'); layer_closed(v25_page, 'track-layer'); v25_page.wait_for_timeout(260)
+
+        # 설정 탭 다크 테마 + 배송지 카드 (스크린샷 90)
+        v25_page.click('[data-testid="nav-settings"]'); v25_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v25_page.wait_for_timeout(260)
+        v25_page.click('[data-testid="theme-option-dark"]'); v25_page.wait_for_timeout(320)
+        wait_toasts_clear(v25_page); v25_page.evaluate("document.getElementById('main').scrollTop = 0"); v25_page.wait_for_timeout(200)
+        v25_addr_card_bg = v25_page.evaluate("getComputedStyle(document.querySelector('[data-testid=\"settings-address-card\"]')).backgroundColor")
+        check(v25_page.evaluate("document.documentElement.dataset.theme") == 'dark'
+              and 'rgb(21, 26, 36)' == v25_addr_card_bg,
+              'v25: 설정 탭 다크 테마에서 배송지 관리 카드(var(--card) #151a24) 표시')
+        shot90 = os.path.join(SHOTS, '90-v25-settings-address-dark.png')
+        v25_page.screenshot(path=shot90); shots_to_verify.append(shot90)
+
+        # 배송지 변경: 강원 강릉시 → 같은 주문의 배송 경로가 강릉 최근접 거점으로 재계산
+        v25_page.click('[data-testid="settings-address-edit-btn"]')
+        v25_page.wait_for_selector('#addr-layer.active [data-testid="address-modal"]', timeout=4000); v25_page.wait_for_timeout(240)
+        check(v25_page.get_attribute('[data-testid="address-modal"]', 'data-mode') == 'edit' and v25_page.inner_text('[data-testid="address-title"]') == '배송지 관리'
+              and '부산광역시 해운대구 해운대로 620' == v25_page.inner_text('[data-testid="address-selected-road"]'),
+              'v25: 설정 탭 배송지 변경 모달(edit) — 현재 저장 주소 프리필')
+        v25_page.fill('[data-testid="address-nominatim-input"]', '강원 강릉시 경강로 2050')
+        v25_page.click('[data-testid="address-nominatim-search-btn"]')
+        v25_page.wait_for_selector('[data-testid="address-candidate"]', timeout=10000)
+        gang_cand = v25_page.locator('[data-testid="address-candidate"]').first.inner_text().replace('\n', ' | ')
+        v25_page.locator('[data-testid="address-candidate"]').first.click(); v25_page.wait_for_timeout(360)
+        gang_sel = v25_page.inner_text('[data-testid="address-selected-road"]')
+        v25_page.fill('[data-testid="address-detail-input"]', '2층'); v25_page.wait_for_timeout(120)
+        v25_page.click('[data-testid="address-save-btn"]'); v25_page.wait_for_timeout(560)
+        v25_gang = read_saved(v25_page)['shippingAddress']
+        check(gang_sel == '강원특별자치도 강릉시 경강로 2050' and v25_gang['roadAddress'] == gang_sel and v25_gang['sigungu'] == '강릉시'
+              and v25_gang['sido'] == '강원특별자치도' and v25_gang['detailAddress'] == '2층' and v25_gang['zonecode'] == '25538'
+              and abs(v25_gang['lat'] - 37.75188) < 0.001 and abs(v25_gang['lng'] - 128.89254) < 0.001,
+              f"v25: 강릉 주소(경강로 2050) 검색·시군구 정규화·상세주소 저장: {gang_cand[:70]} → sigungu={v25_gang['sigungu']}, sido={v25_gang['sido']}, lat={v25_gang['lat']}, lng={v25_gang['lng']}")
+        v25_page.locator('[data-testid="nav-orders"]').click(); v25_page.wait_for_selector('[data-testid="order-card"]', timeout=5000); v25_page.wait_for_timeout(300)
+        ord_addr = v25_page.inner_text('[data-testid="dest-setting"]').replace('\n', ' | ')
+        check('강원특별자치도 강릉시 경강로 2050' in ord_addr and '2층' in ord_addr and v25_page.locator('[data-testid="orders-address-edit-btn"]').count() == 1,
+              f'v25: 주문내역 배송지 카드도 변경된 주소로 갱신: {ord_addr[:90]}')
+        v25_page.locator('[data-testid="track-btn"]').first.click()
+        v25_page.wait_for_selector('#track-layer.active [data-testid="track-sheet"]:not([data-loading])', timeout=30000)
+        v25_page.wait_for_timeout(680)
+        gangue_label = '강원특별자치도 강릉시 경강로 2050 2층'
+        gang_nodes = v25_page.locator('[data-testid="track-timeline-item"] .tn-body strong').all_inner_texts()
+        gang_hub = v25_page.inner_text('[data-testid="track-hub-name"]') if v25_page.locator('[data-testid="track-hub-name"]').count() else ''
+        gang_home = v25_page.evaluate("""() => { const el = document.querySelector('[data-testid="track-node-marker"][data-role="home"]'); return el ? {lat: el.dataset.lat, lng: el.dataset.lng, title: el.title} : null; }""")
+        gang_nearest = v25_page.evaluate("""(addr) => {
+            const D = window.DELIVERY; let best = null, km = 1e9;
+            D.REGIONAL_HUBS.forEach(h => { const d = D.haversineKm([addr.lat, addr.lng], [h.lat, h.lng]); if (d < km) { km = d; best = h; } });
+            return {name: best.name, km: Math.round(km * 10) / 10};
+        }""", {'lat': v25_gang['lat'], 'lng': v25_gang['lng']})
+        check(gang_nodes[-1] == gangue_label and gang_hub == gang_nearest['name'] == '강원 강릉 물류센터' and gang_hub != busan_hub
+              and gang_home and gang_home['lat'] == f"{v25_gang['lat']:.5f}" and gang_home['lng'] == f"{v25_gang['lng']:.5f}",
+              f"v25 강릉: 배송지 변경 후 같은 주문 경로 재계산 — {gang_nodes} · 최근접 {gang_hub}({gang_nearest['km']}km) · 도착지 마커 {gang_home['lat'] if gang_home else None},{gang_home['lng'] if gang_home else None} · 부산 거점({busan_hub})과 다름")
+        v25_page.click('.track-header [data-action="close-track"]'); layer_closed(v25_page, 'track-layer'); v25_page.wait_for_timeout(240)
+
+        # 세 번째 지역(서울 송파구) API 검증 — 지역마다 최단거리 거점이 서로 다름
+        v25_songpa = v25_page.evaluate("""() => {
+            const D = window.DELIVERY;
+            const a = {roadAddress: '서울특별시 송파구 올림픽로 300', detailAddress: '', sido: '서울특별시', sigungu: '송파구', lat: 37.5125537, lng: 127.1026790};
+            const o = {id: 'SS-20261223-0500', productId: 'p9', category: '식품', platform: 'nava', name: 'x'};
+            const spec = D.buildRouteSpec(o, a);
+            return {nodes: spec.nodes.map(n => n.name), hub: spec.nearestHub && spec.nearestHub.name, main: spec.mainHub && spec.mainHub.name};
+        }""")
+        check(v25_songpa['hub'] == '서울 강남 물류센터' and v25_songpa['hub'] not in (busan_hub, gang_hub) and v25_songpa['nodes'][-1] == '서울특별시 송파구 올림픽로 300',
+              f"v25: 세 번째 지역 서울 송파구(롯데월드타워 37.51255,127.10268) → 최근접 지역거점 {v25_songpa['hub']} · 경로 {v25_songpa['nodes']}")
+        # 거점 근접 시 중복 경유 생략 확인 (대전 도착지: 광역 메인 허브 == 최근접 → 지역거점 중복 생략)
+        v25_merge = v25_page.evaluate("""() => {
+            const D = window.DELIVERY;
+            const a = {roadAddress: '대전광역시 유성구 대덕대로 100', detailAddress: '', sido: '대전광역시', sigungu: '유성구', lat: 36.3622, lng: 127.3560};
+            const o = {id: 'SS-20261223-0501', productId: 'p9', category: '식품', platform: 'nava', name: 'x'};
+            const spec = D.buildRouteSpec(o, a);
+            return {nodes: spec.nodes.map(n => n.name), hub: spec.nearestHub && spec.nearestHub.name, main: spec.mainHub && spec.mainHub.name};
+        }""")
+        check(v25_merge['hub'] is None and v25_merge['main'] == '대전 허브 터미널' and len(v25_merge['nodes']) == 4,
+              f"v25: 도착지가 메인 허브와 가까우면(대전 유성구) 중복 경유 생략 — {v25_merge['nodes']}")
+
+        # 다크 테마 + English / 日本語 주소 등록·수정 화면 호환
+        v25_page.click('[data-testid="nav-settings"]'); v25_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v25_page.wait_for_timeout(240)
+        v25_page.click('[data-testid="lang-option-en"]'); v25_page.wait_for_timeout(420)
+        en_addr_card = v25_page.inner_text('[data-testid="settings-address-card"]').replace('\n', ' | ')
+        check('Delivery address' in en_addr_card and 'Registered' in en_addr_card and '강원특별자치도 강릉시 경강로 2050' in en_addr_card
+              and 'Change' in en_addr_card,
+              f'v25 EN: 설정 배송지 관리 카드 English 전환: {en_addr_card[:110]}')
+        v25_page.click('[data-testid="settings-address-edit-btn"]')
+        v25_page.wait_for_selector('#addr-layer.active [data-testid="address-modal"]', timeout=4000); v25_page.wait_for_timeout(280)
+        en_modal = v25_page.evaluate("""() => {
+            const b = document.querySelector('.addr-body'); const m = document.querySelector('.addr-modal');
+            return {title: document.querySelector('[data-testid="address-title"]').innerText.trim(),
+                    privacy: document.querySelector('[data-testid="address-privacy"]').innerText,
+                    bodyOverflow: b.scrollWidth - b.clientWidth, modalW: Math.round(m.getBoundingClientRect().width),
+                    bg: getComputedStyle(m).backgroundColor,
+                    btn: document.querySelector('[data-testid="address-search-btn"]').innerText.trim(),
+                    save: document.querySelector('[data-testid="address-save-btn"]').innerText.trim()};
+        }""")
+        check(en_modal['title'] == 'Manage delivery address' and 'localStorage' in en_modal['privacy'] and 'Nominatim' in en_modal['privacy']
+              and en_modal['bodyOverflow'] <= 1 and en_modal['modalW'] <= 390 and en_modal['bg'] == 'rgb(19, 25, 35)'
+              and 'Daum' in en_modal['btn'] and 'Save' in en_modal['save'],
+              f"v25 EN+다크: 주소 수정 모달 English 전환·다크 배경 {en_modal['bg']}·가로 넘침 0({en_modal['bodyOverflow']}px)·버튼 {en_modal['btn']!r}/{en_modal['save']!r}")
+        v25_page.click('[data-testid="address-close-btn"]'); layer_closed(v25_page, 'addr-layer'); v25_page.wait_for_timeout(220)
+        v25_page.click('[data-testid="lang-option-ja"]'); v25_page.wait_for_timeout(420)
+        ja_addr_card = v25_page.inner_text('[data-testid="settings-address-card"]').replace('\n', ' | ')
+        v25_page.click('[data-testid="settings-address-edit-btn"]')
+        v25_page.wait_for_selector('#addr-layer.active [data-testid="address-modal"]', timeout=4000); v25_page.wait_for_timeout(260)
+        ja_modal = v25_page.evaluate("""() => {
+            const b = document.querySelector('.addr-body');
+            return {title: document.querySelector('[data-testid="address-title"]').innerText.trim(),
+                    overflow: b.scrollWidth - b.clientWidth,
+                    btn: document.querySelector('[data-testid="address-search-btn"]').innerText.trim()};
+        }""")
+        check('お届け先' in ja_addr_card and ja_modal['title'] == 'お届け先の管理' and ja_modal['overflow'] <= 1 and 'Daum' in ja_modal['btn'],
+              f"v25 JA: 주소 관리 카드·모달 日本語 전환·가로 넘침 0({ja_modal['overflow']}px): {ja_modal['title']!r} / {ja_modal['btn']!r}")
+        v25_page.click('[data-testid="address-close-btn"]'); layer_closed(v25_page, 'addr-layer'); v25_page.wait_for_timeout(200)
+        check(not v25_errors, f'v25 전용 페이지 콘솔/페이지 에러 0건: {v25_errors[:3]}')
+        v25_ctx.close()
+
+        # ------------------------------------------------------------
+        print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v25) · 스크린샷')
         page.wait_for_timeout(290)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
         check(len(failed_requests) == 0, f'실패한 네트워크 요청 0건 (실제 {len(failed_requests)}건): {failed_requests[:3]}')
         external = [u for u in requested_urls if not u.startswith(f'http://127.0.0.1:{port}/') and not u.startswith('data:')]
-        allowed_hosts = {'router.project-osrm.org', 'tile.openstreetmap.org', 'a.tile.openstreetmap.org', 'b.tile.openstreetmap.org', 'c.tile.openstreetmap.org'}
+        allowed_hosts = {'router.project-osrm.org', 'tile.openstreetmap.org', 'a.tile.openstreetmap.org', 'b.tile.openstreetmap.org', 'c.tile.openstreetmap.org', 't1.daumcdn.net', 't1.kakaocdn.net', 'nominatim.openstreetmap.org', 'postcode.map.kakao.com', 'postcode.map.daum.net'}
         ext_hosts = {}
         for u in external:
             h = u.split('/')[2]
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
-        check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일만 허용: {ext_hosts}')
+        check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일·주소 검색(Daum/Nominatim)만 허용: {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v24')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v25')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, galleryCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
@@ -4857,7 +5177,7 @@ def main():
                        'hasDelivery': bool(_s1.get('hasDelivery') or sw_info.get('hasDelivery')),
                        'hasLeaflet': bool(_s1.get('hasLeaflet') or sw_info.get('hasLeaflet')),
                        'controlled': bool(_s1.get('controlled') or sw_info.get('controlled'))}
-        check('is-cache-v24' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v24 교체: {sw_info["keys"]}')
+        check('is-cache-v25' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v25 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")

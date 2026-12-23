@@ -1,8 +1,11 @@
 /* ============================================================
    상상 쇼핑 — 가상 배송 경로 · 실시간 지도 트래킹 엔진
-   - 국내 배송 5단계: 외곽 출고지 → 대형 물류창고 → 메인 허브 → 지역 허브 → 우리 집
+   v25: 고정 가상 배송지 제거 · 사용자가 등록한 실제 주소(shippingAddress)의
+     정확한 좌표([lat, lng])를 도착지로 사용합니다.
+   - 국내 배송: 외곽 출고지 → 대형 물류창고 → 광역 메인 허브(곤지암/대전/옥천 중 최적)
+     → 도착지 최근접 전국 지역거점(서브터미널, 전국 30곳) → 입력한 정확한 도착지
    - 해외 직배송(알리바나 등): 해외 출고지 → 해외 물류창고 → 출발 국제공항
-     → (Great Circle 항공 궤적) → 인천국제공항 통관 → 국내 지역 허브 → 우리 집
+     → (Great Circle 항공 궤적) → 인천국제공항 통관 → 도착지 최근접 지역거점 → 도착지
    - 도로 경로: OSRM 공개 라우팅 우선 호출(+ localStorage 캐시),
      실패/오프라인 시 사전 계산된 실제 도로 폴리라인 폴백(delivery-data.js)
    ============================================================ */
@@ -13,29 +16,103 @@
   const OSRM_CACHE_KEY = 'imaginary-shopping-osrm-v1';
   const OSRM_TIMEOUT_MS = 2200;
 
-  /* ---------- 사용자 가상 도착지(설정에서 변경) ---------- */
-  const DESTINATIONS = [
-    { id: 'yangcheon', label: '서울 양천구 우리 집', short: '양천구', lat: 37.5270, lng: 126.8560,
-      hub: { id: 'hub_yangcheon', name: '양천·구로 서브허브', lat: 37.5080, lng: 126.8600 } },
-    { id: 'gangnam', label: '서울 강남구 역삼동 집', short: '강남구', lat: 37.4979, lng: 127.0276,
-      hub: { id: 'hub_gangnam', name: '강남 서브허브', lat: 37.4900, lng: 127.0400 } },
-    { id: 'haeundae', label: '부산 해운대구 집', short: '해운대', lat: 35.1631, lng: 129.1638,
-      hub: { id: 'hub_busan', name: '부산 사상 서브허브', lat: 35.1650, lng: 128.9800 } },
-    { id: 'yuseong', label: '대전 유성구 집', short: '유성구', lat: 36.3622, lng: 127.3560,
-      hub: { id: 'hub_yuseong', name: '대전 유성 서브허브', lat: 36.3700, lng: 127.3400 } }
+  /* ---------- v25: 전국 물류 허브 · 지역거점(서브터미널) 30곳 — 실제 위경도 ---------- */
+  const REGIONAL_HUBS = [
+    { id: 'hub_gangnam', name: '서울 강남 물류센터', lat: 37.4900, lng: 127.0400, area: '서울' },
+    { id: 'hub_seoul_gangseo', name: '서울 강서 물류센터', lat: 37.5580, lng: 126.8250, area: '서울' },
+    { id: 'hub_seoul_dongbuk', name: '서울 동북 물류센터', lat: 37.5960, lng: 127.0620, area: '서울' },
+    { id: 'hub_seoul_seobuk', name: '서울 서북 물류센터', lat: 37.5650, lng: 126.9100, area: '서울' },
+    { id: 'hub_goyang', name: '경기 고양 물류센터', lat: 37.6580, lng: 126.8320, area: '경기' },
+    { id: 'hub_seongnam', name: '경기 성남 물류센터', lat: 37.4200, lng: 127.1260, area: '경기' },
+    { id: 'hub_suwon', name: '경기 남부(수원) 물류센터', lat: 37.2630, lng: 127.0280, area: '경기' },
+    { id: 'hub_hwaseong', name: '경기 화성 물류센터', lat: 37.1990, lng: 126.8290, area: '경기' },
+    { id: 'hub_incheon', name: '인천 물류센터', lat: 37.4560, lng: 126.7050, area: '인천' },
+    { id: 'hub_gonjiam', name: '곤지암 허브 터미널', lat: 37.3500, lng: 127.3450, area: '경기' },
+    { id: 'hub_daejeon', name: '대전 허브 터미널', lat: 36.4000, lng: 127.4000, area: '대전' },
+    { id: 'hub_okcheon', name: '옥천 허브 터미널', lat: 36.3300, lng: 127.5700, area: '충북' },
+    { id: 'hub_sejong', name: '세종 물류센터', lat: 36.4800, lng: 127.2890, area: '세종' },
+    { id: 'hub_cheongju', name: '충북 청주 물류센터', lat: 36.6420, lng: 127.4890, area: '충북' },
+    { id: 'hub_cheonan', name: '충남 천안 물류센터', lat: 36.8150, lng: 127.1130, area: '충남' },
+    { id: 'hub_wonju', name: '강원 원주 물류센터', lat: 37.3420, lng: 127.9200, area: '강원' },
+    { id: 'hub_chuncheon', name: '강원 춘천 물류센터', lat: 37.8810, lng: 127.7300, area: '강원' },
+    { id: 'hub_gangneung', name: '강원 강릉 물류센터', lat: 37.7520, lng: 128.8760, area: '강원' },
+    { id: 'hub_busan', name: '부산 사상 서브터미널', lat: 35.1650, lng: 128.9800, area: '부산' },
+    { id: 'hub_busan_dongbu', name: '부산 동부 물류센터', lat: 35.1960, lng: 129.1800, area: '부산' },
+    { id: 'hub_daegu', name: '대구 물류센터', lat: 35.8500, lng: 128.6000, area: '대구' },
+    { id: 'hub_ulsan', name: '울산 물류센터', lat: 35.5380, lng: 129.3110, area: '울산' },
+    { id: 'hub_gumi', name: '경북 구미 물류센터', lat: 36.1190, lng: 128.3440, area: '경북' },
+    { id: 'hub_pohang', name: '경북 포항 물류센터', lat: 36.0190, lng: 129.3430, area: '경북' },
+    { id: 'hub_changwon', name: '경남 창원 물류센터', lat: 35.2280, lng: 128.6810, area: '경남' },
+    { id: 'hub_gimhae', name: '경남 김해 물류센터', lat: 35.2340, lng: 128.8890, area: '경남' },
+    { id: 'hub_gwangju', name: '광주 물류센터', lat: 35.1600, lng: 126.8500, area: '광주' },
+    { id: 'hub_jeonju', name: '전북 전주 물류센터', lat: 35.8240, lng: 127.1480, area: '전북' },
+    { id: 'hub_suncheon', name: '전남 순천 물류센터', lat: 34.9500, lng: 127.4870, area: '전남' },
+    { id: 'hub_jeju', name: '제주 물류센터', lat: 33.4890, lng: 126.4930, area: '제주' }
   ];
+  const MAIN_HUB_IDS = ['hub_gonjiam', 'hub_daejeon', 'hub_okcheon'];
+  const MAIN_HUBS = MAIN_HUB_IDS.map((id) => REGIONAL_HUBS.find((h) => h.id === id));
+  const HUB_MERGE_KM = 8;
 
-  function getDestination(id) {
-    return DESTINATIONS.find((d) => d.id === id) || DESTINATIONS[0];
+  /* ---------- v25: 도착지 정규화 — 사용자가 등록한 실제 배송지(객체)만 허용 ---------- */
+  function normalizeDestination(dest) {
+    if (!dest || typeof dest !== 'object') return null;
+    const lat = Number(dest.lat), lng = Number(dest.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    const roadAddress = String(dest.roadAddress || dest.label || '').trim();
+    if (!roadAddress) return null;
+    const detailAddress = String(dest.detailAddress || '').trim();
+    const label = [roadAddress, detailAddress].filter(Boolean).join(' ');
+    const sido = String(dest.sido || '').trim();
+    const sigungu = String(dest.sigungu || '').trim();
+    const short = String(dest.short || '').trim() || sigungu || roadAddress.split(/\s+/).slice(-2).join(' ');
+    return {
+      id: dest.id || `user_${lat.toFixed(5)}_${lng.toFixed(5)}`,
+      label, short, roadAddress, jibunAddress: dest.jibunAddress || '', detailAddress,
+      zonecode: dest.zonecode || '', sido, sigungu, lat, lng
+    };
   }
-  function homeNode(dest) {
-    return { id: `home_${dest.id}`, name: dest.label, lat: dest.lat, lng: dest.lng };
+  function getDestination(dest) { return normalizeDestination(dest); }
+
+  /* v25: 시·군·구/시·도 대표좌표 폴백 (지오코딩 실패 시에만 사용) */
+  const SIGUNGU_CENTERS = {
+    '강남구': [37.4979, 127.0276], '송파구': [37.5145, 127.1059], '마포구': [37.5663, 126.9019],
+    '강서구': [37.5509, 126.8495], '노원구': [37.6542, 127.0568], '성동구': [37.5633, 127.0371],
+    '해운대구': [35.1631, 129.1638], '부산진구': [35.1629, 129.0532], '수영구': [35.1459, 129.1132],
+    '사상구': [35.1526, 128.9911], '동래구': [35.2045, 129.0838], '강릉시': [37.7519, 128.8761],
+    '원주시': [37.3422, 127.9202], '춘천시': [37.8813, 127.7300], '청주시': [36.6424, 127.4890],
+    '천안시': [36.8151, 127.1139], '전주시': [35.8242, 127.1480], '순천시': [34.9506, 127.4872],
+    '창원시': [35.2281, 128.6811], '김해시': [35.2342, 128.8895], '구미시': [36.1195, 128.3446],
+    '포항시': [36.0190, 129.3435], '제주시': [33.4996, 126.5312], '수원시': [37.2636, 127.0286],
+    '성남시': [37.4200, 127.1267], '고양시': [37.6584, 126.8320]
+  };
+  const CITY_CENTERS = {
+    '서울': [37.5665, 126.9780], '부산': [35.1796, 129.0756], '대구': [35.8714, 128.6014],
+    '인천': [37.4563, 126.7052], '광주': [35.1595, 126.8526], '대전': [36.3504, 127.3845],
+    '울산': [35.5384, 129.3114], '세종': [36.4800, 127.2890], '경기': [37.4138, 127.5183],
+    '강원': [37.8228, 128.1555], '충북': [36.6357, 127.4917], '충남': [36.5184, 126.8000],
+    '전북': [35.7175, 127.1530], '전남': [34.8679, 126.9910], '경북': [36.4919, 128.8889],
+    '경남': [35.2377, 128.6924], '제주': [33.4996, 126.5312]
+  };
+  function fallbackCenterFor(addr) {
+    const sigungu = String((addr && addr.sigungu) || '').trim();
+    const sido = String((addr && addr.sido) || '').trim();
+    const road = String((addr && addr.roadAddress) || '');
+    if (sigungu && SIGUNGU_CENTERS[sigungu]) return { lat: SIGUNGU_CENTERS[sigungu][0], lng: SIGUNGU_CENTERS[sigungu][1], label: sigungu };
+    const hub = REGIONAL_HUBS.find((h) => sigungu && h.name.includes(sigungu.replace(/(특별시|광역시|특별자치시|시|군|구)$/, '')));
+    if (hub) return { lat: hub.lat, lng: hub.lng, label: hub.name };
+    for (const key of Object.keys(CITY_CENTERS)) {
+      if (sido.includes(key) || road.includes(key + ' ')) return { lat: CITY_CENTERS[key][0], lng: CITY_CENTERS[key][1], label: key };
+    }
+    for (const key of Object.keys(CITY_CENTERS)) {
+      if (road.includes(key)) return { lat: CITY_CENTERS[key][0], lng: CITY_CENTERS[key][1], label: key };
+    }
+    return { lat: 36.5, lng: 127.5, label: '' };
   }
 
   /* ---------- 국내 출고지 5곳 (카테고리별 + 주문 해시로 선택) ---------- */
-  const HUB_GONJIAM = { id: 'hub_gonjiam', name: '곤지암 허브 터미널', lat: 37.3500, lng: 127.3450 };
-  const HUB_DAEJEON = { id: 'hub_daejeon', name: '대전 허브 터미널', lat: 36.4000, lng: 127.4000 };
-  const HUB_OKCHEON = { id: 'hub_okcheon', name: '옥천 허브 터미널', lat: 36.3300, lng: 127.5700 };
+  const HUB_GONJIAM = REGIONAL_HUBS.find((h) => h.id === 'hub_gonjiam');
+  const HUB_DAEJEON = REGIONAL_HUBS.find((h) => h.id === 'hub_daejeon');
+  const HUB_OKCHEON = REGIONAL_HUBS.find((h) => h.id === 'hub_okcheon');
 
   const DOM_CITIES = {
     icheon: {
@@ -381,26 +458,54 @@
     return { id: base.id, name: base.name, lat: base.lat, lng: base.lng, role, icon, desc, arriveProgress: 0 };
   }
 
-  /* v23: 경로 형태(거점·구간) 결정 — 네트워크 없이 동기적으로 계산
-     (buildRoute의 OSRM 조회와 arrivalsFor의 진행률 계산이 같은 스펙을 공유) */
-  function buildRouteSpec(order, destinationId) {
-    const dest = getDestination(destinationId);
-    const home = homeNode(dest);
+  /* v25: 출고지 창고 ↔ 도착지 사이에서 우회가 가장 적은 광역 메인 허브 선택 */
+  function pickMainHub(warehouse, dest) {
+    let best = MAIN_HUBS[0], bestScore = Infinity;
+    for (const h of MAIN_HUBS) {
+      const score = haversineKm([warehouse.lat, warehouse.lng], [h.lat, h.lng]) + haversineKm([h.lat, h.lng], [dest.lat, dest.lng]);
+      if (score < bestScore) { bestScore = score; best = h; }
+    }
+    return best;
+  }
+
+  /* v25: 도착지 좌표에서 Haversine 최단거리인 실제 지역거점(서브터미널) 선택.
+     직전 허브(메인 허브·공항·아틀리에)와 8km 미만으로 겹치면 중복 경유하지 않도록 null. */
+  function nearestRegionalHub(dest, avoidHub) {
+    let best = null, bestKm = Infinity;
+    for (const h of REGIONAL_HUBS) {
+      const km = haversineKm([dest.lat, dest.lng], [h.lat, h.lng]);
+      if (km < bestKm) { bestKm = km; best = h; }
+    }
+    if (!best) return null;
+    if (avoidHub && haversineKm([avoidHub.lat, avoidHub.lng], [best.lat, best.lng]) < HUB_MERGE_KM) return null;
+    return best;
+  }
+
+  /* v23/v25: 경로 형태(거점·구간) 결정 — 네트워크 없이 동기적으로 계산
+     (buildRoute의 OSRM 조회와 arrivalsFor의 진행률 계산이 같은 스펙을 공유)
+     destination은 사용자가 등록한 shippingAddress 객체 { roadAddress, detailAddress, sido, sigungu, lat, lng } */
+  function buildRouteSpec(order, destination) {
+    const dest = normalizeDestination(destination);
+    if (!dest) throw new Error('shipping address required');
+    const home = { id: `home_${dest.lat.toFixed(5)}_${dest.lng.toFixed(5)}`, name: dest.label, lat: dest.lat, lng: dest.lng };
     const isBoutique = order.platform === 'dept';
     const overseas = order.platform === 'alibana';
     const nodes = [];
     const rawLegs = []; // { from, to, mode }
     let cityLabel = '';
+    let mainHub = null, nearestHub = null;
 
     if (isBoutique) {
       cityLabel = '청담';
       nodes.push(mkNode(LUX_BOUTIQUE, 'origin', '🏛️', '부티크 아틀리에 · 컨시어지 픽업'));
       nodes.push(mkNode(LUX_ATELIER, 'warehouse', '🎁', 'VIP 전용 기프트 포장'));
-      nodes.push(mkNode({ ...dest.hub, name: `화이트글러브 전담 거점 (${dest.hub.name})` }, 'hub', '🤵', '전담 기사 인계 · 프리미엄 배송'));
+      const wgHub = nearestRegionalHub(dest, LUX_ATELIER);
+      if (wgHub) {
+        nearestHub = wgHub;
+        nodes.push(mkNode({ id: `wg_${wgHub.id}`, name: `화이트글러브 전담 거점 (${wgHub.name})`, lat: wgHub.lat, lng: wgHub.lng }, 'hub', '🤵', '전담 기사 인계 · 프리미엄 배송'));
+      }
       nodes.push(mkNode(home, 'home', '🏠', '최종 배송 완료'));
-      rawLegs.push({ from: nodes[0], to: nodes[1], mode: 'truck' });
-      rawLegs.push({ from: nodes[1], to: nodes[2], mode: 'truck' });
-      rawLegs.push({ from: nodes[2], to: nodes[3], mode: 'truck' });
+      for (let i = 1; i < nodes.length; i++) rawLegs.push({ from: nodes[i - 1], to: nodes[i], mode: 'truck' });
     } else if (overseas) {
       const cityKey = pickOverseasCity(order);
       const c = OVERSEAS[cityKey];
@@ -409,29 +514,34 @@
       nodes.push(mkNode(c.warehouse, 'warehouse', '📦', '해외 물류창고 입고'));
       nodes.push(mkNode(c.airport, 'airport', '✈️', `${c.city} ${c.airport.code} · 항공기 탑재`));
       nodes.push(mkNode(ICN, 'airport', '🛃', 'ICN · 통관 후 국내 배송 전환'));
-      nodes.push(mkNode(dest.hub, 'hub', '🏢', '국내 지역 허브 도착'));
+      const near = nearestRegionalHub(dest, ICN);
+      if (near) {
+        nearestHub = near;
+        nodes.push(mkNode(near, 'hub', '🏬', '도착지 주변 지역거점 도착'));
+      }
       nodes.push(mkNode(home, 'home', '🏠', '최종 배송 완료'));
       rawLegs.push({ from: nodes[0], to: nodes[1], mode: 'truck' });
       rawLegs.push({ from: nodes[1], to: nodes[2], mode: 'truck' });
       rawLegs.push({ from: nodes[2], to: nodes[3], mode: 'plane' });
-      rawLegs.push({ from: nodes[3], to: nodes[4], mode: 'truck' });
-      rawLegs.push({ from: nodes[4], to: nodes[5], mode: 'truck' });
+      for (let i = 4; i < nodes.length; i++) rawLegs.push({ from: nodes[i - 1], to: nodes[i], mode: 'truck' });
     } else {
       const cityKey = pickDomesticCity(order);
       const c = DOM_CITIES[cityKey];
       cityLabel = c.city;
+      mainHub = pickMainHub(c.warehouse, dest);
+      const near = nearestRegionalHub(dest, mainHub);
       nodes.push(mkNode(c.origin, 'origin', '🏭', '도시 외곽 출고지 · 상품 출고'));
       nodes.push(mkNode(c.warehouse, 'warehouse', '📦', '대형 물류창고 입고'));
-      nodes.push(mkNode(c.mainHub, 'hub', '🏢', '메인 허브 터미널 도착'));
-      nodes.push(mkNode(dest.hub, 'hub', '🏢', '지역 서브허브 도착'));
+      nodes.push(mkNode(mainHub, 'hub', '🏢', '광역 메인 허브 터미널 도착'));
+      if (near) {
+        nearestHub = near;
+        nodes.push(mkNode(near, 'hub', '🏬', '도착지 주변 지역거점 도착'));
+      }
       nodes.push(mkNode(home, 'home', '🏠', '최종 배송 완료'));
-      rawLegs.push({ from: nodes[0], to: nodes[1], mode: 'truck' });
-      rawLegs.push({ from: nodes[1], to: nodes[2], mode: 'truck' });
-      rawLegs.push({ from: nodes[2], to: nodes[3], mode: 'truck' });
-      rawLegs.push({ from: nodes[3], to: nodes[4], mode: 'truck' });
+      for (let i = 1; i < nodes.length; i++) rawLegs.push({ from: nodes[i - 1], to: nodes[i], mode: 'truck' });
     }
     const type = isBoutique ? 'boutique' : overseas ? 'overseas' : 'domestic';
-    return { type, isBoutique, overseas, dest, cityLabel, nodes, rawLegs };
+    return { type, isBoutique, overseas, dest, cityLabel, nodes, rawLegs, mainHub, nearestHub };
   }
 
   /* v23: 구간 시간 비율 계산용 거리 — 모든 트럭 구간은 사전계산 거리(DELIVERY_PRECOMPUTED)로 고정,
@@ -452,9 +562,11 @@
     return haversineKm([leg.from.lat, leg.from.lng], [leg.to.lat, leg.to.lng]);
   }
 
-  /* v23: 거점 도착 진행률 배열 [0, ..., 1] — route.nodes[i].arriveProgress와 항상 동일 */
-  function arrivalsFor(order, destinationId) {
-    const spec = buildRouteSpec(order, destinationId);
+  /* v23: 거점 도착 진행률 배열 [0, ..., 1] — route.nodes[i].arriveProgress와 항상 동일 (v25: 배송지 없으면 null) */
+  function arrivalsFor(order, destination) {
+    const dest = normalizeDestination(destination);
+    if (!dest) return null;
+    const spec = buildRouteSpec(order, dest);
     const hours = spec.rawLegs.map((leg) => {
       const km = shapeKmForLeg(leg);
       return leg.mode === 'plane' ? Math.max(1.6, km / 780) : Math.max(0.05, km / 45);
@@ -469,8 +581,8 @@
     return arrivals;
   }
 
-  async function buildRoute(order, destinationId) {
-    const spec = buildRouteSpec(order, destinationId);
+  async function buildRoute(order, destination) {
+    const spec = buildRouteSpec(order, destination);
     const { dest, isBoutique, overseas, cityLabel, nodes, rawLegs } = spec;
     const legs = [];
     let osrmDown = false;
@@ -519,6 +631,8 @@
       orderId: order.id,
       cityLabel,
       destination: dest,
+      mainHub: spec.mainHub,
+      nearestHub: spec.nearestHub,
       nodes, legs, kmBefore,
       totalKm: accKm,
       totalHours,
@@ -550,9 +664,24 @@
     boutique: ['sender', 'hub', 'regional']
   };
 
-  function dwellGroupsForOrder(order) {
+  /* v25: 배송지가 주어지면 실제 경로(구간 수)에 맞춰 정차 그룹을 정합니다.
+     첫 구간 = 최초 배송 업체(sender), 마지막 구간 = 지역거점(regional), 중간 = 물류허브(hub). */
+  function dwellGroupsForRouteSpec(spec) {
+    const legs = spec.rawLegs.length;
+    return spec.rawLegs.map((_, i) => (i === 0 ? 'sender' : i === legs - 1 ? 'regional' : 'hub'));
+  }
+  function dwellGroupsForOrder(order, destination) {
+    const dest = normalizeDestination(destination);
+    if (dest) {
+      try { return dwellGroupsForRouteSpec(buildRouteSpec(order, dest)); }
+      catch (err) { /* fall through */ }
+    }
     const type = !order ? 'domestic' : order.platform === 'dept' ? 'boutique' : order.platform === 'alibana' ? 'overseas' : 'domestic';
     return DWELL_GROUPS_BY_TYPE[type] || DWELL_GROUPS_BY_TYPE.domestic;
+  }
+  function destKeyOf(destination) {
+    const dest = normalizeDestination(destination);
+    return dest ? dest.id : '';
   }
 
   function mulberry32(a) {
@@ -565,8 +694,8 @@
   }
 
   /* 주문 ID 기반 결정적 랜덤 배정 — 같은 주문은 항상 같은 정차 시간(새로고침 후에도 유지) */
-  function assignDwells(order) {
-    const groups = dwellGroupsForOrder(order);
+  function assignDwells(order, destination) {
+    const groups = dwellGroupsForOrder(order, destination);
     const seedStr = `${(order && order.id) || ''}|${(order && (order.productId || order.name)) || ''}|dwell-v23`;
     const rng = mulberry32(hashStr(seedStr));
     return groups.map((g) => {
@@ -575,14 +704,19 @@
     });
   }
 
-  /* v23: 주문 생성 시 초기 배송 상태(정차 시간 포함) */
-  function createDelivery(order, destinationId, moveBaseMs) {
-    const dwells = assignDwells(order);
-    const arrivals = arrivalsFor(order, destinationId);
+  /* v23/v25: 주문 생성 시 초기 배송 상태(정차 시간 포함) — destination은 등록한 배송지 객체 */
+  function createDelivery(order, destination, moveBaseMs) {
+    const dwells = assignDwells(order, destination);
+    let arrivals = arrivalsFor(order, destination);
+    if (!Array.isArray(arrivals) || arrivals.length !== dwells.length + 1) {
+      arrivals = [0];
+      for (let i = 1; i < dwells.length; i++) arrivals.push(i / dwells.length);
+      arrivals.push(1);
+    }
     return {
       progress: 0, at: Date.now(), speed: 1,
       dwells, dwellIdx: 0, dwellLeft: Number(dwells[0]) || 0,
-      arrivals, arrivalDest: destinationId || '',
+      arrivals, arrivalDest: destKeyOf(destination),
       moveBaseMs: Number(moveBaseMs) > 0 ? Number(moveBaseMs) : MOVE_BASE_MS
     };
   }
@@ -597,20 +731,21 @@
     return true;
   }
 
-  /* 저장된 배송 상태에 v23 정차 필드를 보장(레거시 주문은 남은 거점부터 적용) */
-  function ensureDwellState(order, d, destinationId, moveBaseMs) {
-    const groups = dwellGroupsForOrder(order);
+  /* 저장된 배송 상태에 v23 정차 필드를 보장(레거시 주문은 남은 거점부터 적용).
+     v25: 배송지가 없으면(레거시) 기존 주문의 정차·진행률 배열을 그대로 유지합니다. */
+  function ensureDwellState(order, d, destination, moveBaseMs) {
+    const groups = dwellGroupsForOrder(order, destination);
+    const destKey = destKeyOf(destination);
+    const arr = arrivalsFor(order, destination);
     if (!dwellStateValid(order, d, groups)) {
-      d.dwells = assignDwells(order);
+      d.dwells = assignDwells(order, destination);
       const p = Number(d.progress) || 0;
       let k = 0;
-      let arr = null;
-      if (p > 1e-9 || d.dwellIdx !== undefined) {
-        arr = arrivalsFor(order, destinationId);
+      if (arr && (p > 1e-9 || d.dwellIdx !== undefined)) {
         while (k < groups.length && p >= arr[k + 1] - 1e-9) k++;
       }
       if (k >= groups.length) { d.dwellIdx = groups.length; d.dwellLeft = 0; }
-      else if (p > (arr ? arr[k] : 0) + 1e-9) { d.dwellIdx = k; d.dwellLeft = 0; }
+      else if (arr && p > arr[k] + 1e-9) { d.dwellIdx = k; d.dwellLeft = 0; }
       else { d.dwellIdx = k; d.dwellLeft = Number(d.dwells[k]); }
     } else {
       d.dwells = d.dwells.map((v) => Math.round(Number(v)));
@@ -620,9 +755,9 @@
       d.dwellLeft = d.dwellIdx < groups.length ? Number(d.dwells[d.dwellIdx]) : 0;
     }
     const n = groups.length + 1;
-    if (!Array.isArray(d.arrivals) || d.arrivals.length !== n || d.arrivalDest !== (destinationId || '') || Math.abs(d.arrivals[n - 1] - 1) > 1e-9) {
-      d.arrivals = arrivalsFor(order, destinationId);
-      d.arrivalDest = destinationId || '';
+    if (arr && (!Array.isArray(d.arrivals) || d.arrivals.length !== n || d.arrivalDest !== destKey || Math.abs(d.arrivals[n - 1] - 1) > 1e-9)) {
+      d.arrivals = arr;
+      d.arrivalDest = destKey;
     }
     if (Number(d.progress) >= 1 - 1e-9) { d.progress = 1; d.done = true; d.dwellLeft = 0; d.dwellIdx = groups.length; }
     if (Number(moveBaseMs) > 0) d.moveBaseMs = Number(moveBaseMs);
@@ -632,10 +767,10 @@
 
   /* v23: 시간 진행 — ①현재 거점에 dwellLeft만큼 정차(이동 정지) → ②dwellLeft가 0이 되면 다음 거점까지 이동 →
      도착하면 새 거점의 정차 시간 배정 … 반복. 경과 시간 = 실제 경과 × 배속(speed). */
-  function advanceDeliveryState(order, d, now, destinationId, moveBaseMs) {
+  function advanceDeliveryState(order, d, now, destination, moveBaseMs) {
     const baseMs = Number(moveBaseMs) > 0 ? Number(moveBaseMs) : MOVE_BASE_MS;
     const prevAt = Number(d.at) || now;
-    ensureDwellState(order, d, destinationId, baseMs);
+    ensureDwellState(order, d, destination, baseMs);
     const dt = Math.max(0, now - prevAt);
     d.at = now;
     if (d.done || d.progress >= 1 - 1e-9) { d.progress = 1; d.done = true; return d.progress; }
@@ -700,25 +835,20 @@
       seen.add(key);
       out.push({ key, a: [a.lat, a.lng], b: [b.lat, b.lng] });
     };
-    const mainHubs = {};
     Object.keys(DOM_CITIES).forEach((k) => {
       const c = DOM_CITIES[k];
       add(c.origin, c.warehouse);
-      add(c.warehouse, c.mainHub);
-      mainHubs[c.mainHub.id] = c.mainHub;
+      MAIN_HUBS.forEach((h) => add(c.warehouse, h));
     });
-    DESTINATIONS.forEach((d) => {
-      Object.keys(mainHubs).forEach((hid) => add(mainHubs[hid], d.hub));
-      add(d.hub, homeNode(d));
-      add(ICN, d.hub);
-    });
+    /* v25: 전국 지역거점 ↔ 광역 메인 허브/공항/아틀리에 간선 구간 (동적 도착지 제외) */
+    MAIN_HUBS.forEach((mh) => REGIONAL_HUBS.forEach((rh) => { if (mh.id !== rh.id) add(mh, rh); }));
+    REGIONAL_HUBS.forEach((rh) => { add(ICN, rh); add(LUX_ATELIER, rh); });
     Object.keys(OVERSEAS).forEach((k) => {
       const c = OVERSEAS[k];
       add(c.origin, c.warehouse);
       add(c.warehouse, c.airport);
     });
     add(LUX_BOUTIQUE, LUX_ATELIER);
-    DESTINATIONS.forEach((d) => add(LUX_ATELIER, d.hub));
     return out;
   }
 
@@ -728,7 +858,10 @@
   const REWARDED_SPEED = 20;
 
   window.DELIVERY = {
-    DESTINATIONS, getDestination,
+    /* v25: 고정 가상 배송지(DESTINATIONS) 제거 — normalizeDestination(등록 배송지)만 사용 */
+    normalizeDestination, getDestination, fallbackCenterFor,
+    REGIONAL_HUBS, MAIN_HUBS, MAIN_HUB_IDS, HUB_MERGE_KM, SIGUNGU_CENTERS, CITY_CENTERS,
+    pickMainHub, nearestRegionalHub,
     DOM_CITIES, CATEGORY_ORIGINS, OVERSEAS, OVERSEAS_KEYS, ICN,
     LUX_BOUTIQUE, LUX_ATELIER,
     OSRM_BASE,

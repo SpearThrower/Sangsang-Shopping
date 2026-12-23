@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v24
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v25
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -112,9 +112,10 @@ python3 -m http.server 8080
 ### 8. 모바일 UX / PWA
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(159장)
 - 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.jpg` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
-- 외부 네트워크 사용은 OSRM 라우팅과 OpenStreetMap 타일만
-- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v24`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
+- 외부 네트워크 사용은 OSRM 라우팅 · OpenStreetMap 타일 · 주소 검색/좌표 확인 시 Daum 우편번호(카카오)와 OpenStreetMap Nominatim뿐
+- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v25`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
 - v24: 하단 **설정** 탭(테마 라이트/다크/기기 설정 자동 · 언어 기기 언어 자동/한국어/English/日本語/Español · 앱 정보/이용약관/개인정보처리방침/오픈소스·라이선스·문의) · `i18n.js` 4개국어 자동 감지·즉시 전환 · `html[data-theme="dark"]` 다크 테마
+- v25: 고정 가상 배송지 제거 · 첫 실행 **배송지 등록** 모달(도로명/우편번호 **Daum Postcode embed** + OpenStreetMap Nominatim 폴백 검색 · 상세주소 · 정확한 좌표 미니맵 확인 · `localStorage.shippingAddress`) · 전국 물류 허브/지역거점 30곳 · 도착지 최근접 지역거점 경유 OSRM 실도로 경로 · 설정 탭 **배송지 관리** · 결제창/주문내역/배송 지도에 입력 주소 표시
 
 ### 9. v10 합법 광고 4종 (Google AdSense · AdMob 체험 시뮬레이터)
 모든 광고는 실제 광고 요청·수익 없이 정책과 UX를 체험하는 **가상 광고 슬롯**이며, 표시광고법·AdSense·AdMob·다크패턴 규제 원칙을 반영했습니다.
@@ -240,10 +241,21 @@ python3 -m http.server 8080
 - **4개국어(i18n.js)**: `window.IS_I18N` 사전(한국어·English·日本語·Español) · `navigator.languages/language` 자동 감지(`en*`→en · `ja*`→ja · `es*`→es · `ko*`→ko · 그 외→ko) · 설정에서 수동 선택 시 `localStorage('imaginary-shopping-lang')` 저장·새로고침 없이 즉시 화면 전환·`document.documentElement.lang` 갱신 · `기기 언어 자동(Auto)` 초기화. 하단 탭·헤더·검색 플레이스홀더·정렬·카테고리·플랫폼명·가격비교/몰 판매/장바구니/결제/주문/배송 추적(정차 대기 중·출발까지)·설정·약관 문구와 화폐 단위(원/KRW/ウォン)가 선택 언어로 바뀝니다(상품명·브랜드 데이터는 한국어 원문 유지).
 - **검증**: `tests/test_app.py` **1,011 checks passed / 0 failed**(v24 73~75 · Playwright 390×844 · 콘솔 error/warning 0) · `tests/test_catalog.py` **96 checks passed / 0 failed** · v24 스크린샷 `83-v24-settings-light.png` · `84-v24-settings-dark-en.png` · `85-v24-main-dark-ja.png` · `86-v24-terms-es.png` · 서비스 워커 캐시 `is-cache-v24`.
 
+
+### 23. v25 고정 가상 배송지 제거 · 첫 실행 배송지 등록 · 실제 주소 검색/상세주소 · 주변 물류센터 실도로 경로
+- **고정 배송지 제거**: `delivery.js`의 `DESTINATIONS`(서울 양천구 우리 집 등 4곳)와 `app.js`의 `destination: 'yangcheon'` 기본값을 삭제했습니다. 주소는 `localStorage('imaginary-shopping-v1')`의 `shippingAddress = { zonecode, roadAddress, jibunAddress, detailAddress, sido, sigungu, lat, lng, updatedAt }`에만 저장됩니다.
+- **첫 실행 배송지 등록 모달**: 저장된 배송지가 없으면 앱을 열 때(직업 선택 다음) `배송지 등록` 모달이 자동으로 뜹니다. `나중에`/닫기로 건너뛸 수 있지만 **주문·결제·배송 추적 진입 전에는 `required` 모드로 다시 띄워 막고**, 저장 후 원래 결제/추적 흐름을 자동 재개합니다. 모달에 `입력한 주소는 이 브라우저의 localStorage에만 저장되며 외부 서버 계정에 저장되지 않습니다. 주소 검색·좌표 확인을 할 때만 주소 문자열이 Daum(카카오) 우편번호 서비스와 OpenStreetMap Nominatim에 전달됩니다.` 고지를 표시합니다.
+- **주소 검색 UI**: 1순위 **Daum Postcode Service** 레이어 임베드(`postcode.embed`, `t1.daumcdn.net` → 실패 시 `t1.kakaocdn.net` 폴백) · 스크립트 로드 실패/차단 환경용 **OpenStreetMap Nominatim** 직접 검색(도로명·지번·동명 → 후보 리스트 선택) · **상세주소(동·호수·층)** 입력란 · 선택 주소의 정확한 좌표를 Nominatim으로 확인해 미니 Leaflet 지도 핀으로 미리보기(실패 시 시·군·구/시·도 대표좌표 폴백 + 안내). 검색 결과 없는 환경에서도 직접 입력으로 정상 동작합니다.
+- **전국 물류 허브 데이터셋**: 서울 강남/강서/동북/서북 · 경기 고양/성남/남부(수원)/화성 · 인천 · 곤지암/대전/옥천(광역 메인 허브) · 세종 · 청주 · 천안 · 원주/춘천/강릉 · 부산 사상/동부 · 대구 · 울산 · 구미/포항 · 창원/김해 · 광주 · 전주 · 순천 · 제주 — 총 30곳의 실제 위경도·명칭.
+- **현실적 경로 자동 편성**: 출고지 → 대형 물류창고 → 출고지↔도착지 우회가 가장 적은 광역 메인 허브(곤지암/대전/옥천) → **도착지 좌표에서 Haversine 최단거리인 지역거점(서브터미널)** → **입력한 정확한 도착지 `[lat, lng]`**. 직전 허브와 8km 미만으로 겹치면(예: 대전 유성구 도착) 중복 경유를 생략합니다. 해외 직배송은 ICN 통관 후 최근접 지역거점을 거치고, 백화점은 화이트글러브 전담 거점을 최근접 거점으로 둡니다. 기존 OSRM 실도로 라우팅과 v23의 0.05× 속도·단계별 랜덤 정차 시간을 그대로 유지합니다.
+- **지도·타임라인 표시**: 도착지 마커 좌표 = 등록 주소 좌표, 타임라인 최종 단계 = `roadAddress + detailAddress`. 지도 아래 주소 스트립과 상태 배지에 입력 주소·주변 물류센터명·광역 메인 허브명을 표시하고, 도착지 핀에 주소·좌표 tooltip/popup을 붙였습니다. 설정 탭 `배송지 관리` 카드, 주문내역 배송지 카드, 단일·장바구니·VIP 결제창에 배송지가 표시되며 언제든 `변경`/`등록`할 수 있습니다.
+- **4개국어·다크 테마**: 배송지 등록/관리·주소 검색·안내 문구를 한국어/English/日本語/Español로 번역하고 `html[data-theme="dark"]`에서 모달·카드·입력·결제창 배송지 행 스타일을 맞췄습니다.
+- **검증**: `tests/test_app.py` **1,048 checks passed / 0 failed**(기존 v1~v24 회귀에는 테스트용 초기 `shippingAddress` fixture 적용 · v25 전용 컨텍스트는 fixture 없이 첫 실행부터 검증 · Playwright 390×844 · 콘솔 error/warning 0) · `tests/test_catalog.py` **96 checks passed / 0 failed** · v25 스크린샷 `87-v25-address-onboarding.png` · `88-v25-address-detail-filled.png` · `89-v25-delivery-busan-route.png` · `90-v25-settings-address-dark.png` · 서비스 워커 `is-cache-v25`.
+
 ## 검증
 
 ```bash
-python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,011 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
+python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,048 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
 python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 96 checks
 python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
@@ -265,6 +277,8 @@ python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 �
 - 서비스 워커 `is-cache-v23` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(82장)
 - v24 추가 검증: 설정 탭 6번째 탭·테마 3종·다크 전환/저장/새로고침 유지/기기 설정 자동(`prefers-color-scheme`)·주요 화면 다크 텍스트 대비 4.5/3.0 · 앱 정보(v24·is-cache-v24·가상 시뮬레이션 안내)·이용약관·개인정보처리방침·라이선스 아코디언 · 언어 ko→en→ja→es 즉시 전환(새로고침 없음)·`html lang`·통화 단위·하단 탭·상세/장바구니/결제창 라벨 · 기기 언어 자동 감지 mock(`ja-JP`→ja · `en-US`→en · `es-ES`→es · `fr-FR`→ko) · SW `is-cache-v24`(i18n.js 포함)
 - 서비스 워커 `is-cache-v24` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(86장)
+- v25 추가 검증: 고정 가상 배송지(`DELIVERY.DESTINATIONS`·`우리 집`·`yangcheon`) 제거 · 첫 실행 배송지 등록 모달 자동 표시·건너뛰기 후 결제 진입 시 `required` 모달로 차단·저장 후 결제 재개 · Daum Postcode embed(iframe) 로드 + Nominatim 도메인 검색 → 후보 선택 → 상세주소 → 좌표 미니맵 → `shippingAddress` 저장·새로고침 유지 · 부산 해운대구(해운대로 620, 35.16298/129.15844 → 부산 동부 물류센터 4.2km) vs 강원 강릉시(경강로 2050, 37.75188/128.89254 → 강원 강릉 물류센터 1.5km) vs 서울 송파구(→ 서울 강남 물류센터) 최단거리 거점 자동 선택·지도 마커 좌표 일치·타임라인 최종 단계 입력 주소·핀 tooltip/popup · 대전 유성구 중복 경유 생략(4단계) · 주문내역/결제창/설정 탭 배송지 표시·변경 · 다크 테마 + English/日本語 주소 모달 · SW `is-cache-v25`
+- 서비스 워커 `is-cache-v25` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(90장)
 
 ## 참고
 

@@ -3583,3 +3583,108 @@ html[data-theme="dark"] .tob-icon { background: #232c3c; }
 html[data-theme="dark"] .mall-title strong span { color: #ff8fa8 !important; }
 html[data-theme="dark"] .speed-btn.speed-locked { background: #2a2213; color: #fcd34d; }
 html[data-theme="dark"] .track-log { color: #fb7185; }
+
+/* ============================================================
+   v25: 배송지 등록·관리 모달 · 도로명/우편번호 검색 · 좌표 미니맵 · 배송지 카드
+   ============================================================ */
+.addr-layer { z-index: 70; }
+.addr-modal {
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: 92%;
+  background: #fff; border-radius: 24px 24px 0 0; display: flex; flex-direction: column;
+  overflow: hidden; transform: translateY(103%); transition: transform .32s cubic-bezier(.2, .86, .25, 1);
+  box-shadow: 0 -14px 44px rgba(15, 23, 42, .28);
+}
+.layer.active .addr-modal { transform: translateY(0); }
+.addr-head { position: relative; padding-right: 56px; }
+.addr-close { position: absolute; right: 14px; top: 6px; }
+.addr-body { padding: 4px 16px 10px; overflow-y: auto; flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; }
+.addr-privacy { margin: 0; padding: 9px 11px; border-radius: 12px; background: #f1f5f9; border: 1px solid #e2e8f0; font-size: 9.5px; line-height: 1.5; color: #475569; font-weight: 600; }
+.addr-required-note { margin: 0; padding: 8px 11px; border-radius: 12px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 10.5px; font-weight: 700; }
+.addr-section { border: 1px solid var(--line); border-radius: 16px; padding: 11px 11px 12px; background: #fff; }
+.addr-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.addr-section-head strong { font-size: 12px; font-weight: 900; color: var(--ink); }
+.addr-section-head small { font-size: 9px; color: var(--muted); font-weight: 600; }
+.addr-search-btn { width: 100%; padding: 12px; border-radius: 13px; border: none; background: linear-gradient(115deg, #ff3d71, #ff7a3d); color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 16px rgba(255, 61, 113, .25); }
+.addr-search-btn:active { transform: scale(.985); }
+.daum-postcode-container { margin-top: 8px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.daum-postcode-container:empty { display: none; }
+.daum-postcode-container.open { height: 390px; }
+.addr-daum-loading { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--muted); font-size: 11px; }
+.addr-fallback { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line); }
+.addr-fallback-label { display: block; font-size: 9.5px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+.addr-fallback-row { display: flex; gap: 6px; }
+.addr-nominatim-input { flex: 1 1 auto; min-width: 0; height: 38px; padding: 0 10px; border-radius: 11px; border: 1.5px solid var(--line); background: #f8fafc; color: var(--ink); font-family: inherit; font-size: 11.5px; font-weight: 600; }
+.addr-fallback-btn { flex: 0 0 auto; padding: 0 12px; height: 38px; border-radius: 11px; border: 1.5px solid var(--accent); background: #fff1f3; color: #be123c; font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+.addr-search-status { margin-top: 7px; font-size: 10px; color: var(--muted); }
+.addr-search-error { margin-top: 7px; font-size: 10px; color: #b91c1c; font-weight: 700; line-height: 1.45; }
+.addr-candidates { margin-top: 7px; display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow-y: auto; }
+.addr-candidate { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 9px 10px; border-radius: 11px; border: 1.5px solid var(--line); background: #f8fafc; cursor: pointer; font-family: inherit; }
+.addr-candidate:active { background: #fff1f3; border-color: var(--accent); }
+.addr-candidate strong { font-size: 11.5px; font-weight: 800; color: var(--ink); }
+.addr-candidate small { font-size: 9px; color: var(--muted); line-height: 1.35; }
+.addr-selected-road { font-size: 13px; font-weight: 900; color: var(--ink); letter-spacing: -.2px; line-height: 1.35; }
+.addr-selected-sub { display: block; margin-top: 2px; font-size: 9.5px; color: var(--muted); font-weight: 600; }
+.addr-detail-label { display: block; margin: 10px 0 4px; font-size: 10px; font-weight: 800; color: var(--ink); }
+.addr-detail-input { width: 100%; height: 40px; padding: 0 11px; border-radius: 11px; border: 1.5px solid var(--line); background: #f8fafc; color: var(--ink); font-family: inherit; font-size: 12px; font-weight: 600; }
+.addr-geocode { margin-top: 8px; font-size: 10px; color: var(--muted); line-height: 1.45; }
+.addr-geocode b { color: var(--ink); font-weight: 800; }
+.addr-geocode[data-status="fallback"] { color: #b45309; font-weight: 700; }
+.addr-geocode[data-status="ok"] { color: #166534; font-weight: 700; }
+.ag-spinner { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #e2e8f0; border-top-color: var(--accent); animation: spin .8s linear infinite; vertical-align: -1px; }
+.addr-preview-map { margin-top: 8px; height: 150px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); z-index: 1; }
+.addr-error { margin: 0; font-size: 10.5px; font-weight: 700; color: #b91c1c; }
+.addr-bottom { padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #f1f5f9; background: #fff; display: flex; gap: 8px; flex: 0 0 auto; }
+.addr-bottom .primary-btn { flex: 1 1 auto; width: auto; padding: 13px; }
+.addr-bottom .primary-btn:disabled { background: #cbd5e1; color: #64748b; box-shadow: none; cursor: not-allowed; }
+.addr-bottom .ghost-btn { flex: 0 0 auto; width: auto; min-width: 84px; padding: 0 16px; border-radius: 16px; }
+
+.settings-address-card .sac-text { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border-radius: 11px; background: #f8fafc; border: 1px solid var(--line); margin-bottom: 8px; }
+.sac-text strong { font-size: 12px; font-weight: 900; color: var(--ink); word-break: keep-all; }
+.sac-text small { font-size: 10px; color: var(--muted); font-weight: 600; }
+.sac-text .sac-meta { font-size: 9px; }
+.sac-empty { margin: 0 0 8px; font-size: 10.5px; color: var(--muted); }
+.sac-edit-btn, .oac-edit-btn, .pa-edit { flex: 0 0 auto; padding: 7px 10px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-family: inherit; font-size: 10px; font-weight: 800; cursor: pointer; }
+.orders-address-card { align-items: flex-start; }
+.oac-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.oac-road { font-size: 11.5px; font-weight: 900; color: var(--ink); word-break: keep-all; }
+.oac-detail, .oac-meta { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+.oac-empty { font-size: 10px; color: var(--muted); }
+
+.pay-address { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 9px 10px; border-radius: 13px; background: #f8fafc; border: 1px solid var(--line); }
+.pay-address .pa-icon { flex: 0 0 auto; font-size: 15px; }
+.pay-address .pa-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pa-label { font-size: 8.5px; font-weight: 800; color: var(--muted); letter-spacing: .2px; }
+.pa-body strong { font-size: 11.5px; font-weight: 900; color: var(--ink); word-break: keep-all; }
+.pa-body small { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+.pay-address-empty .pa-body strong { font-size: 11px; }
+
+.track-address-strip { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: #fff; border: 1px solid rgba(17, 24, 39, .06); font-size: 10px; line-height: 1.4; color: #475569; font-weight: 600; }
+.track-address-strip b { color: var(--ink); font-weight: 800; }
+.track-tip { font-family: inherit; font-size: 10px; font-weight: 700; border-radius: 8px; }
+.track-tip-home { text-align: center; }
+
+/* v25 다크 테마 */
+html[data-theme="dark"] .addr-modal { background: #131923; box-shadow: 0 -14px 46px rgba(0, 0, 0, .6); }
+html[data-theme="dark"] .addr-section { background: var(--card); border-color: #2a3342; }
+html[data-theme="dark"] .addr-privacy { background: #1a2130; border-color: #2a3342; color: #cbd5e1; }
+html[data-theme="dark"] .addr-required-note { background: #2a2213; border-color: #b45309; color: #fcd34d; }
+html[data-theme="dark"] .addr-section-head strong, html[data-theme="dark"] .addr-selected-road, html[data-theme="dark"] .addr-detail-label { color: var(--ink); }
+html[data-theme="dark"] .addr-section-head small, html[data-theme="dark"] .addr-fallback-label, html[data-theme="dark"] .addr-selected-sub { color: var(--muted); }
+html[data-theme="dark"] .addr-nominatim-input, html[data-theme="dark"] .addr-detail-input { background: #1a2130; border-color: #3a465a; color: var(--ink); }
+html[data-theme="dark"] .addr-nominatim-input::placeholder, html[data-theme="dark"] .addr-detail-input::placeholder { color: #7f8a9c; }
+html[data-theme="dark"] .addr-fallback-btn { background: #2a1721; border-color: var(--accent); color: #fb7185; }
+html[data-theme="dark"] .addr-candidate { background: #1a2130; border-color: #2a3342; }
+html[data-theme="dark"] .addr-candidate strong { color: var(--ink); }
+html[data-theme="dark"] .addr-candidate small { color: var(--muted); }
+html[data-theme="dark"] .addr-bottom { background: #131923; border-top-color: rgba(255, 255, 255, .08); }
+html[data-theme="dark"] .addr-bottom .primary-btn:disabled { background: #232c3c; color: #808b9c; }
+html[data-theme="dark"] .addr-geocode[data-status="ok"] { color: #6ee7b7; }
+html[data-theme="dark"] .addr-geocode[data-status="fallback"] { color: #fcd34d; }
+html[data-theme="dark"] .addr-geocode b { color: var(--ink); }
+html[data-theme="dark"] .daum-postcode-container { border-color: #2a3342; }
+html[data-theme="dark"] .pay-address, html[data-theme="dark"] .settings-address-card .sac-text { background: #1a2130; border-color: #2a3342; }
+html[data-theme="dark"] .pay-address strong, html[data-theme="dark"] .sac-text strong, html[data-theme="dark"] .oac-road { color: var(--ink); }
+html[data-theme="dark"] .pa-edit, html[data-theme="dark"] .oac-edit-btn, html[data-theme="dark"] .sac-edit-btn { background: #232c3c; border-color: #3a465a; color: #e2e8f0; }
+html[data-theme="dark"] .track-address-strip { background: var(--card); border-color: rgba(255, 255, 255, .08); color: var(--muted); }
+html[data-theme="dark"] .track-address-strip b { color: var(--ink); }
+html[data-theme="dark"] .track-tip { background: #1a2130; border-color: #3a465a; color: #e2e8f0; }
