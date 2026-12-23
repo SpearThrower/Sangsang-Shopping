@@ -6,7 +6,13 @@
   'use strict';
 
   const num = (v) => Number(v).toLocaleString('ko-KR');
-  const won = (v) => `${num(Math.round(v))}원`;
+  /* v24: 선택 언어에 맞춰 화폐 단위 표기 (ko 원 · en/es KRW · ja ウォン) */
+  const won = (v) => {
+    const L = (typeof window !== 'undefined' && window.IS_I18N && window.IS_I18N.getLang) ? window.IS_I18N.getLang() : 'ko';
+    if (L === 'en' || L === 'es') return `${num(Math.round(v))} KRW`;
+    if (L === 'ja') return `${num(Math.round(v))}ウォン`;
+    return `${num(Math.round(v))}원`;
+  };
   const r100 = (v) => Math.max(100, Math.round(v / 100) * 100);
 
   /* ---------- 카탈로그 데이터 상태 (원본: catalog.json — 실패 시 내장 FALLBACK_CATALOG 사용) ---------- */

@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v23
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v24
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -113,7 +113,8 @@ python3 -m http.server 8080
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(159장)
 - 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.jpg` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
 - 외부 네트워크 사용은 OSRM 라우팅과 OpenStreetMap 타일만
-- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v23`(앱 셸·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
+- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v24`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
+- v24: 하단 **설정** 탭(테마 라이트/다크/기기 설정 자동 · 언어 기기 언어 자동/한국어/English/日本語/Español · 앱 정보/이용약관/개인정보처리방침/오픈소스·라이선스·문의) · `i18n.js` 4개국어 자동 감지·즉시 전환 · `html[data-theme="dark"]` 다크 테마
 
 ### 9. v10 합법 광고 4종 (Google AdSense · AdMob 체험 시뮬레이터)
 모든 광고는 실제 광고 요청·수익 없이 정책과 UX를 체험하는 **가상 광고 슬롯**이며, 표시광고법·AdSense·AdMob·다크패턴 규제 원칙을 반영했습니다.
@@ -232,15 +233,22 @@ python3 -m http.server 8080
 - **`meta`**: `catalogVersion` → `v23` · `updatedBy` → `handoff-v23`(updatedAt 2026-12-23 유지). 서비스 워커 캐시 `is-cache-v23`.
 - **검증**: `tests/test_app.py` **956 checks passed / 0 failed**(Playwright 390×844 · 콘솔 error/warning 0 · 대형 회귀를 두 프로세스로 나눠 실행하는 `IS_TEST_SPLIT_PART=1→2` 옵션으로 확인한 합산 결과, 기본값은 한 번에 전체 실행) · `tests/test_catalog.py` **93 checks passed / 0 failed** · v23 스크린샷 `80-v23-compare-prices.png` · `81-v23-mall-price-match.png` · `82-v23-delivery-dwell.png`.
 
+### 22. v24 설정 탭 · 다크 테마 · 앱 정보/약관 · 4개국어(한국어/English/日本語/Español)
+- **설정 탭**: 하단 내비게이션에 톱니바퀴 `설정` 6번째 탭 추가(`view-settings`, `data-testid="settings-screen"`). 테마(라이트/다크/기기 설정 자동) · 언어(기기 언어 자동 + 한국어/English/日本語/Español) · 앱 정보/이용약관/개인정보처리방침/오픈소스·라이선스·문의 아코디언.
+- **다크 테마**: `styles.css` `html[data-theme="dark"]` 오버라이드(헤더·하단 내비·카드·가격비교·몰 판매·장바구니·결제창·주문/배송 추적·설정·모달·럭셔리 백화점까지). 라이트/다크/기기 설정 자동(`prefers-color-scheme`) 지원, `imaginary-shopping-v1`에 `theme` 저장·새로고침 유지, 첫 페인트 전 테마 적용 스크립트로 깜빡임 방지. 주요 화면 텍스트 대비 기준(4.5/3.0) 충족.
+- **앱 정보 · 약관**: 앱 이름(상상 쇼핑 / Sangsang Shopping) · 버전 `v24` · 캐시 `is-cache-v24` · 100% 가상 쇼핑 시뮬레이션/실제 금전 결제·배송 없음 안내 · 이용약관 7조 · 개인정보처리방침(localStorage만 저장·외부 서버 전송 없음·파기 방법) · Pretendard/Leaflet/OSM 라이선스 및 GitHub 저장소 Issues 문의.
+- **4개국어(i18n.js)**: `window.IS_I18N` 사전(한국어·English·日本語·Español) · `navigator.languages/language` 자동 감지(`en*`→en · `ja*`→ja · `es*`→es · `ko*`→ko · 그 외→ko) · 설정에서 수동 선택 시 `localStorage('imaginary-shopping-lang')` 저장·새로고침 없이 즉시 화면 전환·`document.documentElement.lang` 갱신 · `기기 언어 자동(Auto)` 초기화. 하단 탭·헤더·검색 플레이스홀더·정렬·카테고리·플랫폼명·가격비교/몰 판매/장바구니/결제/주문/배송 추적(정차 대기 중·출발까지)·설정·약관 문구와 화폐 단위(원/KRW/ウォン)가 선택 언어로 바뀝니다(상품명·브랜드 데이터는 한국어 원문 유지).
+- **검증**: `tests/test_app.py` **1,011 checks passed / 0 failed**(v24 73~75 · Playwright 390×844 · 콘솔 error/warning 0) · `tests/test_catalog.py` **96 checks passed / 0 failed** · v24 스크린샷 `83-v24-settings-light.png` · `84-v24-settings-dark-en.png` · `85-v24-main-dark-ja.png` · `86-v24-terms-es.png` · 서비스 워커 캐시 `is-cache-v24`.
+
 ## 검증
 
 ```bash
-python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 956 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
-python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 93 checks
+python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,011 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
+python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 96 checks
 python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
 
-- Playwright 390×844(2x)에서 온보딩 · 5탭 내비게이션 · 포털↔몰 독립 사이트 전환 · 몰별 상이한 상품란 레이아웃(쿠빵 1열 리스트/초록장터 2열/12번지 타임딜/옷신사 3:4 룩북/알리바나 3열 타일/번개전자 1열 스펙 비교) · 데이터 불변식(입점 분포·80% 옷신사 단독·50% 번개전자 단독·100% 백화점 단독·전 브랜드 1카테고리 원칙·백화점 패션 하우스 식품 0건/산도메니코 식품 전용/방앤올슨 오디오 전용·생성 브랜드 카테고리 전용 풀·배달비·월별 쿠폰) · 109장 사진 로드 · 몰별 독립 판매량과 실시간 랭킹 변경(수동 갱신·5초 자동 갱신·모달 열림 보류) · 가상 리뷰/별점 표시·작성·저장 및 몰별 차이 · 백화점 카드/상세 리뷰·별점 0건 · 월간 이벤트/블프 쿠폰 · 이벤트 페이지 쿠폰 발급 → 상세 적용 · 브랜드관 10곳(패션 4·고메 5·테크 1)과 취급 카테고리 표시 · 장바구니 분리/수량/합산 결제 · 배달비 계산 · 국내/해외 배송 지도 · 영속성까지 자동 검증
+- Playwright 390×844(2x)에서 온보딩 · 6탭 내비게이션 · 포털↔몰 독립 사이트 전환 · 몰별 상이한 상품란 레이아웃(쿠빵 1열 리스트/초록장터 2열/12번지 타임딜/옷신사 3:4 룩북/알리바나 3열 타일/번개전자 1열 스펙 비교) · 데이터 불변식(입점 분포·80% 옷신사 단독·50% 번개전자 단독·100% 백화점 단독·전 브랜드 1카테고리 원칙·백화점 패션 하우스 식품 0건/산도메니코 식품 전용/방앤올슨 오디오 전용·생성 브랜드 카테고리 전용 풀·배달비·월별 쿠폰) · 109장 사진 로드 · 몰별 독립 판매량과 실시간 랭킹 변경(수동 갱신·5초 자동 갱신·모달 열림 보류) · 가상 리뷰/별점 표시·작성·저장 및 몰별 차이 · 백화점 카드/상세 리뷰·별점 0건 · 월간 이벤트/블프 쿠폰 · 이벤트 페이지 쿠폰 발급 → 상세 적용 · 브랜드관 10곳(패션 4·고메 5·테크 1)과 취급 카테고리 표시 · 장바구니 분리/수량/합산 결제 · 배달비 계산 · 국내/해외 배송 지도 · 영속성까지 자동 검증
 - v10 추가 검증: 인피드 광고 15px+ AD 배지·AdChoices·여백 비클릭·제목/CTA 클릭 · 검색 최상단 스폰서 1칸 · 하단 배너 52px·안전 간격 16px+·닫기 세션 유지 · 보상형 플레이어 모달(사전 고지·중단 시 보상 없음)과 3곳 해금(비밀 15% 쿠폰·+500,000원 적립/내역·20배속) · 전면 광고 180초 쿨타임·우측 상단 닫기 (X)
 - v11 추가 검증: 전 플랫폼×12개월 쿠폰 감사(정률 5·7·10·12·15% · 모든 정률 쿠폰 maxDiscount/minOrder · 정액 2~10천원 · 6종 슬롯) · 상세 수동 선택 기본 미적용/슬롯 교체/`maxDiscount` 클램핑(109,000×12% 13,080→10,000원)/최대 조합 피드백·달성 배지 · 브랜드·카테고리·최소금액 차단 사유 표시 · 장바구니 상품 행 쿠폰 패널 발급 즉시 반영·라인 할인·합계·배달비(할인 전 기준)·최종금액 실시간 갱신 · 장바구니↔이벤트 페이지 왕복 동기화 · 수량 변경 재계산 · `is-cache-v11`
 - v12 추가 검증: 109종 전 상품 `detailImg` 규칙·파일 존재·700px 폭 세로형(1500~2250px)·용량 13.7MB · `GEN_ITEMS` 50종 매칭 · 10개 카테고리(옷신사 패션·리빙·번개전자·테크·식품·광고·백화점 패션·고메·향수·방앤올슨) 상세 모달에서 `naturalWidth=700` 로드·모달 폭 꽉 채움(390px·가로 넘침 0) · 생성 상품 매칭 · SW `is-cache-v12` 상세 이미지 런타임 캐시
@@ -255,6 +263,8 @@ python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 �
 - v22 추가 검증(요약): 전 상품 159종 `gallery` 2번째 슬라이드가 `assets/gallery/{id}_life.jpg`(불일치 0) · `_detail.jpg` 참조 0건 · `assets/gallery/` 173장 · 전 상품 갤러리 332개 URL 720×720 로드 · p72·elec13·lux_food5·lux1 `2 / 2` 슬라이드 이동 · SW `is-cache-v22` 갤러리 이미지 173장 캐시
 - v23 추가 검증: 상품 25종(일반·전자·단독·무료/유료배송·색상 보유 포함) · 몰 행 63개 · 결제창 63건에서 카드 ↔ 가격비교 몰별 행(판매가·최대할인가·배송비·최종 결제가) ↔ 몰 판매 페이지 상단·하단 결제 바 ↔ 결제창 금액이 1원 단위 일치(불일치 0) · 장바구니 6종 라인 금액 일치 · 쿠폰 발급 후 최대 조합(기본+중복+카드+몰 전용) == 최대할인가 84,000원 · 색상 선택 후 금액 불변 · 배송 추적 1x 주행 진행률 0.6초=0.001(기존 0.02의 0.05배) · 주문 60건 정차 시간 범위·결정적 랜덤 배정 · 정차 중 차량 정지·남은 시간 카운트다운·새로고침 유지·정차 종료 후 자동 출발 · 동적 상세 캔버스 브랜드 엠블럼/무드 밴드 픽셀 확인 · SW `is-cache-v23`(누적 361항목 · 사진 159 · 상세 159)
 - 서비스 워커 `is-cache-v23` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(82장)
+- v24 추가 검증: 설정 탭 6번째 탭·테마 3종·다크 전환/저장/새로고침 유지/기기 설정 자동(`prefers-color-scheme`)·주요 화면 다크 텍스트 대비 4.5/3.0 · 앱 정보(v24·is-cache-v24·가상 시뮬레이션 안내)·이용약관·개인정보처리방침·라이선스 아코디언 · 언어 ko→en→ja→es 즉시 전환(새로고침 없음)·`html lang`·통화 단위·하단 탭·상세/장바구니/결제창 라벨 · 기기 언어 자동 감지 mock(`ja-JP`→ja · `en-US`→en · `es-ES`→es · `fr-FR`→ko) · SW `is-cache-v24`(i18n.js 포함)
+- 서비스 워커 `is-cache-v24` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(86장)
 
 ## 참고
 

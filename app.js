@@ -38,6 +38,34 @@
   }
   const DELIVERY = window.DELIVERY;
 
+  /* v24: 4개국어(한국어·English·日本語·Español) UI 문구 헬퍼 */
+  const I18N = window.IS_I18N;
+  function t(key, vars, fallback) {
+    if (I18N && I18N.t) return I18N.t(key, vars, fallback);
+    return fallback !== undefined ? fallback : key;
+  }
+  function curLang() { return (I18N && I18N.getLang) ? I18N.getLang() : 'ko'; }
+  function platformName(pid) {
+    if (I18N && I18N.platformName) return I18N.platformName(pid);
+    return (PLATFORMS[pid] && PLATFORMS[pid].name) || pid;
+  }
+  function catLabel(c) { return t('cat.' + c, null, c); }
+  /* v24: 정차 남은 시간 표기 — 선택 언어 단위(ko 시간/분/초 · en h/m/s · ja 時間/分/秒 · es h/min/s) */
+  function fmtDwellRemain(sec) {
+    const s = Math.max(0, Math.ceil(Number(sec) || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const ss = s % 60;
+    if (curLang() === 'ko') {
+      if (h > 0) return `${h}시간 ${m}분`;
+      if (m > 0) return `${m}분 ${ss}초`;
+      return `${ss}초`;
+    }
+    if (h > 0) return `${h}${t('time.hour')} ${m}${t('time.minute')}`;
+    if (m > 0) return `${m}${t('time.minute')} ${ss}${t('time.second')}`;
+    return `${ss}${t('time.second')}`;
+  }
+
   const STORAGE_KEY = 'imaginary-shopping-v1';
   const CATEGORIES = ['전체', '테크', '패션', '식품', '리빙', '가전'];
   const ORDER_STAGES = [
@@ -104,7 +132,10 @@
     detailCouponsOpen: false,
     cartInfoOpen: false,
     /* v21: 상품별 선택 색상(색상 바리에이션 스와치) */
-    colorPick: {}
+    colorPick: {},
+    /* v24: 다크 테마(light·dark·system) · 설정 탭 아코디언 열림 상태 */
+    theme: 'light',
+    settingsOpen: { info: true }
   };
 
   let app, mainEl, headerEl, navEl, overlayRoot, toastRoot;
@@ -184,6 +215,7 @@
       state.reviewLogs = Array.isArray(saved.reviewLogs) ? saved.reviewLogs.slice(0, 90) : [];
       state.reviewDay = (typeof saved.reviewDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(saved.reviewDay)) ? saved.reviewDay : null;
       state.colorPick = saved.colorPick && typeof saved.colorPick === 'object' && !Array.isArray(saved.colorPick) ? saved.colorPick : {};
+      state.theme = (saved.theme === 'dark' || saved.theme === 'system' || saved.theme === 'light') ? saved.theme : 'light';
       /* v15: 실시간 판매량 상태와 포털 순위를 저장값에서 복원(새로고침 시 경과 틱만큼 이어서 증가) */
       if (saved.sales && typeof saved.sales === 'object') {
         if (saved.sales.malls && typeof saved.sales.malls === 'object' && !Array.isArray(saved.sales.malls)) salesState.malls = saved.sales.malls;
@@ -266,6 +298,7 @@
         reviewLogs: state.reviewLogs,
         reviewDay: state.reviewDay,
         colorPick: state.colorPick,
+        theme: state.theme,
         sales: {
           malls: salesState.malls,
           updatedAt: salesState.updatedAt,
@@ -541,12 +574,12 @@
     const isLux = !!opts.luxury;
     return `<section class="detail-desc${isLux ? ' luxury-detail-desc' : ''}" data-testid="detail-desc" data-product-id="${product.id}" data-src="${src}">
       <div class="detail-desc-head">
-        <h2>상품 상세 설명</h2>
+        <h2>${t('detail.descTitle')}</h2>
         <span class="detail-desc-badge" data-testid="detail-desc-badge">${isLux ? 'MAISON SANGSANG · ATELIER DETAIL' : 'DETAIL PAGE'}</span>
       </div>
-      <p class="detail-desc-sub">실제 상품 사진으로 만든 카테고리별 상세페이지 · 아래로 내리면 전체 내용을 볼 수 있어요</p>
+      <p class="detail-desc-sub">${t('detail.descSub')}</p>
       <figure class="detail-desc-frame" data-testid="detail-desc-frame">
-        <img src="${src}" alt="${escHtml(product.name)} 상품 상세 설명" loading="lazy" decoding="async" data-testid="detail-desc-img">
+        <img src="${src}" alt="${escHtml(t('detail.descAlt', { name: product.name }))}" loading="lazy" decoding="async" data-testid="detail-desc-img">
       </figure>
     </section>`;
   }
@@ -1160,10 +1193,10 @@
   }
   /* v17: 우측 상단 컴팩트 정렬 드롭다운 — 버튼 클릭 시 6가지 조합(판매량/리뷰 수/가격 × 높은순/낮은순) 팝오버 */
   const SORT_KEY_LABEL = { sales: '판매량', reviews: '리뷰 수', price: '가격' };
-  function sortDirLabel(d) { return d === 'asc' ? '낮은순' : '높은순'; }
+  function sortDirLabel(d) { return d === 'asc' ? t('sort.asc') : t('sort.desc'); }
   function sortSummaryLabel() {
     const k = SORT_KEY_LABEL[state.sortKey] ? state.sortKey : 'sales';
-    return `${SORT_KEY_LABEL[k]} ${sortDirLabel(state.sortDir)}`;
+    return `${t('sort.' + k)} ${sortDirLabel(state.sortDir)}`;
   }
   function closeSortPopovers() {
     document.querySelectorAll('.sort-dropdown .sort-popover').forEach((p) => p.setAttribute('hidden', ''));
@@ -1174,16 +1207,16 @@
     const k = state.sortKey;
     const d = state.sortDir;
     const opt = (key, dir, label) => `<button type="button" class="sort-option ${k === key && d === dir ? 'active' : ''}" role="menuitemradio" aria-checked="${k === key && d === dir}" data-action="pick-sort" data-sort-key="${key}" data-sort-dir="${dir}" data-testid="sort-option-${key}-${dir}">${label}</button>`;
-    return `<div class="sort-dropdown" data-testid="sort-controls" data-sort-key="${k}" data-sort-dir="${d}" role="group" aria-label="상품 정렬">
+    return `<div class="sort-dropdown" data-testid="sort-controls" data-sort-key="${k}" data-sort-dir="${d}" role="group" aria-label="${t('sort.aria')}">
       <button type="button" class="sort-toggle" data-action="toggle-sort-popover" data-testid="sort-toggle" aria-haspopup="menu" aria-expanded="false"><span data-testid="sort-toggle-label">${sortSummaryLabel()}</span><span class="sort-caret">▾</span></button>
-      <div class="sort-popover" data-testid="sort-popover" role="menu" aria-label="정렬 기준 선택" hidden>
-        <div class="sort-pop-title">정렬 기준</div>
-        ${opt('sales', 'desc', '판매량 높은순')}
-        ${opt('sales', 'asc', '판매량 낮은순')}
-        ${opt('reviews', 'desc', '리뷰 수 높은순')}
-        ${opt('reviews', 'asc', '리뷰 수 낮은순')}
-        ${opt('price', 'desc', '가격 높은순')}
-        ${opt('price', 'asc', '가격 낮은순')}
+      <div class="sort-popover" data-testid="sort-popover" role="menu" aria-label="${t('sort.popAria')}" hidden>
+        <div class="sort-pop-title">${t('sort.title')}</div>
+        ${opt('sales', 'desc', t('sort.sales.desc'))}
+        ${opt('sales', 'asc', t('sort.sales.asc'))}
+        ${opt('reviews', 'desc', t('sort.reviews.desc'))}
+        ${opt('reviews', 'asc', t('sort.reviews.asc'))}
+        ${opt('price', 'desc', t('sort.price.desc'))}
+        ${opt('price', 'asc', t('sort.price.asc'))}
       </div>
     </div>`;
   }
@@ -1443,7 +1476,7 @@
   }
   function reviewStarsHtml(rating) {
     const r = Math.round(Number(rating) || 0);
-    return `<span class="rv-stars" aria-label="${r}점">${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= r ? 'on' : 'off'}">★</span>`).join('')}</span>`;
+    return `<span class="rv-stars" aria-label="${t('review.starN', { n: r })}">${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= r ? 'on' : 'off'}">★</span>`).join('')}</span>`;
   }
   function reviewSectionHtml(product, offer) {
     const pid = offer.pid;
@@ -1452,23 +1485,23 @@
     const p = PLATFORMS[pid];
     const draft = Math.max(1, Math.min(5, Number(state.reviewDraftRating) || 5));
     const items = rs.reviews.map((r) => `<article class="review-item ${r.mine ? 'mine' : ''}" data-testid="review-item" data-rating="${r.rating}" data-mine="${r.mine ? 'true' : 'false'}">
-        <div class="rv-head"><span class="rv-avatar" style="background:${r.mine ? '#ff3d71' : p.soft};color:${r.mine ? '#fff' : p.dark}">${r.mine ? '나' : r.author.charAt(0)}</span><span class="rv-author">${r.author}${r.mine ? ' <em data-testid="review-mine-badge">내가 쓴 리뷰</em>' : ''}</span><span class="rv-date">${r.date}</span></div>
-        <div class="rv-sub"><span class="rv-badge" data-testid="review-mall-badge" style="background:${p.soft};color:${p.dark}">${p.name} 구매</span>${reviewStarsHtml(r.rating)}${r.photo ? '<span class="rv-photo-badge" data-testid="review-photo-badge">📷 포토리뷰</span>' : ''}${r.verified ? '<span class="rv-verified">구매확정</span>' : ''}</div>
+        <div class="rv-head"><span class="rv-avatar" style="background:${r.mine ? '#ff3d71' : p.soft};color:${r.mine ? '#fff' : p.dark}">${r.mine ? t('detail.me').charAt(0) : r.author.charAt(0)}</span><span class="rv-author">${r.author}${r.mine ? ` <em data-testid="review-mine-badge">${t('review.myBadge')}</em>` : ''}</span><span class="rv-date">${r.date}</span></div>
+        <div class="rv-sub"><span class="rv-badge" data-testid="review-mall-badge" style="background:${p.soft};color:${p.dark}">${t('review.mallBuy', { name: platformName(pid) })}</span>${reviewStarsHtml(r.rating)}${r.photo ? `<span class="rv-photo-badge" data-testid="review-photo-badge">${t('review.photo')}</span>` : ''}${r.verified ? `<span class="rv-verified">${t('review.verified')}</span>` : ''}</div>
         <p class="rv-text">${r.text}</p>
-        <div class="rv-foot"><span data-testid="review-helpful">👍 도움돼요 ${num(r.helpful)}</span></div>
+        <div class="rv-foot"><span data-testid="review-helpful">${t('review.helpful', { n: num(r.helpful) })}</span></div>
       </article>`).join('');
     return `<section class="review-section" data-testid="review-section" data-pid="${pid}" data-product-id="${product.id}">
-      <div class="review-head"><h2>⭐ 상품 리뷰</h2><span class="review-mall-pill" data-testid="review-mall-pill" style="background:${p.soft};color:${p.dark}">${p.name} 리뷰</span><span class="review-count" data-testid="review-count">총 ${num(rs.count)}개</span></div>
+      <div class="review-head"><h2>${t('review.title')}</h2><span class="review-mall-pill" data-testid="review-mall-pill" style="background:${p.soft};color:${p.dark}">${t('review.mallPill', { name: platformName(pid) })}</span><span class="review-count" data-testid="review-count">${t('detail.reviewTotal', { n: num(rs.count) })}</span></div>
       <div class="review-summary" data-testid="review-summary">
-        <div class="review-avg" data-testid="review-avg"><strong>${rs.avg.toFixed(1)}</strong><span>★</span><small>5점 만점<br>별점 평균</small></div>
-        <div class="review-bars" data-testid="review-dist">${rs.dist.map((d) => `<div class="rb-row" data-testid="review-dist-row" data-star="${d.star}" data-pct="${d.pct}"><span class="rb-star">${d.star}점</span><div class="rb-track"><i style="width:${d.pct}%"></i></div><span class="rb-pct">${d.pct}%</span></div>`).join('')}</div>
+        <div class="review-avg" data-testid="review-avg"><strong>${rs.avg.toFixed(1)}</strong><span>★</span><small>${t('review.avgLabel')}</small></div>
+        <div class="review-bars" data-testid="review-dist">${rs.dist.map((d) => `<div class="rb-row" data-testid="review-dist-row" data-star="${d.star}" data-pct="${d.pct}"><span class="rb-star">${t('review.starN', { n: d.star })}</span><div class="rb-track"><i style="width:${d.pct}%"></i></div><span class="rb-pct">${d.pct}%</span></div>`).join('')}</div>
       </div>
       <div class="review-list" data-testid="review-list">${items}</div>
       <div class="review-write" data-testid="review-form">
-        <div class="rw-title">✏️ ${p.name} 상품 리뷰 작성</div>
-        <div class="rw-stars" data-testid="review-star-picker" data-selected="${draft}">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="rw-star ${i <= draft ? 'active' : ''}" data-action="pick-review-star" data-star="${i}" data-testid="review-star" aria-label="${i}점">★</button>`).join('')}<span class="rw-star-label" data-testid="review-star-label">${draft}점</span></div>
-        <div class="rw-input-row"><input type="text" class="rw-input" data-testid="review-input" maxlength="60" placeholder="한 줄 리뷰를 남겨 보세요 (최대 60자)"><button type="button" class="rw-submit" data-action="submit-review" data-testid="review-submit">등록</button></div>
-        <small class="rw-note">작성한 리뷰는 이 브라우저(localStorage)에 저장되고 ${p.name} 별점에 바로 반영돼요. 가상 리뷰와 함께 상품 상세에만 표시됩니다.</small>
+        <div class="rw-title">${t('review.writeTitle', { name: platformName(pid) })}</div>
+        <div class="rw-stars" data-testid="review-star-picker" data-selected="${draft}">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="rw-star ${i <= draft ? 'active' : ''}" data-action="pick-review-star" data-star="${i}" data-testid="review-star" aria-label="${t('review.starN', { n: i })}">★</button>`).join('')}<span class="rw-star-label" data-testid="review-star-label">${t('review.starN', { n: draft })}</span></div>
+        <div class="rw-input-row"><input type="text" class="rw-input" data-testid="review-input" maxlength="60" placeholder="${t('review.placeholder')}"><button type="button" class="rw-submit" data-action="submit-review" data-testid="review-submit">${t('review.submit')}</button></div>
+        <small class="rw-note">${t('review.note', { name: platformName(pid) })}</small>
       </div>
     </section>`;
   }
@@ -1500,7 +1533,7 @@
     if (!product || !offer || offer.pid === 'dept') return;
     const input = document.querySelector('#review-root [data-testid="review-input"]');
     const text = input ? String(input.value || '').trim() : '';
-    if (!text) { toast('리뷰 내용을 한 줄 입력해 주세요', 'info'); return; }
+    if (!text) { toast(t('review.emptyToast'), 'info'); return; }
     const rating = Math.max(1, Math.min(5, Number(state.reviewDraftRating) || 5));
     const key = `${offer.pid}|${product.id}`;
     if (!state.userReviews[key]) state.userReviews[key] = [];
@@ -1512,24 +1545,24 @@
     const scoreEl = document.querySelector('[data-testid="detail-rating-score"]');
     const countEl = document.querySelector('[data-testid="detail-rating-count"]');
     if (scoreEl && rs) scoreEl.textContent = `★ ${rs.avg.toFixed(1)}`;
-    if (countEl && rs) countEl.textContent = `${num(rs.count)}건 리뷰`;
-    toast(`⭐ ${PLATFORMS[offer.pid].name} 리뷰 등록 완료!`, 'success');
+    if (countEl && rs) countEl.textContent = t('detail.reviewCount', { n: num(rs.count) });
+    toast(t('review.submitToast', { name: platformName(offer.pid) }), 'success');
   }
 
   /* ---------- 쇼핑몰별 독립 헤더·내비게이션 ---------- */
   function portalHeaderHtml(showGenerate = false) {
     return `
-      <button class="brand" data-action="go-shop" aria-label="상상 쇼핑 홈">
+      <button class="brand" data-action="go-shop" aria-label="${t('app.homeAria')}">
         <span class="brand-mark">${brandMarkSvg()}</span>
         <span class="brand-text">
-          <span class="brand-title">상상 쇼핑</span>
-          <span class="brand-sub">가상 멀티플랫폼</span>
+          <span class="brand-title">${t('app.name')}</span>
+          <span class="brand-sub">${t('app.subtitle')}</span>
         </span>
       </button>
       <div class="header-right">
-        ${showGenerate ? `<button type="button" class="header-generate-btn" data-action="generate" data-testid="generate-btn" aria-label="새 가상 브랜드·신상 생성" title="새 가상 브랜드·신상 생성">✨</button>` : ''}
+        ${showGenerate ? `<button type="button" class="header-generate-btn" data-action="generate" data-testid="generate-btn" aria-label="${t('header.generateAria')}" title="${t('header.generateAria')}">✨</button>` : ''}
         <button class="wallet-chip" data-action="go-wallet" data-testid="wallet-chip">
-          <span class="wallet-chip-label">상상페이 잔액</span>
+          <span class="wallet-chip-label">${t('header.walletBalance')}</span>
           <span class="wallet-chip-balance" data-testid="header-balance">${won(state.balance)}</span>
         </button>
       </div>`;
@@ -1537,16 +1570,16 @@
   function mallHeaderHtml(pid) {
     const p = PLATFORMS[pid];
     return `<div class="mall-header-inner" data-testid="mall-header" data-platform="${pid}">
-      <button type="button" class="mall-portal-back" data-action="back-to-portal" data-testid="back-to-portal" aria-label="상상 포털로 돌아가기">← 상상 포털</button>
+      <button type="button" class="mall-portal-back" data-action="back-to-portal" data-testid="back-to-portal" aria-label="${t('header.backPortalAria')}">${t('header.backPortal')}</button>
       <span class="mall-header-brand" data-testid="mall-brand">
         <span class="mall-logo">${platformLogoSvg(pid, 28)}</span>
         <span class="mall-names">
-          <strong class="mall-name" data-testid="mall-name">${p.emoji} ${p.name}</strong>
+          <strong class="mall-name" data-testid="mall-name">${p.emoji} ${platformName(pid)}</strong>
           <small class="mall-en">${p.en}</small>
         </span>
       </span>
-      <button type="button" class="wallet-chip mall-wallet-chip" data-action="go-wallet" data-testid="mall-wallet-chip" aria-label="상상페이 잔액">
-        <span class="wallet-chip-label">상상페이</span>
+      <button type="button" class="wallet-chip mall-wallet-chip" data-action="go-wallet" data-testid="mall-wallet-chip" aria-label="${t('header.walletBalance')}">
+        <span class="wallet-chip-label">${t('header.sangsangpay')}</span>
         <span class="wallet-chip-balance" data-testid="header-balance">${won(state.balance)}</span>
       </button>
     </div>`;
@@ -1566,15 +1599,15 @@
     const searchVal = state.search && state.search.pid === pid ? escHtml(state.search.query) : '';
     let search = '';
     if (pid === 'nava') {
-      search = `<div class="nava-search mall-searchbar" data-testid="nava-search" data-search-pid="${pid}" role="search"><span class="ns-ico">🔎</span><input class="ns-input" type="text" value="${searchVal}" placeholder="초록장터에서 검색하면 다 나와요" aria-label="초록장터 검색"><button type="button" class="ns-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">검색</button></div>`;
+      search = `<div class="nava-search mall-searchbar" data-testid="nava-search" data-search-pid="${pid}" role="search"><span class="ns-ico">🔎</span><input class="ns-input" type="text" value="${searchVal}" placeholder="${t('mall.searchPlaceholder.nava')}" aria-label="${t('mall.searchAria', { name: platformName(pid) })}"><button type="button" class="ns-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">${t('mall.searchBtn')}</button></div>`;
     } else if (pid === 'alibana') {
-      search = `<div class="ali-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>✈️</span><input type="text" value="${searchVal}" placeholder="전 세계 직구 특가 검색" aria-label="알리바나 검색"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">검색</button></div>`;
+      search = `<div class="ali-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>✈️</span><input type="text" value="${searchVal}" placeholder="${t('mall.searchPlaceholder.alibana')}" aria-label="${t('mall.searchAria', { name: platformName(pid) })}"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">${t('mall.searchBtn')}</button></div>`;
     } else if (pid === 'lightning') {
-      search = `<div class="tech-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>⚡</span><input type="text" value="${searchVal}" placeholder="번개전자 스펙으로 검색" aria-label="번개전자 검색"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">검색</button></div>`;
+      search = `<div class="tech-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>⚡</span><input type="text" value="${searchVal}" placeholder="${t('mall.searchPlaceholder.lightning')}" aria-label="${t('mall.searchAria', { name: platformName(pid) })}"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">${t('mall.searchBtn')}</button></div>`;
     } else if (pid === 'coupbang') {
-      search = `<div class="rocket-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>🚀</span><input type="text" value="${searchVal}" placeholder="로켓배송 상품 검색" aria-label="쿠빵 검색"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">검색</button></div>`;
+      search = `<div class="rocket-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>🚀</span><input type="text" value="${searchVal}" placeholder="${t('mall.searchPlaceholder.coupbang')}" aria-label="${t('mall.searchAria', { name: platformName(pid) })}"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">${t('mall.searchBtn')}</button></div>`;
     }
-    return `<nav class="mall-nav mall-nav-${pid}" data-testid="mall-nav" data-platform="${pid}" aria-label="${p.name} 내비게이션">
+    return `<nav class="mall-nav mall-nav-${pid}" data-testid="mall-nav" data-platform="${pid}" aria-label="${t('mall.navAria', { name: platformName(pid) })}">
       ${search}
       <div class="mall-nav-items">${items.map((x, i) => `<span class="mall-nav-item ${i === 0 ? 'active' : ''}">${x}</span>`).join('')}</div>
     </nav>`;
@@ -1604,7 +1637,9 @@
     wallet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3.5"/><path d="M3 10h18"/><circle cx="16.5" cy="14.8" r="1.2" fill="currentColor" stroke="none"/><path d="M6.5 6V5a2 2 0 0 1 2-2h8"/></svg>`,
     orders: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5L12 4l8 4.5v8L12 21l-8-4.5v-8z"/><path d="M4 8.5L12 13l8-4.5"/><path d="M12 13v8"/></svg>`,
     cart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.1 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.5L21 8H6.3"/><circle cx="10" cy="19.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="17.5" cy="19.5" r="1.3" fill="currentColor" stroke="none"/></svg>`,
-    dept: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5"/><path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8"/><path d="M3 20h18"/></svg>`
+    dept: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5"/><path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8"/><path d="M3 20h18"/></svg>`,
+    /* v24: 설정 톱니바퀴 */
+    settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>`
   };
 
   /* ---------- layer utilities ---------- */
@@ -1671,6 +1706,48 @@
   }
 
   /* ============================================================
+     v24: THEME (light / dark / system) · LANGUAGE CHANGE
+     ============================================================ */
+  const THEME_MODES = ['light', 'dark', 'system'];
+  let themeMediaQuery = null;
+  function resolveTheme(mode) {
+    if (mode === 'system') {
+      const mq = themeMediaQuery || (window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null);
+      return mq && mq.matches ? 'dark' : 'light';
+    }
+    return mode === 'dark' ? 'dark' : 'light';
+  }
+  function applyTheme(mode, opts = {}) {
+    const next = THEME_MODES.includes(mode) ? mode : 'light';
+    if (opts.saveState !== false) state.theme = next;
+    const resolved = resolveTheme(next);
+    document.documentElement.setAttribute('data-theme', resolved);
+    document.documentElement.setAttribute('data-theme-mode', next);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0b0d12' : '#ff3d71');
+    return resolved;
+  }
+  function initThemeWatcher() {
+    if (!window.matchMedia) return;
+    themeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => { if (state.theme === 'system') applyTheme('system', { saveState: false }); };
+    if (themeMediaQuery.addEventListener) themeMediaQuery.addEventListener('change', onChange);
+    else if (themeMediaQuery.addListener) themeMediaQuery.addListener(onChange);
+  }
+  function handleLanguageChange() {
+    if (!app || !mainEl) return;
+    renderHeader();
+    renderNav();
+    renderMain();
+    renderBottomAd();
+    if (state.detail) renderDetail();
+    if (state.pay) renderPay();
+    if (state.cartPay) renderCartPay();
+    if (app) app.setAttribute('data-lang', curLang());
+    mainEl.scrollTop = 0;
+  }
+
+  /* ============================================================
      HEADER / NAV / MAIN
      ============================================================ */
   function renderHeader() {
@@ -1690,11 +1767,12 @@
   function renderNav() {
     const onDept = state.tab === 'shop' && state.activePlatform === 'dept';
     const items = [
-      { tab: 'shop', label: '쇼핑', icon: NAV_ICONS.shop, active: state.tab === 'shop' && !onDept },
-      { tab: 'dept', label: '백화점', icon: NAV_ICONS.dept, navLabel: '🏛️ 백화점', active: onDept },
-      { tab: 'cart', label: '장바구니', icon: NAV_ICONS.cart, navLabel: '🛒 장바구니', badge: cartCount(), active: state.tab === 'cart' },
-      { tab: 'wallet', label: '월급·지갑', icon: NAV_ICONS.wallet, active: state.tab === 'wallet' },
-      { tab: 'orders', label: '주문내역', icon: NAV_ICONS.orders, badge: state.orders.length, active: state.tab === 'orders' }
+      { tab: 'shop', label: t('nav.shop'), icon: NAV_ICONS.shop, active: state.tab === 'shop' && !onDept },
+      { tab: 'dept', label: t('nav.dept').replace(/^🏛️\s*/, ''), icon: NAV_ICONS.dept, navLabel: t('nav.dept'), active: onDept },
+      { tab: 'cart', label: t('nav.cart').replace(/^🛒\s*/, ''), icon: NAV_ICONS.cart, navLabel: t('nav.cart'), badge: cartCount(), active: state.tab === 'cart' },
+      { tab: 'wallet', label: t('nav.wallet'), icon: NAV_ICONS.wallet, active: state.tab === 'wallet' },
+      { tab: 'orders', label: t('nav.orders'), icon: NAV_ICONS.orders, badge: state.orders.length, active: state.tab === 'orders' },
+      { tab: 'settings', label: t('nav.settings'), icon: NAV_ICONS.settings, active: state.tab === 'settings' }
     ];
     navEl.innerHTML = items.map((it) => `
       <button class="nav-item ${it.active ? 'active' : ''}" data-action="switch-tab" data-tab="${it.tab}" data-testid="nav-${it.tab}">
@@ -1711,9 +1789,11 @@
       app.classList.toggle('platform-mode', inShop && state.activePlatform !== 'all');
       app.setAttribute('data-platform', activePid);
     }
+    if (app) app.setAttribute('data-lang', curLang());
     if (state.tab === 'shop') renderShop();
     else if (state.tab === 'cart') renderCart();
     else if (state.tab === 'wallet') renderWallet();
+    else if (state.tab === 'settings') renderSettings();
     else renderOrders();
   }
 
@@ -1760,19 +1840,19 @@
     const ap = state.activePlatform;
     return `<div class="platform-strip" data-testid="platform-strip">
       <button class="platform-chip ${ap === 'all' ? 'active' : ''}" data-action="select-platform" data-pid="all" data-testid="platform-chip-all">
-        <span class="all-star">✦</span>전체
+        <span class="all-star">✦</span>${t('platform.all')}
       </button>
       ${PLATFORM_ORDER.map((id) => {
         const p = PLATFORMS[id];
         return `<button class="platform-chip ${ap === id ? 'active' : ''}" data-action="select-platform" data-pid="${id}" data-testid="platform-chip" style="--pc:${p.color};--pcs:${p.soft};--pcd:${p.dark}">
-          ${platformLogoSvg(id, 18)}<span>${p.name}</span>
+          ${platformLogoSvg(id, 18)}<span>${platformName(id)}</span>
         </button>`;
       }).join('')}
       <button class="platform-chip dept-chip ${ap === 'dept' ? 'active' : ''}" data-action="select-platform" data-pid="dept" data-testid="platform-chip-dept" style="--pc:#c8a253;--pcs:#1c1c1f;--pcd:#f3e4b3">
-        ${platformLogoSvg('dept', 18)}<span>🏛️ 메종 상상</span>
+        ${platformLogoSvg('dept', 18)}<span>${t('platform.deptChip')}</span>
       </button>
       <button class="platform-chip lightning-chip ${ap === 'lightning' ? 'active' : ''}" data-action="select-platform" data-pid="lightning" data-testid="platform-chip-lightning" style="--pc:#2563eb;--pcs:#eff6ff;--pcd:#1d4ed8">
-        ${platformLogoSvg('lightning', 18)}<span>⚡ 번개전자</span>
+        ${platformLogoSvg('lightning', 18)}<span>${t('platform.lightningChip')}</span>
       </button>
     </div>`;
   }
@@ -1962,7 +2042,7 @@
       <div class="rocket-body">
         <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="rocket-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="rocket-add" data-action="add-cart" data-id="${p.id}" data-pid="coupbang" data-testid="card-add-cart-btn">바로 담기</button></div></div>
+        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="rocket-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="rocket-add" data-action="add-cart" data-id="${p.id}" data-pid="coupbang" data-testid="card-add-cart-btn">${t('card.addNow')}</button></div></div>
       </div>
     </article>`;
   }
@@ -2039,7 +2119,7 @@
       <div class="spec-body">
         <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="spec-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="spec-cart" data-action="add-cart" data-id="${p.id}" data-pid="lightning" data-testid="card-add-cart-btn">🛒 담기</button></div></div>
+        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="spec-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="spec-cart" data-action="add-cart" data-id="${p.id}" data-pid="lightning" data-testid="card-add-cart-btn">${t('card.add')}</button></div></div>
       </div>
     </article>`;
   }
@@ -2073,14 +2153,14 @@
       ${platformBannerHtml(pid)}
       <div class="mall-toolbar" data-testid="mall-toolbar">
         <div class="cat-chips platform-cat-chips">
-          ${cats.map((c) => `<button class="cat-chip ${activeCat === c ? 'active' : ''}" data-action="select-category" data-cat="${c}" data-testid="cat-chip">${c}</button>`).join('')}
+          ${cats.map((c) => `<button class="cat-chip ${activeCat === c ? 'active' : ''}" data-action="select-category" data-cat="${c}" data-testid="cat-chip">${catLabel(c)}</button>`).join('')}
         </div>
         ${sortControlsHtml()}
       </div>
       <div class="mall-product-list ${layout.list}" data-testid="product-list" data-layout="${layout.list}" data-platform="${pid}">
         ${ranked.map((x) => mallCardHtml(pid, x)).join('')}
       </div>
-      <p class="feed-footer-note">${p.name} 취급 상품 ${visible.length}종 · 모든 가격·할인·재고·운영은 재미를 위한 가상 데이터입니다.</p>
+      <p class="feed-footer-note">${t('mall.footer', { name: platformName(pid), n: visible.length })}</p>
     </section>`;
   }
 
@@ -2099,7 +2179,7 @@
 
   function doSearch(pid, query) {
     const q = String(query || '').trim();
-    if (!q) { toast('검색어를 입력해 주세요.', 'info'); return; }
+    if (!q) { toast(t('search.emptyQuery'), 'info'); return; }
     if (!PLATFORMS[pid]) return;
     state.search = { pid, query: q };
     state.platformTab = 'home';
@@ -2124,16 +2204,16 @@
     const sponsor = AD_UNITS.find((a) => a.sponsor === pid) || AD_UNITS[0];
     return `<section class="search-results-screen" data-testid="search-results-screen" data-platform="${pid}" data-query="${escHtml(q)}">
       <div class="search-head">
-        <button type="button" class="search-back-btn" data-action="clear-search" data-testid="clear-search-btn">← ${PLATFORMS[pid].name} 홈으로</button>
-        <h2 class="search-title">🔎 '<b>${escHtml(q)}</b>' 검색 결과 <span data-testid="search-result-count">${matched.length}개 상품</span></h2>
-        <p class="search-ad-policy" data-testid="search-ad-policy">검색 결과에는 최상단 스폰서 1칸만 노출되며 추가 인피드 광고는 없습니다.</p>
+        <button type="button" class="search-back-btn" data-action="clear-search" data-testid="clear-search-btn">${t('search.backHome', { name: platformName(pid) })}</button>
+        <h2 class="search-title">${t('search.title', { q: escHtml(q) }).replace('<b>', '')} <span data-testid="search-result-count">${t('search.count', { n: matched.length })}</span></h2>
+        <p class="search-ad-policy" data-testid="search-ad-policy">${t('search.policy')}</p>
       </div>
       <div class="product-grid search-result-grid" data-testid="search-result-grid">
         ${adCardHtml(sponsor, { context: 'search' })}
         ${matched.map((p) => productCardHtml(p, pid)).join('')}
       </div>
-      ${matched.length ? '' : `<div class="search-empty" data-testid="search-empty">🔍 '${escHtml(q)}'에 맞는 상품이 없어요. 다른 검색어를 입력해 보세요.</div>`}
-      <p class="feed-footer-note">${PLATFORMS[pid].name} 검색 결과 ${matched.length}개 · 스폰서 1칸은 가상 광고입니다.</p>
+      ${matched.length ? '' : `<div class="search-empty" data-testid="search-empty">${t('search.empty', { q: escHtml(q) })}</div>`}
+      <p class="feed-footer-note">${t('search.footer', { name: platformName(pid), n: matched.length })}</p>
     </section>`;
   }
 
@@ -2175,7 +2255,7 @@
     return `<article class="product-card clean-card ${isNew ? 'is-new' : ''} ${exclusive ? 'is-exclusive' : ''}" data-action="open-product" data-id="${p.id}" ${contextPid ? `data-ctx-pid="${contextPid}"` : ''} data-testid="product-card" data-exclusive="${exclusive || ''}" data-pid-offer="${offer.pid}" data-sales="${pm.sales}" data-reviews="${pm.reviews}" ${cardQuoteAttrs({ q })} data-rank="${liveRank || ''}">
       <div class="card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
-        <button class="card-heart ${wished ? 'active' : ''}" data-action="card-wish" data-id="${p.id}" aria-label="찜하기">${wished ? '♥' : '♡'}</button>
+        <button class="card-heart ${wished ? 'active' : ''}" data-action="card-wish" data-id="${p.id}" aria-label="${t('detail.wish')}">${wished ? '♥' : '♡'}</button>
       </div>
       <div class="card-body">
         <div class="card-title-wrap"><span class="card-brand">${p.brand}</span> <h3 class="card-title">${p.name}</h3></div>
@@ -2196,16 +2276,16 @@
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <div class="ad-top">
           <span class="ad-badge" data-testid="ad-badge">AD</span>
-          <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${p.id}" data-testid="ad-info-btn" aria-label="AdChoices 광고 정보">ⓘ</button>
+          <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${p.id}" data-testid="ad-info-btn" aria-label="${t('ad.aria')}">ⓘ</button>
         </div>
-        <span class="card-badge sponsor-badge">${sponsor.name} 광고</span>
+        <span class="card-badge sponsor-badge">${platformName(p.sponsor)} ${t('ad.sponsored')}</span>
       </div>
       <div class="card-body">
         <div class="card-brand"><i style="background:${sponsor.color}"></i>${p.brand}<span class="sponsored-note">Sponsored</span></div>
         <h3 class="card-title ad-title"><button type="button" class="ad-title-btn" data-action="open-product" data-id="${p.id}" data-testid="ad-title-btn">${p.name}</button></h3>
         <p class="card-tagline">${p.tagline}</p>
         <div class="card-price-stack">${cardOrigHtml(p.msrp, q.salePrice)}<div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(q.salePrice)}</span></div></div>
-        <button type="button" class="ad-cta-btn" data-action="open-product" data-id="${p.id}" data-testid="ad-cta-btn">상품 보기 →</button>
+        <button type="button" class="ad-cta-btn" data-action="open-product" data-id="${p.id}" data-testid="ad-cta-btn">${t('ad.viewProduct')}</button>
       </div>
     </article>`;
   }
@@ -2235,14 +2315,14 @@
       ${platformStripHtml()}
       <div class="portal-toolbar" data-testid="portal-toolbar">
         <div class="cat-chips portal-cat-chips">
-          ${CATEGORIES.map((c) => `<button class="cat-chip ${state.category === c ? 'active' : ''}" data-action="select-category" data-cat="${c}" data-testid="cat-chip">${c}</button>`).join('')}
+          ${CATEGORIES.map((c) => `<button class="cat-chip ${state.category === c ? 'active' : ''}" data-action="select-category" data-cat="${c}" data-testid="cat-chip">${catLabel(c)}</button>`).join('')}
         </div>
         ${sortControlsHtml()}
       </div>
       <div class="product-grid" data-testid="product-grid">
         ${gridInnerHtml}
       </div>
-      <p class="feed-footer-note"><span data-testid="feed-count">${visible.length}개 상품 · ${totalOffers}개 몰 비교</span><br>${feedItems.filter((i) => i.type === 'ad').length}개 네이티브 광고(AD) · ${CATALOG_META.note} · 모든 가격·할인·재고는 재미를 위한 가상 데이터입니다.</p>`;
+      <p class="feed-footer-note"><span data-testid="feed-count">${t('home.feedCount', { n: visible.length, offers: totalOffers })}</span><br>${t('home.feedNote', { ads: feedItems.filter((i) => i.type === 'ad').length, note: CATALOG_META.note })}</p>`;
   }
 
   /* ============================================================
@@ -2338,7 +2418,7 @@
   }
   function colorOptionLabel(product) {
     const c = selectedColorOf(product);
-    return c ? `색상: ${c.name}` : '';
+    return c ? t('detail.colorLabel', { name: c.name }) : '';
   }
   /* 쿠폰을 모두 발급받아 최대 조합으로 적용했을 때의 이론상 최대 할인액(최대할인가 표시용, v23: 수량 대응) */
   function potentialMaxDiscount(product, offer, qty = 1) {
@@ -2361,16 +2441,8 @@
     return Math.min(total, lineAmount);
   }
   function deliveryEtaFor(pid) {
-    switch (pid) {
-      case 'coupbang': return '내일 아침 도착 예정 · 로켓 배송';
-      case 'nava': return '모레 도착 예정 · 무료배송';
-      case '12st': return '오늘 밤 12시 전 주문 시 내일 도착';
-      case 'otsinsa': return '2~3일 내 도착 · 무료배송';
-      case 'alibana': return '해외 직배송 · 7~10일 소요';
-      case 'lightning': return '내일 도착 예정 · 번개 배송';
-      case 'dept': return '화이트글러브 전용 배송 · 2~3일';
-      default: return '도착 예정';
-    }
+    const k = ['coupbang', 'nava', '12st', 'otsinsa', 'alibana', 'lightning', 'dept'].includes(pid) ? pid : 'default';
+    return t('eta.' + k);
   }
   /* 같은 브랜드 또는 같은 카테고리 연관 상품 6~8개 (광고 제외) */
   function relatedProductsFor(product) {
@@ -2405,7 +2477,7 @@
     return `<section class="detail-gallery-wrap" data-testid="detail-gallery" data-index="0" data-count="${imgs.length}">
       <div class="detail-gallery-track" id="detail-gallery-track" data-testid="gallery-track">${slides}</div>
       ${d.isAd ? `<div class="detail-hero-ad"><span class="ad-badge">AD</span><button class="ad-info-btn" data-action="ad-info" data-id="${product.id}">ⓘ</button></div>` : ''}
-      ${isExclusive ? `<span class="detail-exclusive-badge" data-testid="detail-exclusive-badge">${exclusiveId === 'lightning' ? '⚡ 번개전자 단독판매' : `${PLATFORMS[exclusiveId].name} 단독판매`}</span>` : ''}
+      ${isExclusive ? `<span class="detail-exclusive-badge" data-testid="detail-exclusive-badge">${exclusiveId === 'lightning' ? `⚡ ${t('detail.exclusiveBadge', { name: platformName(exclusiveId) })}` : t('detail.exclusiveBadge', { name: platformName(exclusiveId) })}</span>` : ''}
       <div class="gallery-count" data-testid="gallery-counter" aria-live="polite"><b id="gallery-current">1</b> / ${imgs.length}</div>
       ${imgs.length > 1 ? `<button type="button" class="gallery-nav prev" data-action="gallery-prev" data-testid="gallery-prev" aria-label="이전 이미지">‹</button>
       <button type="button" class="gallery-nav next" data-action="gallery-next" data-testid="gallery-next" aria-label="다음 이미지">›</button>
@@ -2419,13 +2491,13 @@
     const sel = selectedColorOf(product);
     const gallery = productGallery(product);
     return `<div class="color-swatch-row" data-testid="color-swatches" data-selected="${sel ? sel.slug : ''}">
-      <span class="cs-label">색상 선택</span>
+      <span class="cs-label">${t('detail.colorPick')}</span>
       <div class="cs-list">${colors.map((c) => {
         const on = sel && sel.slug === c.slug;
         const idx = Math.max(0, gallery.indexOf(c.img));
         return `<button type="button" class="color-swatch ${on ? 'selected' : ''}" data-action="pick-color" data-id="${product.id}" data-slug="${c.slug}" data-slide="${idx}" data-testid="color-swatch" data-slug-test="${c.slug}" aria-pressed="${on}"><i style="background:${c.swatch || '#ccc'}"></i><span>${c.name}</span></button>`;
       }).join('')}</div>
-      <span class="cs-selected">선택: <b data-testid="color-selected-name">${sel ? sel.name : ''}</b></span>
+      <span class="cs-selected">${t('detail.colorSelected')} <b data-testid="color-selected-name">${sel ? sel.name : ''}</b></span>
     </div>`;
   }
 
@@ -2434,25 +2506,25 @@
     const cardPct = p.coupon ? (p.coupon.card || 0) : 0;
     const earnPoints = Math.max(0, Math.floor((pr.subtotal * 0.05) / 10) * 10);
     const benefits = [];
-    if (p.coupon) benefits.push(`상상페이 카드 결제 시 최대 ${cardPct}% 즉시할인`);
-    benefits.push(offer.price >= 50000 ? '최대 12개월 무이자 할부 (5만원 이상)' : '최대 6개월 무이자 할부 (3만원 이상)');
-    if (p.coupon) benefits.push(`${p.name} ${state.eventMonth}월 이벤트 쿠폰 중복 적용`);
-    if (offer.price >= pr.freeThreshold) benefits.push('무료배송 혜택 적용');
-    const shipLine = pr.freeShipping ? '무료배송' : `배달비 ${won(pr.shipping)} · ${won(pr.freeThreshold)} 이상 무료배송`;
+    if (p.coupon) benefits.push(t('detail.benefitCard', { pct: cardPct }));
+    benefits.push(offer.price >= 50000 ? t('detail.benefitInstallmentHigh') : t('detail.benefitInstallmentLow'));
+    if (p.coupon) benefits.push(t('detail.benefitEventCoupon', { name: platformName(offer.pid), month: state.eventMonth }));
+    if (offer.price >= pr.freeThreshold) benefits.push(t('detail.benefitFreeShip'));
+    const shipLine = pr.freeShipping ? t('detail.freeShipping') : t('detail.shipLine', { ship: won(pr.shipping), threshold: won(pr.freeThreshold) });
     return `<section class="detail-benefit-table" data-testid="detail-benefit-table">
       <div class="dbt-row" data-testid="benefit-row" data-kind="earn">
-        <span class="dbt-label">적립</span>
+        <span class="dbt-label">${t('detail.benefit.earn')}</span>
         <div class="dbt-value">
-          <button type="button" class="dbt-link" data-action="open-detail-coupons" data-testid="benefit-earn">멤버십 최대 적립 포인트 ${won(earnPoints)} <span class="dbt-arrow">›</span></button>
-          <small>${p.name} 멤버십 + 상상페이 포인트 적립</small>
+          <button type="button" class="dbt-link" data-action="open-detail-coupons" data-testid="benefit-earn">${t('detail.earnLink', { points: won(earnPoints) })} <span class="dbt-arrow">›</span></button>
+          <small>${t('detail.earnSub', { name: platformName(offer.pid) })}</small>
         </div>
       </div>
       <div class="dbt-row" data-testid="benefit-row" data-kind="benefit">
-        <span class="dbt-label">혜택</span>
+        <span class="dbt-label">${t('detail.benefit.benefits')}</span>
         <div class="dbt-value">${benefits.map((b) => `<span>${b} <em class="dbt-arrow">›</em></span>`).join('')}</div>
       </div>
       <div class="dbt-row" data-testid="benefit-row" data-kind="shipping">
-        <span class="dbt-label">배송</span>
+        <span class="dbt-label">${t('detail.benefit.shipping')}</span>
         <div class="dbt-value">
           <b>${shipLine}</b>
           <span>${deliveryEtaFor(offer.pid)}</span>
@@ -2470,13 +2542,13 @@
     const thumbPool = productGallery(product);
     const thumb = thumbPool.length > 1 ? thumbPool[1] : product.img;
     return `<section class="detail-review-summary" id="detail-review-summary" data-testid="detail-review-summary" data-good-pct="${goodPct}">
-      <div class="drs-head"><h2>4점 이상 리뷰가 <b>${goodPct}%</b>예요</h2><span class="drs-count">총 ${num(rs.count)}개</span></div>
+      <div class="drs-head"><h2>${t('detail.reviewSummary', { pct: goodPct })}</h2><span class="drs-count">${t('detail.reviewTotal', { n: num(rs.count) })}</span></div>
       <div class="drs-scroll" data-testid="review-summary-cards">
         ${cards.map((r) => `<article class="drs-card" data-testid="review-summary-card" data-rating="${r.rating}">
           <div class="drs-thumb"><img src="${r.photo ? thumb : product.img}" alt="" loading="lazy"></div>
           <div class="drs-body">
             <div class="drs-stars">${reviewStarsHtml(r.rating)}<b>${r.rating}.0</b></div>
-            <div class="drs-meta">${r.mine ? '나' : r.author} · ${r.date}</div>
+            <div class="drs-meta">${r.mine ? t('detail.me') : r.author} · ${r.date}</div>
             <p class="drs-text">${escHtml(r.text)}</p>
           </div>
         </article>`).join('')}
@@ -2496,7 +2568,7 @@
       return `<article class="related-card" data-action="open-related" data-id="${r.id}" data-pid="${rOffer ? offer.pid : ''}" data-testid="related-card" data-id-test="${r.id}">
         <div class="related-media">
           <img src="${r.img}" alt="${escHtml(r.name)}" loading="lazy" draggable="false">
-          <button type="button" class="related-wish ${wished ? 'active' : ''}" data-action="related-wish" data-id="${r.id}" data-testid="related-wish-btn" aria-label="찜하기">${wished ? '♥' : '♡'}</button>
+          <button type="button" class="related-wish ${wished ? 'active' : ''}" data-action="related-wish" data-id="${r.id}" data-testid="related-wish-btn" aria-label="${t('detail.wish')}">${wished ? '♥' : '♡'}</button>
         </div>
         <div class="related-body">
           <div class="related-brand">${r.brand}</div>
@@ -2506,7 +2578,7 @@
       </article>`;
     }).join('');
     return `<section class="detail-related" data-testid="detail-related">
-      <div class="dr-head"><h2>다른 구성 상품 골라 담기</h2><span>${list.length}개</span></div>
+      <div class="dr-head"><h2>${t('detail.relatedTitle')}</h2><span>${t('detail.relatedCount', { n: list.length })}</span></div>
       <div class="related-scroll" data-testid="related-carousel">${cards}</div>
     </section>`;
   }
@@ -2561,15 +2633,15 @@
     const rate = q.rate;
     const colors = productColors(product);
     const ratingHtml = rs
-      ? `<button type="button" class="detail-rating-btn" data-action="scroll-to-reviews" data-testid="detail-rating" aria-label="리뷰 섹션으로 이동"><b data-testid="detail-rating-score">★ ${rs.avg.toFixed(1)}</b><span class="dr-sep">·</span><span data-testid="detail-rating-count">${num(rs.count)}건 리뷰</span><span class="dr-arrow">›</span></button>`
-      : `<div class="detail-rating" data-testid="detail-rating">🏛️ 메종 상상 백화점 VIP 상품</div>`;
-    const shipLine = pr.freeShipping ? '무료배송' : `배달비 ${won(pr.shipping)} · ${won(pr.freeThreshold)} 이상 무료배송`;
+      ? `<button type="button" class="detail-rating-btn" data-action="scroll-to-reviews" data-testid="detail-rating" aria-label="${t('detail.ratingAria')}"><b data-testid="detail-rating-score">★ ${rs.avg.toFixed(1)}</b><span class="dr-sep">·</span><span data-testid="detail-rating-count">${t('detail.reviewCount', { n: num(rs.count) })}</span><span class="dr-arrow">›</span></button>`
+      : `<div class="detail-rating" data-testid="detail-rating">${t('detail.deptVip')}</div>`;
+    const shipLine = pr.freeShipping ? t('detail.freeShipping') : t('detail.shipLine', { ship: won(pr.shipping), threshold: won(pr.freeThreshold) });
     return `<div class="detail-head">
       <div class="detail-brand-row">
         <span class="detail-brand" style="color:${platform.dark}"><i style="width:7px;height:7px;border-radius:50%;background:${platform.color};display:inline-block"></i>${product.brand}</span>
-        <span class="cat-pill" data-testid="detail-category">${product.category}</span>
-        ${d.isAd ? '<span class="sponsored-note">광고 상품</span>' : ''}
-        <span class="detail-mall-note">${platform.name}</span>
+        <span class="cat-pill" data-testid="detail-category">${catLabel(product.category)}</span>
+        ${d.isAd ? `<span class="sponsored-note">${t('detail.adProduct')}</span>` : ''}
+        <span class="detail-mall-note">${platformName(offer.pid)}</span>
       </div>
       <h1 class="detail-title">${product.name}</h1>
       <p class="detail-tagline">${product.tagline}</p>
@@ -2579,10 +2651,10 @@
         <div class="detail-price-row">
           <div class="dpr-left">
             <div class="dpr-sale"><span class="dpr-rate" data-testid="detail-rate">${rate}%</span><strong class="dpr-price" data-testid="detail-sale-price" data-value="${q.salePrice}">${won(q.salePrice)}</strong></div>
-            <div class="dpr-max" data-testid="detail-max-price-row"><strong data-testid="detail-max-price" data-value="${maxFinal}">${won(maxFinal)}</strong><span data-testid="detail-max-label">최대할인가${q.shipping ? ' · 배송비 별도' : ''}</span><span class="dpr-arrow">›</span></div>
-            ${q.shipping ? `<small class="dpr-max-final" data-testid="detail-max-final">배송비 ${won(q.shipping)} 포함 시 ${won(q.maxFinal)}</small>` : ''}
+            <div class="dpr-max" data-testid="detail-max-price-row"><strong data-testid="detail-max-price" data-value="${maxFinal}">${won(maxFinal)}</strong><span data-testid="detail-max-label">${t('detail.maxDiscountLabel')}${q.shipping ? t('detail.shipSeparate') : ''}</span><span class="dpr-arrow">›</span></div>
+            ${q.shipping ? `<small class="dpr-max-final" data-testid="detail-max-final">${t('detail.maxWithShip', { ship: won(q.shipping), final: won(q.maxFinal) })}</small>` : ''}
           </div>
-          <button type="button" class="detail-coupon-btn" data-action="open-detail-coupons" data-testid="detail-coupon-btn"><span class="dcb-icon">🎟️</span>쿠폰 받기</button>
+          <button type="button" class="detail-coupon-btn" data-action="open-detail-coupons" data-testid="detail-coupon-btn"><span class="dcb-icon">🎟️</span>${t('detail.getCoupon')}</button>
         </div>
       </div>
       <div class="detail-ship-line" data-testid="detail-ship-line"><span>🚚 ${shipLine}</span><span class="dsl-eta">${deliveryEtaFor(offer.pid)}</span></div>
@@ -2600,8 +2672,8 @@
     return `
           ${detailGalleryHtml(product, d)}
           ${detailHeadHtml(product, offer, d, q)}
-          ${d.isAd ? `<div class="ad-disclosure"><span class="ad-badge">AD</span><button type="button" class="ad-info-btn" data-action="ad-info" data-id="${product.id}" aria-label="AdChoices 광고 정보">ⓘ</button><span><b>${PLATFORMS[product.sponsor]?.name || '가상'} 광고 상품</b> · 상품 피드와 같은 카드 톤을 유지하되 좌상단 'AD' 배지와 정보 아이콘으로 광고임을 명시합니다. 가상의 광고이며 실제 판매·배송은 없습니다.</span></div>` : ''}
-          ${isExclusive ? `<div class="exclusive-banner" data-testid="exclusive-banner">⚡ <b>${platform.name} 단독판매</b> — 이 상품은 ${platform.name}에서만 구매할 수 있어요. 다른 몰 가격비교는 없습니다.</div>` : ''}
+          ${d.isAd ? `<div class="ad-disclosure"><span class="ad-badge">AD</span><button type="button" class="ad-info-btn" data-action="ad-info" data-id="${product.id}" aria-label="${t('ad.aria')}">ⓘ</button><span>${t('detail.adDisclosure', { name: platformName(product.sponsor) || '가상' })}</span></div>` : ''}
+          ${isExclusive ? `<div class="exclusive-banner" data-testid="exclusive-banner">${t('detail.exclusiveBanner', { name: platformName(offer.pid) })}</div>` : ''}
           ${detailBenefitTableHtml(product, offer, pr)}
           ${hasSpecs ? `<section class="tech-detail-panel" data-testid="tech-detail-panel">
             <div class="tdp-head"><span class="tdp-tag">SPEC</span><span class="tech-energy-badge" data-testid="detail-energy-badge">${product.energy}</span><span class="tech-perf-chip" data-testid="detail-perf-badge">${product.perf}</span></div>
@@ -2622,21 +2694,21 @@
     const deltaCls = pm.rankDelta > 0 ? 'up' : pm.rankDelta < 0 ? 'down' : 'same';
     const deltaTxt = pm.rankDelta > 0 ? `▲${pm.rankDelta}` : pm.rankDelta < 0 ? `▼${Math.abs(pm.rankDelta)}` : '–';
     return `<section class="detail-info-card" data-testid="detail-info-card" data-hot="${pm.hot ? 'true' : 'false'}" data-rank="${liveRank || ''}" data-rank-delta="${pm.rankDelta}" data-sales="${pm.sales}" data-recent="${pm.recentDelta}">
-      <div class="dic-head"><h2>실시간 판매 정보</h2><span class="dic-updated">${salesState.updatedAt ? formatClock(salesState.updatedAt) : ''} 갱신</span></div>
+      <div class="dic-head"><h2>${t('detail.liveTitle')}</h2><span class="dic-updated">${t('detail.updated', { time: salesState.updatedAt ? formatClock(salesState.updatedAt) : '' })}</span></div>
       <div class="dic-grid">
         <div class="dic-cell" data-testid="detail-sales-cell">
-          <span>실시간 판매량</span>
+          <span>${t('detail.liveSales')}</span>
           <b><span data-testid="detail-sales-count">${fmtSalesCount(pm.sales)}</span> <em class="sales-delta" data-testid="detail-sales-delta">+${num(pm.recentDelta)}</em></b>
         </div>
         <div class="dic-cell" data-testid="detail-rank-cell">
-          <span>현재 순위</span>
-          <b><span class="rank-badge ${rankCls}" data-testid="detail-rank-badge">${liveRank ? `${liveRank}위` : '-'}</span><span class="rank-delta ${deltaCls}" data-testid="detail-rank-delta" data-delta="${pm.rankDelta}">${deltaTxt}</span>${pm.hot ? ' <span class="hot-badge" data-testid="detail-hot-badge">▲ 급상승</span>' : ''}</b>
+          <span>${t('detail.currentRank')}</span>
+          <b><span class="rank-badge ${rankCls}" data-testid="detail-rank-badge">${liveRank ? t('detail.rankN', { n: liveRank }) : '-'}</span><span class="rank-delta ${deltaCls}" data-testid="detail-rank-delta" data-delta="${pm.rankDelta}">${deltaTxt}</span>${pm.hot ? ` <span class="hot-badge" data-testid="detail-hot-badge">${t('detail.hot')}</span>` : ''}</b>
         </div>
-        ${!isDept && ri ? `<div class="dic-cell"><span>${PLATFORMS[offer.pid].name} 판매량</span><b><span data-testid="detail-mall-sales">${fmtSalesCount(ri.salesCount)}</span> <em class="dic-sub">${ri.rank ? `${ri.rank}위` : ''}</em></b></div>` : ''}
+        ${!isDept && ri ? `<div class="dic-cell"><span>${t('detail.mallSales', { name: platformName(offer.pid) })}</span><b><span data-testid="detail-mall-sales">${fmtSalesCount(ri.salesCount)}</span> <em class="dic-sub">${ri.rank ? t('detail.rankN', { n: ri.rank }) : ''}</em></b></div>` : ''}
       </div>
       <div class="dic-actions">
-        <button type="button" class="dic-btn" data-action="refresh-ranking" data-testid="detail-refresh-ranking-btn">↻ 판매량 지금 갱신</button>
-        <button type="button" class="dic-btn" data-action="open-review-log" data-testid="review-log-btn">📈 일일 리뷰 갱신 기록</button>
+        <button type="button" class="dic-btn" data-action="refresh-ranking" data-testid="detail-refresh-ranking-btn">${t('detail.refreshSales')}</button>
+        <button type="button" class="dic-btn" data-action="open-review-log" data-testid="review-log-btn">${t('detail.reviewLogBtn')}</button>
       </div>
     </section>`;
   }
@@ -2644,12 +2716,15 @@
   function detailHeaderHtml(product, mode) {
     const wished = state.wishlist.includes(product.id);
     let title;
-    if (mode === 'mall') title = `${PLATFORMS[state.detail.pid].emoji} ${PLATFORMS[state.detail.pid].name} 공식 판매 페이지`;
-    else title = productIsExclusive(product) ? '단독판매 · 쿠폰 조합' : '가격비교 · 쿠폰 조합';
+    if (mode === 'mall') {
+      const pid = state.detail.pid;
+      title = t('detail.mallTitle', { name: `${PLATFORMS[pid].emoji} ${platformName(pid)}` });
+    }
+    else title = productIsExclusive(product) ? t('detail.exclusiveTitle') : t('detail.compareTitle');
     return `<header class="detail-header">
-          <button class="icon-btn" data-action="close-detail" aria-label="뒤로">←</button>
+          <button class="icon-btn" data-action="close-detail" aria-label="${t('detail.back')}">←</button>
           <div class="detail-header-title">${title}</div>
-          <button class="icon-btn ${wished ? 'wished' : ''}" data-action="detail-wish" id="detail-wish" aria-label="찜하기">${wished ? '♥' : '♡'}</button>
+          <button class="icon-btn ${wished ? 'wished' : ''}" data-action="detail-wish" id="detail-wish" aria-label="${t('detail.wish')}">${wished ? '♥' : '♡'}</button>
         </header>`;
   }
 
@@ -2659,9 +2734,9 @@
     const applied = pr.discounts;
     const open = !!state.detailCouponsOpen;
     let label;
-    if (pr.isMaxCombo && applied > 0) label = `🏆 쿠폰 적용 · 최대 -${won(applied)} 달성`;
-    else if (applied > 0) label = `🎟️ 쿠폰 적용 · -${won(applied)} 적용 중${max > applied ? ` (최대 -${won(max)})` : ''}`;
-    else label = max > 0 ? `🎟️ 쿠폰 적용 · 최대 -${won(max)}` : '🎟️ 쿠폰 적용';
+    if (pr.isMaxCombo && applied > 0) label = t('detail.couponMaxHit', { amount: won(applied) });
+    else if (applied > 0) label = max > applied ? t('detail.couponAppliedMax', { amount: won(applied), max: won(max) }) : t('detail.couponApplied', { amount: won(applied) });
+    else label = max > 0 ? t('detail.couponUpTo', { amount: won(max) }) : t('detail.couponApply');
     return `<button type="button" class="coupon-apply-toggle ${open ? 'open' : ''} ${applied > 0 ? 'applied' : ''}" data-action="toggle-detail-coupons" data-testid="coupon-apply-toggle" aria-expanded="${open}">
       <span class="cat-label" data-testid="coupon-apply-label">${label}</span>
       <span class="cat-arrow">${open ? '▴' : '▾'}</span>
@@ -2687,14 +2762,14 @@
           ${detailTopBlocksHtml(product, offer, d)}
           ${mallPanelHtml()}
           <section class="compare-card">
-            <div class="section-head"><h2>${isExclusive ? '단독판매 플랫폼' : `몰별 가격비교 (${product.offers.length}개 몰)`}</h2><span class="live-dot">${isExclusive ? '타 몰 없음' : '실시간 최저가'}</span></div>
+            <div class="section-head"><h2>${isExclusive ? t('compare.headExclusive') : t('compare.head', { n: product.offers.length })}</h2><span class="live-dot">${isExclusive ? t('compare.noOther') : t('compare.liveLowest')}</span></div>
             <div class="compare-table">
-              <div class="compare-row compare-head"><span>몰</span><span>판매가</span><span>배송비</span><span>최종 결제가</span></div>
+              <div class="compare-row compare-head"><span>${t('compare.col.mall')}</span><span>${t('compare.col.sale')}</span><span>${t('compare.col.ship')}</span><span>${t('compare.col.final')}</span></div>
               <div id="compare-body"></div>
             </div>
             <div class="compare-note" id="compare-note" data-testid="compare-note"></div>
           </section>
-          <button type="button" class="go-mall-sale-btn" id="go-mall-sale-btn" data-action="open-mall-sale" data-pid="${offer.pid}" data-testid="go-mall-sale-btn">🛍️ ${PLATFORMS[offer.pid].name} 판매 페이지로 이동 · 전용 쿠폰·리뷰·상세 설명 보기 →</button>
+          <button type="button" class="go-mall-sale-btn" id="go-mall-sale-btn" data-action="open-mall-sale" data-pid="${offer.pid}" data-testid="go-mall-sale-btn">${t('compare.goMall', { name: platformName(offer.pid) })}</button>
           <div class="detail-spacer"></div>
         </div>
         <div class="detail-bottom" id="detail-bottom"></div>
@@ -2709,12 +2784,12 @@
         ${detailHeaderHtml(product, 'mall')}
         <div class="detail-scroll" id="detail-scroll">
           <div class="mall-sale-page" data-testid="mall-sale-page" data-platform="${offer.pid}" data-product-id="${product.id}">
-            <button type="button" class="sale-back-compare" data-action="back-to-compare" data-testid="back-to-compare">← 가격비교로 돌아가기</button>
+            <button type="button" class="sale-back-compare" data-action="back-to-compare" data-testid="back-to-compare">${t('mall.backCompare')}</button>
             <div class="sale-mall-header" data-testid="mall-sale-header" data-platform="${offer.pid}">
               <div class="smh-top">
                 <span class="smh-logo">${platformLogoSvg(offer.pid, 34)}</span>
-                <span class="smh-names"><strong>${p.emoji} ${p.name}</strong><small>${p.en} · ${p.tagline}</small></span>
-                <span class="smh-badge">공식 판매</span>
+                <span class="smh-names"><strong>${p.emoji} ${platformName(offer.pid)}</strong><small>${p.en} · ${p.tagline}</small></span>
+                <span class="smh-badge">${t('mall.official')}</span>
               </div>
               <div class="smh-sub">${p.bannerTitle} · ${p.bannerSub}</div>
             </div>
@@ -2751,7 +2826,7 @@
       const selected = offer.pid === state.detail.pid;
       const isWinner = offer.pid === winnerPid;
       const isBaseMin = offer.pid === baseMin.pid;
-      const finalNote = `${q.freeShipping ? '배송비 포함 · 무료배송' : `배송비 포함 (+${num(q.shipping)})`}${q.discount > 0 ? ` · 쿠폰 -${num(q.discount)}` : ''}`;
+      const finalNote = `${q.freeShipping ? t('compare.finalFree') : t('compare.finalPaid', { ship: num(q.shipping) })}${q.discount > 0 ? t('compare.couponMinus', { amount: num(q.discount) }) : ''}`;
       return `<button class="compare-row offer-row ${selected ? 'selected' : ''} ${isWinner ? 'winner' : ''}"
           data-action="open-mall-sale" data-pid="${offer.pid}" data-testid="offer-row"
           data-pid-test="${offer.pid}" data-winner="${isWinner}" data-base-min="${isBaseMin}"
@@ -2759,23 +2834,23 @@
           data-ship="${q.shipping}" data-free-ship="${q.freeShipping}"
           data-discount="${q.discount}" data-coupon-price="${q.couponPrice}"
           data-max-price="${q.maxPrice}" data-max-final="${q.maxFinal}" data-final="${q.final}"
-          aria-label="${p.name} 판매 페이지 열기"
+          aria-label="${t('compare.openAria', { name: platformName(offer.pid) })}"
           style="--pc:${p.color};--pcs:${p.soft}">
         <span class="offer-mall">
-          <span class="offer-mall-top">${platformLogoSvg(offer.pid, 20)}<strong>${p.name}</strong></span>
+          <span class="offer-mall-top">${platformLogoSvg(offer.pid, 20)}<strong>${platformName(offer.pid)}</strong></span>
           <span class="offer-badges">
-            ${isWinner ? '<em class="badge-crown" data-testid="winner-badge">👑 최종 1위</em>' : ''}
-            ${isBaseMin ? '<em class="badge-base">판매가 최저</em>' : ''}
-            ${product.exclusivePlatform === offer.pid ? '<em class="badge-exclusive" data-testid="offer-exclusive">단독판매</em>' : ''}
+            ${isWinner ? `<em class="badge-crown" data-testid="winner-badge">${t('compare.winner')}</em>` : ''}
+            ${isBaseMin ? `<em class="badge-base">${t('compare.baseLowest')}</em>` : ''}
+            ${product.exclusivePlatform === offer.pid ? `<em class="badge-exclusive" data-testid="offer-exclusive">${t('compare.exclusive')}</em>` : ''}
           </span>
         </span>
         <span class="offer-base-wrap">
           <span class="offer-base" data-testid="offer-sale-price" data-value="${q.salePrice}">${num(q.salePrice)}</span>
-          <small class="offer-max-price" data-testid="offer-max-price" data-value="${q.maxPrice}">최대할인가 ${num(q.maxPrice)}</small>
+          <small class="offer-max-price" data-testid="offer-max-price" data-value="${q.maxPrice}">${t('compare.maxPrice', { amount: num(q.maxPrice) })}</small>
         </span>
-        <span class="offer-ship" data-testid="offer-shipping" data-value="${q.shipping}" data-free="${q.freeShipping}">${q.shipping ? num(q.shipping) : '무료'}</span>
+        <span class="offer-ship" data-testid="offer-shipping" data-value="${q.shipping}" data-free="${q.freeShipping}">${q.shipping ? num(q.shipping) : t('compare.free')}</span>
         <span class="offer-real">
-          <strong data-testid="offer-final-price" data-value="${q.final}">${num(q.final)}<em>원</em></strong>
+          <strong data-testid="offer-final-price" data-value="${q.final}">${num(q.final)}<em>${t('unit.won').trim()}</em></strong>
           <small class="offer-real-note" data-testid="offer-final-note">${finalNote}</small>
         </span>
       </button>`;
@@ -2785,10 +2860,10 @@
   function mallHeadHtml(offer, q) {
     const p = PLATFORMS[offer.pid];
     const shipText = q.freeShipping
-      ? `무료배송 (${won(q.freeThreshold)} 이상)`
-      : `배달비 ${won(q.shipping)} · ${won(q.remainingForFree)} 더 담으면 무료`;
-    return `<div class="mall-title">${platformLogoSvg(offer.pid, 30)}<div><strong>${p.name} <span style="font-size:10px;font-weight:700;color:${p.color}">${p.en}</span></strong><small>${p.tagline}</small></div></div>
-      <div class="mall-price">판매가 <span data-testid="mall-head-sale-price" data-value="${q.salePrice}">${won(q.salePrice)}</span><span data-testid="mall-ship-policy">${shipText}</span></div>`;
+      ? t('mall.shipFreeOver', { amount: won(q.freeThreshold) })
+      : t('mall.shipRemain', { ship: won(q.shipping), rest: won(q.remainingForFree) });
+    return `<div class="mall-title">${platformLogoSvg(offer.pid, 30)}<div><strong>${platformName(offer.pid)} <span style="font-size:10px;font-weight:700;color:${p.color}">${p.en}</span></strong><small>${p.tagline}</small></div></div>
+      <div class="mall-price">${t('mall.salePrice')} <span data-testid="mall-head-sale-price" data-value="${q.salePrice}">${won(q.salePrice)}</span><span data-testid="mall-ship-policy">${shipText}</span></div>`;
   }
 
   function couponIssueHtml(product, offer) {
@@ -2796,18 +2871,18 @@
     const coupons = platformCouponsFor(offer.pid);
     const theme = getMonthTheme(state.eventMonth);
     if (!coupons.length) {
-      return `<div class="no-platform-coupon" data-testid="no-platform-coupon">🏛️ 메종 상상 백화점은 쿠폰 대신 <b>VIP 등급 우대</b>가 적용됩니다.</div>`;
+      return `<div class="no-platform-coupon" data-testid="no-platform-coupon">${t('coupon.noDept')}</div>`;
     }
     const claimedN = coupons.filter((c) => isCouponClaimed(c.id)).length;
     const unclaimed = coupons.length - claimedN;
     return `<div class="event-coupon-cta-wrap" data-testid="event-coupon-cta-wrap">
       <div class="event-coupon-cta-info">
         <span class="ecc-month">${state.eventMonth}월 ${theme.emoji} ${theme.name}${theme.bigSale ? ' · 🔥 빅세일' : ''}</span>
-        <span class="ecc-count">${p.name} 쿠폰 ${claimedN}/${coupons.length} 발급됨</span>
+        <span class="ecc-count">${t('coupon.eventCount', { name: platformName(offer.pid), claimed: claimedN, total: coupons.length })}</span>
       </div>
       ${unclaimed > 0
-        ? `<button class="go-event-coupon-btn" data-action="go-event-coupon" data-pid="${offer.pid}" data-testid="go-event-coupon-btn"><span class="gec-emoji">🎁</span><span class="gec-text">${p.name} 이벤트 페이지에서 쿠폰 받기 →</span><small>${unclaimed}장 미발급</small></button>`
-        : `<div class="all-claimed-note" data-testid="all-claimed-note">✓ ${state.eventMonth}월 ${p.name} 쿠폰 모두 발급됨</div>`}
+        ? `<button class="go-event-coupon-btn" data-action="go-event-coupon" data-pid="${offer.pid}" data-testid="go-event-coupon-btn"><span class="gec-emoji">🎁</span><span class="gec-text">${t('coupon.eventCta', { name: platformName(offer.pid) })}</span><small>${t('coupon.eventCtaUnclaimed', { n: unclaimed })}</small></button>`
+        : `<div class="all-claimed-note" data-testid="all-claimed-note">${t('coupon.eventAllClaimed', { month: state.eventMonth, name: platformName(offer.pid) })}</div>`}
     </div>`;
   }
 
@@ -2826,7 +2901,7 @@
       if (!items.length) continue;
       const applied = pr.applied[slot];
       html += `<div class="coupon-slot" data-testid="coupon-slot" data-slot="${slot}">
-        <div class="coupon-slot-head"><span>${COUPON_SLOT_LABEL[slot]}</span><small>${slot === 'base' ? '브랜드·카테고리·플랫폼·정액 중 1장' : slot === 'stack' ? '다른 쿠폰과 1장 더 겹쳐 쓰기' : '상상페이 카드 즉시할인'}</small></div>`;
+        <div class="coupon-slot-head"><span>${t('coupon.slot.' + slot)}</span><small>${t('coupon.slotHint.' + slot)}</small></div>`;
       for (const c of items) {
         const selected = !!(applied && applied.id === c.id);
         const isMaxPick = maxPicks[slot] === c.id;
@@ -2835,11 +2910,11 @@
           if (context === 'cart') {
             html += `<div class="coupon-item locked cart-claimable" data-testid="locked-coupon" data-coupon-id="${c.id}" data-slot="${slot}" data-coupon-kind="${c.kind}">
               <span class="lock-ico">🔒</span>
-              <span class="locked-info"><b>${c.label}</b><small>${rule}</small><span class="coupon-reason" data-testid="coupon-reason">미발급</span></span>
-              <button type="button" class="coupon-mini-claim" data-action="claim-coupon-cart" data-cid="${c.id}" data-id="${product.id}" data-pid="${offer.pid}" data-testid="cart-coupon-claim-btn">받기</button>
+              <span class="locked-info"><b>${c.label}</b><small>${rule}</small><span class="coupon-reason" data-testid="coupon-reason">${t('coupon.unclaimed')}</span></span>
+              <button type="button" class="coupon-mini-claim" data-action="claim-coupon-cart" data-cid="${c.id}" data-id="${product.id}" data-pid="${offer.pid}" data-testid="cart-coupon-claim-btn">${t('coupon.choose')}</button>
             </div>`;
           } else {
-            html += `<div class="coupon-item locked" data-testid="locked-coupon" data-coupon-id="${c.id}" data-slot="${slot}" data-coupon-kind="${c.kind}"><span class="lock-ico">🔒</span><span class="locked-info"><b>${c.label}</b><small>${rule ? `${rule} · ` : ''}미발급 · ${platformName} 이벤트 페이지에서 받기</small></span></div>`;
+            html += `<div class="coupon-item locked" data-testid="locked-coupon" data-coupon-id="${c.id}" data-slot="${slot}" data-coupon-kind="${c.kind}"><span class="lock-ico">🔒</span><span class="locked-info"><b>${c.label}</b><small>${rule ? `${rule} · ` : ''}${t('coupon.unclaimedAt', { name: platformName })}</small></span></div>`;
           }
           continue;
         }
@@ -2859,10 +2934,10 @@
         html += `<button type="button" class="coupon-item ${selected ? 'checked' : ''} ${isMaxPick && !selected ? 'max-hint' : ''}" data-action="toggle-coupon-pick" data-cid="${c.id}" data-id="${product.id}" data-pid="${offer.pid}" data-slot="${slot}" data-testid="coupon-item" data-coupon-id="${c.id}" data-slot-test="${slot}" data-kind="${c.kind}" data-applicable="true" data-selected="${selected}" data-amount="${c.amount}" data-max-pick="${isMaxPick}">
           <span class="checkbox">${selected ? '✓' : ''}</span>
           <span class="coupon-info">
-            <span class="coupon-title">${c.label}<span class="coupon-tag tag-${c.kind}">${c.tag || c.kind}</span>${isMaxPick ? '<span class="coupon-tag tag-max">최대 조합</span>' : ''}</span>
+            <span class="coupon-title">${c.label}<span class="coupon-tag tag-${c.kind}">${c.tag || c.kind}</span>${isMaxPick ? `<span class="coupon-tag tag-max">${t('coupon.maxCombo')}</span>` : ''}</span>
             <span class="coupon-sub">${rule}</span>
           </span>
-          <span class="coupon-saving">${selected ? saveTxt : `${saveTxt} 적용`}</span>
+          <span class="coupon-saving">${selected ? saveTxt : `${saveTxt} ${t('coupon.apply')}`}</span>
         </button>`;
       }
       html += `</div>`;
@@ -2875,12 +2950,12 @@
     const max = pr.maxCombo || { amount: 0, labels: [] };
     const owned = allCouponsForOffer(product, offer).filter(isCouponOwned).length;
     if (max.amount <= 0) {
-      return `<div class="combo-feedback idle" data-testid="combo-feedback" data-max="0" data-current="${pr.discounts}" data-max-hit="false">${owned ? '조건에 맞는 보유 쿠폰이 없어요 · 조건을 확인해 보세요' : '🎁 이벤트 페이지에서 쿠폰을 받은 뒤 직접 골라 조합해 보세요'}</div>`;
+      return `<div class="combo-feedback idle" data-testid="combo-feedback" data-max="0" data-current="${pr.discounts}" data-max-hit="false">${owned ? t('coupon.comboIdleOwned') : t('coupon.comboIdle')}</div>`;
     }
     if (pr.isMaxCombo) {
-      return `<div class="combo-feedback max" data-testid="combo-feedback" data-max="${max.amount}" data-current="${pr.discounts}" data-max-hit="true">🏆 최대 할인 조합 달성! <b>-${won(pr.discounts)}</b> · 이 상품에서 가능한 최고 조합이에요</div>`;
+      return `<div class="combo-feedback max" data-testid="combo-feedback" data-max="${max.amount}" data-current="${pr.discounts}" data-max-hit="true">${t('coupon.comboMax', { amount: won(pr.discounts) })}</div>`;
     }
-    return `<div class="combo-feedback hint" data-testid="combo-feedback" data-max="${max.amount}" data-current="${pr.discounts}" data-max-hit="false">💡 최대 조합은 <b>-${won(max.amount)}</b> (${won(max.amount - pr.discounts)} 더 절약 가능) · 내 조합 -${won(pr.discounts)}</div>`;
+    return `<div class="combo-feedback hint" data-testid="combo-feedback" data-max="${max.amount}" data-current="${pr.discounts}" data-max-hit="false">${t('coupon.comboHint', { max: won(max.amount), diff: won(max.amount - pr.discounts), cur: won(pr.discounts) })}</div>`;
   }
 
   function couponListHtml(product, offer) {
@@ -2899,26 +2974,26 @@
     const applied = claimed && pick.mall === c.id;
     const amount = calcCouponAmount(c, offer.price);
     const rule = c.type === 'percent'
-      ? `상품가의 5% 할인 · 최대 ${won(c.maxDiscount)} · 최소 주문금액 없음`
-      : '1,000원 정액 할인 · 최소 주문금액 없음';
+      ? t('mall.couponRulePercent', { max: won(c.maxDiscount) })
+      : t('mall.couponRuleFixed');
     let btnLabel;
-    if (!claimed) btnLabel = `⬇ ${c.shortLabel} 몰 전용 쿠폰 다운로드`;
-    else if (applied) btnLabel = '✓ 적용 중 · 누르면 해제';
-    else btnLabel = '쿠폰 적용하기';
+    if (!claimed) btnLabel = t('mall.couponDl', { label: c.shortLabel });
+    else if (applied) btnLabel = t('mall.couponAppliedBtn');
+    else btnLabel = t('mall.couponApplyBtn');
     const stateTxt = !claimed
-      ? '⬇ 버튼을 누르면 다운로드와 동시에 이 몰·이 상품 결제에 자동 적용됩니다'
-      : applied ? `✓ 다운로드 완료 · 지금 이 몰 결제에 -${won(amount)} 적용 중`
-      : '다운로드 완료 · 아직 적용되지 않음';
+      ? t('mall.couponStatusBefore')
+      : applied ? t('mall.couponStatusApplied', { amount: won(amount) })
+      : t('mall.couponStatusClaimed');
     return `<div class="mec-card" data-testid="mall-coupon-item" data-coupon-id="${c.id}" data-coupon-kind="${c.kind}" data-coupon-type="${c.type}" data-coupon-value="${c.value}" data-claimed="${claimed}" data-applied="${applied}" data-amount="${amount}" style="--pc:${p.color};--pcs:${p.soft};--pd:${p.dark}">
       <div class="mec-head">
         <span class="mec-badge">MALL ONLY</span>
-        <h3>🎟️ ${p.name} 판매 페이지 전용 추가 쿠폰</h3>
+        <h3>${t('mall.couponTitle', { name: platformName(offer.pid) })}</h3>
       </div>
       <div class="mec-ticket">
         <div class="mec-ticket-left"><strong>${c.shortLabel}</strong><small>${rule}</small></div>
         <div class="mec-ticket-right">-${won(amount)}</div>
       </div>
-      <p class="mec-desc">이 몰의 이 상품에만 쓰는 별도 쿠폰이에요. 기본·중복·카드 쿠폰 조합과 중복 적용됩니다.</p>
+      <p class="mec-desc">${t('mall.couponDesc')}</p>
       <button type="button" class="mec-claim-btn ${claimed ? 'claimed' : ''} ${applied ? 'applied' : ''}" data-action="claim-mall-coupon" data-id="${product.id}" data-pid="${offer.pid}" data-testid="mall-coupon-claim-btn" aria-pressed="${applied}">${btnLabel}</button>
       <div class="mec-status" data-testid="mall-coupon-status">${stateTxt}</div>
     </div>`;
@@ -2926,14 +3001,14 @@
 
   function secretCouponHtml(product, offer, cs) {
     if (cs && cs.secretUnlocked) {
-      return `<div class="secret-coupon unlocked" data-testid="secret-coupon-unlocked">🎬 <b>비밀 15% 추가 쿠폰 해금됨</b> · 중복·보너스 슬롯에서 선택해 적용 (최소 30,000원 이상 · 최대 10,000원 할인)</div>`;
+      return `<div class="secret-coupon unlocked" data-testid="secret-coupon-unlocked">${t('coupon.secretUnlocked')}</div>`;
     }
     return `<div class="secret-coupon-cta" data-testid="secret-coupon-cta">
       <div class="sc-cta-info">
-        <strong>🎬 비밀 15% 추가 쿠폰</strong>
-        <small>가상 보상형 광고 5초 시청 완료 시 중복 슬롯 쿠폰으로 해금 · 최대 10,000원 할인 · 일반 구매·기존 쿠폰은 광고 없이 그대로 이용 가능</small>
+        <strong>${t('coupon.secretTitle')}</strong>
+        <small>${t('coupon.secretDesc')}</small>
       </div>
-      <button type="button" class="reward-btn" data-action="reward-secret" data-id="${product.id}" data-testid="reward-coupon-btn">🎬 5초 광고 보고 비밀 15% 추가 쿠폰 해금</button>
+      <button type="button" class="reward-btn" data-action="reward-secret" data-id="${product.id}" data-testid="reward-coupon-btn">${t('coupon.secretBtn')}</button>
     </div>`;
   }
 
@@ -2943,9 +3018,9 @@
   function bottomSummaryHtml(product, offer, q, bump) {
     return `
       <div class="slim-bar" data-testid="slim-checkout-bar" data-sale-price="${q.salePrice}" data-coupon-price="${q.couponPrice}" data-ship="${q.shipping}" data-final="${q.final}">
-        <div class="final-price ${bump ? 'bump' : ''}" id="final-price" data-testid="final-price" data-value="${q.final}" role="status" aria-label="최종 결제금액 (배송비 포함) ${won(q.final)}">${num(q.final)}<span>원</span></div>
-        <button class="slim-cart-btn" data-action="add-cart" data-id="${product.id}" data-pid="${offer.pid}" data-testid="detail-add-cart-btn">🛒 장바구니</button>
-        <button class="slim-pay-btn" data-action="open-pay" data-testid="checkout-btn">결제하기</button>
+        <div class="final-price ${bump ? 'bump' : ''}" id="final-price" data-testid="final-price" data-value="${q.final}" role="status" aria-label="${t('detail.finalAria', { amount: won(q.final) })}">${num(q.final)}<span>${t('unit.won')}</span></div>
+        <button class="slim-cart-btn" data-action="add-cart" data-id="${product.id}" data-pid="${offer.pid}" data-testid="detail-add-cart-btn">${t('detail.addCart')}</button>
+        <button class="slim-pay-btn" data-action="open-pay" data-testid="checkout-btn">${t('detail.checkout')}</button>
       </div>`;
   }
 
@@ -2972,17 +3047,15 @@
       const noteEl = document.getElementById('compare-note');
       if (noteEl) {
         const shipNote = q.freeShipping
-          ? `🚚 ${PLATFORMS[offer.pid].name} 배달비 무료 (${won(q.freeThreshold)} 이상)`
-          : `🚚 ${PLATFORMS[offer.pid].name} 배달비 ${won(q.shipping)} · ${won(q.remainingForFree)} 더 담으면 무료배송 (${won(q.freeThreshold)} 이상)`;
-        const guide = '판매가=쿠폰 전 상품가 · 최대할인가=발급 가능 쿠폰 최대 조합 적용가(배송비 별도) · 최종 결제가=쿠폰 적용가+배송비(배송비 포함)';
-        noteEl.innerHTML = isExclusive
-          ? `⚡ 단독판매 상품 · 몰을 누르면 해당 쇼핑몰 판매 페이지로 이동 · ${guide} · ${shipNote} · 배송비는 쿠폰 할인 전 금액 기준`
-          : `💡 몰을 누르면 해당 쇼핑몰 판매 페이지로 이동 · 쿠폰은 각 플랫폼 이벤트 페이지에서 발급 · ${guide} · ${shipNote} · 배송비는 쿠폰 할인 전 금액 기준`;
+          ? t('compare.shipFree', { name: platformName(offer.pid), threshold: won(q.freeThreshold) })
+          : t('compare.shipPaid', { name: platformName(offer.pid), ship: won(q.shipping), rest: won(q.remainingForFree), threshold: won(q.freeThreshold) });
+        const guide = t('compare.guide');
+        noteEl.innerHTML = t(isExclusive ? 'compare.noteExclusive' : 'compare.note', { guide, ship: shipNote });
       }
       const goBtn = document.getElementById('go-mall-sale-btn');
       if (goBtn) {
         goBtn.setAttribute('data-pid', offer.pid);
-        goBtn.innerHTML = `🛍️ ${PLATFORMS[offer.pid].name} 판매 페이지로 이동 · 전용 쿠폰·리뷰·상세 설명 보기 →`;
+        goBtn.innerHTML = t('compare.goMall', { name: platformName(offer.pid) });
       }
     }
     if (mallHeadEl) mallHeadEl.innerHTML = mallHeadHtml(offer, q);
@@ -2995,7 +3068,7 @@
       collapseEl.innerHTML = state.detailCouponsOpen ? `
         <div id="coupon-find">${couponIssueHtml(product, offer)}</div>
         <div id="secret-coupon-box">${secretCouponHtml(product, offer, csNow)}</div>
-        <div class="coupon-label"><span>🎟️ 내 쿠폰 조합 (직접 선택)</span><span>기본 1장 + 중복 1장 + 카드 1장</span></div>
+        <div class="coupon-label"><span>${t('coupon.mine')}</span><span>${t('coupon.mineSub')}</span></div>
         <div class="coupon-list" id="coupon-list">${couponListHtml(product, offer)}</div>` : '';
     }
     const mecEl = document.getElementById('mall-exclusive-coupon');
@@ -3024,7 +3097,7 @@
     const rs = getMallReviewSummary(offer.pid, product);
     const ratingEl = document.getElementById('detail-rating');
     if (ratingEl && rs) {
-      ratingEl.innerHTML = `<b data-testid="detail-rating-score">★ ${rs.avg.toFixed(1)}</b><span class="dr-sep">·</span><span data-testid="detail-rating-count">${num(rs.count)}건 리뷰</span><span class="dr-arrow">›</span>`;
+      ratingEl.innerHTML = `<b data-testid="detail-rating-score">★ ${rs.avg.toFixed(1)}</b><span class="dr-sep">·</span><span data-testid="detail-rating-count">${t('detail.reviewCount', { n: num(rs.count) })}</span><span class="dr-arrow">›</span>`;
     }
     if (document.getElementById('review-root')) renderReviewRoot();
     wireDetailDescImage(product);
@@ -3171,19 +3244,19 @@
         <div class="pay-body">
           <div class="pay-success" data-testid="pay-success">
             <div class="success-check">✓</div>
-            <h2>결제 완료!</h2>
+            <h2>${t('pay.done')}</h2>
             <div class="success-amount" data-testid="success-amount">${won(o.final)}</div>
-            <div class="success-save" data-testid="success-save">🎉 정가 대비 ${won(o.savings)} 절약 · ${o.rate}% 할인</div>
+            <div class="success-save" data-testid="success-save">${t('pay.saved', { amount: won(o.savings), rate: o.rate })}</div>
             <div class="pay-metric" style="text-align:left">
-              <div class="pay-metric-head"><span>이번 달 월급 소진</span><strong data-testid="spent-ratio">${o.spentRatio}%</strong></div>
+              <div class="pay-metric-head"><span>${t('pay.monthSpent')}</span><strong data-testid="spent-ratio">${o.spentRatio}%</strong></div>
               <div class="pay-meter"><i style="width:${Math.min(100, o.spentRatio)}%"></i></div>
-              <small>이번 달 월급 ${won(o.monthlyIncome)} 중 ${won(o.spentAfter)} 사용 · 남은 잔액 ${won(state.balance)}</small>
+              <small>${t('pay.monthLeft', { income: won(o.monthlyIncome), spent: won(o.spentAfter), balance: won(state.balance) })}</small>
             </div>
-            <div class="success-receipt-mini">주문번호 ${o.id} · ${o.platformName} · 상상페이 머니</div>
+            <div class="success-receipt-mini">${t('pay.orderLine', { id: o.id, platform: platformName(o.platform) })}</div>
             <div class="success-actions">
-              <button class="primary-btn track-success-btn" data-action="pay-track" data-id="${o.id}" data-testid="pay-track-btn">🗺 실시간 배송 지도 보기</button>
-              <button class="ghost-btn" data-action="pay-go-orders" data-testid="go-orders-btn">주문내역·영수증 보기</button>
-              <button class="ghost-btn" data-action="close-all" data-testid="continue-shopping-btn">계속 쇼핑하기</button>
+              <button class="primary-btn track-success-btn" data-action="pay-track" data-id="${o.id}" data-testid="pay-track-btn">${t('pay.viewMap')}</button>
+              <button class="ghost-btn" data-action="pay-go-orders" data-testid="go-orders-btn">${t('pay.viewOrders')}</button>
+              <button class="ghost-btn" data-action="close-all" data-testid="continue-shopping-btn">${t('pay.continue')}</button>
             </div>
           </div>
         </div>`;
@@ -3203,33 +3276,33 @@
       bodyHtml = `
         <div class="pay-body" id="pay-body" data-sale-price="${q.salePrice}" data-coupon-price="${q.couponPrice}" data-ship="${q.shipping}" data-final="${q.final}">
           <div class="pay-amount-box">
-            <div class="pay-merchant">${product.name} · ${PLATFORMS[offer.pid].name}</div>
+            <div class="pay-merchant">${product.name} · ${platformName(offer.pid)}</div>
             <div class="pay-amount" data-testid="pay-amount" data-value="${q.final}">${won(q.final)}</div>
-            <div class="pay-save-pill">정가 대비 ${won(savings)} 절약 · ${rate}% 할인</div>
+            <div class="pay-save-pill">${t('pay.saved', { amount: won(savings), rate })}</div>
           </div>
           <div class="pay-breakdown">
-            ${colorOptionLabel(product) ? `<div data-testid="pay-option"><span>선택 옵션</span><span>${colorOptionLabel(product)}</span></div>` : ''}
-            <div><span>몰 기본가 (${PLATFORMS[offer.pid].name})</span><span data-testid="pay-base-price" data-value="${q.salePrice}">${won(q.salePrice)}</span></div>
-            <div><span>배송비 <small>(${won(q.freeThreshold)} 이상 무료)</small></span><span data-testid="pay-shipping" data-value="${q.shipping}">${q.shipping ? won(q.shipping) : '0원 (무료배송)'}</span></div>
-            ${q.freeShipping ? '' : `<div class="pay-ship-guide" data-testid="pay-free-ship-guide">🚚 <b>${won(q.remainingForFree)}</b> 더 담으면 무료배송 (배달비 ${won(q.shipping)})</div>`}
+            ${colorOptionLabel(product) ? `<div data-testid="pay-option"><span>${t('pay.option')}</span><span>${colorOptionLabel(product)}</span></div>` : ''}
+            <div><span>${t('pay.basePrice', { name: platformName(offer.pid) })}</span><span data-testid="pay-base-price" data-value="${q.salePrice}">${won(q.salePrice)}</span></div>
+            <div><span>${t('pay.shipping')} <small>${t('pay.shipFreeOver', { amount: won(q.freeThreshold) })}</small></span><span data-testid="pay-shipping" data-value="${q.shipping}">${q.shipping ? won(q.shipping) : t('pay.freeZero')}</span></div>
+            ${q.freeShipping ? '' : `<div class="pay-ship-guide" data-testid="pay-free-ship-guide">${t('pay.freeGuide', { rest: `<b>${won(q.remainingForFree)}</b>`, ship: won(q.shipping) })}</div>`}
             ${linesHtml}
-            <div class="total"><span>총 할인 (${pr.lines.length}개 혜택)</span><span>-${won(q.discount)}</span></div>
+            <div class="total"><span>${t('pay.totalDiscount', { n: pr.lines.length })}</span><span>-${won(q.discount)}</span></div>
           </div>
           <div class="pay-method">
             <span class="pay-method-icon">💳</span>
             <div>
-              <strong>상상페이 머니</strong>
-              <small>잔액 ${won(state.balance)} → 결제 후 ${won(Math.max(0, afterBalance))}${insufficient ? ` (${won(shortfall)} 부족)` : ''}</small>
+              <strong>${t('pay.method')}</strong>
+              <small>${t('pay.balanceAfter', { balance: won(state.balance), after: won(Math.max(0, afterBalance)) })}${insufficient ? t('pay.short', { amount: won(shortfall) }) : ''}</small>
             </div>
             <span class="pay-method-check">✓</span>
           </div>
           <div class="pay-metric">
-            <div class="pay-metric-head"><span>이번 달 월급 소진 (결제 후)</span><strong data-testid="pay-after-ratio">${afterRatio}%</strong></div>
+            <div class="pay-metric-head"><span>${t('pay.afterRatio')}</span><strong data-testid="pay-after-ratio">${afterRatio}%</strong></div>
             <div class="pay-meter"><i style="width:${Math.min(100, afterRatio)}%"></i></div>
-            <small>이번 달 월급 ${won(baseIncome)} 중 ${won(submitted)} 사용 예정</small>
+            <small>${t('pay.planned', { income: won(baseIncome), spent: won(submitted) })}</small>
           </div>
-          ${insufficient ? `<div class="pay-warning" data-testid="pay-insufficient">잔액이 ${won(shortfall)} 부족해요. 다음 달 월급을 받은 뒤 다시 결제해 주세요.</div>` : ''}
-          <button class="pay-confirm-btn ${insufficient ? 'disabled' : ''}" data-action="${insufficient ? 'go-wallet-from-pay' : 'confirm-pay'}" data-testid="pay-confirm-btn">${insufficient ? '잔액 부족 · 월급 받으러 가기' : `${won(q.final)} 결제하기`}</button>
+          ${insufficient ? `<div class="pay-warning" data-testid="pay-insufficient">${t('pay.insufficient', { amount: won(shortfall) })}</div>` : ''}
+          <button class="pay-confirm-btn ${insufficient ? 'disabled' : ''}" data-action="${insufficient ? 'go-wallet-from-pay' : 'confirm-pay'}" data-testid="pay-confirm-btn">${insufficient ? t('pay.goWallet') : t('pay.payBtn', { amount: won(q.final) })}</button>
         </div>`;
     }
 
@@ -3238,8 +3311,8 @@
       <section class="pay-sheet" data-testid="pay-sheet">
         <div class="sheet-handle"></div>
         <header class="pay-header">
-          <div class="pay-brand"><span class="pay-brand-mark">S</span>상상페이</div>
-          <button class="icon-btn" data-action="${pay.successOrder ? 'close-all' : 'close-pay'}" aria-label="닫기">✕</button>
+          <div class="pay-brand"><span class="pay-brand-mark">S</span>${t('pay.title')}</div>
+          <button class="icon-btn" data-action="${pay.successOrder ? 'close-all' : 'close-pay'}" aria-label="${t('pay.close')}">✕</button>
         </header>
         ${bodyHtml}
       </section>`;
@@ -3259,7 +3332,7 @@
     const btn = document.querySelector('#pay-layer [data-action="confirm-pay"]');
     if (btn) {
       btn.classList.add('loading');
-      btn.innerHTML = `<span class="btn-spinner"></span> 상상페이 결제 진행 중...`;
+      btn.innerHTML = `<span class="btn-spinner"></span> ${t('pay.processing')}`;
     }
     setTimeout(() => {
       completePurchase(product, offer, pr);
@@ -3440,9 +3513,9 @@
       <section class="job-modal" data-testid="job-modal">
         <div class="sheet-handle"></div>
         <header class="modal-head">
-          ${onboarding ? '<span class="onboard-pill">첫 방문 · 직업 선택</span>' : ''}
-          <h2>${onboarding ? '직업을 골라 상상 월급 받기' : '직업 선택'}</h2>
-          <p>직업별 <b>4대보험·근로소득세</b> 공제 내역과 <b>세후 실월급</b>을 명세서로 보여드려요.${onboarding ? ' 고른 직업의 세후 월급이 첫 달 상상페이에 바로 입금됩니다.' : ' 변경한 직업의 세후 월급은 다음 월급부터 적용돼요.'}</p>
+          ${onboarding ? `<span class="onboard-pill">${t('job.onboardPill')}</span>` : ''}
+          <h2>${onboarding ? t('job.onboardTitle') : t('job.selectTitle')}</h2>
+          <p>${onboarding ? t('job.onboardDesc') : t('job.desc')}</p>
         </header>
         <div class="job-options">
           ${JOBS.map((j) => {
@@ -3452,15 +3525,15 @@
               <span class="jo-emoji">${j.emoji}</span>
               <span class="jo-main">
                 <strong>${j.name}<span class="mini-badge">${j.badge}</span></strong>
-                <small>세전 ${won(j.preTax)} · 공제 ${p.taxFree ? '0원(비과세)' : won(p.totalDeduction)}</small>
+                <small>${t('job.preTax', { amount: won(j.preTax), deduction: p.taxFree ? t('job.taxFreeZero') : won(p.totalDeduction) })}</small>
               </span>
-              <span class="jo-net"><strong>${won(p.net)}</strong><small>세후 월급</small></span>
+              <span class="jo-net"><strong>${won(p.net)}</strong><small>${t('job.netSalary')}</small></span>
               <span class="jo-radio">✓</span>
             </button>`;
           }).join('')}
         </div>
         <div class="job-modal-bottom">
-          <button class="primary-btn" data-action="confirm-job" data-testid="confirm-job-btn">${onboarding ? `이 직업으로 시작하기 · ${won(selJob.payroll.net)} 받기` : `이 직업으로 변경하기 · ${selJob.name} 세후 ${won(selJob.payroll.net)}`}</button>
+          <button class="primary-btn" data-action="confirm-job" data-testid="confirm-job-btn">${onboarding ? t('job.startBtn', { amount: won(selJob.payroll.net) }) : t('job.changeBtn', { name: selJob.name, amount: won(selJob.payroll.net) })}</button>
         </div>
       </section>`;
     showLayer('job-layer', html);
@@ -3632,16 +3705,16 @@
     const appliedN = pr.lines.length;
     const maxAmt = pr.maxCombo ? pr.maxCombo.amount : 0;
     /* v17: 쿠폰 요약 1줄 기본 접힘 — 누르면 기본+중복+카드 수동 조합 펼침 */
-    const badge = pr.isMaxCombo ? `🏆 최대 할인 · -${won(pr.discounts)}` : appliedN ? `-${won(pr.discounts)} 적용 중` : (maxAmt > 0 ? `최대 -${won(maxAmt)}` : '미적용');
+    const badge = pr.isMaxCombo ? t('cart.couponMax', { amount: won(pr.discounts) }) : appliedN ? t('cart.couponApplied', { amount: won(pr.discounts) }) : (maxAmt > 0 ? t('cart.couponUpTo', { amount: won(maxAmt) }) : t('cart.couponNone'));
     const totalCoupons = allCouponsForOffer(product, offer).length;
     const claimedN = allCouponsForOffer(product, offer).filter(isCouponOwned).length;
     return `<div class="ci-coupon-box" data-testid="cart-coupon-box">
-      <button type="button" class="ci-coupon-toggle ${open ? 'open' : ''} ${pr.isMaxCombo ? 'is-max' : ''}" data-action="cart-toggle-coupons" data-id="${product.id}" data-pid="${pid}" data-testid="cart-coupon-toggle" data-applied="${appliedN}" data-max-hit="${pr.isMaxCombo}" aria-expanded="${open}">🎟️ 쿠폰 적용 · ${badge}<span class="ci-ct-count">발급 ${claimedN}/${totalCoupons}</span><span class="ci-ct-arrow">${open ? '▲' : '▼'}</span></button>
+      <button type="button" class="ci-coupon-toggle ${open ? 'open' : ''} ${pr.isMaxCombo ? 'is-max' : ''}" data-action="cart-toggle-coupons" data-id="${product.id}" data-pid="${pid}" data-testid="cart-coupon-toggle" data-applied="${appliedN}" data-max-hit="${pr.isMaxCombo}" aria-expanded="${open}">${t('cart.couponToggle', { badge })}<span class="ci-ct-count">${t('cart.couponIssued', { claimed: claimedN, total: totalCoupons })}</span><span class="ci-ct-arrow">${open ? '▲' : '▼'}</span></button>
       ${open ? `<div class="cart-coupon-panel" data-testid="cart-coupon-panel" data-id="${product.id}" data-pid="${pid}">
-        <div class="ccp-head"><b>${product.name}</b><span>라인 금액 ${won(it.lineBase)}${it.qty > 1 ? ` (${won(offer.price)} × ${it.qty})` : ''}</span></div>
+        <div class="ccp-head"><b>${product.name}</b><span>${t('cart.lineAmount', { amount: won(it.lineBase) })}${it.qty > 1 ? ` (${won(offer.price)} × ${it.qty})` : ''}</span></div>
         ${couponSlotRowsHtml(product, offer, it.lineBase, { context: 'cart', pr, qty: it.qty })}
         ${comboFeedbackHtml(product, offer, pr)}
-        <button type="button" class="ccp-event-link" data-action="go-event-coupon" data-pid="${pid}" data-from="cart" data-testid="cart-panel-event-link">🎁 ${PLATFORMS[pid].name} 이벤트 페이지에서 쿠폰 더 받기 →</button>
+        <button type="button" class="ccp-event-link" data-action="go-event-coupon" data-pid="${pid}" data-from="cart" data-testid="cart-panel-event-link">${t('cart.moreCoupons', { name: platformName(pid) })}</button>
       </div>` : ''}
     </div>`;
   }
@@ -3658,22 +3731,22 @@
     const tabsHtml = CART_PLATFORMS.map((pid) => {
       const pl = PLATFORMS[pid];
       const n = cartCount(pid);
-      return `<button class="cart-platform-tab ${current === pid ? 'active' : ''}" data-action="select-cart-platform" data-pid="${pid}" data-testid="cart-platform-tab" data-pid-test="${pid}" style="--pc:${pl.color};--pcs:${pl.soft};--pcd:${pl.dark}">${platformLogoSvg(pid, 16)}<span>${pl.name}</span>${n ? `<em class="cpt-badge" data-testid="cart-platform-badge">${n}</em>` : ''}</button>`;
+      return `<button class="cart-platform-tab ${current === pid ? 'active' : ''}" data-action="select-cart-platform" data-pid="${pid}" data-testid="cart-platform-tab" data-pid-test="${pid}" style="--pc:${pl.color};--pcs:${pl.soft};--pcd:${pl.dark}">${platformLogoSvg(pid, 16)}<span>${platformName(pid)}</span>${n ? `<em class="cpt-badge" data-testid="cart-platform-badge">${n}</em>` : ''}</button>`;
     }).join('');
     let bodyHtml = '';
     if (!pricing.items.length) {
       bodyHtml = `<div class="empty-state" data-testid="cart-empty">
         <div class="empty-emoji">🛒</div>
-        <h3>${p.name} 장바구니가 비었어요</h3>
-        <p>오픈마켓·번개전자 상품을 담아 한 번에 합산 결제해 보세요.<br>백화점 상품은 장바구니 대신 VIP 즉시 결제만 제공됩니다.</p>
-        <button class="primary-btn" data-action="go-shop">쇼핑하러 가기</button>
+        <h3>${t('cart.emptyTitle', { name: platformName(current) })}</h3>
+        <p>${t('cart.emptyDesc')}</p>
+        <button class="primary-btn" data-action="go-shop">${t('cart.goShop')}</button>
       </div>`;
     } else {
       const shipGuide = pricing.freeShipping
-        ? `<div class="ship-guide free" data-testid="cart-ship-guide" data-free="true">🚚 무료배송 기준 충족! (쿠폰 할인 전 ${won(pricing.freeThreshold)} 이상)</div>`
-        : `<div class="ship-guide" data-testid="cart-ship-guide" data-free="false">🚚 <b data-testid="cart-free-remaining">${won(pricing.remainingForFree)}</b> 더 담으면 무료배송 · 배달비 ${won(pricing.shipping)} (${won(pricing.freeThreshold)} 이상 무료 · 쿠폰 할인 전 금액 기준)</div>`;
+        ? `<div class="ship-guide free" data-testid="cart-ship-guide" data-free="true">${t('cart.shipFreeDone', { threshold: won(pricing.freeThreshold) })}</div>`
+        : `<div class="ship-guide" data-testid="cart-ship-guide" data-free="false">${t('cart.shipGuide', { rest: `<b data-testid="cart-free-remaining">${won(pricing.remainingForFree)}</b>`, ship: won(pricing.shipping), threshold: won(pricing.freeThreshold) })}</div>`;
       bodyHtml = `
-        <div class="cart-platform-head" data-testid="cart-platform-head"><span class="cph-name">${platformLogoSvg(current, 22)}<b>${p.name}</b> 장바구니</span><span>${pricing.items.reduce((s, x) => s + x.qty, 0)}개 · ${pricing.items.length}종</span></div>
+        <div class="cart-platform-head" data-testid="cart-platform-head"><span class="cph-name">${platformLogoSvg(current, 22)}<b>${platformName(current)}</b> ${t('cart.cartOf', { name: '' }).trim()}</span><span>${t('cart.headCount', { qty: pricing.items.reduce((s, x) => s + x.qty, 0), kinds: pricing.items.length })}</span></div>
         <div class="cart-items" data-testid="cart-items">
           ${pricing.items.map((it) => `<article class="cart-item ${it.lineDiscount > 0 ? 'has-discount' : ''}" data-testid="cart-item" data-id="${it.productId}" data-pid-test="${current}" data-qty="${it.qty}" data-sale-price="${it.offer.price}" data-line-base="${it.lineBase}" data-line-discount="${it.lineDiscount}" data-line-final="${it.lineSubtotal}">
             <div class="ci-main">
@@ -3681,15 +3754,15 @@
               <div class="ci-info">
                 <div class="ci-brand">${it.product.brand}</div>
                 <div class="ci-name">${it.product.name}</div>
-                ${it.colorName ? `<div class="ci-option" data-testid="cart-item-option">색상: ${it.colorName}</div>` : ''}
-                <div class="ci-price">${won(it.offer.price)}${it.product.exclusivePlatform === current ? '<em class="exclusive-mini">단독판매</em>' : ''}</div>
+                ${it.colorName ? `<div class="ci-option" data-testid="cart-item-option">${t('detail.colorLabel', { name: it.colorName })}</div>` : ''}
+                <div class="ci-price">${won(it.offer.price)}${it.product.exclusivePlatform === current ? `<em class="exclusive-mini">${t('cart.exclusive')}</em>` : ''}</div>
                 <div class="ci-qty-row">
                   <div class="qty-stepper">
-                    <button data-action="cart-qty" data-id="${it.productId}" data-pid="${current}" data-delta="-1" data-testid="cart-qty-minus" aria-label="수량 감소">−</button>
+                    <button data-action="cart-qty" data-id="${it.productId}" data-pid="${current}" data-delta="-1" data-testid="cart-qty-minus" aria-label="${t('cart.qtyMinus')}">−</button>
                     <span data-testid="cart-qty">${it.qty}</span>
-                    <button data-action="cart-qty" data-id="${it.productId}" data-pid="${current}" data-delta="1" data-testid="cart-qty-plus" aria-label="수량 증가">+</button>
+                    <button data-action="cart-qty" data-id="${it.productId}" data-pid="${current}" data-delta="1" data-testid="cart-qty-plus" aria-label="${t('cart.qtyPlus')}">+</button>
                   </div>
-                  <button class="ci-remove" data-action="cart-remove" data-id="${it.productId}" data-pid="${current}" data-testid="cart-remove-btn">삭제</button>
+                  <button class="ci-remove" data-action="cart-remove" data-id="${it.productId}" data-pid="${current}" data-testid="cart-remove-btn">${t('cart.remove')}</button>
                 </div>
               </div>
               <div class="ci-line-total-wrap">
@@ -3701,19 +3774,19 @@
           </article>`).join('')}
         </div>
         <section class="cart-summary" data-testid="cart-summary">
-          <div class="cs-row"><span>상품 합계</span><span data-testid="cart-base-total">${won(pricing.baseTotal)}</span></div>
+          <div class="cs-row"><span>${t('cart.sumBase')}</span><span data-testid="cart-base-total">${won(pricing.baseTotal)}</span></div>
           ${pricing.lines.map((l) => `<div class="cs-row minus" data-testid="cart-discount-line" data-coupon-id="${l.id}"><span>${l.label}${l.count > 1 ? ` ×${l.count}` : ''}</span><span>-${won(l.amount)}</span></div>`).join('')}
-          ${pricing.lines.length ? `<div class="cs-row discount"><span>쿠폰·카드 할인</span><span data-testid="cart-discount-total">-${won(pricing.discounts)}</span></div>` : ''}
-          <div class="cs-row"><span>배달비 <small>(${p.name} · 쿠폰 할인 전 ${won(pricing.freeThreshold)} 이상 무료)</small></span><span data-testid="cart-shipping">${pricing.freeShipping ? '0원 (무료배송)' : won(pricing.shipping)}</span></div>
+          ${pricing.lines.length ? `<div class="cs-row discount"><span>${t('cart.sumDiscount')}</span><span data-testid="cart-discount-total">-${won(pricing.discounts)}</span></div>` : ''}
+          <div class="cs-row"><span>${t('cart.sumShip')} <small>${t('cart.sumShipSmall', { name: platformName(current), threshold: won(pricing.freeThreshold) })}</small></span><span data-testid="cart-shipping">${pricing.freeShipping ? t('cart.freeZero') : won(pricing.shipping)}</span></div>
           ${shipGuide}
-          <div class="cs-row total"><span>최종 결제금액</span><strong data-testid="cart-final-total">${won(pricing.final)}</strong></div>
-          ${platformCoupons.length ? `<button class="cart-event-link" data-action="go-event-coupon" data-pid="${current}" data-from="cart" data-testid="cart-event-link">${unclaimed ? `🎁 ${p.name} 이벤트 페이지에서 쿠폰 받기 → (${unclaimed}장 미발급)` : `🎁 ${p.name} 이벤트 페이지 보기 · 쿠폰 ${platformCoupons.length}장 발급 완료 ✓`}</button>` : ''}
-          <button class="cart-checkout-btn" data-action="open-cart-pay" data-testid="cart-checkout-btn">🛒 ${p.name} 합산 결제하기 · ${won(pricing.final)}</button>
+          <div class="cs-row total"><span>${t('cart.sumFinal')}</span><strong data-testid="cart-final-total">${won(pricing.final)}</strong></div>
+          ${platformCoupons.length ? `<button class="cart-event-link" data-action="go-event-coupon" data-pid="${current}" data-from="cart" data-testid="cart-event-link">${unclaimed ? t('cart.eventLink', { name: platformName(current), n: unclaimed }) : t('cart.eventLinkDone', { name: platformName(current), n: platformCoupons.length })}</button>` : ''}
+          <button class="cart-checkout-btn" data-action="open-cart-pay" data-testid="cart-checkout-btn">${t('cart.checkoutBtn', { name: platformName(current), amount: won(pricing.final) })}</button>
         </section>`;
     }
     mainEl.innerHTML = `<section class="cart-screen" data-testid="cart-screen">
-      <div class="cart-head"><h2>🛒 장바구니</h2><button type="button" class="cart-info-btn" data-action="toggle-cart-info" data-testid="cart-info-btn" aria-label="장바구니 안내" aria-expanded="${!!state.cartInfoOpen}">ⓘ</button><span data-testid="cart-total-count">${totalCount}개 담김</span></div>
-      ${state.cartInfoOpen ? `<p class="cart-note" data-testid="cart-note">플랫폼별 장바구니가 분리되어 한 번에 한 플랫폼의 상품만 합산 결제됩니다.<br>상품마다 쿠폰을 직접 골라 조합(기본 1 + 중복 1 + 카드 1) · 배달비는 쿠폰 할인 전 상품금액 기준입니다.<br>백화점 상품은 장바구니에 담기지 않으며 VIP 즉시 결제만 제공됩니다.</p>` : ''}
+      <div class="cart-head"><h2>${t('cart.title')}</h2><button type="button" class="cart-info-btn" data-action="toggle-cart-info" data-testid="cart-info-btn" aria-label="${t('cart.infoAria')}" aria-expanded="${!!state.cartInfoOpen}">ⓘ</button><span data-testid="cart-total-count">${t('cart.count', { n: totalCount })}</span></div>
+      ${state.cartInfoOpen ? `<p class="cart-note" data-testid="cart-note">${t('cart.note')}</p>` : ''}
       <div class="cart-platform-tabs" data-testid="cart-platform-tabs">${tabsHtml}</div>
       ${bodyHtml}
     </section>`;
@@ -3739,14 +3812,14 @@
       bodyHtml = `<div class="pay-body">
         <div class="pay-success" data-testid="cart-pay-success">
           <div class="success-check">✓</div>
-          <h2>장바구니 합산 결제 완료!</h2>
+          <h2>${t('pay.cartDone')}</h2>
           <div class="success-amount" data-testid="cart-success-amount">${won(o.final)}</div>
-          <div class="success-save">🛒 ${o.platformName} · ${o.cartItems.reduce((s, x) => s + x.qty, 0)}개 상품 · 배달비 ${o.shipping ? won(o.shipping) : '무료'}</div>
-          <div class="pay-metric" style="text-align:left"><div class="pay-metric-head"><span>이번 달 월급 소진</span><strong>${o.spentRatio}%</strong></div><div class="pay-meter"><i style="width:${Math.min(100, o.spentRatio)}%"></i></div><small>이번 달 월급 ${won(o.monthlyIncome)} 중 ${won(o.spentAfter)} 사용 · 남은 잔액 ${won(state.balance)}</small></div>
-          <div class="success-receipt-mini">주문번호 ${o.id} · ${o.platformName} · 상상페이 머니</div>
+          <div class="success-save">🛒 ${platformName(o.platform)} · ${t('cart.headCount', { qty: o.cartItems.reduce((s, x) => s + x.qty, 0), kinds: o.cartItems.length })} · ${t('pay.shipping')} ${o.shipping ? won(o.shipping) : t('compare.free')}</div>
+          <div class="pay-metric" style="text-align:left"><div class="pay-metric-head"><span>${t('pay.monthSpent')}</span><strong>${o.spentRatio}%</strong></div><div class="pay-meter"><i style="width:${Math.min(100, o.spentRatio)}%"></i></div><small>${t('pay.monthLeft', { income: won(o.monthlyIncome), spent: won(o.spentAfter), balance: won(state.balance) })}</small></div>
+          <div class="success-receipt-mini">${t('pay.orderLine', { id: o.id, platform: platformName(o.platform) })}</div>
           <div class="success-actions">
-            <button class="primary-btn" data-action="pay-go-orders" data-testid="cart-go-orders-btn">주문내역·영수증 보기</button>
-            <button class="ghost-btn" data-action="close-all" data-testid="cart-continue-btn">계속 쇼핑하기</button>
+            <button class="primary-btn" data-action="pay-go-orders" data-testid="cart-go-orders-btn">${t('pay.viewOrders')}</button>
+            <button class="ghost-btn" data-action="close-all" data-testid="cart-continue-btn">${t('pay.continue')}</button>
           </div>
         </div>
       </div>`;
@@ -3759,36 +3832,36 @@
       const baseIncome = state.monthlyIncome || 0;
       const submitted = state.spentThisMonth + pricing.final;
       const afterRatio = baseIncome > 0 ? Math.round((submitted / baseIncome) * 100) : 0;
-      const itemsHtml = pricing.items.map((it) => `<div class="cart-pay-item"><span>${it.product.name} × ${it.qty}${it.colorName ? ` (색상: ${it.colorName})` : ''}</span><span>${won(it.lineBase)}</span></div>`).join('');
+      const itemsHtml = pricing.items.map((it) => `<div class="cart-pay-item"><span>${it.product.name} × ${it.qty}${it.colorName ? ` (${t('detail.colorLabel', { name: it.colorName })})` : ''}</span><span>${won(it.lineBase)}</span></div>`).join('');
       const linesHtml = pricing.lines.map((l) => `<div class="minus"><span>${l.label}</span><span>-${won(l.amount)}</span></div>`).join('');
       bodyHtml = `<div class="pay-body" id="cart-pay-body">
         <div class="pay-amount-box">
-          <div class="pay-merchant">${p.name} 장바구니 합산 결제 · ${pricing.items.length}종</div>
+          <div class="pay-merchant">${t('pay.cartMerchant', { name: platformName(cp.platform), n: pricing.items.length })}</div>
           <div class="pay-amount" data-testid="cart-pay-amount">${won(pricing.final)}</div>
-          <div class="pay-save-pill">${pricing.lines.length ? `쿠폰·카드 ${won(pricing.discounts)} 할인 · ` : ''}배달비 ${pricing.shipping ? won(pricing.shipping) : '무료'}</div>
+          <div class="pay-save-pill">${pricing.lines.length ? t('pay.savedCart', { amount: won(pricing.discounts) }) : ''}${t('pay.shipping')} ${pricing.shipping ? won(pricing.shipping) : t('compare.free')}</div>
         </div>
         <div class="pay-breakdown cart-pay-breakdown" data-testid="cart-pay-breakdown">
           ${itemsHtml}
-          <div><span>상품 합계</span><span>${won(pricing.baseTotal)}</span></div>
+          <div><span>${t('cart.sumBase')}</span><span>${won(pricing.baseTotal)}</span></div>
           ${linesHtml}
-          <div><span>배달비 <small>(${won(pricing.freeThreshold)} 이상 무료)</small></span><span data-testid="cart-pay-shipping">${pricing.shipping ? won(pricing.shipping) : '0원 (무료배송)'}</span></div>
-          ${pricing.freeShipping ? '' : `<div class="pay-ship-guide" data-testid="cart-pay-free-ship-guide">🚚 <b>${won(pricing.remainingForFree)}</b> 더 담으면 무료배송 (배달비 ${won(pricing.shipping)})</div>`}
-          <div class="total"><span>총 할인 (${pricing.lines.length}개 혜택)</span><span>-${won(pricing.discounts)}</span></div>
+          <div><span>${t('pay.shipping')} <small>${t('pay.shipFreeOver', { amount: won(pricing.freeThreshold) })}</small></span><span data-testid="cart-pay-shipping">${pricing.shipping ? won(pricing.shipping) : t('pay.freeZero')}</span></div>
+          ${pricing.freeShipping ? '' : `<div class="pay-ship-guide" data-testid="cart-pay-free-ship-guide">${t('pay.freeGuide', { rest: `<b>${won(pricing.remainingForFree)}</b>`, ship: won(pricing.shipping) })}</div>`}
+          <div class="total"><span>${t('pay.totalDiscount', { n: pricing.lines.length })}</span><span>-${won(pricing.discounts)}</span></div>
         </div>
         <div class="pay-method">
           <span class="pay-method-icon">💳</span>
-          <div><strong>상상페이 머니</strong><small>잔액 ${won(state.balance)} → 결제 후 ${won(Math.max(0, afterBalance))}${insufficient ? ` (${won(shortfall)} 부족)` : ''}</small></div>
+          <div><strong>${t('pay.method')}</strong><small>${t('pay.balanceAfter', { balance: won(state.balance), after: won(Math.max(0, afterBalance)) })}${insufficient ? t('pay.short', { amount: won(shortfall) }) : ''}</small></div>
           <span class="pay-method-check">✓</span>
         </div>
-        <div class="pay-metric"><div class="pay-metric-head"><span>이번 달 월급 소진 (결제 후)</span><strong>${afterRatio}%</strong></div><div class="pay-meter"><i style="width:${Math.min(100, afterRatio)}%"></i></div><small>이번 달 월급 ${won(baseIncome)} 중 ${won(submitted)} 사용 예정</small></div>
-        ${insufficient ? `<div class="pay-warning" data-testid="cart-pay-insufficient">잔액이 ${won(shortfall)} 부족해요.</div>` : ''}
-        <button class="pay-confirm-btn ${insufficient ? 'disabled' : ''}" data-action="${insufficient ? 'go-wallet-from-pay' : 'confirm-cart-pay'}" data-testid="cart-pay-confirm-btn">${insufficient ? '잔액 부족 · 월급 받으러 가기' : `${p.name} 합산 결제 · ${won(pricing.final)}`}</button>
+        <div class="pay-metric"><div class="pay-metric-head"><span>${t('pay.afterRatio')}</span><strong>${afterRatio}%</strong></div><div class="pay-meter"><i style="width:${Math.min(100, afterRatio)}%"></i></div><small>${t('pay.planned', { income: won(baseIncome), spent: won(submitted) })}</small></div>
+        ${insufficient ? `<div class="pay-warning" data-testid="cart-pay-insufficient">${t('pay.insufficientCart', { amount: won(shortfall) })}</div>` : ''}
+        <button class="pay-confirm-btn ${insufficient ? 'disabled' : ''}" data-action="${insufficient ? 'go-wallet-from-pay' : 'confirm-cart-pay'}" data-testid="cart-pay-confirm-btn">${insufficient ? t('pay.goWallet') : t('pay.cartPayBtn', { name: platformName(cp.platform), amount: won(pricing.final) })}</button>
       </div>`;
     }
     const html = `<div class="modal-backdrop sheet-backdrop" data-action="close-cart-pay"></div>
       <section class="pay-sheet" data-testid="cart-pay-sheet">
         <div class="sheet-handle"></div>
-        <header class="pay-header"><div class="pay-brand"><span class="pay-brand-mark">S</span>상상페이 장바구니 결제</div><button class="icon-btn" data-action="${cp.successOrder ? 'close-all' : 'close-cart-pay'}" aria-label="닫기">✕</button></header>
+        <header class="pay-header"><div class="pay-brand"><span class="pay-brand-mark">S</span>${t('pay.cartTitle')}</div><button class="icon-btn" data-action="${cp.successOrder ? 'close-all' : 'close-cart-pay'}" aria-label="${t('pay.close')}">✕</button></header>
         ${bodyHtml}
       </section>`;
     showLayer('pay-layer', html);
@@ -3801,7 +3874,7 @@
     if (state.balance < pricing.final) { renderCartPay(); return; }
     state.paying = true;
     const btn = document.querySelector('#pay-layer [data-action="confirm-cart-pay"]');
-    if (btn) btn.innerHTML = '<span class="btn-spinner"></span> 장바구니 합산 결제 진행 중...';
+    if (btn) btn.innerHTML = `<span class="btn-spinner"></span> ${t('pay.cartProcessing')}`;
     setTimeout(() => { completeCartPurchase(pid); }, 760);
   }
   function completeCartPurchase(pid) {
@@ -3863,63 +3936,63 @@
      ============================================================ */
   function orderCardHtml(order) {
     const stage = orderStage(order);
-    const stageLabel = ORDER_STAGES[stage].label;
+    const stageLabel = t(`orders.stage.${ORDER_STAGES[stage].key}`);
     const stagesHtml = ORDER_STAGES.map((s, i) => {
       const reached = i <= stage;
       const cls = `${reached ? 'reached' : ''} ${i === stage ? 'current' : ''}`;
       const line = i < ORDER_STAGES.length - 1 ? `<div class="stage-line ${i < stage ? 'reached' : ''}"></div>` : '';
-      return `<div class="stage ${cls}" data-testid="order-stage" data-stage="${i}"><span>${s.icon}</span><small>${s.label}</small></div>${line}`;
+      return `<div class="stage ${cls}" data-testid="order-stage" data-stage="${i}"><span>${s.icon}</span><small>${t(`orders.stage.${s.key}`)}</small></div>${line}`;
     }).join('');
     const optionText = order.isLuxury
-      ? `VIP ${order.vipTierBefore || 'CLASSIC'} 결제${order.vipPromoted ? ` → ${order.vipTierAfter} 승급` : ''}`
+      ? t('orders.vipLine', { before: order.vipTierBefore || 'CLASSIC', after: order.vipPromoted ? t('orders.vipPromoted', { after: order.vipTierAfter }) : '' })
       : order.isCartOrder
-        ? `장바구니 합산 ${order.cartItems.length}종 · ${order.cartItems.reduce((s, x) => s + x.qty, 0)}개${order.cartItems.some((x) => x.colorName) ? ' · ' + order.cartItems.filter((x) => x.colorName).map((x) => `${x.name} ${x.colorName}`).join(', ') : ''}${order.discountLines && order.discountLines.length ? ' · ' + order.discountLines.map((l) => l.label).join(' + ') : ''}`
-        : [order.optionName, order.discountLines && order.discountLines.length ? order.discountLines.map((l) => l.label).join(' + ') : '기본가 구매'].filter(Boolean).join(' · ');
+        ? `${t('orders.cartOption', { kinds: order.cartItems.length, qty: order.cartItems.reduce((s, x) => s + x.qty, 0) })}${order.cartItems.some((x) => x.colorName) ? ' · ' + order.cartItems.filter((x) => x.colorName).map((x) => `${x.name} ${x.colorName}`).join(', ') : ''}${order.discountLines && order.discountLines.length ? ' · ' + order.discountLines.map((l) => l.label).join(' + ') : ''}`
+        : [order.optionName, order.discountLines && order.discountLines.length ? order.discountLines.map((l) => l.label).join(' + ') : t('orders.defaultBuy')].filter(Boolean).join(' · ');
     const discountRows = (order.discountLines || []).map((l) =>
       `<div class="receipt-row minus"><span>${l.label}</span><span>-${won(l.amount)}</span></div>`
     ).join('');
     const cartItemRows = order.isCartOrder && Array.isArray(order.cartItems)
-      ? order.cartItems.map((it) => `<div class="receipt-row cart-receipt-item"><span>${it.name} × ${it.qty}${it.colorName ? ` · 색상: ${it.colorName}` : ''}</span><span>${won(it.lineBase)}</span></div>`).join('')
+      ? order.cartItems.map((it) => `<div class="receipt-row cart-receipt-item"><span>${it.name} × ${it.qty}${it.colorName ? ` · ${t('detail.colorLabel', { name: it.colorName })}` : ''}</span><span>${won(it.lineBase)}</span></div>`).join('')
       : '';
     return `<article class="order-card" data-testid="order-card" data-order-id="${order.id}">
       <div class="order-meta">
-        <span>${fmtDate(order.createdAt)} · 주문번호 <b>${order.id}</b></span>
+        <span>${fmtDate(order.createdAt)} · ${t('orders.orderNo')} <b>${order.id}</b></span>
         <span class="order-status-badge stage-${stage}" data-testid="order-status">${stageLabel}</span>
       </div>
       <div class="order-product">
         <img src="${order.img}" alt="${order.name}">
         <div class="op-info">
-          <div class="op-mall">${platformLogoSvg(order.platform, 16)}${order.platformName}${order.isAd ? ' · 광고 상품' : ''}${order.isLuxury ? ' · VIP 살롱' : ''}${order.isCartOrder ? ' · 장바구니 합산' : ''}</div>
+          <div class="op-mall">${platformLogoSvg(order.platform, 16)}${platformName(order.platform)}${order.isAd ? ` · ${t('orders.adProduct')}` : ''}${order.isLuxury ? ` · ${t('orders.vipSalon')}` : ''}${order.isCartOrder ? ` · ${t('orders.cartOrder')}` : ''}</div>
           <div class="op-name">${order.name}</div>
           <div class="op-opt">${optionText}</div>
         </div>
-        <div class="op-price">${won(order.final)}<small>정가 대비 ${won(order.savings)} 절약</small></div>
+        <div class="op-price">${won(order.final)}<small>${t('orders.savedVsMsrp', { amount: won(order.savings) })}</small></div>
       </div>
       <div class="order-stages">${stagesHtml}</div>
       <button class="track-open-btn ${order.platform === 'dept' ? 'is-boutique' : order.platform === 'alibana' ? 'is-overseas' : ''}" data-action="open-tracking" data-id="${order.id}" data-testid="track-btn">
         <span class="tob-icon">${order.platform === 'dept' ? '🏛️' : order.platform === 'alibana' ? '✈️' : '🚚'}</span>
-        <span class="tob-text"><strong>${order.platform === 'dept' ? '화이트글러브 프리미엄 배송 지도' : order.platform === 'alibana' ? '해외 직배송 항공 추적 지도' : '실시간 배송 지도 추적'}</strong><small>OSRM 실도로 경로 · 1x/5x/20x 배속</small></span>
-        <span class="tob-arrow">열기 →</span>
+        <span class="tob-text"><strong>${order.platform === 'dept' ? t('orders.trackBoutique') : order.platform === 'alibana' ? t('orders.trackOverseas') : t('orders.trackDomestic')}</strong><small>${t('orders.trackSub')}</small></span>
+        <span class="tob-arrow">${t('orders.open')}</span>
       </button>
       <div class="receipt" data-testid="receipt">
-        <div class="receipt-title">영수증 상세 <span>정가 대비 ${won(order.savings)} 절약 · ${order.rate}% 할인</span></div>
-        <div class="receipt-row"><span>정가 (소비자가)</span><span>${won(order.msrp)}</span></div>
-        <div class="receipt-row"><span>${order.platformName} 기본가</span><span>${won(order.basePrice)}</span></div>
+        <div class="receipt-title">${t('orders.receipt')} <span>${t('orders.savedVsMsrp', { amount: won(order.savings) })} · ${order.rate}% ${t('common.discountPct')}</span></div>
+        <div class="receipt-row"><span>${t('orders.receiptMsrp')}</span><span>${won(order.msrp)}</span></div>
+        <div class="receipt-row"><span>${t('orders.receiptBase', { name: platformName(order.platform) })}</span><span>${won(order.basePrice)}</span></div>
         ${cartItemRows}
-        <div class="receipt-row"><span>배송비</span><span>${order.shipping ? won(order.shipping) : '0원 (무료배송)'}</span></div>
+        <div class="receipt-row"><span>${t('orders.receiptShip')}</span><span>${order.shipping ? won(order.shipping) : t('cart.freeZero')}</span></div>
         ${discountRows}
-        <div class="receipt-row final"><span>최종 결제금액</span><span data-testid="receipt-final">${won(order.final)}</span></div>
-        <div class="receipt-row paid"><span>결제수단</span><span>${order.method}</span></div>
-        <div class="receipt-row"><span>결제 시 월급 소진율</span><span>${order.spentRatio}%</span></div>
-        <div class="receipt-note">절약액 ${won(order.savings)} · 총 할인율 ${order.rate}% · 가상 결제 영수증</div>
+        <div class="receipt-row final"><span>${t('orders.receiptFinal')}</span><span data-testid="receipt-final">${won(order.final)}</span></div>
+        <div class="receipt-row paid"><span>${t('orders.receiptMethod')}</span><span>${t('pay.method')}</span></div>
+        <div class="receipt-row"><span>${t('orders.receiptRatio')}</span><span>${order.spentRatio}%</span></div>
+        <div class="receipt-note">${t('orders.receiptNote', { saved: won(order.savings), rate: order.rate })}</div>
       </div>
     </article>`;
   }
 
   function destSettingHtml() {
     return `<label class="dest-setting" data-testid="dest-setting">
-      <span class="dest-setting-label">🏠 가상 배송 도착지</span>
-      <select class="dest-select" data-action="change-dest" data-testid="dest-select" aria-label="가상 배송 도착지">
+      <span class="dest-setting-label">${t('orders.dest')}</span>
+      <select class="dest-select" data-action="change-dest" data-testid="dest-select" aria-label="${t('orders.dest')}">
         ${DELIVERY.DESTINATIONS.map((d) => `<option value="${d.id}" ${state.destination === d.id ? 'selected' : ''}>${d.label}</option>`).join('')}
       </select>
     </label>`;
@@ -3929,20 +4002,20 @@
     if (!state.orders.length) {
       mainEl.innerHTML = `
         <section class="orders-screen" data-testid="orders-screen">
-          <div class="orders-head"><h2>주문내역</h2><span>0건</span></div>
+          <div class="orders-head"><h2>${t('orders.title')}</h2><span>${t('orders.countEmpty')}</span></div>
           ${destSettingHtml()}
           <div class="empty-state">
             <div class="empty-emoji">🧾</div>
-            <h3>아직 주문이 없어요</h3>
-            <p>마음에 드는 상상을 골라 쿠폰을 조합하고<br>상상페이로 결제해 보세요.</p>
-            <button class="primary-btn" data-action="go-shop">쇼핑하러 가기</button>
+            <h3>${t('orders.emptyTitle')}</h3>
+            <p>${t('orders.emptyDesc')}</p>
+            <button class="primary-btn" data-action="go-shop">${t('orders.goShop')}</button>
           </div>
         </section>`;
       return;
     }
     mainEl.innerHTML = `
       <section class="orders-screen" data-testid="orders-screen">
-        <div class="orders-head"><h2>주문내역</h2><span>${state.orders.length}건 · 상상페이 가상 결제</span></div>
+        <div class="orders-head"><h2>${t('orders.title')}</h2><span>${t('orders.count', { n: state.orders.length })}</span></div>
         ${destSettingHtml()}
         ${state.orders.map(orderCardHtml).join('')}
       </section>`;
@@ -3956,6 +4029,70 @@
       lastStageSig = sig;
       refreshMainKeepScroll();
     }
+  }
+
+  /* ============================================================
+     v24: SETTINGS TAB — 테마 · 언어 · 앱 정보/약관
+     ============================================================ */
+  function settingsAccordionHtml(key, title, bodyHtml) {
+    const open = !!(state.settingsOpen && state.settingsOpen[key]);
+    return `<div class="settings-accordion ${open ? 'open' : ''}" data-testid="settings-accordion-${key}" data-open="${open}">
+      <button type="button" class="sa-toggle" data-action="toggle-settings-section" data-section="${key}" data-testid="settings-toggle-${key}" aria-expanded="${open}">
+        <span class="sa-title">${title}</span><span class="sa-arrow">${open ? '▴' : '▾'}</span>
+      </button>
+      <div class="sa-body" data-testid="settings-panel-${key}" ${open ? '' : 'hidden'}>${bodyHtml}</div>
+    </div>`;
+  }
+
+  function renderSettings() {
+    const theme = THEME_MODES.includes(state.theme) ? state.theme : 'light';
+    const pref = (I18N && I18N.getPref) ? I18N.getPref() : 'auto';
+    const currentLang = curLang();
+    const langLabels = (I18N && I18N.LANG_LABELS) || { ko: '한국어', en: 'English', ja: '日本語', es: 'Español' };
+    const themeBtn = (m) => `<button type="button" class="seg-btn ${theme === m ? 'active' : ''}" data-action="set-theme" data-theme-mode="${m}" data-testid="theme-option-${m}" aria-pressed="${theme === m}">${t('settings.theme.' + m)}</button>`;
+    const langBtn = (code, label) => `<button type="button" class="seg-btn lang-btn ${pref === code ? 'active' : ''}" data-action="set-lang" data-lang="${code}" data-testid="lang-option-${code}" aria-pressed="${pref === code}">${label}</button>`;
+    const appNameLine = curLang() === 'ko' ? '상상 쇼핑 (Sangsang Shopping)' : 'Sangsang Shopping (상상 쇼핑)';
+    const infoBody = `
+      <dl class="settings-info-list" data-testid="settings-app-info">
+        <div><dt>${t('settings.infoName')}</dt><dd data-testid="settings-app-name">${appNameLine}</dd></div>
+        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v24'}</dd></div>
+        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v24'}</dd></div>
+        <div><dt>${t('settings.infoMode')}</dt><dd>${t('settings.infoModeVal')}</dd></div>
+        <div><dt>${t('settings.infoPlatform')}</dt><dd>${t('settings.infoPlatformVal')}</dd></div>
+        <div><dt>${t('settings.infoStorage')}</dt><dd>${t('settings.infoStorageVal')}</dd></div>
+      </dl>
+      <p class="settings-notice" data-testid="settings-about-notice">${t('settings.aboutNotice')}</p>`;
+    const accordions = [
+      settingsAccordionHtml('info', `ℹ️ ${t('settings.acc.info')}`, infoBody),
+      settingsAccordionHtml('terms', `📄 ${t('settings.acc.terms')}`, `<div class="legal-body" data-testid="settings-terms-body">${I18N ? I18N.legal('terms') : ''}</div>`),
+      settingsAccordionHtml('privacy', `🔒 ${t('settings.acc.privacy')}`, `<div class="legal-body" data-testid="settings-privacy-body">${I18N ? I18N.legal('privacy') : ''}</div>`),
+      settingsAccordionHtml('licenses', `🧩 ${t('settings.acc.licenses')}`, `<div class="legal-body" data-testid="settings-licenses-body">${I18N ? I18N.legal('licenses') : ''}</div>`)
+    ].join('');
+    mainEl.innerHTML = `
+      <section class="settings-screen" data-testid="settings-screen" data-theme-mode="${theme}" data-lang="${currentLang}">
+        <div class="settings-head">
+          <h2 data-testid="settings-title">⚙️ ${t('settings.title')}</h2>
+          <span>${t('settings.subtitle')}</span>
+        </div>
+        <section class="settings-card" data-testid="settings-theme-card">
+          <div class="settings-card-head"><h3>${t('settings.theme')}</h3><span class="settings-current" data-testid="theme-current">${t('settings.themeCurrent', { mode: t('settings.theme.' + theme) })}</span></div>
+          <div class="segmented theme-seg" role="radiogroup" aria-label="${t('settings.theme')}">${THEME_MODES.map(themeBtn).join('')}</div>
+          <p class="settings-desc">${t('settings.themeDesc')}</p>
+        </section>
+        <section class="settings-card" data-testid="settings-language-card">
+          <div class="settings-card-head"><h3>${t('settings.language')}</h3><span class="settings-current" data-testid="settings-current-lang">${t('settings.currentLang', { lang: langLabels[currentLang] || currentLang })}</span></div>
+          <div class="segmented lang-seg" role="radiogroup" aria-label="${t('settings.language')}">
+            ${langBtn('auto', `🌐 ${t('settings.language.auto')}`)}
+            ${['ko', 'en', 'ja', 'es'].map((c) => langBtn(c, langLabels[c])).join('')}
+          </div>
+          <p class="settings-desc">${t('settings.languageDesc')}</p>
+        </section>
+        <section class="settings-card settings-legal" data-testid="settings-legal-card">
+          <div class="settings-card-head"><h3>${t('settings.legalTitle')}</h3></div>
+          <div class="settings-accordions">${accordions}</div>
+        </section>
+        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v24', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v24' })}</p>
+      </section>`;
   }
 
   /* ============================================================
@@ -4409,9 +4546,9 @@
   let trackView = null;
 
   function routeTypeMeta(type) {
-    if (type === 'overseas') return { label: '✈️ 해외 직배송', cls: 'overseas' };
-    if (type === 'boutique') return { label: '🏛️ 화이트글러브 프리미엄', cls: 'boutique' };
-    return { label: '🚚 국내 배송', cls: 'domestic' };
+    if (type === 'overseas') return { label: t('track.type.overseas'), cls: 'overseas' };
+    if (type === 'boutique') return { label: t('track.type.boutique'), cls: 'boutique' };
+    return { label: t('track.type.domestic'), cls: 'domestic' };
   }
   function trackModeIcon(mode) {
     return mode === 'plane' ? '✈️' : '🚚';
@@ -4420,20 +4557,20 @@
     const leg = loc.leg;
     const lastIdx = route.legs.length - 1;
     if (loc.legIndex === lastIdx && loc.t >= 1 - 1e-6) {
-      return `🏠 도착 완료 · ${route.nodes[route.nodes.length - 1].name}`;
+      return t('track.arrived', { node: route.nodes[route.nodes.length - 1].name });
     }
     /* v23: 단계별 정차(대기) 중에는 차량이 멈춰 있고 출발까지 남은 시간을 표시 */
     if (d && DELIVERY && DELIVERY.isDwelling && DELIVERY.isDwelling(d)) {
       const node = route.nodes[d.dwellIdx] || route.nodes[0];
-      return `⏸️ ${node.name} 정차 대기 중 · 출발까지 ${DELIVERY.formatDwellRemain(d.dwellLeft)} 남음`;
+      return t('track.dwell', { node: node.name, remaining: fmtDwellRemain(d.dwellLeft) });
     }
-    if (leg.mode === 'plane') return `✈️ ${leg.fromName} → ${leg.toName} 비행 중`;
+    if (leg.mode === 'plane') return t('track.plane', { from: leg.fromName, to: leg.toName });
     if (route.type === 'boutique') {
-      if (loc.legIndex === 0) return `🏛️ ${leg.fromName} → ${leg.toName} 픽업 이동 중`;
-      if (loc.legIndex === 1) return `🎁 ${leg.fromName} → ${leg.toName} 기프트 포장 이동 중`;
-      return `🤵 ${leg.fromName} → ${leg.toName} 화이트글러브 전담 배송 중`;
+      if (loc.legIndex === 0) return t('track.boutiquePickup', { from: leg.fromName, to: leg.toName });
+      if (loc.legIndex === 1) return t('track.boutiqueGift', { from: leg.fromName, to: leg.toName });
+      return t('track.boutiqueDeliver', { from: leg.fromName, to: leg.toName });
     }
-    return `🚚 ${leg.fromName} → ${leg.toName} 이동 중`;
+    return t('track.move', { from: leg.fromName, to: leg.toName });
   }
   function markerHtml(mode, icon, loc, dwelling = false, dwellIdx = -1) {
     return `<div class="track-vmark ${mode === 'plane' ? 'mode-plane' : 'mode-truck'}${dwelling ? ' is-dwelling' : ''}" data-testid="delivery-marker" data-mode="${mode}" data-icon="${icon}" data-lat="${loc.pos[0].toFixed(5)}" data-lon="${loc.pos[1].toFixed(5)}" data-leg="${loc.legIndex}" data-progress="${loc.t.toFixed(3)}" data-dwelling="${dwelling ? 'true' : 'false'}" data-dwell-idx="${dwelling ? dwellIdx : ''}"><span class="vm-pulse"></span><span class="vm-emoji">${icon}</span></div>`;
@@ -4470,7 +4607,7 @@
     const el = document.getElementById('track-map');
     if (!el) return;
     if (typeof L === 'undefined') {
-      el.innerHTML = '<div class="track-map-fallback">지도 라이브러리를 불러오지 못했어요.</div>';
+      el.innerHTML = `<div class="track-map-fallback">${t('track.mapLibraryFail')}</div>`;
       return;
     }
     if (trackMap) { try { trackMap.remove(); } catch (err) { /* noop */ } trackMap = null; }
@@ -4565,7 +4702,7 @@
         dwellPill.dataset.dwelling = 'true';
         dwellPill.dataset.remainingSec = String(Math.round(d.dwellLeft));
         dwellPill.dataset.dwellIdx = String(d.dwellIdx);
-        dwellPill.innerHTML = `⏸️ <b>${node.name}</b> 정차 대기 중 · 출발까지 <span data-testid="dwell-remaining">${DELIVERY.formatDwellRemain(d.dwellLeft)}</span> 남음`;
+        dwellPill.innerHTML = t('track.dwellPill', { node: node.name, remaining: fmtDwellRemain(d.dwellLeft) });
       } else {
         dwellPill.hidden = true;
         dwellPill.dataset.dwelling = 'false';
@@ -4577,8 +4714,8 @@
     if (metaEl) {
       const leg = loc.leg;
       metaEl.textContent = dwelling
-        ? `${route.nodes[d.dwellIdx] ? route.nodes[d.dwellIdx].name : ''} · ${route.nodes[d.dwellIdx] ? route.nodes[d.dwellIdx].desc : ''} · 정차 시간 ${DELIVERY.formatDwellRemain(d.dwellLeft)} 남음 (시뮬레이션 시간 · ${d.speed}x)`
-        : `${leg.fromName} 출발 · ${leg.toName} 방향 · 구간 ${loc.legIndex + 1}/${route.legs.length}${leg.mode === 'plane' ? ' · Great Circle 항로' : leg.source === 'osrm' ? ' · OSRM 실도로' : ' · 사전계산 도로'}`;
+        ? t('track.metaDwell', { name: route.nodes[d.dwellIdx] ? route.nodes[d.dwellIdx].name : '', desc: route.nodes[d.dwellIdx] ? route.nodes[d.dwellIdx].desc : '', remaining: fmtDwellRemain(d.dwellLeft), speed: d.speed })
+        : t('track.metaMove', { from: leg.fromName, to: leg.toName, idx: loc.legIndex + 1, total: route.legs.length, mode: leg.mode === 'plane' ? t('track.metaAir') : leg.source === 'osrm' ? t('track.metaOsrm') : t('track.metaPre') });
     }
     const pct = document.getElementById('track-progress-pct');
     if (pct) pct.textContent = `${Math.round(p * 100)}%`;
@@ -4592,10 +4729,10 @@
     if (logEl) {
       const done = p >= 1 - 1e-6;
       logEl.textContent = done
-        ? `✓ ${route.nodes[route.nodes.length - 1].name} 도착 완료`
+        ? t('track.logDone', { node: route.nodes[route.nodes.length - 1].name })
         : dwelling
-          ? `⏸️ ${route.nodes[d.dwellIdx] ? route.nodes[d.dwellIdx].name : ''} 정차 대기 중 · 출발까지 ${DELIVERY.formatDwellRemain(d.dwellLeft)} 남음`
-          : `${loc.mode === 'plane' ? '✈️ 항공 운송' : route.type === 'boutique' ? '🤵 화이트글러브' : '🚚 도로 배송'} · ${Math.round(loc.t * 100)}% 구간 통과`;
+          ? t('track.logDwell', { node: route.nodes[d.dwellIdx] ? route.nodes[d.dwellIdx].name : '', remaining: fmtDwellRemain(d.dwellLeft) })
+          : t('track.logPassed', { mode: loc.mode === 'plane' ? t('track.logMovePlane') : route.type === 'boutique' ? t('track.logMoveBoutique') : t('track.logMoveTruck'), pct: Math.round(loc.t * 100) });
     }
     const items = document.querySelectorAll('#track-timeline [data-testid="track-timeline-item"]');
     items.forEach((item) => {
@@ -4611,14 +4748,14 @@
         item.classList.toggle('current', st === 'current');
         item.classList.toggle('dwelling', st === 'dwelling');
         const badge = item.querySelector('.tn-badge');
-        if (badge) badge.textContent = st === 'reached' ? '완료 ✓' : st === 'current' ? '진행 중' : st === 'dwelling' ? '정차 중' : '대기';
+        if (badge) badge.textContent = st === 'reached' ? t('track.badgeDone') : st === 'current' ? t('track.badgeCurrent') : st === 'dwelling' ? t('track.badgeDwell') : t('track.badgePending');
       }
       const dwellEl = item.querySelector('[data-testid="timeline-dwell"]');
       if (dwellEl) {
         if (st === 'dwelling') {
           dwellEl.hidden = false;
           dwellEl.dataset.remainingSec = String(Math.round(d.dwellLeft));
-          dwellEl.textContent = `출발까지 ${DELIVERY.formatDwellRemain(d.dwellLeft)} 남음`;
+          dwellEl.textContent = t('track.dwellOnly', { remaining: fmtDwellRemain(d.dwellLeft) });
         } else if (!dwellEl.hidden) {
           dwellEl.hidden = true;
           dwellEl.textContent = '';
@@ -4641,13 +4778,13 @@
       <div class="sheet-backdrop" data-action="close-track"></div>
       <section class="track-sheet" data-testid="track-sheet" data-loading="true">
         <header class="detail-header track-header">
-          <button class="icon-btn" data-action="close-track" aria-label="뒤로">←</button>
-          <div class="detail-header-title">실시간 배송 추적</div>
-          <span class="track-type-pill">경로 계산 중</span>
+          <button class="icon-btn" data-action="close-track" aria-label="${t('detail.back')}">←</button>
+          <div class="detail-header-title">${t('track.title')}</div>
+          <span class="track-type-pill">${t('track.calculating')}</span>
         </header>
         <div class="track-loading" data-testid="track-loading">
           <div class="spinner"></div>
-          <p>OSRM 실제 도로 경로를 불러오는 중…</p>
+          <p>${t('track.loading')}</p>
           <small>${order.name}</small>
         </div>
       </section>`;
@@ -4669,7 +4806,7 @@
     }).catch((err) => {
       if (!state.tracking || state.tracking.orderId !== orderId) return;
       closeTracking();
-      toast('배송 경로를 불러오지 못했어요.', 'error');
+      toast(t('track.routeFail'), 'error');
       console.warn('delivery route failed', err);
     });
   }
@@ -4686,8 +4823,8 @@
       <div class="sheet-backdrop" data-action="close-track"></div>
       <section class="track-sheet track-${meta.cls}" data-testid="track-sheet" data-route-type="${route.type}" data-order-id="${order.id}" data-total-km="${route.totalKm.toFixed(1)}">
         <header class="detail-header track-header">
-          <button class="icon-btn" data-action="close-track" aria-label="뒤로">←</button>
-          <div class="detail-header-title">실시간 배송 추적</div>
+          <button class="icon-btn" data-action="close-track" aria-label="${t('detail.back')}">←</button>
+          <div class="detail-header-title">${t('track.title')}</div>
           <span class="track-type-pill" data-testid="track-type">${meta.label}</span>
         </header>
         <div class="track-scroll" id="track-scroll">
@@ -4695,11 +4832,11 @@
           <div class="track-map-wrap">
             <div id="track-map" class="track-map" data-testid="track-map"></div>
             <div class="track-map-legend">
-              <span><i class="lg-line lg-passed"></i>지나온 경로</span>
-              <span><i class="lg-line lg-ahead"></i>남은 경로</span>
-              ${route.type === 'overseas' ? '<span><i class="lg-line lg-air"></i>항공 궤적</span>' : ''}
+              <span><i class="lg-line lg-passed"></i>${t('track.legend.passed')}</span>
+              <span><i class="lg-line lg-ahead"></i>${t('track.legend.ahead')}</span>
+              ${route.type === 'overseas' ? `<span><i class="lg-line lg-air"></i>${t('track.legend.air')}</span>` : ''}
             </div>
-            <div class="track-map-badge" data-testid="track-route-badge">${route.type === 'overseas' ? `✈️ ${route.cityLabel} → 인천(ICN) 항공 직배송` : route.type === 'boutique' ? '🏛️ 청담 부티크 → 화이트글러브 전용 배송' : `🚚 ${route.cityLabel} 출고 → ${route.destination.short}`}</div>
+            <div class="track-map-badge" data-testid="track-route-badge">${route.type === 'overseas' ? t('track.badge.overseas', { city: route.cityLabel }) : route.type === 'boutique' ? t('track.badge.boutique') : t('track.badge.domestic', { city: route.cityLabel, dest: route.destination.short })}</div>
           </div>
           <section class="track-status-card" data-testid="track-status">
             <div class="track-status-top">
@@ -4712,29 +4849,29 @@
             <div class="track-dwell-pill" id="track-dwell-pill" data-testid="track-dwell-pill" data-dwelling="${dwelling ? 'true' : 'false'}" data-remaining-sec="${dwelling ? Math.round(d.dwellLeft) : 0}" ${dwelling ? '' : 'hidden'}></div>
             <div class="track-progress"><i id="track-progress-bar" style="width:${(d.progress * 100).toFixed(1)}%"></i></div>
             <div class="track-stats">
-              <span>진행률 <b id="track-progress-pct" data-testid="track-progress-pct">${Math.round(d.progress * 100)}%</b></span>
-              <span>남은 거리 <b id="track-remaining" data-testid="track-remaining">${Math.max(0, route.totalKm - loc.kmTraveled).toFixed(1)}km</b></span>
-              <span>구간 <b id="track-leg-pos" data-testid="track-leg-pos">${loc.legIndex + 1}/${route.legs.length}</b></span>
+              <span>${t('track.progress')} <b id="track-progress-pct" data-testid="track-progress-pct">${Math.round(d.progress * 100)}%</b></span>
+              <span>${t('track.remaining')} <b id="track-remaining" data-testid="track-remaining">${Math.max(0, route.totalKm - loc.kmTraveled).toFixed(1)}km</b></span>
+              <span>${t('track.leg')} <b id="track-leg-pos" data-testid="track-leg-pos">${loc.legIndex + 1}/${route.legs.length}</b></span>
             </div>
             <div class="track-controls">
-              <div class="speed-group" role="group" aria-label="배속 조절">
+              <div class="speed-group" role="group" aria-label="${t('track.speedAria')}">
                 ${speedButtonsInnerHtml(d)}
               </div>
-              <button class="track-next-btn" data-action="track-next" data-testid="track-next-btn">다음 구간 →</button>
+              <button class="track-next-btn" data-action="track-next" data-testid="track-next-btn">${t('track.next')}</button>
             </div>
-            <div class="track-source-note" data-testid="track-source">경로 출처: OSRM 실도로 라우팅 ${osrmCount}/${truckCount}구간${truckCount - osrmCount > 0 ? ` · 사전계산 폴백 ${truckCount - osrmCount}구간` : ''} · 총 ${route.totalKm.toFixed(1)}km · 경유 ${route.nodes.length}곳</div>
+            <div class="track-source-note" data-testid="track-source">${t('track.source', { osrm: osrmCount, truck: truckCount, fallback: truckCount - osrmCount > 0 ? t('track.sourceFallback', { n: truckCount - osrmCount }) : '', km: route.totalKm.toFixed(1), nodes: route.nodes.length })}</div>
           </section>
           <section class="track-timeline-card">
-            <div class="track-timeline-head"><h3>배송 타임라인</h3><span id="track-log" class="track-log" data-testid="track-log"></span></div>
+            <div class="track-timeline-head"><h3>${t('track.timeline')}</h3><span id="track-log" class="track-log" data-testid="track-log"></span></div>
             <div class="track-timeline" id="track-timeline" data-testid="track-timeline">
               ${route.nodes.map((n, i) => `<div class="track-node-item" data-testid="track-timeline-item" data-node-id="${n.id}" data-node-index="${i}" data-arrive="${n.arriveProgress}">
                 <span class="tn-icon">${n.icon}</span>
                 <div class="tn-body"><strong>${n.name}</strong><small>${n.desc}</small><small class="tn-dwell" data-testid="timeline-dwell" hidden></small></div>
-                <span class="tn-badge">대기</span>
+                <span class="tn-badge">${t('track.badgePending')}</span>
               </div>`).join('')}
             </div>
           </section>
-          <p class="track-note">모든 경로·배송 상태는 가상 시뮬레이션입니다.${route.type === 'overseas' ? ' 국내 도착 후 실제 도로(OSRM)를 따라 배송됩니다.' : ''}</p>
+          <p class="track-note">${t('track.note', { extra: route.type === 'overseas' ? t('track.noteOverseas') : '' })}</p>
         </div>
       </section>`;
     showLayer('track-layer', html);
@@ -4796,7 +4933,7 @@
       if (state.speedUnlocked) {
         html += `<button type="button" class="speed-btn speed-unlocked ${d.speed === paidSpeed ? 'active' : ''}" data-action="track-speed" data-speed="${paidSpeed}" data-locked="false" data-testid="track-speed-${paidSpeed}">${paidSpeed}x</button>`;
       } else {
-        html += `<button type="button" class="speed-btn speed-locked" data-action="unlock-speed-ad" data-speed="${paidSpeed}" data-locked="true" data-testid="track-speed-${paidSpeed}">🔒 ${paidSpeed}x (광고 해금)</button>`;
+        html += `<button type="button" class="speed-btn speed-locked" data-action="unlock-speed-ad" data-speed="${paidSpeed}" data-locked="true" data-testid="track-speed-${paidSpeed}">${t('track.speedLocked', { speed: paidSpeed })}</button>`;
       }
     }
     return html;
@@ -4869,17 +5006,17 @@
     }
     const ad = AD_UNITS[0];
     const q = offerQuote(ad, defaultOffer(ad));
-    slot.innerHTML = `<div class="bottom-ad-banner" data-testid="bottom-ad-banner" role="complementary" aria-label="하단 배너 광고">
+    slot.innerHTML = `<div class="bottom-ad-banner" data-testid="bottom-ad-banner" role="complementary" aria-label="${t('ad.bannerAria')}">
       <span class="ba-thumb" aria-hidden="true">🥤</span>
       <div class="ba-body">
         <div class="ba-top">
           <span class="ad-badge" data-testid="bottom-ad-badge">AD</span>
-          <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${ad.id}" data-testid="bottom-ad-info" aria-label="AdChoices 광고 정보">ⓘ</button>
-          <span class="ba-sponsored">AdChoices · 상상 쇼핑 추천 광고</span>
+          <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${ad.id}" data-testid="bottom-ad-info" aria-label="${t('ad.aria')}">ⓘ</button>
+          <span class="ba-sponsored">${t('ad.bottomSponsor')}</span>
         </div>
         <button type="button" class="ba-title-btn" data-action="open-product" data-id="${ad.id}" data-testid="bottom-ad-cta">${ad.name} · ${won(q.salePrice)}~</button>
       </div>
-      <button type="button" class="ba-close" data-action="close-bottom-ad" data-testid="bottom-ad-close" aria-label="배너 광고 닫기">×</button>
+      <button type="button" class="ba-close" data-action="close-bottom-ad" data-testid="bottom-ad-close" aria-label="${t('ad.bottomClose')}">×</button>
     </div>`;
     slot.classList.add('active');
     if (app) app.classList.add('has-bottom-ad');
@@ -4890,7 +5027,7 @@
     const slot = document.getElementById('bottom-ad-slot');
     if (slot) { slot.innerHTML = ''; slot.classList.remove('active'); }
     if (app) app.classList.remove('has-bottom-ad');
-    toast('하단 광고를 이 세션 동안 숨겼어요.', 'info');
+    toast(t('ad.bottomClosedToast'), 'info');
   }
 
   /* ---------- 보상형 동영상 광고 플레이어 (5초 카운트다운 · 진행바 · 중단 시 보상 없음) ---------- */
@@ -5051,15 +5188,15 @@
         <div class="interstitial-top">
           <span class="ad-badge" data-testid="interstitial-ad-badge">AD</span>
           <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${ad.id}" data-testid="interstitial-ad-info" aria-label="AdChoices 광고 정보">ⓘ</button>
-          <span class="interstitial-label">전면 광고 · 가상 시뮬레이션</span>
-          <button type="button" class="interstitial-close-btn" data-action="close-interstitial" data-testid="interstitial-close" aria-label="광고 닫고 배송 지도로 이동">닫기 (X)</button>
+          <span class="interstitial-label">${t('ad.interstitialLabel')}</span>
+          <button type="button" class="interstitial-close-btn" data-action="close-interstitial" data-testid="interstitial-close" aria-label="${t('ad.interstitialAria')}">${t('ad.interstitialClose')}</button>
         </div>
         <div class="interstitial-creative">
           <div class="ic-emoji">💧</div>
           <strong>${ad.name}</strong>
           <p>${ad.tagline}</p>
           <div class="ic-price">${won(ad.street)}~</div>
-          <small>닫기 버튼을 누르면 주문한 상품의 배송 지도로 이동합니다. · 실제 광고·결제 아님</small>
+          <small>${t('ad.interstitialSmall')}</small>
         </div>
       </section>`;
     showLayer('interstitial-layer', html);
@@ -5710,6 +5847,31 @@
       case 'vip-fund-from-pay':
         handleVipFund(true);
         break;
+      /* ---- v24: 설정 탭 — 테마 · 언어 · 약관 아코디언 ---- */
+      case 'set-theme': {
+        const mode = THEME_MODES.includes(target.dataset.themeMode) ? target.dataset.themeMode : 'light';
+        applyTheme(mode);
+        persist();
+        refreshMainKeepScroll();
+        break;
+      }
+      case 'set-lang': {
+        const code = target.dataset.lang || 'auto';
+        const before = curLang();
+        if (I18N && I18N.setPref) I18N.setPref(code);
+        if (curLang() === before) refreshMainKeepScroll();
+        else toast(t('settings.langChanged', { lang: (I18N && I18N.LANG_LABELS && I18N.LANG_LABELS[curLang()]) || curLang() }), 'success');
+        break;
+      }
+      case 'toggle-settings-section': {
+        const sec = target.dataset.section;
+        if (sec) {
+          if (!state.settingsOpen) state.settingsOpen = {};
+          state.settingsOpen[sec] = !state.settingsOpen[sec];
+          refreshMainKeepScroll();
+        }
+        break;
+      }
       default:
         break;
     }
@@ -5725,6 +5887,10 @@
     toastRoot = document.getElementById('toast-root');
 
     loadState();
+    /* v24: 저장된 테마 적용 · 시스템 테마 변화 감지 · 언어 변경 이벤트 연결 */
+    applyTheme(state.theme, { saveState: false });
+    initThemeWatcher();
+    window.addEventListener('is:langchange', handleLanguageChange);
     initLayers();
     /* v17: 테스트/디버깅용 — 포털 실시간 판매량·순위 메타 조회 */
     if (window.IS) window.IS.portalMetrics = portalProductMetrics;

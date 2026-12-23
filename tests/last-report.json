@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-23T10:28:11",
+  "ran_at": "2026-12-23T11:04:08",
   "viewport": "390x844 @2x",
-  "checks_passed": 956,
+  "checks_passed": 1011,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -9,12 +9,12 @@
   "external_hosts": {},
   "sw_cache": {
     "keys": [
-      "is-cache-v23"
+      "is-cache-v24"
     ],
     "photoCount": 159,
     "detailCount": 159,
     "galleryCount": 25,
-    "total": 361,
+    "total": 362,
     "hasElec": 30,
     "hasLux": 26,
     "hasOts": 9,
@@ -75,7 +75,11 @@
     "screenshots/49-v14-new-lightning-detail.png",
     "screenshots/80-v23-compare-prices.png",
     "screenshots/81-v23-mall-price-match.png",
-    "screenshots/82-v23-delivery-dwell.png"
+    "screenshots/82-v23-delivery-dwell.png",
+    "screenshots/83-v24-settings-light.png",
+    "screenshots/84-v24-settings-dark-en.png",
+    "screenshots/85-v24-main-dark-ja.png",
+    "screenshots/86-v24-terms-es.png"
   ],
   "failures": []
 }

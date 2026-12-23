@@ -15,6 +15,18 @@
   <link rel="apple-touch-icon" href="icons/icon.svg">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="styles.css">
+  <!-- v24: 첫 페인트 전에 저장된 테마(라이트/다크/기기 설정 자동)를 적용해 깜빡임을 막습니다 -->
+  <script>
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem('imaginary-shopping-v1') || '{}');
+        var mode = saved.theme === 'dark' || saved.theme === 'system' || saved.theme === 'light' ? saved.theme : 'light';
+        var dark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme-mode', mode);
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <div class="app-frame">
@@ -31,6 +43,7 @@
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="delivery-data.js"></script>
   <script src="delivery.js"></script>
+  <script src="i18n.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
