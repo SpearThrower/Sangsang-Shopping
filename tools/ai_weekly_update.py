@@ -148,7 +148,7 @@ weekLabel={meta.get('weekLabel')!r}, updatedAt={meta.get('updatedAt')!r}, note={
    - 단독판매 비율: 번개전자 전체 {plan['elecTotalNow']}종 중 단독 {plan['elecExclusiveNow']}종(50%). 신규 가전 {plan['newElectronicsCount']}개 중 정확히 {plan['newElectronicsExclusiveCount']}개만 exclusivePlatform='lightning', 나머지는 null(공유 판매).
 3. 옷신사(브랜드 '옷신사' · ots*)는 이번 변경에서 건드리지 않는다(단독 80% 유지).
 4. 모든 가격은 100원 단위 정수, 0 < street < msrp. rating은 4.0~5.0, reviews는 50~3000 정수, badge는 '신상' 권장.
-5. imagePrompt: 각 신규 상품·신규 가전·업그레이드마다 이미지 생성용 한국어 프롬프트(제품 외형·소재·색상·구도, 로고·글자·워터마크 없음, 1:1 스튜디오 실사). 업그레이드는 기존 제품 사진을 참고 이미지로 넣어 같은 브랜드 디자인·색감을 유지하는 후속 모델임을 명시.
+5. imagePrompt: 각 신규 상품·신규 가전·업그레이드마다 이미지 생성용 한국어 프롬프트 — 제품 외형·소재·색상·구도, 1:1 스튜디오 실사. 반드시 가상 브랜드의 팔레트 색상(신규 상품은 palette 2색 지정)과 브랜드 무드·스토리를 한 줄 포함하고, 제품 또는 패키징·라벨에 가상 브랜드 워드마크(브랜드명)와 모노그램 심볼이 브랜드 로고처럼 자연스럽게 보이도록 지시할 것(실존 브랜드·상표·실제 로고·유명 캐릭터는 절대 모방 금지, 실존 인물 없음). 업그레이드는 기존 제품 사진을 참고 이미지로 넣어 같은 브랜드 디자인·색감·로고 방향을 유지하는 후속 모델임을 명시.
 6. 출력은 아래 스키마의 **순수 JSON 객체 하나만** (코드블록·설명 금지).
 
 [출력 JSON 스키마]
@@ -782,17 +782,39 @@ def validate_after(before: dict, after: dict, plan: dict) -> list:
 # ---------------------------------------------------------------------------
 # 6) 이미지 API · 720×720 JPEG 최적화
 # ---------------------------------------------------------------------------
+def _brand_brief(item: dict) -> dict:
+    """v23: 가상 브랜드 아이덴티티(팔레트·모노그램·영문 워드마크·무드) — 이미지 프롬프트 공용."""
+    try:
+        from detailgen import brand as _brand
+        return _brand.brand_identity(item)
+    except Exception:
+        pal = [c for c in (item.get('palette') or []) if isinstance(c, str) and c.startswith('#')] or ['#4f46e5', '#c7d2fe']
+        return {'brand': item.get('brand', ''), 'brand_en': '', 'monogram': (item.get('brand') or 'S')[:1], 'mood': '', 'palette': pal[:2]}
+
+
+def _brand_direction(item: dict) -> str:
+    bi = _brand_brief(item)
+    pal = ' · '.join(bi.get('palette') or [])
+    mood = bi.get('mood') or '브랜드 고유의 감성'
+    return (f"가상 브랜드 '{bi.get('brand', '')}'의 브랜드 컬러({pal})와 무드('{mood}')를 패키징·라벨·소품에 반영하고, "
+            f"제품 또는 패키지에 가상 브랜드 워드마크 '{bi.get('brand', '')}'와 모노그램 '{bi.get('monogram', '')}' 심볼을 "
+            f"브랜드 로고처럼 자연스럽게 배치(실존 브랜드·상표·실제 로고·유명 캐릭터 모방 금지, 가상 브랜드 전용).")
+
+
 def image_prompt_new(item: dict) -> str:
     return (f"상상 쇼핑 카탈로그용 스튜디오 실사 제품 사진. '{item['brand']} {item['name']}' — {item.get('tagline', '')}. "
-            f"{item.get('category', '')} 카테고리의 신상품. 밝은 회백색 스튜디오 배경, 부드러운 그림자, 정면 3/4 구도, "
-            f"선명한 고해상도 커머스 사진, 로고·글자·워터마크·사람 없음, 1:1 정사각형.")
+            f"{item.get('category', '')} 카테고리의 신상품. {_brand_direction(item)} "
+            f"밝은 회백색 스튜디오 배경, 부드러운 그림자, 정면 3/4 구도, "
+            f"선명한 고해상도 커머스 사진, 사람 없음, 1:1 정사각형.")
 
 
 def image_prompt_upgrade(patch: dict, old: dict) -> str:
     brand = old.get('brand', '')
+    merged = {**old, **patch, 'brand': brand}
     return (f"제공된 기존 제품 사진의 브랜드({brand}) 디자인 정체성과 색감을 그대로 유지하면서 차세대 모델로 업그레이드된 제품 사진. "
             f"'{patch.get('name', old.get('name', ''))}' — {patch.get('tagline', '')}. 기존 제품의 실루엣과 컬러 포인트를 계승하되 마감과 디테일을 더 세련되게. "
-            f"스튜디오 실사 제품 사진, 밝은 회백색 배경, 부드러운 그림자, 정면 3/4 구도, 로고·글자·워터마크·사람 없음, 1:1 정사각형.")
+            f"{_brand_direction(merged)} "
+            f"스튜디오 실사 제품 사진, 밝은 회백색 배경, 부드러운 그림자, 정면 3/4 구도, 사람 없음, 1:1 정사각형.")
 
 
 def _b64(data: bytes) -> str:
@@ -853,9 +875,18 @@ def gemini_generate_image(prompt: str, api_key: str, model: str, ref_bytes: byte
         return base64.b64decode(pred.get('bytesBase64Encoded') or pred.get('bytes_base64_encoded'))
 
 
-def mock_image(prompt: str, ref_bytes: bytes | None, seed: str, base_photo: bytes | None = None) -> bytes:
-    """--dry-run용 목 이미지: 기존 상품 사진에 색조·크롭 변주를 입혀 새 스튜디오 사진처럼 만든다."""
-    from PIL import Image, ImageEnhance
+def _hex_rgb(h, default=(79, 70, 229)):
+    try:
+        h = str(h).lstrip('#')
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    except Exception:
+        return default
+
+
+def mock_image(prompt: str, ref_bytes: bytes | None, seed: str, base_photo: bytes | None = None, brand: str | None = None) -> bytes:
+    """--dry-run용 목 이미지: 기존 상품 사진에 색조·크롭 변주를 입혀 새 스튜디오 사진처럼 만든다.
+    v23: brand가 있으면 가상 브랜드 로고 배지(팔레트 + 모노그램 + 영문 워드마크)를 함께 그려 넣는다."""
+    from PIL import Image, ImageEnhance, ImageDraw
     src = ref_bytes or base_photo
     if src is None:
         raise RuntimeError('mock_image: 원본 이미지가 없습니다.')
@@ -871,9 +902,30 @@ def mock_image(prompt: str, ref_bytes: bytes | None, seed: str, base_photo: byte
     im = ImageEnhance.Color(im).enhance(0.7 if ref_bytes is None else 1.05)
     im = ImageEnhance.Brightness(im).enhance(rnd.uniform(0.96, 1.06))
     if ref_bytes is None:
-        # 신규 상품 목 이미지: 좌상단에 카테고리 색 띠를 살짝 넣어 기존 사진과 구분되게
+        # 신규 상품 목 이미지: 하단에 카테고리 색 띠를 살짝 넣어 기존 사진과 구분되게
         band = Image.new('RGB', (720, 14), tuple(int(rnd.randint(40, 200)) for _ in range(3)))
         im.paste(band, (0, 706))
+    if brand:
+        try:
+            bi = _brand_brief(brand if isinstance(brand, dict) else {'brand': brand})
+            c1 = _hex_rgb(bi['palette'][0]) if bi.get('palette') else (79, 70, 229)
+            d = ImageDraw.Draw(im)
+            try:
+                from PIL import ImageFont
+                font_big = ImageFont.load_default(size=30)
+                font_small = ImageFont.load_default(size=16)
+            except Exception:
+                font_big = font_small = None
+            d.rounded_rectangle((22, 22, 86, 86), radius=18, fill=c1)
+            mono = ((bi.get('brand_en') or 'S')[:1] or 'S').upper()
+            d.text((54, 52), mono, fill=(255, 255, 255), anchor='mm', font=font_big)
+            en = (bi.get('brand_en') or '')[:14]
+            if en:
+                tw = int(13 * len(en)) + 24
+                d.rounded_rectangle((96, 34, 96 + tw, 74), radius=12, fill=(255, 255, 255))
+                d.text((96 + 12, 53), en, fill=c1, anchor='lm', font=font_small)
+        except Exception:
+            pass
     buf = io.BytesIO()
     im.save(buf, 'JPEG', quality=90)
     return buf.getvalue()
@@ -903,9 +955,9 @@ def generate_all_images(provider: str, applied: dict, before: dict, out_products
     old_by_id = {p['id']: p for p in before['baseSpecs'] + before['elecSpecs']}
     results = []
 
-    def real_or_mock(prompt, ref_bytes, base_photo, key):
+    def real_or_mock(prompt, ref_bytes, base_photo, key, brand=None):
         if dry_run or not api_key:
-            return mock_image(prompt, ref_bytes, seed + '|' + key, base_photo=base_photo)
+            return mock_image(prompt, ref_bytes, seed + '|' + key, base_photo=base_photo, brand=brand)
         if provider == 'openai':
             return openai_generate_image(prompt, api_key, openai_img_model, ref_bytes=ref_bytes)
         return gemini_generate_image(prompt, api_key, gemini_img_model, ref_bytes=ref_bytes, imagen_model=gemini_imagen_model)
@@ -925,7 +977,7 @@ def generate_all_images(provider: str, applied: dict, before: dict, out_products
         spec = entry['spec']
         prompt = entry['imagePrompt'] or image_prompt_new(spec)
         src = base_bytes_for(spec['category'], entry.get('replaces', ''))
-        raw = real_or_mock(prompt, None, src, spec['id'])
+        raw = real_or_mock(prompt, None, src, spec['id'], brand=spec)
         out_path = os.path.join(out_products_dir, f"{spec['id']}.jpg")
         size = save_720_jpeg(raw, out_path)
         results.append({'id': spec['id'], 'kind': 'new', **({'prompt': prompt} if dry_run else {}), 'size': size, 'path': out_path})
@@ -935,7 +987,7 @@ def generate_all_images(provider: str, applied: dict, before: dict, out_products
         spec = entry['spec']
         prompt = entry['imagePrompt'] or image_prompt_new(spec)
         src = base_bytes_for('가전', 'elec21')
-        raw = real_or_mock(prompt, None, src, spec['id'])
+        raw = real_or_mock(prompt, None, src, spec['id'], brand=spec)
         out_path = os.path.join(out_products_dir, f"{spec['id']}.jpg")
         size = save_720_jpeg(raw, out_path)
         results.append({'id': spec['id'], 'kind': 'new-elec', **({'prompt': prompt} if dry_run else {}), 'size': size, 'path': out_path})
@@ -952,7 +1004,7 @@ def generate_all_images(provider: str, applied: dict, before: dict, out_products
         if ref_bytes is None:
             raise RuleError(f'업그레이드 원본 사진이 없습니다: {old_photo}')
         prompt = up['imagePrompt'] or image_prompt_upgrade(up['patch'], old)
-        raw = real_or_mock(prompt, ref_bytes, ref_bytes, pid)
+        raw = real_or_mock(prompt, ref_bytes, ref_bytes, pid, brand=old)
         out_path = os.path.join(out_products_dir, f'{pid}.jpg')
         size = save_720_jpeg(raw, out_path)
         results.append({'id': pid, 'kind': 'upgrade', **({'prompt': prompt} if dry_run else {}), 'size': size, 'path': out_path})

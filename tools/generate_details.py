@@ -28,6 +28,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+from detailgen import brand as B  # noqa: E402  v23: 가상 브랜드 로고·워드마크·무드 섹션
 from detailgen import content as C  # noqa: E402
 from detailgen import templates as T  # noqa: E402
 
@@ -208,6 +209,7 @@ def build_content(p, data, stem, photo):
         platform_mark=C.PLATFORM_MARK.get(pid0, platform.get('en', pid0).upper()),
         price=price, msrp=msrp, rate=rate,
         gen_template=(p.get('photo') or '') if p.get('isGenerated') else '',
+        brand_id=B.brand_identity(p),  # v23: 가상 브랜드 로고·모노그램·한/영 워드마크·무드(상세 이미지 상단 브랜드 섹션)
     )
 
     if fam in ('fashion', 'lux_fashion'):

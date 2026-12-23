@@ -110,30 +110,48 @@
   let app, mainEl, headerEl, navEl, overlayRoot, toastRoot;
   let lastStageSig = '';
 
-  /* 배송 시뮬레이션 기본 시간(1x: 결제 후 30초에 전 구간 완주) */
-  const DELIVERY_BASE_MS = 30000;
+  /* v23: 배송 시뮬레이션 이동 시간(1x) — 기존 v22의 전 구간 30초에서 0.05배(20배 느림)로 줄여
+     전 구간 이동 = 600초(10분). 배속(1x·5x·20x)은 이 기준에 비례합니다.
+     거점별 정차(대기) 시간은 주문 생성 시 주문 ID 기준 랜덤 배정되어 order.delivery에 저장됩니다. */
+  const DELIVERY_BASE_MS = (DELIVERY && DELIVERY.MOVE_BASE_MS) || 600000;
+
+  function newDeliveryState(order) {
+    const base = { progress: 0, at: Date.now(), speed: 1 };
+    if (DELIVERY && DELIVERY.createDelivery) {
+      return Object.assign(base, DELIVERY.createDelivery(order, state.destination, DELIVERY_BASE_MS));
+    }
+    return base;
+  }
 
   function ensureDelivery(order) {
     if (!order.delivery || typeof order.delivery !== 'object') {
-      order.delivery = { progress: 0, at: order.createdAt || Date.now(), speed: 1 };
+      order.delivery = newDeliveryState(order);
     }
-    const sp = Number(order.delivery.speed);
-    if (![1, 5, 20].includes(sp)) order.delivery.speed = 1;
-    if (typeof order.delivery.progress !== 'number') order.delivery.progress = 0;
-    if (!order.delivery.at) order.delivery.at = order.createdAt || Date.now();
-    return order.delivery;
+    const d = order.delivery;
+    const sp = Number(d.speed);
+    if (![1, 5, 20].includes(sp)) d.speed = 1;
+    if (typeof d.progress !== 'number' || !Number.isFinite(d.progress)) d.progress = 0;
+    if (!d.at) d.at = order.createdAt || Date.now();
+    if (DELIVERY && DELIVERY.ensureDwellState) DELIVERY.ensureDwellState(order, d, state.destination, DELIVERY_BASE_MS);
+    return d;
   }
   function advanceDelivery(order, now = Date.now()) {
     const d = ensureDelivery(order);
-    if (d.progress < 1) {
-      const dur = DELIVERY_BASE_MS / d.speed;
+    if (DELIVERY && DELIVERY.advanceDeliveryState) {
+      DELIVERY.advanceDeliveryState(order, d, now, state.destination, DELIVERY_BASE_MS);
+    } else if (d.progress < 1) {
+      const dur = DELIVERY_BASE_MS / (Number(d.speed) || 1);
       const dt = Math.max(0, now - d.at);
       d.progress = Math.min(1, d.progress + dt / dur);
+      d.at = now;
     }
-    d.at = now;
     return d.progress;
   }
   function deliveryProgress(order) { return advanceDelivery(order); }
+  function deliveryIsDwelling(order) {
+    const d = ensureDelivery(order);
+    return DELIVERY && DELIVERY.isDwelling ? DELIVERY.isDwelling(d) : false;
+  }
 
   /* ---------- storage ---------- */
   function loadState() {
@@ -302,6 +320,58 @@
     ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
     return true;
   }
+  /* v23: 가상 브랜드 아이덴티티(로고 모노그램·한/영 워드마크·브랜드 무드) — 동적 상세 캔버스·상세 렌더러 공용 */
+  const BRAND_INITIAL = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
+  const BRAND_MEDIAL = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
+  const BRAND_FINAL = ['', 'k', 'k', 'ks', 'n', 'nj', 'nh', 't', 'l', 'lk', 'lm', 'lb', 'ls', 'lt', 'lp', 'lh', 'm', 'p', 'ps', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't'];
+  const BRAND_CATEGORY_MOOD = {
+    '테크': { en: 'TECH LAB', moods: ['정밀한 기술', '도시적인 미니멀', '스마트한 일상'], palette: ['#4f46e5', '#c7d2fe'] },
+    '가전': { en: 'HOME APPLIANCE', moods: ['깨끗한 성능', '집을 위한 기술', '효율적인 리빙'], palette: ['#2563eb', '#bfdbfe'] },
+    '패션': { en: 'FASHION HOUSE', moods: ['담백한 실루엣', '도시적인 무드', '데일리 컨템포러리'], palette: ['#111827', '#e5e7eb'] },
+    '식품': { en: 'GOURMET SELECT', moods: ['정직한 원료', '산지의 신선함', '한 끼의 품격'], palette: ['#b45309', '#fde68a'] },
+    '리빙': { en: 'LIVING ATELIER', moods: ['차분한 공간', '일상의 온도', '간결한 생활'], palette: ['#0f766e', '#ccfbf1'] },
+    '부티크': { en: 'MAISON BOUTIQUE', moods: ['장인의 손끝', '오래된 우아함', '아틀리에의 디테일'], palette: ['#1c1c1f', '#c8a253'] },
+    '고메': { en: 'MAISON GOURMET', moods: ['미식의 기준', '최상급 원료', '테이블의 품격'], palette: ['#7c2d12', '#f5d0a9'] },
+    '테크·오디오': { en: 'ATELIER SOUND', moods: ['청음의 미학', '정교한 사운드', '아날로그 감성'], palette: ['#334155', '#facc15'] },
+  };
+  function brandSeedHash(s) {
+    let h = 2166136261;
+    const str = String(s || '');
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function romanizeKoreanBrand(text) {
+    let out = '';
+    for (const ch of String(text || '')) {
+      const code = ch.charCodeAt(0);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        const c = code - 0xAC00;
+        out += BRAND_INITIAL[Math.floor(c / 588)] + BRAND_MEDIAL[Math.floor((c % 588) / 28)] + BRAND_FINAL[c % 28];
+      } else if (/[A-Za-z0-9]/.test(ch)) out += ch;
+      else if (/\s/.test(ch)) out += ' ';
+    }
+    return out.trim().split(/\s+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('');
+  }
+  function brandIdentityOf(product) {
+    const brand = String((product && product.brand) || '상상 브랜드').trim();
+    const category = (product && product.category) || '리빙';
+    const meta = BRAND_CATEGORY_MOOD[category] || BRAND_CATEGORY_MOOD['리빙'];
+    const seed = brandSeedHash(`${brand}|${category}`);
+    const given = (product && Array.isArray(product.palette) ? product.palette : []).filter((c) => typeof c === 'string' && c.charAt(0) === '#');
+    const palette = given.concat(meta.palette).slice(0, 2);
+    const mood = meta.moods[seed % meta.moods.length];
+    const first = Array.from(brand)[0] || 'S';
+    const hasHangul = /[가-힣]/.test(brand);
+    const monogram = (/[가-힣]/.test(first) || hasHangul) ? first : brand.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'S';
+    const roman = romanizeKoreanBrand(brand);
+    const brandEn = (!hasHangul && /^[\x20-\x7e]+$/.test(brand)) ? brand : (roman || 'SANGSANG').toUpperCase();
+    const lastCh = Array.from(brand).pop() || '';
+    const lastCode = lastCh.charCodeAt(0);
+    const particle = (lastCode >= 0xAC00 && lastCode <= 0xD7A3) ? (((lastCode - 0xAC00) % 28) ? '은' : '는') : '은';
+    const story = `${brand}${particle} '${mood}'의 감성을 담은 가상 ${category} 브랜드입니다.`;
+    return { brand, brandEn, monogram, category, categoryEn: meta.en, mood, palette, story };
+  }
+  if (window.IS) window.IS.brandIdentityOf = brandIdentityOf;
   function buildDynamicDetailImage(product) {
     const key = `${product.id}|${product.photo || product.img || product.imgWide || ''}`;
     if (detailCanvasCache.has(key)) return detailCanvasCache.get(key);
@@ -315,6 +385,8 @@
       const plat = firstOffer ? PLATFORMS[firstOffer.pid] : null;
       const accent = (plat && plat.color) || pal[0] || '#4f46e5';
       const accentDark = (plat && plat.dark) || '#111827';
+      const bid = brandIdentityOf(product);
+      const bpal = bid.palette;
       const finish = (photoOk) => {
         try {
           ctx.textBaseline = 'alphabetic';
@@ -335,7 +407,24 @@
           ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(44, 82, cw, 42);
           ctx.fillStyle = '#ffffff'; ctx.fillText(catLabel, 62, 111);
           ctx.font = '800 26px "Pretendard Variable", Arial, sans-serif';
-          ctx.fillText(product.brand || '가상 브랜드', 44, 170);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(bid.brand, 44, 170);
+          const brandW = ctx.measureText(bid.brand).width;
+          ctx.font = '800 15px "Pretendard Variable", Arial, sans-serif';
+          ctx.fillStyle = 'rgba(255,255,255,0.84)';
+          ctx.fillText(`${bid.brandEn} · ${bid.categoryEn}`, 44 + brandW + 12, 169);
+          /* v23: 가상 브랜드 로고 엠블럼(모노그램 배지) */
+          const emX = W - 44 - 68, emY = 30;
+          const emGrad = ctx.createLinearGradient(emX, emY, emX + 68, emY + 68);
+          emGrad.addColorStop(0, bpal[0]); emGrad.addColorStop(1, bpal[bpal.length - 1]);
+          ctx.fillStyle = emGrad;
+          ctx.beginPath(); ctx.roundRect(emX, emY, 68, 68, 16); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(emX + 4, emY + 4, 60, 60, 13); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = '900 34px "Pretendard Variable", Arial, sans-serif';
+          ctx.fillText(bid.monogram, emX + 34, emY + 36);
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
           ctx.font = '900 40px "Pretendard Variable", Arial, sans-serif';
           const lines1 = [];
           let ln = '';
@@ -358,19 +447,38 @@
             ctx.fillStyle = 'rgba(17,24,39,0.55)'; ctx.font = '900 40px "Pretendard Variable", Arial, sans-serif';
             ctx.fillText(product.name || '상품', 44, 680);
           }
+          /* v23: 브랜드 무드 밴드 — 가상 브랜드 팔레트 그라데이션 + 모노그램 + 무드·스토리 */
+          const moodGrad = ctx.createLinearGradient(0, 1020, W, 1084);
+          moodGrad.addColorStop(0, bpal[0]); moodGrad.addColorStop(1, bpal[bpal.length - 1]);
+          ctx.fillStyle = moodGrad; ctx.fillRect(0, 1020, W, 64);
+          ctx.fillStyle = 'rgba(255,255,255,0.24)'; ctx.beginPath(); ctx.roundRect(36, 1034, 36, 36, 9); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = '900 22px "Pretendard Variable", Arial, sans-serif';
+          ctx.fillText(bid.monogram, 54, 1053);
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          ctx.font = '800 18px "Pretendard Variable", Arial, sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(`${bid.brandEn} — ${bid.mood}`, 84, 1044);
+          ctx.font = '600 13px "Pretendard Variable", Arial, sans-serif';
+          ctx.fillStyle = 'rgba(255,255,255,0.86)';
+          ctx.fillText(bid.story.slice(0, 46), 84, 1066);
+          bpal.forEach((c, i) => {
+            ctx.beginPath(); ctx.arc(W - 44 - (bpal.length - 1 - i) * 24, 1052, 8, 0, Math.PI * 2);
+            ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.5; ctx.stroke();
+          });
           /* 가격 박스 */
-          ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 1020, W, 170);
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 1084, W, 170);
           ctx.fillStyle = '#6b7280'; ctx.font = '700 22px "Pretendard Variable", Arial, sans-serif';
-          ctx.fillText('판매가', 44, 1068);
+          ctx.fillText('판매가', 44, 1132);
           const price = firstOffer ? firstOffer.price : (product.street || product.msrp || 0);
           ctx.fillStyle = '#111827'; ctx.font = '900 54px "Pretendard Variable", Arial, sans-serif';
-          ctx.fillText(`${Number(price).toLocaleString('ko-KR')}원`, 44, 1138);
+          ctx.fillText(`${Number(price).toLocaleString('ko-KR')}원`, 44, 1202);
           if (product.msrp && product.msrp > price) {
             ctx.fillStyle = '#9ca3af'; ctx.font = '600 24px "Pretendard Variable", Arial, sans-serif';
-            ctx.fillText(`정가 ${Number(product.msrp).toLocaleString('ko-KR')}원`, 44, 1176);
+            ctx.fillText(`정가 ${Number(product.msrp).toLocaleString('ko-KR')}원`, 44, 1240);
           }
           /* 카테고리·스펙 포인트 */
-          let y = 1240;
+          let y = 1300;
           ctx.fillStyle = accentDark; ctx.font = '900 30px "Pretendard Variable", Arial, sans-serif';
           ctx.fillText(product.category === '식품' ? '꼭 확인할 포인트' : '제품 포인트', 44, y);
           y += 26;
@@ -641,6 +749,64 @@
     };
   }
 
+  /* ============================================================
+     v23: 가격 단일 진실 공급원(Single Source of Truth)
+     (상품, 몰) 조합의 모든 공시 가격은 offerQuote() 하나로만 계산하고
+     목록 카드 · 가격비교 몰별 행 · 몰 판매 페이지 · 하단 결제 바 · 장바구니 · 결제창이
+     같은 필드를 그대로 표시합니다. (1원 단위 일치)
+       · msrp        정가(원가)
+       · salePrice   쿠폰 전 판매가(상품가)          ← 카드 판매가 · 비교 행 판매가 · 상세 판매가
+       · rate        정가 대비 할인% (salePrice 기준) ← 카드 할인% · 상세 할인%
+       · discount    현재 적용(선택)된 쿠폰 할인 합  ← 상세 쿠폰 요약 · 장바구니 · 결제창
+       · couponPrice 쿠폰 적용가 = salePrice - discount (배송비 별도)
+       · maxDiscount 발급 가능 쿠폰 최대 조합 할인액   ← 상세 최대할인가
+       · maxPrice    최대할인가 = salePrice - maxDiscount (배송비 별도) ← 비교 행 · 상세 최대할인가
+       · shipping    이 몰 배송비 (쿠폰 할인 전 상품금액 기준) ← 카드 · 비교 행 · 상세 · 결제창
+       · final       최종 결제금액 = couponPrice + shipping (배송비 포함) ← 비교 행 최종 결제가 · 하단 결제 바 · 결제창
+       · maxFinal    최대할인가 + shipping (배송비 포함 최대할인 최종가)
+     ============================================================ */
+  function offerQuote(product, offer, qty = 1) {
+    const count = Math.max(1, Number(qty) || 1);
+    const pr = calcOfferPricing(offer, getCState(product.id, offer), product, count);
+    const msrp = Number(product.msrp) || 0;
+    const salePrice = Number(offer.price) || 0;
+    const rate = msrp > 0 ? Math.max(0, Math.round((1 - salePrice / msrp) * 100)) : 0;
+    const lineSale = salePrice * count;
+    const discount = pr.discounts;
+    const couponPrice = Math.max(0, lineSale - discount);
+    const maxDiscount = potentialMaxDiscount(product, offer, count);
+    const maxPrice = Math.max(0, lineSale - maxDiscount);
+    const shipping = pr.shipping;
+    return {
+      productId: product.id, pid: offer.pid, qty: count,
+      msrp, salePrice, rate,
+      lineSale, discount, couponPrice,
+      maxDiscount, maxPrice,
+      shipping, freeShipping: pr.freeShipping, freeThreshold: pr.freeThreshold, remainingForFree: pr.remainingForFree,
+      final: couponPrice + shipping,
+      maxFinal: maxPrice + shipping,
+      pr
+    };
+  }
+
+  /* 판매가(쿠폰 전) 최저 → 동률이면 플랫폼 순서: 카드 대표 몰 · 가격비교 기본 선택 · 행 정렬에 공통 사용 */
+  function offerPriceOrder(a, b) {
+    return (a.price - b.price)
+      || (PLATFORM_ORDER.indexOf(a.pid) - PLATFORM_ORDER.indexOf(b.pid))
+      || (a.pid < b.pid ? -1 : a.pid > b.pid ? 1 : 0);
+  }
+  function defaultOffer(product) {
+    const list = (product && product.offers) || [];
+    if (!list.length) return null;
+    return list.slice().sort(offerPriceOrder)[0];
+  }
+
+  /* v23: 카드의 모든 가격 데이터 속성은 offerQuote()의 같은 필드에서 나옵니다(가격비교 행·몰 판매 페이지와 1원 단위 일치 검증용) */
+  function cardQuoteAttrs(card) {
+    const q = card.q;
+    return `data-price="${q.salePrice}" data-sale-price="${q.salePrice}" data-rate="${q.rate}" data-ship="${q.shipping}" data-free-ship="${q.freeShipping}" data-coupon-price="${q.couponPrice}" data-max-price="${q.maxPrice}" data-final="${q.final}"`;
+  }
+
   function productDisplayBest(product, contextPid = null) {
     if (contextPid) {
       const offer = getOffer(product, contextPid);
@@ -655,28 +821,35 @@
   }
 
   function cheapestBasePid(product) {
-    let best = product.offers[0];
-    for (const o of product.offers) if (o.price < best.price) best = o;
-    return best.pid;
+    const o = defaultOffer(product);
+    return o ? o.pid : product.offers[0].pid;
   }
 
   function computeOfferEntries(product) {
-    const entries = product.offers.map((offer) => ({
-      offer,
-      pr: calcOfferPricing(offer, getCState(product.id, offer), product)
-    }));
+    const entries = product.offers.map((offer) => {
+      const q = offerQuote(product, offer);
+      return { offer, q, pr: q.pr };
+    });
+    /* 최종 1위(👑) = 배송비·적용 쿠폰 포함 최종 결제금액(final) 최저 · 동률이면 판매가 최저 → 플랫폼 순서 */
     let winner = entries[0];
-    for (const e of entries) if (e.pr.final < winner.pr.final) winner = e;
+    for (const e of entries) {
+      if (e.q.final < winner.q.final - 1e-9) winner = e;
+      else if (Math.abs(e.q.final - winner.q.final) < 1e-9 && offerPriceOrder(e.offer, winner.offer) < 0) winner = e;
+    }
     return { entries, winnerPid: winner.offer.pid };
   }
 
   function orderStage(order) {
-    /* 배송 진행률(VIP 배속·다음 구간 반영) 기준: 1x에서는 결제 후 0/6/16/30초와 동일 */
+    /* v23: 결제완료(0) → 상품준비(1: 최초 거점 정차) → 배송중(2: 출발·이동) → 도착완료(3) */
     const p = advanceDelivery(order);
-    if (p >= 1 - 1e-6) return 3;
-    if (p >= 16 / 30) return 2;
-    if (p >= 6 / 30) return 1;
-    return 0;
+    const d = ensureDelivery(order);
+    if (p >= 1 - 1e-6 || d.done) return 3;
+    if (d.dwellIdx > 0 || d.dwellLeft <= 1e-6) return 2;
+    if (d.dwellIdx === 0) {
+      const first = Number(d.dwells && d.dwells[0]) || 0;
+      return d.dwellLeft >= first - 0.5 ? 0 : 1;
+    }
+    return 1;
   }
 
   /* ---------- 백화점 VIP 등급 유틸 ---------- */
@@ -941,13 +1114,15 @@
         recentDelta += Number(e.recentDelta) || 0;
       }
     }
-    const best = productDisplayBest(product);
+    const bestOffer = defaultOffer(product);
+    const bestQ = bestOffer ? offerQuote(product, bestOffer) : null;
     return {
       id: product.id,
       sales,
       recentDelta,
       reviews: portalReviewCount(product),
-      price: best ? best.final : product.msrp,
+      /* v23: 카드 표시가·정렬 기준 = 대표 몰의 쿠폰 전 판매가(가격비교 첫 행 판매가와 동일) */
+      price: bestQ ? bestQ.salePrice : product.msrp,
       rank: pm ? pm.rank : 9999,
       rankDelta: pm ? pm.rankDelta : 0,
       hot: pm ? !!pm.hot : false
@@ -970,14 +1145,14 @@
       const ri = getSalesInfo(pid, p.id);
       const rt = mallRatingInfo(pid, p);
       const offer = getOffer(p, pid);
-      const pr = offer ? calcOfferPricing(offer, getCState(p.id, offer), p) : null;
+      const q = offer ? offerQuote(p, offer) : null;
       return {
         id: p.id,
         product: p,
         sales: ri ? ri.salesCount : 0,
         recentDelta: ri ? ri.recentDelta : 0,
         reviews: rt ? rt.count : 0,
-        price: pr ? pr.final : p.msrp
+        price: q ? q.salePrice : p.msrp
       };
     });
     entries.sort((a, b) => compareSortEntries(a, b));
@@ -1729,17 +1904,18 @@
   function mallSpecialStripHtml(pid, visible) {
     if (pid === 'coupbang') {
       const deals = [...visible].sort((a, b) => {
-        const oa = getOffer(a, 'coupbang');
-        const ob = getOffer(b, 'coupbang');
-        const ra = oa ? 1 - oa.price / a.msrp : 0;
-        const rb = ob ? 1 - ob.price / b.msrp : 0;
+        const qa = offerQuote(a, getOffer(a, 'coupbang'));
+        const qb = offerQuote(b, getOffer(b, 'coupbang'));
+        const ra = qa.msrp ? 1 - qa.salePrice / qa.msrp : 0;
+        const rb = qb.msrp ? 1 - qb.salePrice / qb.msrp : 0;
         return rb - ra;
       }).slice(0, 5);
       return `<div class="rocket-deal-strip" data-testid="rocket-deal-strip">
         <span class="rocket-deal-chip deal-head">🚀 로켓 특가</span>
         ${deals.map((d) => {
           const o = getOffer(d, 'coupbang');
-          const rt = o ? Math.max(0, Math.round((1 - o.price / d.msrp) * 100)) : 0;
+          const qd = o ? offerQuote(d, o) : null;
+          const rt = qd ? qd.rate : 0;
           return `<button type="button" class="rocket-deal-chip" data-action="open-product" data-id="${d.id}" data-ctx-pid="coupbang">${d.name.split(' ').slice(-1)[0]} <small>${rt}%</small></button>`;
         }).join('')}
       </div>`;
@@ -1779,7 +1955,7 @@
     const { displayPrice, rate, anchorP } = card;
     const ri = card.ri;
     const rt = card.rating;
-    return `<article class="product-card rocket-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="coupbang" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="rocket-line">
+    return `<article class="product-card rocket-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="coupbang" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" ${cardQuoteAttrs(card)} data-layout="rocket-line">
       <div class="rocket-thumb">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
       </div>
@@ -1795,7 +1971,7 @@
     const { displayPrice, rate } = card;
     const ri = card.ri;
     const rt = card.rating;
-    return `<article class="product-card store-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="nava" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="store-card">
+    return `<article class="product-card store-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="nava" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" ${cardQuoteAttrs(card)} data-layout="store-card">
       <div class="store-media card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
       </div>
@@ -1811,7 +1987,7 @@
     const { displayPrice, rate, anchorP } = card;
     const ri = card.ri;
     const rt = card.rating;
-    return `<article class="product-card timedeal-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="12st" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="timedeal-card">
+    return `<article class="product-card timedeal-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="12st" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" ${cardQuoteAttrs(card)} data-layout="timedeal-card">
       <div class="card-media timedeal-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
       </div>
@@ -1826,7 +2002,7 @@
   function lookbookCardHtml(p, card) {
     const { displayPrice, rate, anchorP, ri } = card;
     const rt = card.rating;
-    return `<article class="product-card lookbook-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="otsinsa" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="lookbook-card">
+    return `<article class="product-card lookbook-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="otsinsa" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" ${cardQuoteAttrs(card)} data-layout="lookbook-card">
       <div class="lookbook-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
       </div>
@@ -1841,7 +2017,7 @@
   function alibanaCardHtml(p, card) {
     const { displayPrice, rate, ri } = card;
     const rt = card.rating;
-    return `<article class="product-card ali-tile" data-action="open-product" data-id="${p.id}" data-ctx-pid="alibana" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="ali-tile">
+    return `<article class="product-card ali-tile" data-action="open-product" data-id="${p.id}" data-ctx-pid="alibana" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" ${cardQuoteAttrs(card)} data-layout="ali-tile">
       <div class="ali-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
       </div>
@@ -1856,7 +2032,7 @@
   function lightningCardHtml(p, card) {
     const { displayPrice, rate, anchorP, ri } = card;
     const rt = card.rating;
-    return `<article class="product-card tech-card spec-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="lightning" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" data-price="${displayPrice}" data-layout="tech-card">
+    return `<article class="product-card tech-card spec-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="lightning" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" ${cardQuoteAttrs(card)} data-layout="tech-card">
       <div class="spec-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
       </div>
@@ -1870,11 +2046,13 @@
 
   function mallCardHtml(pid, product) {
     const offer = getOffer(product, pid);
-    const pr = offer ? calcOfferPricing(offer, getCState(product.id, offer), product) : productDisplayBest(product);
-    const displayPrice = pr ? pr.final : product.msrp;
-    const rate = Math.max(0, Math.round((1 - displayPrice / product.msrp) * 100));
+    const useOffer = offer || defaultOffer(product);
+    const q = offerQuote(product, useOffer);
+    /* v23: 카드 표시가 = 쿠폰 전 판매가(offer.price) · 할인% = 정가 대비 판매가 할인율 — 몰 판매 페이지 상단과 동일 */
+    const displayPrice = q.salePrice;
+    const rate = q.rate;
     const card = {
-      pid, offer, displayPrice, rate, anchorP: PLATFORMS[pid],
+      pid, offer: useOffer, displayPrice, rate, q, anchorP: PLATFORMS[pid],
       ri: getSalesInfo(pid, product.id) || { rank: 9999, rankDelta: 0, salesCount: 0, recentDelta: 0 },
       rating: mallRatingInfo(pid, product)
     };
@@ -1983,18 +2161,18 @@
      평점·리뷰·판매량·순위·카테고리·신상/인기/단독 배지는 상품을 눌러 연 상세 화면에서 모두 표시합니다. */
   function productCardHtml(p, contextPid = null, preMetrics = null) {
     const offerCtx = contextPid ? getOffer(p, contextPid) : null;
-    const best = offerCtx
-      ? calcOfferPricing(offerCtx, getCState(p.id, offerCtx), p)
-      : productDisplayBest(p);
-    const displayPrice = best ? best.final : p.msrp;
-    const rate = Math.max(0, Math.round((1 - displayPrice / p.msrp) * 100));
+    /* v23: 카드 표시가 = 대표 몰(컨텍스트 몰)의 쿠폰 전 판매가 · 할인% = 정가 대비 판매가 할인율 — 상세/몰 페이지와 동일 */
+    const offer = offerCtx || defaultOffer(p);
+    const q = offerQuote(p, offer);
+    const displayPrice = q.salePrice;
+    const rate = q.rate;
     const wished = state.wishlist.includes(p.id);
     const isNew = state.newProductId === p.id;
     const exclusive = p.exclusivePlatform;
     const showRange = !offerCtx && p.offers.length > 1;
     const pm = preMetrics || portalProductMetrics(p);
     const liveRank = pm.rank && pm.rank < 9999 ? pm.rank : null;
-    return `<article class="product-card clean-card ${isNew ? 'is-new' : ''} ${exclusive ? 'is-exclusive' : ''}" data-action="open-product" data-id="${p.id}" ${contextPid ? `data-ctx-pid="${contextPid}"` : ''} data-testid="product-card" data-exclusive="${exclusive || ''}" data-sales="${pm.sales}" data-reviews="${pm.reviews}" data-price="${pm.price}" data-rank="${liveRank || ''}">
+    return `<article class="product-card clean-card ${isNew ? 'is-new' : ''} ${exclusive ? 'is-exclusive' : ''}" data-action="open-product" data-id="${p.id}" ${contextPid ? `data-ctx-pid="${contextPid}"` : ''} data-testid="product-card" data-exclusive="${exclusive || ''}" data-pid-offer="${offer.pid}" data-sales="${pm.sales}" data-reviews="${pm.reviews}" ${cardQuoteAttrs({ q })} data-rank="${liveRank || ''}">
       <div class="card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <button class="card-heart ${wished ? 'active' : ''}" data-action="card-wish" data-id="${p.id}" aria-label="찜하기">${wished ? '♥' : '♡'}</button>
@@ -2007,12 +2185,13 @@
   }
 
   function adCardHtml(p, opts = {}) {
-    const best = productDisplayBest(p);
-    const rate = Math.max(0, Math.round((1 - best.final / p.msrp) * 100));
+    const offer = defaultOffer(p);
+    const q = offerQuote(p, offer);
+    const rate = q.rate;
     const sponsor = PLATFORMS[p.sponsor];
     const isSearch = opts.context === 'search';
     /* v10: 카드 전체·여백 클릭 금지 — 제목 버튼과 CTA 버튼만 클릭 가능 */
-    return `<article class="product-card ad-card" data-testid="${isSearch ? 'search-sponsor-card' : 'ad-card'}" data-ad="true" data-ad-slot="${isSearch ? 'search-top-sponsor' : 'in-feed'}" data-id="${p.id}">
+    return `<article class="product-card ad-card" data-testid="${isSearch ? 'search-sponsor-card' : 'ad-card'}" data-ad="true" data-ad-slot="${isSearch ? 'search-top-sponsor' : 'in-feed'}" data-id="${p.id}" ${cardQuoteAttrs({ q })}>
       <div class="card-media">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
         <div class="ad-top">
@@ -2025,7 +2204,7 @@
         <div class="card-brand"><i style="background:${sponsor.color}"></i>${p.brand}<span class="sponsored-note">Sponsored</span></div>
         <h3 class="card-title ad-title"><button type="button" class="ad-title-btn" data-action="open-product" data-id="${p.id}" data-testid="ad-title-btn">${p.name}</button></h3>
         <p class="card-tagline">${p.tagline}</p>
-        <div class="card-price-stack">${cardOrigHtml(p.msrp, best.final)}<div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(best.final)}~</span></div></div>
+        <div class="card-price-stack">${cardOrigHtml(p.msrp, q.salePrice)}<div class="card-price-row"><span class="rate">${rate}%</span><span class="price">${won(q.salePrice)}</span></div></div>
         <button type="button" class="ad-cta-btn" data-action="open-product" data-id="${p.id}" data-testid="ad-cta-btn">상품 보기 →</button>
       </div>
     </article>`;
@@ -2161,10 +2340,10 @@
     const c = selectedColorOf(product);
     return c ? `색상: ${c.name}` : '';
   }
-  /* 쿠폰을 모두 발급받아 최대 조합으로 적용했을 때의 이론상 최대 할인액(최대할인가 표시용) */
-  function potentialMaxDiscount(product, offer) {
+  /* 쿠폰을 모두 발급받아 최대 조합으로 적용했을 때의 이론상 최대 할인액(최대할인가 표시용, v23: 수량 대응) */
+  function potentialMaxDiscount(product, offer, qty = 1) {
     if (!product || !offer) return 0;
-    const lineAmount = offer.price;
+    const lineAmount = (Number(offer.price) || 0) * Math.max(1, Number(qty) || 1);
     const eligible = (c) => {
       if (c.brand && product.brand !== c.brand) return false;
       if (c.category && product.category !== c.category) return false;
@@ -2311,8 +2490,9 @@
     const cards = list.map((r) => {
       const wished = state.wishlist.includes(r.id);
       const rOffer = getOffer(r, offer.pid);
-      const price = rOffer ? rOffer.price : (r.offers && r.offers[0] ? r.offers[0].price : r.msrp);
-      const rate = Math.max(0, Math.round((1 - price / r.msrp) * 100));
+      const rQ = offerQuote(r, rOffer || defaultOffer(r));
+      const price = rOffer ? rQ.salePrice : (r.offers && r.offers[0] ? r.offers[0].price : r.msrp);
+      const rate = rOffer ? rQ.rate : Math.max(0, Math.round((1 - price / r.msrp) * 100));
       return `<article class="related-card" data-action="open-related" data-id="${r.id}" data-pid="${rOffer ? offer.pid : ''}" data-testid="related-card" data-id-test="${r.id}">
         <div class="related-media">
           <img src="${r.img}" alt="${escHtml(r.name)}" loading="lazy" draggable="false">
@@ -2371,14 +2551,14 @@
     }
   }
 
-  function detailHeadHtml(product, offer, d) {
+  function detailHeadHtml(product, offer, d, quote = null) {
     const platform = PLATFORMS[offer.pid];
     const rs = getMallReviewSummary(offer.pid, product);
-    const cs = getCState(product.id, offer);
-    const pr = calcOfferPricing(offer, cs, product);
-    const maxDisc = potentialMaxDiscount(product, offer);
-    const maxFinal = Math.max(0, offer.price - maxDisc);
-    const rate = Math.max(0, Math.round((1 - offer.price / product.msrp) * 100));
+    const q = quote || offerQuote(product, offer);
+    const pr = q.pr;
+    /* v23: 판매가·할인%·최대할인가 모두 offerQuote() 단일 공급원에서 */
+    const maxFinal = q.maxPrice;
+    const rate = q.rate;
     const colors = productColors(product);
     const ratingHtml = rs
       ? `<button type="button" class="detail-rating-btn" data-action="scroll-to-reviews" data-testid="detail-rating" aria-label="리뷰 섹션으로 이동"><b data-testid="detail-rating-score">★ ${rs.avg.toFixed(1)}</b><span class="dr-sep">·</span><span data-testid="detail-rating-count">${num(rs.count)}건 리뷰</span><span class="dr-arrow">›</span></button>`
@@ -2394,12 +2574,13 @@
       <h1 class="detail-title">${product.name}</h1>
       <p class="detail-tagline">${product.tagline}</p>
       ${ratingHtml}
-      <div class="detail-price-block" data-testid="detail-price-block">
-        <s class="detail-msrp" data-testid="detail-msrp">${won(product.msrp)}</s>
+      <div class="detail-price-block" data-testid="detail-price-block" data-msrp="${q.msrp}" data-sale-price="${q.salePrice}" data-rate="${q.rate}" data-discount="${q.discount}" data-coupon-price="${q.couponPrice}" data-max-discount="${q.maxDiscount}" data-max-price="${q.maxPrice}" data-ship="${q.shipping}" data-final="${q.final}" data-max-final="${q.maxFinal}">
+        <s class="detail-msrp" data-testid="detail-msrp">${won(q.msrp)}</s>
         <div class="detail-price-row">
           <div class="dpr-left">
-            <div class="dpr-sale"><span class="dpr-rate">${rate}%</span><strong class="dpr-price" data-testid="detail-sale-price">${won(offer.price)}</strong></div>
-            <div class="dpr-max" data-testid="detail-max-price-row"><strong data-testid="detail-max-price">${won(maxFinal)}</strong><span>최대할인가</span><span class="dpr-arrow">›</span></div>
+            <div class="dpr-sale"><span class="dpr-rate" data-testid="detail-rate">${rate}%</span><strong class="dpr-price" data-testid="detail-sale-price" data-value="${q.salePrice}">${won(q.salePrice)}</strong></div>
+            <div class="dpr-max" data-testid="detail-max-price-row"><strong data-testid="detail-max-price" data-value="${maxFinal}">${won(maxFinal)}</strong><span data-testid="detail-max-label">최대할인가${q.shipping ? ' · 배송비 별도' : ''}</span><span class="dpr-arrow">›</span></div>
+            ${q.shipping ? `<small class="dpr-max-final" data-testid="detail-max-final">배송비 ${won(q.shipping)} 포함 시 ${won(q.maxFinal)}</small>` : ''}
           </div>
           <button type="button" class="detail-coupon-btn" data-action="open-detail-coupons" data-testid="detail-coupon-btn"><span class="dcb-icon">🎟️</span>쿠폰 받기</button>
         </div>
@@ -2413,11 +2594,12 @@
     const platform = PLATFORMS[offer.pid];
     const isExclusive = productIsExclusive(product);
     const hasSpecs = Array.isArray(product.specs) && product.specs.length > 0;
-    const cs = getCState(product.id, offer);
-    const pr = calcOfferPricing(offer, cs, product);
+    /* v23: 상세 상단 모든 가격은 하나의 offerQuote()에서 */
+    const q = offerQuote(product, offer);
+    const pr = q.pr;
     return `
           ${detailGalleryHtml(product, d)}
-          ${detailHeadHtml(product, offer, d)}
+          ${detailHeadHtml(product, offer, d, q)}
           ${d.isAd ? `<div class="ad-disclosure"><span class="ad-badge">AD</span><button type="button" class="ad-info-btn" data-action="ad-info" data-id="${product.id}" aria-label="AdChoices 광고 정보">ⓘ</button><span><b>${PLATFORMS[product.sponsor]?.name || '가상'} 광고 상품</b> · 상품 피드와 같은 카드 톤을 유지하되 좌상단 'AD' 배지와 정보 아이콘으로 광고임을 명시합니다. 가상의 광고이며 실제 판매·배송은 없습니다.</span></div>` : ''}
           ${isExclusive ? `<div class="exclusive-banner" data-testid="exclusive-banner">⚡ <b>${platform.name} 단독판매</b> — 이 상품은 ${platform.name}에서만 구매할 수 있어요. 다른 몰 가격비교는 없습니다.</div>` : ''}
           ${detailBenefitTableHtml(product, offer, pr)}
@@ -2507,7 +2689,7 @@
           <section class="compare-card">
             <div class="section-head"><h2>${isExclusive ? '단독판매 플랫폼' : `몰별 가격비교 (${product.offers.length}개 몰)`}</h2><span class="live-dot">${isExclusive ? '타 몰 없음' : '실시간 최저가'}</span></div>
             <div class="compare-table">
-              <div class="compare-row compare-head"><span>몰</span><span>기본가</span><span>배송비</span><span>실질가</span></div>
+              <div class="compare-row compare-head"><span>몰</span><span>판매가</span><span>배송비</span><span>최종 결제가</span></div>
               <div id="compare-body"></div>
             </div>
             <div class="compare-note" id="compare-note" data-testid="compare-note"></div>
@@ -2562,45 +2744,51 @@
   }
 
   function compareRowsHtml(product, entries, winnerPid) {
-    const baseMin = product.offers.reduce((a, b) => (b.price < a.price ? b : a));
-    const sorted = [...entries].sort((a, b) =>
-      (a.offer.price - b.offer.price) || (PLATFORM_ORDER.indexOf(a.offer.pid) - PLATFORM_ORDER.indexOf(b.offer.pid))
-    );
-    return sorted.map(({ offer, pr }) => {
+    const baseMin = defaultOffer(product);
+    const sorted = [...entries].sort((a, b) => offerPriceOrder(a.offer, b.offer));
+    return sorted.map(({ offer, q }) => {
       const p = PLATFORMS[offer.pid];
       const selected = offer.pid === state.detail.pid;
       const isWinner = offer.pid === winnerPid;
       const isBaseMin = offer.pid === baseMin.pid;
+      const finalNote = `${q.freeShipping ? '배송비 포함 · 무료배송' : `배송비 포함 (+${num(q.shipping)})`}${q.discount > 0 ? ` · 쿠폰 -${num(q.discount)}` : ''}`;
       return `<button class="compare-row offer-row ${selected ? 'selected' : ''} ${isWinner ? 'winner' : ''}"
           data-action="open-mall-sale" data-pid="${offer.pid}" data-testid="offer-row"
-          data-pid-test="${offer.pid}" data-winner="${isWinner}" data-base-min="${isBaseMin}" data-final="${pr.final}"
+          data-pid-test="${offer.pid}" data-winner="${isWinner}" data-base-min="${isBaseMin}"
+          data-msrp="${q.msrp}" data-sale-price="${q.salePrice}" data-rate="${q.rate}"
+          data-ship="${q.shipping}" data-free-ship="${q.freeShipping}"
+          data-discount="${q.discount}" data-coupon-price="${q.couponPrice}"
+          data-max-price="${q.maxPrice}" data-max-final="${q.maxFinal}" data-final="${q.final}"
           aria-label="${p.name} 판매 페이지 열기"
           style="--pc:${p.color};--pcs:${p.soft}">
         <span class="offer-mall">
           <span class="offer-mall-top">${platformLogoSvg(offer.pid, 20)}<strong>${p.name}</strong></span>
           <span class="offer-badges">
             ${isWinner ? '<em class="badge-crown" data-testid="winner-badge">👑 최종 1위</em>' : ''}
-            ${isBaseMin ? '<em class="badge-base">기본가 최저</em>' : ''}
+            ${isBaseMin ? '<em class="badge-base">판매가 최저</em>' : ''}
             ${product.exclusivePlatform === offer.pid ? '<em class="badge-exclusive" data-testid="offer-exclusive">단독판매</em>' : ''}
           </span>
         </span>
-        <span class="offer-base">${num(offer.price)}</span>
-        <span class="offer-ship" data-testid="offer-shipping" data-free="${pr.freeShipping}">${pr.shipping ? num(pr.shipping) : '무료'}</span>
+        <span class="offer-base-wrap">
+          <span class="offer-base" data-testid="offer-sale-price" data-value="${q.salePrice}">${num(q.salePrice)}</span>
+          <small class="offer-max-price" data-testid="offer-max-price" data-value="${q.maxPrice}">최대할인가 ${num(q.maxPrice)}</small>
+        </span>
+        <span class="offer-ship" data-testid="offer-shipping" data-value="${q.shipping}" data-free="${q.freeShipping}">${q.shipping ? num(q.shipping) : '무료'}</span>
         <span class="offer-real">
-          <strong>${num(pr.final)}<em>원</em></strong>
-          ${pr.discounts > 0 ? `<small>-${num(pr.discounts)}원</small>` : ''}
+          <strong data-testid="offer-final-price" data-value="${q.final}">${num(q.final)}<em>원</em></strong>
+          <small class="offer-real-note" data-testid="offer-final-note">${finalNote}</small>
         </span>
       </button>`;
     }).join('');
   }
 
-  function mallHeadHtml(offer, pr) {
+  function mallHeadHtml(offer, q) {
     const p = PLATFORMS[offer.pid];
-    const shipText = pr.freeShipping
-      ? `무료배송 (${won(pr.freeThreshold)} 이상)`
-      : `배달비 ${won(pr.shipping)} · ${won(pr.remainingForFree)} 더 담으면 무료`;
+    const shipText = q.freeShipping
+      ? `무료배송 (${won(q.freeThreshold)} 이상)`
+      : `배달비 ${won(q.shipping)} · ${won(q.remainingForFree)} 더 담으면 무료`;
     return `<div class="mall-title">${platformLogoSvg(offer.pid, 30)}<div><strong>${p.name} <span style="font-size:10px;font-weight:700;color:${p.color}">${p.en}</span></strong><small>${p.tagline}</small></div></div>
-      <div class="mall-price">기본가 ${won(offer.price)}<span data-testid="mall-ship-policy">${shipText}</span></div>`;
+      <div class="mall-price">판매가 <span data-testid="mall-head-sale-price" data-value="${q.salePrice}">${won(q.salePrice)}</span><span data-testid="mall-ship-policy">${shipText}</span></div>`;
   }
 
   function couponIssueHtml(product, offer) {
@@ -2627,7 +2815,7 @@
   function couponSlotRowsHtml(product, offer, lineAmount, opts = {}) {
     const context = opts.context || 'detail';
     const qty = opts.qty || 1;
-    const pr = opts.pr || calcOfferPricing(offer, getCState(product.id, offer), product, qty);
+    const pr = opts.pr || offerQuote(product, offer, qty).pr;
     const list = couponListWithStatus(product, offer, lineAmount);
     if (!list.length) return '';
     const platformName = PLATFORMS[offer.pid].name;
@@ -2697,8 +2885,7 @@
 
   function couponListHtml(product, offer) {
     if (!platformCouponsFor(offer.pid).length) return '';
-    const cs = getCState(product.id, offer);
-    const pr = calcOfferPricing(offer, cs, product);
+    const pr = offerQuote(product, offer).pr;
     return `${couponSlotRowsHtml(product, offer, offer.price, { context: 'detail', pr })}${comboFeedbackHtml(product, offer, pr)}`;
   }
 
@@ -2751,11 +2938,12 @@
   }
 
   /* v20: 상품 상세(가격비교·몰 판매 페이지)의 '결제 금액 요약' 카드(정가·몰가·쿠폰·카드 할인·혜택 N개·무료배송 게이지)는
-     장바구니와 기능이 겹쳐 삭제 — 하단 1줄 초슬림 결제 바(최종가 + 장바구니 + 결제하기)와 쿠폰 적용 아코디언만 유지한다. */
-  function bottomSummaryHtml(product, offer, pr, bump) {
+     장바구니와 기능이 겹쳐 삭제 — 하단 1줄 초슬림 결제 바(최종가 + 장바구니 + 결제하기)와 쿠폰 적용 아코디언만 유지한다.
+     v23: 표시 금액은 offerQuote().final (쿠폰 적용가 + 배송비, 배송비 포함 최종 결제금액) */
+  function bottomSummaryHtml(product, offer, q, bump) {
     return `
-      <div class="slim-bar" data-testid="slim-checkout-bar">
-        <div class="final-price ${bump ? 'bump' : ''}" id="final-price" data-testid="final-price" data-value="${pr.final}">${num(pr.final)}<span>원</span></div>
+      <div class="slim-bar" data-testid="slim-checkout-bar" data-sale-price="${q.salePrice}" data-coupon-price="${q.couponPrice}" data-ship="${q.shipping}" data-final="${q.final}">
+        <div class="final-price ${bump ? 'bump' : ''}" id="final-price" data-testid="final-price" data-value="${q.final}" role="status" aria-label="최종 결제금액 (배송비 포함) ${won(q.final)}">${num(q.final)}<span>원</span></div>
         <button class="slim-cart-btn" data-action="add-cart" data-id="${product.id}" data-pid="${offer.pid}" data-testid="detail-add-cart-btn">🛒 장바구니</button>
         <button class="slim-pay-btn" data-action="open-pay" data-testid="checkout-btn">결제하기</button>
       </div>`;
@@ -2775,18 +2963,21 @@
     const oldFinal = oldFinalEl ? Number(oldFinalEl.dataset.value) : null;
 
     const { entries, winnerPid } = computeOfferEntries(product);
-    const pr = calcOfferPricing(offer, getCState(product.id, offer), product);
+    /* v23: 현재 선택된 몰의 모든 가격을 offerQuote() 하나로 통일 */
+    const q = offerQuote(product, offer);
+    const pr = q.pr;
     const isExclusive = productIsExclusive(product);
     if (compareEl) {
       compareEl.innerHTML = compareRowsHtml(product, entries, winnerPid);
       const noteEl = document.getElementById('compare-note');
       if (noteEl) {
-        const shipNote = pr.freeShipping
-          ? `🚚 ${PLATFORMS[offer.pid].name} 배달비 무료 (${won(pr.freeThreshold)} 이상)`
-          : `🚚 ${PLATFORMS[offer.pid].name} 배달비 ${won(pr.shipping)} · ${won(pr.remainingForFree)} 더 담으면 무료배송 (${won(pr.freeThreshold)} 이상)`;
+        const shipNote = q.freeShipping
+          ? `🚚 ${PLATFORMS[offer.pid].name} 배달비 무료 (${won(q.freeThreshold)} 이상)`
+          : `🚚 ${PLATFORMS[offer.pid].name} 배달비 ${won(q.shipping)} · ${won(q.remainingForFree)} 더 담으면 무료배송 (${won(q.freeThreshold)} 이상)`;
+        const guide = '판매가=쿠폰 전 상품가 · 최대할인가=발급 가능 쿠폰 최대 조합 적용가(배송비 별도) · 최종 결제가=쿠폰 적용가+배송비(배송비 포함)';
         noteEl.innerHTML = isExclusive
-          ? `⚡ 단독판매 상품 · 몰을 누르면 해당 쇼핑몰 판매 페이지로 이동 · ${shipNote} · 배송비는 쿠폰 할인 전 금액 기준`
-          : `💡 몰을 누르면 해당 쇼핑몰 판매 페이지로 이동 · 쿠폰은 각 플랫폼 이벤트 페이지에서 발급 · ${shipNote} · 배송비는 쿠폰 할인 전 금액 기준`;
+          ? `⚡ 단독판매 상품 · 몰을 누르면 해당 쇼핑몰 판매 페이지로 이동 · ${guide} · ${shipNote} · 배송비는 쿠폰 할인 전 금액 기준`
+          : `💡 몰을 누르면 해당 쇼핑몰 판매 페이지로 이동 · 쿠폰은 각 플랫폼 이벤트 페이지에서 발급 · ${guide} · ${shipNote} · 배송비는 쿠폰 할인 전 금액 기준`;
       }
       const goBtn = document.getElementById('go-mall-sale-btn');
       if (goBtn) {
@@ -2794,7 +2985,7 @@
         goBtn.innerHTML = `🛍️ ${PLATFORMS[offer.pid].name} 판매 페이지로 이동 · 전용 쿠폰·리뷰·상세 설명 보기 →`;
       }
     }
-    if (mallHeadEl) mallHeadEl.innerHTML = mallHeadHtml(offer, pr);
+    if (mallHeadEl) mallHeadEl.innerHTML = mallHeadHtml(offer, q);
     const csNow = getCState(product.id, offer);
     /* v17: 쿠폰 조합 기본 접힘 — 1줄 요약 행을 누르면 펼침 */
     const toggleEl = document.getElementById('coupon-toggle-wrap');
@@ -2812,9 +3003,23 @@
     const infoWrapEl = document.getElementById('detail-info-card-wrap');
     if (infoWrapEl) infoWrapEl.innerHTML = detailLiveInfoHtml(product, offer, d);
 
-    const bump = oldFinal !== null && oldFinal !== pr.final;
+    const bump = oldFinal !== null && oldFinal !== q.final;
     const bottomEl = document.getElementById('detail-bottom');
-    if (bottomEl) bottomEl.innerHTML = bottomSummaryHtml(product, offer, pr, bump);
+    if (bottomEl) bottomEl.innerHTML = bottomSummaryHtml(product, offer, q, bump);
+    /* v23: 상단 가격 블록의 가격 데이터 속성도 offerQuote() 값으로 동기화(쿠폰 선택·해제 시) */
+    const priceBlockEl = document.querySelector('#detail-layer [data-testid="detail-price-block"]');
+    if (priceBlockEl) {
+      priceBlockEl.dataset.msrp = String(q.msrp);
+      priceBlockEl.dataset.salePrice = String(q.salePrice);
+      priceBlockEl.dataset.rate = String(q.rate);
+      priceBlockEl.dataset.discount = String(q.discount);
+      priceBlockEl.dataset.couponPrice = String(q.couponPrice);
+      priceBlockEl.dataset.maxDiscount = String(q.maxDiscount);
+      priceBlockEl.dataset.maxPrice = String(q.maxPrice);
+      priceBlockEl.dataset.ship = String(q.shipping);
+      priceBlockEl.dataset.final = String(q.final);
+      priceBlockEl.dataset.maxFinal = String(q.maxFinal);
+    }
 
     const rs = getMallReviewSummary(offer.pid, product);
     const ratingEl = document.getElementById('detail-rating');
@@ -2983,31 +3188,32 @@
           </div>
         </div>`;
     } else {
-      const cs = getCState(product.id, offer);
-      const pr = calcOfferPricing(offer, cs, product);
+      /* v23: 결제창도 offerQuote() 단일 공급원의 같은 값 */
+      const q = offerQuote(product, offer);
+      const pr = q.pr;
       const savings = Math.max(0, product.msrp - pr.subtotal);
       const rate = Math.max(0, Math.round((1 - pr.subtotal / product.msrp) * 100));
       const baseIncome = state.monthlyIncome || 0;
-      const submitted = state.spentThisMonth + pr.final;
+      const submitted = state.spentThisMonth + q.final;
       const afterRatio = baseIncome > 0 ? Math.round((submitted / baseIncome) * 100) : 0;
-      const insufficient = state.balance < pr.final;
-      const shortfall = pr.final - state.balance;
-      const afterBalance = state.balance - pr.final;
+      const insufficient = state.balance < q.final;
+      const shortfall = q.final - state.balance;
+      const afterBalance = state.balance - q.final;
       const linesHtml = pr.lines.map((l) => `<div class="minus"><span>${l.label}</span><span>-${won(l.amount)}</span></div>`).join('');
       bodyHtml = `
-        <div class="pay-body" id="pay-body">
+        <div class="pay-body" id="pay-body" data-sale-price="${q.salePrice}" data-coupon-price="${q.couponPrice}" data-ship="${q.shipping}" data-final="${q.final}">
           <div class="pay-amount-box">
             <div class="pay-merchant">${product.name} · ${PLATFORMS[offer.pid].name}</div>
-            <div class="pay-amount" data-testid="pay-amount">${won(pr.final)}</div>
+            <div class="pay-amount" data-testid="pay-amount" data-value="${q.final}">${won(q.final)}</div>
             <div class="pay-save-pill">정가 대비 ${won(savings)} 절약 · ${rate}% 할인</div>
           </div>
           <div class="pay-breakdown">
             ${colorOptionLabel(product) ? `<div data-testid="pay-option"><span>선택 옵션</span><span>${colorOptionLabel(product)}</span></div>` : ''}
-            <div><span>몰 기본가 (${PLATFORMS[offer.pid].name})</span><span>${won(offer.price)}</span></div>
-            <div><span>배송비 <small>(${won(pr.freeThreshold)} 이상 무료)</small></span><span data-testid="pay-shipping">${pr.shipping ? won(pr.shipping) : '0원 (무료배송)'}</span></div>
-            ${pr.freeShipping ? '' : `<div class="pay-ship-guide" data-testid="pay-free-ship-guide">🚚 <b>${won(pr.remainingForFree)}</b> 더 담으면 무료배송 (배달비 ${won(pr.shipping)})</div>`}
+            <div><span>몰 기본가 (${PLATFORMS[offer.pid].name})</span><span data-testid="pay-base-price" data-value="${q.salePrice}">${won(q.salePrice)}</span></div>
+            <div><span>배송비 <small>(${won(q.freeThreshold)} 이상 무료)</small></span><span data-testid="pay-shipping" data-value="${q.shipping}">${q.shipping ? won(q.shipping) : '0원 (무료배송)'}</span></div>
+            ${q.freeShipping ? '' : `<div class="pay-ship-guide" data-testid="pay-free-ship-guide">🚚 <b>${won(q.remainingForFree)}</b> 더 담으면 무료배송 (배달비 ${won(q.shipping)})</div>`}
             ${linesHtml}
-            <div class="total"><span>총 할인 (${pr.lines.length}개 혜택)</span><span>-${won(pr.discounts)}</span></div>
+            <div class="total"><span>총 할인 (${pr.lines.length}개 혜택)</span><span>-${won(q.discount)}</span></div>
           </div>
           <div class="pay-method">
             <span class="pay-method-icon">💳</span>
@@ -3023,7 +3229,7 @@
             <small>이번 달 월급 ${won(baseIncome)} 중 ${won(submitted)} 사용 예정</small>
           </div>
           ${insufficient ? `<div class="pay-warning" data-testid="pay-insufficient">잔액이 ${won(shortfall)} 부족해요. 다음 달 월급을 받은 뒤 다시 결제해 주세요.</div>` : ''}
-          <button class="pay-confirm-btn ${insufficient ? 'disabled' : ''}" data-action="${insufficient ? 'go-wallet-from-pay' : 'confirm-pay'}" data-testid="pay-confirm-btn">${insufficient ? '잔액 부족 · 월급 받으러 가기' : `${won(pr.final)} 결제하기`}</button>
+          <button class="pay-confirm-btn ${insufficient ? 'disabled' : ''}" data-action="${insufficient ? 'go-wallet-from-pay' : 'confirm-pay'}" data-testid="pay-confirm-btn">${insufficient ? '잔액 부족 · 월급 받으러 가기' : `${won(q.final)} 결제하기`}</button>
         </div>`;
     }
 
@@ -3044,8 +3250,7 @@
     if (!state.pay || state.pay.successOrder || state.paying) return;
     const product = findProduct(state.pay.productId);
     const offer = getOffer(product, state.pay.pid);
-    const cs = getCState(product.id, offer);
-    const pr = calcOfferPricing(offer, cs, product);
+    const pr = offerQuote(product, offer).pr;
     if (state.balance < pr.final) {
       renderPay();
       return;
@@ -3101,6 +3306,7 @@
       method: '상상페이 머니',
       delivery: { progress: 0, at: Date.now(), speed: 1 }
     };
+    order.delivery = newDeliveryState(order);
     state.orders.unshift(order);
     state.paying = false;
     state.pay.successOrder = order;
@@ -3369,7 +3575,8 @@
   }
 
   /* 장바구니 가격: 상품 행마다 수동 선택한 쿠폰(기본 1 + 중복 1 + 카드 1)을 계산해 합산합니다.
-     배달비·무료배송 기준은 쿠폰 할인 전 상품 합계(baseTotal) 기준으로 상세와 일관됩니다. */
+     배달비·무료배송 기준은 쿠폰 할인 전 상품 합계(baseTotal) 기준으로 상세와 일관됩니다.
+     v23: 라인 금액·할인·쿠폰 적용가 모두 offerQuote() 단일 공급원에서 파생 */
   function calcCartPricing(pid) {
     const bucket = cartBucket(pid);
     const items = [];
@@ -3382,11 +3589,12 @@
       const offer = product ? getOffer(product, pid) : null;
       if (!product || !offer) continue;
       const qty = Math.max(1, Number(it.qty) || 1);
-      const lineBase = offer.price * qty;
-      const lineMsrp = product.msrp * qty;
-      const linePr = calcOfferPricing(offer, getCState(product.id, offer), product, qty);
-      const lineDiscount = linePr.discounts;
-      const lineSubtotal = linePr.subtotal;
+      const lineQ = offerQuote(product, offer, qty);
+      const linePr = lineQ.pr;
+      const lineBase = lineQ.lineSale;
+      const lineMsrp = lineQ.msrp * qty;
+      const lineDiscount = lineQ.discount;
+      const lineSubtotal = lineQ.couponPrice;
       baseTotal += lineBase;
       listTotal += lineMsrp;
       discounts += lineDiscount;
@@ -3396,7 +3604,7 @@
         agg[key].amount += l.amount;
         agg[key].count += 1;
       }
-      items.push({ productId: it.productId, qty, product, offer, lineBase, lineMsrp, linePr, lineDiscount, lineSubtotal, colorSlug: it.colorSlug || '', colorName: it.colorName || '' });
+      items.push({ productId: it.productId, qty, product, offer, lineQ, lineBase, lineMsrp, linePr, lineDiscount, lineSubtotal, colorSlug: it.colorSlug || '', colorName: it.colorName || '' });
     }
     discounts = Math.min(discounts, baseTotal);
     const subtotal = baseTotal - discounts;
@@ -3467,7 +3675,7 @@
       bodyHtml = `
         <div class="cart-platform-head" data-testid="cart-platform-head"><span class="cph-name">${platformLogoSvg(current, 22)}<b>${p.name}</b> 장바구니</span><span>${pricing.items.reduce((s, x) => s + x.qty, 0)}개 · ${pricing.items.length}종</span></div>
         <div class="cart-items" data-testid="cart-items">
-          ${pricing.items.map((it) => `<article class="cart-item ${it.lineDiscount > 0 ? 'has-discount' : ''}" data-testid="cart-item" data-id="${it.productId}" data-pid-test="${current}" data-line-discount="${it.lineDiscount}" data-line-final="${it.lineSubtotal}">
+          ${pricing.items.map((it) => `<article class="cart-item ${it.lineDiscount > 0 ? 'has-discount' : ''}" data-testid="cart-item" data-id="${it.productId}" data-pid-test="${current}" data-qty="${it.qty}" data-sale-price="${it.offer.price}" data-line-base="${it.lineBase}" data-line-discount="${it.lineDiscount}" data-line-final="${it.lineSubtotal}">
             <div class="ci-main">
               <div class="ci-img"><img src="${it.product.img}" alt="${it.product.name}"></div>
               <div class="ci-info">
@@ -3637,6 +3845,7 @@
       method: '상상페이 머니',
       delivery: { progress: 0, at: Date.now(), speed: 1 }
     };
+    order.delivery = newDeliveryState(order);
     state.orders.unshift(order);
     state.cart[pid] = [];
     state.paying = false;
@@ -4166,6 +4375,7 @@
       method: '상상페이 머니 (VIP 결제)',
       delivery: { progress: 0, at: Date.now(), speed: 1 }
     };
+    order.delivery = newDeliveryState(order);
     state.orders.unshift(order);
     state.paying = false;
     state.vipPay.successOrder = order;
@@ -4206,11 +4416,16 @@
   function trackModeIcon(mode) {
     return mode === 'plane' ? '✈️' : '🚚';
   }
-  function trackLegLabel(route, loc) {
+  function trackLegLabel(route, loc, d) {
     const leg = loc.leg;
     const lastIdx = route.legs.length - 1;
     if (loc.legIndex === lastIdx && loc.t >= 1 - 1e-6) {
       return `🏠 도착 완료 · ${route.nodes[route.nodes.length - 1].name}`;
+    }
+    /* v23: 단계별 정차(대기) 중에는 차량이 멈춰 있고 출발까지 남은 시간을 표시 */
+    if (d && DELIVERY && DELIVERY.isDwelling && DELIVERY.isDwelling(d)) {
+      const node = route.nodes[d.dwellIdx] || route.nodes[0];
+      return `⏸️ ${node.name} 정차 대기 중 · 출발까지 ${DELIVERY.formatDwellRemain(d.dwellLeft)} 남음`;
     }
     if (leg.mode === 'plane') return `✈️ ${leg.fromName} → ${leg.toName} 비행 중`;
     if (route.type === 'boutique') {
@@ -4220,8 +4435,8 @@
     }
     return `🚚 ${leg.fromName} → ${leg.toName} 이동 중`;
   }
-  function markerHtml(mode, icon, loc) {
-    return `<div class="track-vmark ${mode === 'plane' ? 'mode-plane' : 'mode-truck'}" data-testid="delivery-marker" data-mode="${mode}" data-icon="${icon}" data-lat="${loc.pos[0].toFixed(5)}" data-lon="${loc.pos[1].toFixed(5)}" data-leg="${loc.legIndex}" data-progress="${loc.t.toFixed(3)}"><span class="vm-pulse"></span><span class="vm-emoji">${icon}</span></div>`;
+  function markerHtml(mode, icon, loc, dwelling = false, dwellIdx = -1) {
+    return `<div class="track-vmark ${mode === 'plane' ? 'mode-plane' : 'mode-truck'}${dwelling ? ' is-dwelling' : ''}" data-testid="delivery-marker" data-mode="${mode}" data-icon="${icon}" data-lat="${loc.pos[0].toFixed(5)}" data-lon="${loc.pos[1].toFixed(5)}" data-leg="${loc.legIndex}" data-progress="${loc.t.toFixed(3)}" data-dwelling="${dwelling ? 'true' : 'false'}" data-dwell-idx="${dwelling ? dwellIdx : ''}"><span class="vm-pulse"></span><span class="vm-emoji">${icon}</span></div>`;
   }
   function legAheadStyle(leg) {
     return leg.mode === 'plane'
@@ -4277,16 +4492,21 @@
     const order = state.orders.find((o) => o.id === tr.orderId);
     if (!order) return;
     const route = tr.route;
+    const prevPhase = tr.phase || '';
     const p = advanceDelivery(order);
     const d = ensureDelivery(order);
     if (p >= 1 - 1e-6 && !d.done) { d.done = true; persist(); }
     const loc = DELIVERY.locate(route, p);
     const icon = trackModeIcon(loc.mode);
+    const dwelling = deliveryIsDwelling(order);
+    /* v23: 정차→출발 등 단계가 바뀔 때 저장(새로고침 후에도 진행 상태 유지) */
+    const phase = `${d.dwellIdx}|${dwelling ? 'dwell' : 'move'}|${d.done ? 'done' : ''}`;
+    if (phase !== prevPhase) { tr.phase = phase; persist(); }
 
     if (trackMap && trackView && typeof L !== 'undefined') {
       if (!trackView.marker) {
         trackView.marker = L.marker(loc.pos, {
-          icon: L.divIcon({ className: 'track-vmark-wrap', html: markerHtml(loc.mode, icon, loc), iconSize: [46, 46], iconAnchor: [23, 23] }),
+          icon: L.divIcon({ className: 'track-vmark-wrap', html: markerHtml(loc.mode, icon, loc, dwelling, d.dwellIdx), iconSize: [46, 46], iconAnchor: [23, 23] }),
           interactive: false, keyboard: false, zIndexOffset: 1000
         }).addTo(trackMap);
       } else {
@@ -4306,6 +4526,9 @@
           vm.dataset.lon = loc.pos[1].toFixed(5);
           vm.dataset.leg = String(loc.legIndex);
           vm.dataset.progress = loc.t.toFixed(3);
+          vm.dataset.dwelling = dwelling ? 'true' : 'false';
+          vm.dataset.dwellIdx = dwelling ? String(d.dwellIdx) : '';
+          vm.classList.toggle('is-dwelling', dwelling);
         }
       }
       if (trackView.activeLeg !== loc.legIndex) {
@@ -4333,11 +4556,29 @@
       modeEl.classList.toggle('is-plane', loc.mode === 'plane');
     }
     const legLabelEl = document.getElementById('track-leg-label');
-    if (legLabelEl) legLabelEl.textContent = trackLegLabel(route, loc);
+    if (legLabelEl) legLabelEl.textContent = trackLegLabel(route, loc, d);
+    const dwellPill = document.getElementById('track-dwell-pill');
+    if (dwellPill) {
+      if (dwelling) {
+        const node = route.nodes[d.dwellIdx] || route.nodes[0];
+        dwellPill.hidden = false;
+        dwellPill.dataset.dwelling = 'true';
+        dwellPill.dataset.remainingSec = String(Math.round(d.dwellLeft));
+        dwellPill.dataset.dwellIdx = String(d.dwellIdx);
+        dwellPill.innerHTML = `⏸️ <b>${node.name}</b> 정차 대기 중 · 출발까지 <span data-testid="dwell-remaining">${DELIVERY.formatDwellRemain(d.dwellLeft)}</span> 남음`;
+      } else {
+        dwellPill.hidden = true;
+        dwellPill.dataset.dwelling = 'false';
+        dwellPill.dataset.remainingSec = '0';
+        dwellPill.textContent = '';
+      }
+    }
     const metaEl = document.getElementById('track-meta');
     if (metaEl) {
       const leg = loc.leg;
-      metaEl.textContent = `${leg.fromName} 출발 · ${leg.toName} 방향 · 구간 ${loc.legIndex + 1}/${route.legs.length}${leg.mode === 'plane' ? ' · Great Circle 항로' : leg.source === 'osrm' ? ' · OSRM 실도로' : ' · 사전계산 도로'}`;
+      metaEl.textContent = dwelling
+        ? `${route.nodes[d.dwellIdx] ? route.nodes[d.dwellIdx].name : ''} · ${route.nodes[d.dwellIdx] ? route.nodes[d.dwellIdx].desc : ''} · 정차 시간 ${DELIVERY.formatDwellRemain(d.dwellLeft)} 남음 (시뮬레이션 시간 · ${d.speed}x)`
+        : `${leg.fromName} 출발 · ${leg.toName} 방향 · 구간 ${loc.legIndex + 1}/${route.legs.length}${leg.mode === 'plane' ? ' · Great Circle 항로' : leg.source === 'osrm' ? ' · OSRM 실도로' : ' · 사전계산 도로'}`;
     }
     const pct = document.getElementById('track-progress-pct');
     if (pct) pct.textContent = `${Math.round(p * 100)}%`;
@@ -4352,21 +4593,36 @@
       const done = p >= 1 - 1e-6;
       logEl.textContent = done
         ? `✓ ${route.nodes[route.nodes.length - 1].name} 도착 완료`
-        : `${loc.mode === 'plane' ? '✈️ 항공 운송' : route.type === 'boutique' ? '🤵 화이트글러브' : '🚚 도로 배송'} · ${Math.round(loc.t * 100)}% 구간 통과`;
+        : dwelling
+          ? `⏸️ ${route.nodes[d.dwellIdx] ? route.nodes[d.dwellIdx].name : ''} 정차 대기 중 · 출발까지 ${DELIVERY.formatDwellRemain(d.dwellLeft)} 남음`
+          : `${loc.mode === 'plane' ? '✈️ 항공 운송' : route.type === 'boutique' ? '🤵 화이트글러브' : '🚚 도로 배송'} · ${Math.round(loc.t * 100)}% 구간 통과`;
     }
     const items = document.querySelectorAll('#track-timeline [data-testid="track-timeline-item"]');
     items.forEach((item) => {
       const idx = Number(item.dataset.nodeIndex);
       const node = route.nodes[idx];
       let st = 'pending';
-      if (p >= node.arriveProgress - 1e-6) st = 'reached';
-      else if (idx === loc.legIndex + 1 && p < 1) st = 'current';
+      if (dwelling && idx === d.dwellIdx) st = 'dwelling';
+      else if (p >= node.arriveProgress - 1e-6) st = 'reached';
+      else if (!dwelling && idx === loc.legIndex + 1 && p < 1) st = 'current';
       if (item.dataset.state !== st) {
         item.dataset.state = st;
         item.classList.toggle('reached', st === 'reached');
         item.classList.toggle('current', st === 'current');
+        item.classList.toggle('dwelling', st === 'dwelling');
         const badge = item.querySelector('.tn-badge');
-        if (badge) badge.textContent = st === 'reached' ? '완료 ✓' : st === 'current' ? '진행 중' : '대기';
+        if (badge) badge.textContent = st === 'reached' ? '완료 ✓' : st === 'current' ? '진행 중' : st === 'dwelling' ? '정차 중' : '대기';
+      }
+      const dwellEl = item.querySelector('[data-testid="timeline-dwell"]');
+      if (dwellEl) {
+        if (st === 'dwelling') {
+          dwellEl.hidden = false;
+          dwellEl.dataset.remainingSec = String(Math.round(d.dwellLeft));
+          dwellEl.textContent = `출발까지 ${DELIVERY.formatDwellRemain(d.dwellLeft)} 남음`;
+        } else if (!dwellEl.hidden) {
+          dwellEl.hidden = true;
+          dwellEl.textContent = '';
+        }
       }
     });
   }
@@ -4420,8 +4676,10 @@
   function renderTracking(order, route) {
     const meta = routeTypeMeta(route.type);
     const d = ensureDelivery(order);
+    advanceDelivery(order);
     const loc = DELIVERY.locate(route, d.progress);
     const icon = trackModeIcon(loc.mode);
+    const dwelling = deliveryIsDwelling(order);
     const osrmCount = route.sources.filter((s) => s === 'osrm').length;
     const truckCount = route.sources.filter((s) => s !== 'great-circle').length;
     const html = `
@@ -4447,10 +4705,11 @@
             <div class="track-status-top">
               <span class="track-mode-icon" id="track-mode-icon" data-testid="track-mode-icon" data-mode="${loc.mode}">${icon}</span>
               <div class="track-status-text">
-                <strong id="track-leg-label" data-testid="track-leg-label">${trackLegLabel(route, loc)}</strong>
+                <strong id="track-leg-label" data-testid="track-leg-label">${trackLegLabel(route, loc, d)}</strong>
                 <small id="track-meta" data-testid="track-meta"></small>
               </div>
             </div>
+            <div class="track-dwell-pill" id="track-dwell-pill" data-testid="track-dwell-pill" data-dwelling="${dwelling ? 'true' : 'false'}" data-remaining-sec="${dwelling ? Math.round(d.dwellLeft) : 0}" ${dwelling ? '' : 'hidden'}></div>
             <div class="track-progress"><i id="track-progress-bar" style="width:${(d.progress * 100).toFixed(1)}%"></i></div>
             <div class="track-stats">
               <span>진행률 <b id="track-progress-pct" data-testid="track-progress-pct">${Math.round(d.progress * 100)}%</b></span>
@@ -4470,7 +4729,7 @@
             <div class="track-timeline" id="track-timeline" data-testid="track-timeline">
               ${route.nodes.map((n, i) => `<div class="track-node-item" data-testid="track-timeline-item" data-node-id="${n.id}" data-node-index="${i}" data-arrive="${n.arriveProgress}">
                 <span class="tn-icon">${n.icon}</span>
-                <div class="tn-body"><strong>${n.name}</strong><small>${n.desc}</small></div>
+                <div class="tn-body"><strong>${n.name}</strong><small>${n.desc}</small><small class="tn-dwell" data-testid="timeline-dwell" hidden></small></div>
                 <span class="tn-badge">대기</span>
               </div>`).join('')}
             </div>
@@ -4494,6 +4753,10 @@
   }
   function closeTracking() {
     stopTrackingLoop();
+    if (state.tracking && state.tracking.orderId) {
+      const o = state.orders.find((x) => x.id === state.tracking.orderId);
+      if (o) { advanceDelivery(o); persist(); }
+    }
     state.tracking = null;
     if (trackMap) { try { trackMap.remove(); } catch (err) { /* noop */ } trackMap = null; }
     trackView = null;
@@ -4507,9 +4770,19 @@
     const d = ensureDelivery(order);
     const p = advanceDelivery(order);
     if (p >= 1 - 1e-6) return;
+    /* v23: '다음 구간 →' — 현재 정차 대기와 건너뛴 거점의 정차를 생략하고 다음 구간 이동을 바로 시작 */
     const nextNode = tr.route.nodes.find((n) => n.arriveProgress > p + 0.002);
-    if (!nextNode || nextNode.arriveProgress >= 1 - 1e-6) d.progress = 1;
-    else d.progress = Math.min(0.999, nextNode.arriveProgress + 0.0015);
+    const nextIdx = nextNode ? tr.route.nodes.indexOf(nextNode) : -1;
+    if (!nextNode || nextNode.arriveProgress >= 1 - 1e-6) {
+      d.progress = 1;
+      d.dwellLeft = 0;
+      d.dwellIdx = (d.dwells || []).length;
+      d.done = true;
+    } else {
+      d.progress = Math.min(0.999, nextNode.arriveProgress + 0.0015);
+      d.dwellIdx = nextIdx >= 0 ? nextIdx : d.dwellIdx;
+      d.dwellLeft = 0;
+    }
     d.at = Date.now();
     persist();
     tickTracking();
@@ -4595,7 +4868,7 @@
       return;
     }
     const ad = AD_UNITS[0];
-    const best = productDisplayBest(ad);
+    const q = offerQuote(ad, defaultOffer(ad));
     slot.innerHTML = `<div class="bottom-ad-banner" data-testid="bottom-ad-banner" role="complementary" aria-label="하단 배너 광고">
       <span class="ba-thumb" aria-hidden="true">🥤</span>
       <div class="ba-body">
@@ -4604,7 +4877,7 @@
           <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${ad.id}" data-testid="bottom-ad-info" aria-label="AdChoices 광고 정보">ⓘ</button>
           <span class="ba-sponsored">AdChoices · 상상 쇼핑 추천 광고</span>
         </div>
-        <button type="button" class="ba-title-btn" data-action="open-product" data-id="${ad.id}" data-testid="bottom-ad-cta">${ad.name} · ${won(best.final)}~</button>
+        <button type="button" class="ba-title-btn" data-action="open-product" data-id="${ad.id}" data-testid="bottom-ad-cta">${ad.name} · ${won(q.salePrice)}~</button>
       </div>
       <button type="button" class="ba-close" data-action="close-bottom-ad" data-testid="bottom-ad-close" aria-label="배너 광고 닫기">×</button>
     </div>`;

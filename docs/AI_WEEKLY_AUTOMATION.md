@@ -16,7 +16,7 @@
 | ① | 현재 `catalog.json` 읽기 · 규칙 불변식 사전 검사 |
 | ② | LLM 호출(`OPENAI_API_KEY` → `gpt-4o-mini` 우선, 없으면 `GEMINI_API_KEY` → `gemini-2.5-flash`)로 **주간 변경분 JSON** 생성 |
 | ③ | 이미지 API(`gpt-image-1` 또는 Gemini 이미지/Imagen)로 이미지 생성 → **720×720 JPEG**로 최적화해 `assets/products/`에 저장 |
-| ④ | `tools/generate_details.py`(Playwright HTML→JPEG)로 신규·업그레이드 상품의 **카테고리별 세로형 상세 설명 이미지**를 `assets/details/`에 자동 생성 |
+| ④ | `tools/generate_details.py`(Playwright HTML→JPEG)로 신규·업그레이드 상품의 **카테고리별 세로형 상세 설명 이미지**를 `assets/details/`에 자동 생성 · v23: 상세 템플릿 상단에 가상 브랜드 `BRAND IDENTITY`(SVG 로고 엠블럼 + 한/영 워드마크 + 무드/스토리 + 팔레트) 자동 포함(`tools/detailgen/brand.py`) |
 | ⑤ | `catalog.json` 갱신 + `data.js` 내장 폴백 동기화 + `sw.js` 캐시 버전 자동 범프(`is-cache-v16` → `v17` …) + 단종 이미지 정리 |
 | ⑥ | `python3 tests/test_app.py` 전체 회귀 검증 → **통과했을 때만** `git commit` & `git push` |
 
@@ -68,7 +68,8 @@
 1. 저장소 상단 **`Actions`** 탭 → 왼쪽에서 **`Weekly AI Catalog Update`** 선택.
 2. **`Run workflow`** 버튼 → 오른쪽 드롭다운에서 브랜치(`main`) 확인.
 3. 옵션 선택
-   - **`dry_run` 체크(권장 첫 테스트)**: API 키 없이 **목(mock) LLM·목 이미지**로 전체 파이프라인(규칙 검증 → 이미지 720×720 → `generate_details.py` 상세 이미지 → 임시 `catalog.json` 검증)만 돌려봅니다. **저장소 파일은 바뀌지 않습니다.** 결과 파일은 Actions 실행 페이지 아래 **Artifacts → `ai-weekly-dryrun`**에서 내려받을 수 있습니다.
+   - **가상 브랜드 로고·무드(v23)**: 신규·업그레이드 상품 이미지 프롬프트(`image_prompt_new`/`image_prompt_upgrade`, 주간 LLM 프롬프트 규칙 5)에 가상 브랜드 팔레트·무드·패키징 워드마크/모노그램 로고 방향이 자동 포함됩니다(실존 브랜드·상표 모방 금지). `--dry-run` 목 이미지에도 브랜드 배지를 그립니다.
+  - **`dry_run` 체크(권장 첫 테스트)**: API 키 없이 **목(mock) LLM·목 이미지**로 전체 파이프라인(규칙 검증 → 이미지 720×720 → `generate_details.py` 상세 이미지 → 임시 `catalog.json` 검증)만 돌려봅니다. **저장소 파일은 바뀌지 않습니다.** 결과 파일은 Actions 실행 페이지 아래 **Artifacts → `ai-weekly-dryrun`**에서 내려받을 수 있습니다.
    - **`dry_run` 해제**: 실제 API 키로 이번 주 변경분을 만들고, 회귀 테스트를 통과하면 `main`에 커밋·푸시합니다. `provider`는 `auto`(기본) / `openai` / `gemini` 중 선택.
 4. **`Run workflow`** 클릭 → 실행 로그에서 `[plan]`, `[llm]`, `[image]`, `[details]`, `[tests]`, `[done]` 단계를 확인합니다.
 

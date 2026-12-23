@@ -284,13 +284,16 @@
     return cum;
   }
 
-  function makeLeg(index, from, to, mode, segs, kmOverride, source) {
+  function makeLeg(index, from, to, mode, segs, kmOverride, source, hoursKm) {
     if (!segs || !segs.length) segs = [[[from.lat, from.lng], [to.lat, to.lng]]];
     const segCums = segs.map(computeSegCum);
     let km = 0;
     for (const c of segCums) km += c[c.length - 1];
     if (!km || km < 0.01) km = kmOverride || haversineKm([from.lat, from.lng], [to.lat, to.lng]);
-    const hours = mode === 'plane' ? Math.max(1.6, km / 780) : Math.max(0.05, km / 45);
+    /* v23: 구간 시간 비율(hours)은 사전계산 거리 기준으로 고정 → OSRM 실시간 응답과 무관하게
+       도착 진행률(nodes[i].arriveProgress)이 항상 같아 단계별 정차 상태가 어긋나지 않습니다. */
+    const shapeKm = Number(hoursKm) > 0 ? Number(hoursKm) : km;
+    const hours = mode === 'plane' ? Math.max(1.6, shapeKm / 780) : Math.max(0.05, shapeKm / 45);
     return {
       index, fromId: from.id, toId: to.id, fromName: from.name, toName: to.name,
       mode, segs, segCums, km, hours, source: source || (mode === 'plane' ? 'great-circle' : 'waypoint'),
@@ -378,7 +381,9 @@
     return { id: base.id, name: base.name, lat: base.lat, lng: base.lng, role, icon, desc, arriveProgress: 0 };
   }
 
-  async function buildRoute(order, destinationId) {
+  /* v23: 경로 형태(거점·구간) 결정 — 네트워크 없이 동기적으로 계산
+     (buildRoute의 OSRM 조회와 arrivalsFor의 진행률 계산이 같은 스펙을 공유) */
+  function buildRouteSpec(order, destinationId) {
     const dest = getDestination(destinationId);
     const home = homeNode(dest);
     const isBoutique = order.platform === 'dept';
@@ -425,7 +430,48 @@
       rawLegs.push({ from: nodes[2], to: nodes[3], mode: 'truck' });
       rawLegs.push({ from: nodes[3], to: nodes[4], mode: 'truck' });
     }
+    const type = isBoutique ? 'boutique' : overseas ? 'overseas' : 'domestic';
+    return { type, isBoutique, overseas, dest, cityLabel, nodes, rawLegs };
+  }
 
+  /* v23: 구간 시간 비율 계산용 거리 — 모든 트럭 구간은 사전계산 거리(DELIVERY_PRECOMPUTED)로 고정,
+     항공 구간은 대권 궤적 합과 동일한 결정적 거리. */
+  function shapeKmForLeg(leg) {
+    if (leg.mode === 'plane') {
+      const segs = greatCircleSegments(leg.from, leg.to, 80);
+      let km = 0;
+      for (const seg of segs) {
+        const cum = computeSegCum(seg);
+        km += cum[cum.length - 1];
+      }
+      return km > 0 ? km : haversineKm([leg.from.lat, leg.from.lng], [leg.to.lat, leg.to.lng]);
+    }
+    const key = legKey(leg.from, leg.to);
+    const pre = (window.DELIVERY_PRECOMPUTED || {})[key];
+    if (pre && Number(pre.km) > 0) return Number(pre.km);
+    return haversineKm([leg.from.lat, leg.from.lng], [leg.to.lat, leg.to.lng]);
+  }
+
+  /* v23: 거점 도착 진행률 배열 [0, ..., 1] — route.nodes[i].arriveProgress와 항상 동일 */
+  function arrivalsFor(order, destinationId) {
+    const spec = buildRouteSpec(order, destinationId);
+    const hours = spec.rawLegs.map((leg) => {
+      const km = shapeKmForLeg(leg);
+      return leg.mode === 'plane' ? Math.max(1.6, km / 780) : Math.max(0.05, km / 45);
+    });
+    const total = hours.reduce((s, h) => s + h, 0) || 1;
+    const arrivals = [0];
+    let acc = 0;
+    for (let i = 0; i < hours.length; i++) {
+      acc += hours[i];
+      arrivals.push(i === hours.length - 1 ? 1 : acc / total);
+    }
+    return arrivals;
+  }
+
+  async function buildRoute(order, destinationId) {
+    const spec = buildRouteSpec(order, destinationId);
+    const { dest, isBoutique, overseas, cityLabel, nodes, rawLegs } = spec;
     const legs = [];
     let osrmDown = false;
     let osrmLive = 0;
@@ -449,7 +495,8 @@
         else { osrmDown = true; }
       }
       if (!res) res = precomputedLeg(key, from, to);
-      legs.push(makeLeg(i, from, to, mode, [res.coords], res.km, res.source));
+      /* v23: 구간 시간 비율은 사전계산 거리(고정) 기준 → arrivalsFor와 1:1 일치 */
+      legs.push(makeLeg(i, from, to, mode, [res.coords], res.km, res.source, shapeKmForLeg({ from, to, mode })));
     }
 
     const totalHours = legs.reduce((s, l) => s + l.hours, 0) || 1;
@@ -468,7 +515,7 @@
 
     const sources = legs.map((l) => l.source);
     return {
-      type: isBoutique ? 'boutique' : overseas ? 'overseas' : 'domestic',
+      type: spec.type,
       orderId: order.id,
       cityLabel,
       destination: dest,
@@ -479,6 +526,168 @@
       osrmFallback: sources.filter((s) => s === 'fallback' || s === 'waypoint').length,
       sources
     };
+  }
+
+  /* ============================================================
+     v23: 단계별 정차(대기) 시간 — 주문 ID 기준 랜덤 고정 배정 · localStorage 유지
+       · 최초 배송 업체(발송지/출고지/집하처): 10분 ~ 5시간  (600 ~ 18,000초)
+       · 물류허브(허브/간선터미널/물류창고/공항): 2시간 ~ 12시간 (7,200 ~ 43,200초)
+       · 지역거점(배달캠프/서브터미널/대리점): 1시간 ~ 4시간 (3,600 ~ 14,400초)
+     정차 시간은 '시뮬레이션 초' 기준이며 배속(1x/5x/20x)에 비례해 줄어듭니다.
+     하단 이동 구간 총 시간(1x)은 기존 30초의 0.05배 = 600초.
+     ============================================================ */
+  const SPEED_SCALE = 0.05;
+  const LEGACY_BASE_MS = 30000;
+  const MOVE_BASE_MS = Math.round(LEGACY_BASE_MS / SPEED_SCALE); // 600,000ms (10분)
+  const DWELL_RANGES = {
+    sender:   { min: 600,   max: 18000, label: '최초 배송 업체' },
+    hub:      { min: 7200,  max: 43200, label: '물류허브' },
+    regional: { min: 3600,  max: 14400, label: '지역거점' }
+  };
+  const DWELL_GROUPS_BY_TYPE = {
+    domestic: ['sender', 'hub', 'hub', 'regional'],
+    overseas: ['sender', 'hub', 'hub', 'hub', 'regional'],
+    boutique: ['sender', 'hub', 'regional']
+  };
+
+  function dwellGroupsForOrder(order) {
+    const type = !order ? 'domestic' : order.platform === 'dept' ? 'boutique' : order.platform === 'alibana' ? 'overseas' : 'domestic';
+    return DWELL_GROUPS_BY_TYPE[type] || DWELL_GROUPS_BY_TYPE.domestic;
+  }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* 주문 ID 기반 결정적 랜덤 배정 — 같은 주문은 항상 같은 정차 시간(새로고침 후에도 유지) */
+  function assignDwells(order) {
+    const groups = dwellGroupsForOrder(order);
+    const seedStr = `${(order && order.id) || ''}|${(order && (order.productId || order.name)) || ''}|dwell-v23`;
+    const rng = mulberry32(hashStr(seedStr));
+    return groups.map((g) => {
+      const r = DWELL_RANGES[g];
+      return r.min + Math.floor(rng() * (r.max - r.min + 1));
+    });
+  }
+
+  /* v23: 주문 생성 시 초기 배송 상태(정차 시간 포함) */
+  function createDelivery(order, destinationId, moveBaseMs) {
+    const dwells = assignDwells(order);
+    const arrivals = arrivalsFor(order, destinationId);
+    return {
+      progress: 0, at: Date.now(), speed: 1,
+      dwells, dwellIdx: 0, dwellLeft: Number(dwells[0]) || 0,
+      arrivals, arrivalDest: destinationId || '',
+      moveBaseMs: Number(moveBaseMs) > 0 ? Number(moveBaseMs) : MOVE_BASE_MS
+    };
+  }
+
+  function dwellStateValid(order, d, groups) {
+    if (!Array.isArray(d.dwells) || d.dwells.length !== groups.length) return false;
+    for (let i = 0; i < groups.length; i++) {
+      const r = DWELL_RANGES[groups[i]];
+      const v = Number(d.dwells[i]);
+      if (!Number.isFinite(v) || v < r.min || v > r.max) return false;
+    }
+    return true;
+  }
+
+  /* 저장된 배송 상태에 v23 정차 필드를 보장(레거시 주문은 남은 거점부터 적용) */
+  function ensureDwellState(order, d, destinationId, moveBaseMs) {
+    const groups = dwellGroupsForOrder(order);
+    if (!dwellStateValid(order, d, groups)) {
+      d.dwells = assignDwells(order);
+      const p = Number(d.progress) || 0;
+      let k = 0;
+      let arr = null;
+      if (p > 1e-9 || d.dwellIdx !== undefined) {
+        arr = arrivalsFor(order, destinationId);
+        while (k < groups.length && p >= arr[k + 1] - 1e-9) k++;
+      }
+      if (k >= groups.length) { d.dwellIdx = groups.length; d.dwellLeft = 0; }
+      else if (p > (arr ? arr[k] : 0) + 1e-9) { d.dwellIdx = k; d.dwellLeft = 0; }
+      else { d.dwellIdx = k; d.dwellLeft = Number(d.dwells[k]); }
+    } else {
+      d.dwells = d.dwells.map((v) => Math.round(Number(v)));
+    }
+    if (!Number.isInteger(d.dwellIdx) || d.dwellIdx < 0 || d.dwellIdx > groups.length) d.dwellIdx = 0;
+    if (typeof d.dwellLeft !== 'number' || !Number.isFinite(d.dwellLeft) || d.dwellLeft < 0) {
+      d.dwellLeft = d.dwellIdx < groups.length ? Number(d.dwells[d.dwellIdx]) : 0;
+    }
+    const n = groups.length + 1;
+    if (!Array.isArray(d.arrivals) || d.arrivals.length !== n || d.arrivalDest !== (destinationId || '') || Math.abs(d.arrivals[n - 1] - 1) > 1e-9) {
+      d.arrivals = arrivalsFor(order, destinationId);
+      d.arrivalDest = destinationId || '';
+    }
+    if (Number(d.progress) >= 1 - 1e-9) { d.progress = 1; d.done = true; d.dwellLeft = 0; d.dwellIdx = groups.length; }
+    if (Number(moveBaseMs) > 0) d.moveBaseMs = Number(moveBaseMs);
+    if (!(Number(d.moveBaseMs) > 0)) d.moveBaseMs = MOVE_BASE_MS;
+    return d;
+  }
+
+  /* v23: 시간 진행 — ①현재 거점에 dwellLeft만큼 정차(이동 정지) → ②dwellLeft가 0이 되면 다음 거점까지 이동 →
+     도착하면 새 거점의 정차 시간 배정 … 반복. 경과 시간 = 실제 경과 × 배속(speed). */
+  function advanceDeliveryState(order, d, now, destinationId, moveBaseMs) {
+    const baseMs = Number(moveBaseMs) > 0 ? Number(moveBaseMs) : MOVE_BASE_MS;
+    const prevAt = Number(d.at) || now;
+    ensureDwellState(order, d, destinationId, baseMs);
+    const dt = Math.max(0, now - prevAt);
+    d.at = now;
+    if (d.done || d.progress >= 1 - 1e-9) { d.progress = 1; d.done = true; return d.progress; }
+    let sim = dt * (Number(d.speed) || 1) / 1000; // 시뮬레이션 초
+    const moveSimSec = baseMs / 1000;
+    const arrivals = d.arrivals;
+    const lastIdx = arrivals.length - 1;
+    let guard = 0;
+    while (sim > 1e-9 && guard++ < 64) {
+      if (d.dwellIdx >= lastIdx) break;
+      /* 1) 정차 대기: dwellLeft가 0이 될 때까지 차량은 현재 거점에 머뭅니다 */
+      if (d.dwellLeft > 1e-9) {
+        const use = Math.min(sim, d.dwellLeft);
+        d.dwellLeft = Math.max(0, d.dwellLeft - use);
+        sim -= use;
+        if (d.dwellLeft > 1e-9 || sim <= 1e-9) break;
+      }
+      /* 2) 다음 거점까지 이동 */
+      const nextArr = arrivals[Math.min(d.dwellIdx + 1, lastIdx)];
+      const span = Math.max(0, nextArr - d.progress);
+      const simToNext = span * moveSimSec;
+      if (sim < simToNext - 1e-12) {
+        d.progress = Math.min(nextArr, d.progress + sim / moveSimSec);
+        sim = 0;
+        break;
+      }
+      d.progress = nextArr;
+      sim -= simToNext;
+      const arrivedIdx = d.dwellIdx + 1;
+      if (arrivedIdx >= lastIdx) { d.progress = 1; d.done = true; break; }
+      d.dwellIdx = arrivedIdx;
+      d.dwellLeft = Number(d.dwells[arrivedIdx]) || 0;
+    }
+    if (d.progress >= 1 - 1e-9) { d.progress = 1; d.done = true; d.dwellLeft = 0; d.dwellIdx = lastIdx; }
+    return d.progress;
+  }
+
+  function isDwelling(d) {
+    if (!d || d.done || Number(d.progress) >= 1 - 1e-9) return false;
+    if (!Array.isArray(d.dwells) || !(d.dwellIdx >= 0 && d.dwellIdx < d.dwells.length)) return false;
+    return Number(d.dwellLeft) > 1e-6;
+  }
+
+  /* 남은 정차 시간 표기: 1시간 이상 'O시간 O분', 1분 이상 'O분 O초', 그 외 'O초' */
+  function formatDwellRemain(sec) {
+    const s = Math.max(0, Math.ceil(Number(sec) || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const ss = s % 60;
+    if (h > 0) return `${h}시간 ${m}분`;
+    if (m > 0) return `${m}분 ${ss}초`;
+    return `${ss}초`;
   }
 
   /* ---------- 사전 계산 대상 구간 목록 (빌드 타임 스크립트용) ---------- */
@@ -524,6 +733,11 @@
     LUX_BOUTIQUE, LUX_ATELIER,
     OSRM_BASE,
     SPEEDS, FREE_SPEEDS, REWARDED_SPEED,
+    /* v23: 1x 이동 속도 = 기존의 0.05배(20배 느림) · 단계별 정차(대기) 시간 */
+    SPEED_SCALE, LEGACY_BASE_MS, MOVE_BASE_MS,
+    DWELL_RANGES, DWELL_GROUPS_BY_TYPE, dwellGroupsForOrder,
+    assignDwells, createDelivery, ensureDwellState, advanceDeliveryState, isDwelling, formatDwellRemain,
+    buildRouteSpec, arrivalsFor, shapeKmForLeg,
     hashStr, haversineKm, simplifyCoords, greatCircleSegments,
     buildRoute, locate, splitLeg, pickDomesticCity, pickOverseasCity,
     listPrecomputeLegs

@@ -1,30 +1,25 @@
 {
-  "ran_at": "2026-12-23T06:39:42",
+  "ran_at": "2026-12-23T10:28:11",
   "viewport": "390x844 @2x",
-  "checks_passed": 1096,
+  "checks_passed": 956,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
   "failed_requests": [],
-  "external_hosts": {
-    "router.project-osrm.org": 10,
-    "b.tile.openstreetmap.org": 9,
-    "c.tile.openstreetmap.org": 10,
-    "a.tile.openstreetmap.org": 9
-  },
+  "external_hosts": {},
   "sw_cache": {
     "keys": [
-      "is-cache-v22"
+      "is-cache-v23"
     ],
     "photoCount": 159,
     "detailCount": 159,
-    "galleryCount": 173,
-    "total": 509,
-    "hasDelivery": true,
-    "hasLeaflet": true,
+    "galleryCount": 25,
+    "total": 361,
     "hasElec": 30,
     "hasLux": 26,
     "hasOts": 9,
+    "hasDelivery": true,
+    "hasLeaflet": true,
     "controlled": true
   },
   "screenshots": [
@@ -78,27 +73,9 @@
     "screenshots/47-v14-new-fashion-detail.png",
     "screenshots/48-v14-new-food-detail.png",
     "screenshots/49-v14-new-lightning-detail.png",
-    "screenshots/55-v17-main-clean.png",
-    "screenshots/56-v17-sort-popover.png",
-    "screenshots/57-v17-coupbang-clean.png",
-    "screenshots/58-v17-compare-clean.png",
-    "screenshots/54-v15-review-daily-log.png",
-    "screenshots/59-v17-cart-clean.png",
-    "screenshots/60-v18-main-photo-focus.png",
-    "screenshots/61-v18-coupbang-clean.png",
-    "screenshots/62-v18-compare-detail.png",
-    "screenshots/68-v20-main-orig-above.png",
-    "screenshots/69-v20-coupbang-orig-above.png",
-    "screenshots/70-v20-otsinsa-orig-above.png",
-    "screenshots/71-v20-compare-no-summary.png",
-    "screenshots/72-v21-detail-gallery-top.png",
-    "screenshots/73-v21-detail-lifestyle-slide2.png",
-    "screenshots/74-v21-detail-color-swatch.png",
-    "screenshots/75-v21-detail-benefits-carousel.png",
-    "screenshots/76-v22-life-p72.png",
-    "screenshots/78-v22-life-elec13.png",
-    "screenshots/77-v22-life-lux-food5.png",
-    "screenshots/79-v22-life-lux1.png"
+    "screenshots/80-v23-compare-prices.png",
+    "screenshots/81-v23-mall-price-match.png",
+    "screenshots/82-v23-delivery-dwell.png"
   ],
   "failures": []
 }

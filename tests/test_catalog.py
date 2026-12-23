@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""상상 쇼핑 v22 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 검증 테스트.
+"""상상 쇼핑 v23 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 검증 테스트.
 
 tests/test_app.py(966개 스냅샷 회귀)와 별개로, 데이터 분리 아키텍처와
 tools/ai_weekly_update.py 의 규칙 검증·파싱·이미지/상세 이미지 연동을 검사합니다.
@@ -94,8 +94,8 @@ def run_catalog_structure_tests():
     meta = catalog['meta']
     check(bool(meta.get('weekLabel')) and bool(meta.get('updatedAt')) and '실사 카탈로그' in meta.get('note', ''),
           f"meta(weekLabel/updatedAt/note) 완비: {meta.get('weekLabel')} · {meta.get('updatedAt')} · {meta.get('note')}")
-    check(meta.get('updatedAt') == '2026-12-23' and meta.get('catalogVersion') == 'v22',
-          f"v22 meta 갱신: updatedAt={meta.get('updatedAt')} · catalogVersion={meta.get('catalogVersion')}")
+    check(meta.get('updatedAt') == '2026-12-23' and meta.get('catalogVersion') == 'v23',
+          f"v23 meta 갱신: updatedAt={meta.get('updatedAt')} · catalogVersion={meta.get('catalogVersion')}")
 
     # v22: 전 상품 gallery(>=2) · colors 스키마 + 이미지 파일 존재·720×720 JPEG + AI 라이프스타일/색상 컷 수
     gal_missing, gal_bad_schema, gal_bad_img = [], [], []
@@ -159,7 +159,7 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v22';" in sw, 'sw.js CACHE_NAME is-cache-v22')
+    check("const CACHE_NAME = 'is-cache-v23';" in sw, 'sw.js CACHE_NAME is-cache-v23')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
     check(sw.find('catalogNetworkFirst') < sw.find("endsWith('/catalog.json')") + 200 and 'caches.match(CATALOG_URL' in sw,
@@ -323,7 +323,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v22' and new == 'is-cache-v23' and "const CACHE_NAME = 'is-cache-v23';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v23' and new == 'is-cache-v24' and "const CACHE_NAME = 'is-cache-v24';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')
@@ -415,7 +415,7 @@ def run_dry_run_and_details_tests():
         env2 = dict(env)
         env2['IS_DETAILGEN_TMP'] = os.path.join(tmp2, 'detailgen-tmp')
         gd = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'generate_details.py'), '--only', 'p901,p902,p903,elec901',
-                             '--catalog', synth_cat, '--photo-dir', os.path.join(tmp2, 'photos'), '--out', os.path.join(tmp2, 'details')],
+                             '--catalog', synth_cat, '--photo-dir', os.path.join(tmp2, 'photos'), '--out', os.path.join(tmp2, 'details'), '--keep-html'],
                             capture_output=True, text=True, env=env2, timeout=180)
         check(gd.returncode == 0, f'generate_details.py 새 id 4종(기존 사전에 없음) 실행 성공 {gd.stderr[-200:] if gd.returncode else ""}')
         fam = {m.group(1): m.group(2) for m in re.finditer(r'\[\s*\d+/\d+\]\s+(\S+)\s+(\S+)', gd.stdout)}
@@ -423,6 +423,23 @@ def run_dry_run_and_details_tests():
               f'generate_details.py 템플릿 폴백 패밀리: {fam}')
         det_ok = all(os.path.isfile(os.path.join(tmp2, 'details', f'{i}.jpg')) for i in ('p901', 'p902', 'p903', 'elec901'))
         check(det_ok, 'generate_details.py 새 id 상세 이미지 4장 생성')
+        # v23: 새로 만드는 상세 설명 이미지 HTML 4개 템플릿 모두 가상 브랜드 로고(엠블럼)·한/영 워드마크·무드 섹션을 포함
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        from detailgen import brand as _B
+        tmpl_dir = os.path.join(tmp2, 'detailgen-tmp')
+        brand_probe = {'p901': ('패션', '테스트웨어'), 'p902': ('식품', '테스트팜'), 'p903': ('리빙', '테스트홈'), 'elec901': ('가전', '테스트전자')}
+        html_bad = []
+        for i, (cat_i, brand_i) in brand_probe.items():
+            fp = os.path.join(tmpl_dir, f'{i}.html')
+            if not os.path.isfile(fp):
+                html_bad.append((i, 'no-html')); continue
+            h = open(fp, encoding='utf-8').read()
+            bi = _B.brand_identity({'brand': brand_i, 'category': cat_i})
+            need = ['data-testid="brand-identity"', 'data-testid="brand-emblem-svg"', 'data-testid="brand-mood-banner"',
+                    'data-testid="brand-story"', f'data-brand="{brand_i}"', bi['brand_en'], f'data-monogram="{bi["monogram"]}"']
+            if not all(t in h for t in need) or '.brand-id .bid-banner' not in h:
+                html_bad.append((i, [t for t in need if t not in h]))
+        check(not html_bad, f'v23: generate_details.py 상세 HTML 4종(패션·식품·뷰티/리빙·테크)에 가상 브랜드 로고 엠블럼 SVG·한/영 워드마크·무드 배너·스토리 자동 포함 (문제 {html_bad[:2]})')
 
         # API 키가 없으면 안내 로그만 남기고 정상 종료(skip)
         env3 = {k: v for k, v in os.environ.items() if k not in ('OPENAI_API_KEY', 'GEMINI_API_KEY')}
@@ -434,6 +451,68 @@ def run_dry_run_and_details_tests():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def run_brand_identity_tests():
+    print('\n[7] v23: 가상 브랜드 로고·워드마크·무드 — 상세 이미지 템플릿 · AI 이미지 프롬프트 · 목 이미지 배지')
+    import datetime
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    from detailgen import brand as B
+    catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
+
+    probe = {'brand': '아우라랩스', 'category': '테크', 'palette': ['#4f46e5', '#c7d2fe']}
+    bi = B.brand_identity(probe)
+    bi2 = B.brand_identity(probe)
+    check(bi == bi2 and bi['monogram'] == '아' and bi['brand_en'] == 'AURARAEPSEU' and bi['category_en'] == 'TECH LAB'
+          and bi['palette'] == ['#4f46e5', '#c7d2fe'] and bi['mood'] and bi['story'].startswith('아우라랩스는'),
+          f"v23: brand_identity 결정적 — 모노그램 '{bi['monogram']}' · 영문 워드마크 {bi['brand_en']} · 무드 '{bi['mood']}' · 팔레트 {bi['palette']}")
+    bi_food = B.brand_identity({'brand': '바삭팩토리', 'category': '식품'})
+    check(bi_food['monogram'] == '바' and bi_food['brand_en'] == 'BASAKPAEKTORI' and bi_food['category_en'] == 'GOURMET SELECT'
+          and bi_food['palette'] == B.CATEGORY_MOOD['식품']['palette'] and bi_food['story'].startswith('바삭팩토리는'),
+          f"v23: 팔레트 없는 상품도 카테고리 기본 팔레트·무드 자동 배정: {bi_food['brand_en']} · {bi_food['palette']} · {bi_food['story']}")
+
+    bh = B.brand_identity_html(probe)
+    need = ['data-testid="brand-identity"', 'data-testid="brand-emblem-svg"', 'data-testid="brand-mood-banner"',
+            'data-testid="brand-story"', 'data-brand="아우라랩스"', 'data-brand-en="AURARAEPSEU"', 'data-monogram="아"',
+            'AURARAEPSEU', '#4f46e5', '#c7d2fe', 'bid-palette', 'TECH LAB']
+    check(all(t in bh for t in need) and '<svg' in bh and '</svg>' in bh,
+          f'v23: brand_identity_html — SVG 로고 엠블럼·모노그램·한/영 워드마크·무드 배너·스토리·팔레트 스와치 포함({len(bh)}자)')
+    tpl_src = open(os.path.join(ROOT, 'tools', 'detailgen', 'templates.py'), encoding='utf-8').read()
+    check(tpl_src.count('brand_block = B.brand_identity_html(p)') == 4 and tpl_src.count('{brand_block}') == 4
+          and '{BASE_CSS}{B.BRAND_CSS}{css}' in tpl_src,
+          'v23: 상세 템플릿 4종(패션·뷰티/리빙·테크·식품) 모두 브랜드 아이덴티티 섹션 + 공용 BRAND_CSS 적용')
+
+    # AI 상품 사진 프롬프트(신규·업그레이드)와 주간 LLM 프롬프트
+    pn = aiw.image_prompt_new({'brand': '테스트웨어', 'name': '테스트웨어 오버핏 셔츠 재킷', 'category': '패션', 'tagline': '코튼 100% · 데일리 재킷', 'palette': ['#64748b', '#e2e8f0']})
+    pu = aiw.image_prompt_upgrade({'name': '아우라랩스 무선헤드폰 2', 'tagline': 'ANC 2세대'},
+                                  {'brand': '아우라랩스', 'name': '아우라랩스 무선헤드폰', 'category': '테크', 'palette': ['#6366f1', '#c7d2fe']})
+    check(all(t in pn for t in ['테스트웨어', '#64748b', '#e2e8f0', '모노그램', '워드마크', '실존 브랜드', '무드'])
+          and all(t in pu for t in ['아우라랩스', '#6366f1', '모노그램', '워드마크', '실존 브랜드', '무드']),
+          'v23: AI 상품 사진 프롬프트(신규·업그레이드)에 가상 브랜드 팔레트·무드·패키징 워드마크/모노그램 로고 방향 포함(실존 브랜드 모방 금지)')
+    plan = aiw.compute_plan(catalog)
+    weekly = aiw.build_prompt(catalog, plan, datetime.date(2026, 12, 23))
+    check('워드마크' in weekly and '모노그램' in weekly and '실존 브랜드' in weekly and '팔레트' in weekly and '브랜드 무드' in weekly,
+          'v23: 주간 LLM 프롬프트 규칙 5에 가상 브랜드 워드마크·모노그램·팔레트·무드 지시 반영')
+
+    # --dry-run 목 이미지: brand 지정 시 가상 브랜드 로고 배지(팔레트 모노그램) 그려 넣음
+    base = open(os.path.join(ROOT, 'assets', 'products', 'p1.jpg'), 'rb').read()
+    m_plain = aiw.mock_image(pn, None, 'seed-x', base_photo=base)
+    m_brand = aiw.mock_image(pn, None, 'seed-x', base_photo=base, brand={'brand': '테스트웨어', 'category': '패션', 'palette': ['#64748b', '#e2e8f0']})
+    raw_b = Image.open(io.BytesIO(m_brand))
+    fmt_b, size_b = raw_b.format, raw_b.size
+    im_b = raw_b.convert('RGB')
+    im_p = Image.open(io.BytesIO(m_plain)).convert('RGB')
+    px_b, px_p = im_b.getpixel((32, 32)), im_p.getpixel((32, 32))
+    check(size_b == (720, 720) and fmt_b == 'JPEG' and m_brand != m_plain
+          and abs(px_b[0] - 100) < 30 and abs(px_b[1] - 116) < 30 and abs(px_b[2] - 139) < 30 and px_p != px_b,
+          f'v23: --dry-run 목 이미지도 brand 지정 시 팔레트(#64748b) 모노그램 로고 배지 그려 넣음 (배지 픽셀 {px_b} vs 원본 {px_p})')
+
+    # 실제 카탈로그 상품 아이덴티티가 원가/팔레트와 일관됨
+    p1 = next(p for p in catalog['baseSpecs'] if p['id'] == 'p1')
+    bi_p1 = B.brand_identity(p1)
+    check(bi_p1['brand'] == p1['brand'] and bi_p1['palette'] == (p1.get('palette') or bi_p1['palette'])[:2]
+          and bi_p1['monogram'] == p1['brand'][0],
+          f"v23: 기존 상품 p1({p1['brand']})도 같은 규칙으로 로고·무드 계산: {bi_p1['monogram']} · {bi_p1['brand_en']} · {bi_p1['mood']}")
+
+
 def main():
     print(f'[catalog tests] root={ROOT}')
     run_catalog_structure_tests()
@@ -442,6 +521,7 @@ def main():
     run_unit_tests()
     run_file_op_tests()
     run_dry_run_and_details_tests()
+    run_brand_identity_tests()
     passed = len(results) - len(failures)
     print(f'\n[catalog tests RESULT] {passed} passed / {len(failures)} failed')
     if failures:

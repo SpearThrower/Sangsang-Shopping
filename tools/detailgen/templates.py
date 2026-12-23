@@ -4,6 +4,10 @@ import html
 
 import os as _os
 _ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+try:
+    from . import brand as B  # v23: 가상 브랜드 로고·워드마크·무드 섹션
+except Exception:  # 단독 모듈로 로드될 때
+    import brand as B
 _FONT_PATH = _os.path.join(_ROOT, 'assets', 'fonts', 'PretendardVariable.woff2')
 if not _os.path.isfile(_FONT_PATH):
     _FONT_PATH = '/workspace/work/imaginary-shopping/assets/fonts/PretendardVariable.woff2'
@@ -30,7 +34,7 @@ def crop_img(photo, pos='50% 50%', zoom=1.0, extra=''):
 
 def shell(title, css, body):
     return (f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>{esc(title)}</title>'
-            f'<style>{BASE_CSS}{css}</style></head><body>{body}</body></html>')
+            f'<style>{BASE_CSS}{B.BRAND_CSS}{css}</style></head><body>{body}</body></html>')
 
 
 # ===========================================================================
@@ -171,6 +175,7 @@ def fashion_html(p, photo, d):
     else:
         fit_head_html = f'<h2>{esc(head)}</h2><p class="f-sub">{esc(sub)} · {esc(d["fit"])}</p>'
 
+    brand_block = B.brand_identity_html(p)
     style_rows = ''.join(f'<div class="f-style-row2"><span>{esc(k)}</span><b>{esc(v)}</b></div>' for k, v in d.get('styling', typ['styling']))
     detail_cells = ''
     for i, (t, desc) in enumerate(d.get('details', typ['details'])):
@@ -196,6 +201,7 @@ def fashion_html(p, photo, d):
     <div><span class="f-logo">{esc(top_logo)}</span><span class="f-logo-sub">{esc(top_logo_sub)}</span></div>
     <div class="f-top-r">{top_right}</div>
   </header>
+  {brand_block}
   <section class="f-hero">
     <img src="{photo}" alt="">
     <div class="f-hero-grad"></div>
@@ -305,6 +311,7 @@ def beauty_html(p, photo, d):
     checks = ''.join(f'<div class="b-row"><span>{row}</span></div>' for row in c['checks'])
     info_cards = ''.join(f'<div class="b-info-card"><b>{esc(k)}</b><p>{esc(v)}</p></div>' for k, v in c['info'])
     brand_html = f"{esc(brand_en)}" + (f" <span>{esc(p['brand'])}</span>" if brand_kr else "")
+    brand_block = B.brand_identity_html(p)
     price_txt = (f"백화점 정가 {d['msrp']:,}원 · 100% 단독 판매" if lux
                  else f"정가 {d['msrp']:,}원 → <b>{d['price']:,}원</b> · {esc(d['platform']['name'])}")
 
@@ -323,6 +330,7 @@ def beauty_html(p, photo, d):
       </div>
     </div>
   </section>
+  {brand_block}
   <div class="b-band">{esc(c['band'])}</div>
   <section class="b-check">
     <h2 class="b-q">{esc(c['q_black'])} <em>{esc(c['q_accent'])}</em></h2>
@@ -458,6 +466,7 @@ def tech_html(p, photo, d):
     box_html = ''.join(f'<li>{esc(x)}</li>' for x in box_items)
     spec_html = ''.join(f'<tr><th>{esc(k)}</th><td>{v}</td></tr>' for k, v in spec_rows)
     caution_html = ''.join(f'<li>{esc(x)}</li>' for x in cautions)
+    brand_block = B.brand_identity_html(p)
 
     body = f"""
 <div class="t-wrap {theme}">
@@ -472,6 +481,7 @@ def tech_html(p, photo, d):
       <div class="t-float t-f2"><b>{esc(d['sale_big'])}</b><span>{esc(d['sale_small'])}</span></div>
     </div>
   </section>
+  {brand_block}
   <section class="t-points">
     <div class="t-points-title">POINT <em>01 · 02</em></div>
     <div class="t-point-card"><div class="t-num">01</div><div><h3>{esc(points[0][0])}</h3><p>{esc(points[0][1])}</p></div></div>
@@ -572,6 +582,7 @@ def food_html(p, photo, d):
     brand_html = p['brand']
     q_html = d['q_html']
     q_prefix = d.get('q_prefix', '시중에서 산')
+    brand_block = B.brand_identity_html(p)
 
     body = f"""
 <div class="d-wrap">
@@ -585,6 +596,7 @@ def food_html(p, photo, d):
     <div class="d-docs">{docs}</div>
     <div class="d-arrow"></div>
   </section>
+  {brand_block}
   <section class="d-cream">
     <h2>{esc(p['brand'])}은 <em>{esc(f['grade'].split('·')[0].strip())}</em>만을 고집합니다.</h2>
     <p class="d-claim">{esc(f['claim'])}</p>

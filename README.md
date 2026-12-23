@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v22
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v23
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -107,13 +107,13 @@ python3 -m http.server 8080
 ### 7. 직업·세후 월급·상상페이·배송 지도
 - 직업 7종(편의점 알바·대기업 신입·스타트업 개발자·공무원 7급·전문의·백수·프리랜서 디자이너)과 4대보험·소득세 간이 공제 명세서
 - 상상페이 가상 결제 · 주문내역·영수증 · 월급 소진율 · 잔액 부족 차단
-- 배송 지도(Leaflet + OSRM + OpenStreetMap): 국내 5단계(트럭), 해외 직배송 6단계(트럭→비행기→트럭), 백화점 화이트글러브 4단계
+- 배송 지도(Leaflet + OSRM + OpenStreetMap): 국내 5단계(트럭), 해외 직배송 6단계(트럭→비행기→트럭), 백화점 화이트글러브 4단계 · v23: 1× 이동 속도 0.05배(20배 느림) + 단계별 랜덤 정차(대기) 시간·남은 시간 카운트다운
 
 ### 8. 모바일 UX / PWA
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(159장)
 - 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.jpg` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
 - 외부 네트워크 사용은 OSRM 라우팅과 OpenStreetMap 타일만
-- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v22`(앱 셸·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
+- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v23`(앱 셸·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
 
 ### 9. v10 합법 광고 4종 (Google AdSense · AdMob 체험 시뮬레이터)
 모든 광고는 실제 광고 요청·수익 없이 정책과 UX를 체험하는 **가상 광고 슬롯**이며, 표시광고법·AdSense·AdMob·다크패턴 규제 원칙을 반영했습니다.
@@ -224,11 +224,19 @@ python3 -m http.server 8080
 - **`meta`**: `updatedAt` → `2026-12-23` · `catalogVersion` → `v22` · `updatedBy` → `handoff-v22`. 서비스 워커 캐시 `is-cache-v22`.
 - **검증**: `tests/test_app.py` **1,096 checks passed / 0 failed**(Playwright 390×844 · 콘솔 error/warning 0) · `tests/test_catalog.py` **84 checks passed / 0 failed** · v22 스크린샷 `76-v22-life-p72.png`(`p72` 냉동 블루베리 · 문구 없는 재생성본) · `77-v22-life-lux-food5.png`(`lux_food5` 제주 한라봉 & 감귤 바스켓) · `78-v22-life-elec13.png`(`elec13` 미니PC) · `79-v22-life-lux1.png`(`lux1` 명품 토트백) · `sw.js` 캐시 `is-cache-v22`.
 
+### 21. v23 가격 단일 진실 공급원(offerQuote) · 배송 추적 0.05배 속도·단계별 정차 · 가상 브랜드 로고·무드
+- **가격 단일 진실 공급원**: `offerQuote(product, offer, qty)`가 `(상품, 몰, 수량, 적용 쿠폰)`의 원가(msrp) · 할인% · 판매가(쿠폰 전 상품가) · 쿠폰 적용가 · 최대할인가(발급 가능 쿠폰 최대 조합, 배송비 별도) · 배송비 · 최종 결제가(쿠폰 적용가+배송비)를 한 곳에서 계산합니다. 목록 카드(메인·검색·6개 몰·광고)는 대표 몰(판매가 최저) 기준 `쿠폰 전 판매가 · 할인%`를, 가격비교 몰별 행은 `몰 | 판매가(최대할인가) | 배송비 | 최종 결제가(배송비 포함 (+N) 또는 무료배송)`를 표시하며, 몰 판매 페이지 상단·하단 결제 바·결제창·장바구니가 모두 같은 값으로 1원 단위까지 일치합니다. 쿠폰 선택·해제 시 상단 가격 블록·하단 바·결제창이 함께 갱신됩니다.
+- **원인과 수정**: 기존에는 카드가 배송비 포함 최종가와 기본 할인%를, 가격비교 행은 실질가(배송비 포함)를, 몰 페이지는 쿠폰 전 상품가를 서로 다른 기준으로 계산·표시해 같은 상품의 몰 가격이 화면마다 달랐습니다. 이제 모든 화면이 `offerQuote()` 하나의 계산 결과만 사용합니다(최대할인가 = 발급 가능 쿠폰 최대 조합 적용가, 최종 결제가 = 쿠폰 적용가 + 배송비).
+- **실시간 배송 추적 v23**: 1× 이동 속도를 기존(30초/전 구간)의 **0.05배(20배 느림, 전 구간 이동 600초)**로 낮췄습니다(5×·20× 비례). 주문마다 단계별 **정차(대기) 시간**을 주문 ID 기준으로 랜덤 배정해 `delivery.dwells`에 저장 — 최초 배송 업체 600~18,000초(10분~5시간) · 물류허브 7,200~43,200초(2~12시간) · 지역거점 3,600~14,400초(1~4시간), 국내 4단계 · 해외 5단계 · 백화점 3단계. 정차 중 차량 마커는 제자리에 멈춰 있고 상태 배지·타임라인에 `⏸️ OO 정차 대기 중 · 출발까지 OO시간 OO분 남음`이 배속에 맞춰 카운트다운되며, 0이 되면 다음 구간으로 출발합니다. 새로고침 후에도 유지됩니다.
+- **가상 브랜드 로고·무드(앞으로 생성되는 상품 이미지부터)**: `tools/detailgen/brand.py`가 가상 브랜드의 모노그램 · SVG 로고 엠블럼 · 한/영 워드마크 · 카테고리별 무드/스토리 · 팔레트를 결정적으로 만듭니다. `generate_details.py` 상세 설명 이미지(패션·뷰티/리빙·테크·식품 4개 템플릿)에는 `BRAND IDENTITY` 섹션(무드 그라데이션 배너 + SVG 엠블럼 + 한글/영문 워드마크 + 스토리 + 팔레트 스와치)이 자동 포함되고, `ai_weekly_update.py`의 신규/업그레이드 이미지 프롬프트·주간 LLM 프롬프트에도 가상 브랜드 팔레트·무드·패키징 워드마크/모노그램 로고 방향이 들어갑니다(실존 브랜드·상표 모방 금지). `--dry-run` 목 이미지에도 브랜드 배지를 그리고, 앱의 동적 상세 캔버스(`IS.renderDynamicDetail`)도 `IS.brandIdentityOf`로 로고 엠블럼 배지·영문 워드마크·브랜드 무드 밴드를 그립니다. 기존 159종 이미지는 재생성하지 않았습니다.
+- **`meta`**: `catalogVersion` → `v23` · `updatedBy` → `handoff-v23`(updatedAt 2026-12-23 유지). 서비스 워커 캐시 `is-cache-v23`.
+- **검증**: `tests/test_app.py` **956 checks passed / 0 failed**(Playwright 390×844 · 콘솔 error/warning 0 · 대형 회귀를 두 프로세스로 나눠 실행하는 `IS_TEST_SPLIT_PART=1→2` 옵션으로 확인한 합산 결과, 기본값은 한 번에 전체 실행) · `tests/test_catalog.py` **93 checks passed / 0 failed** · v23 스크린샷 `80-v23-compare-prices.png` · `81-v23-mall-price-match.png` · `82-v23-delivery-dwell.png`.
+
 ## 검증
 
 ```bash
-python3 work/imaginary-shopping/tests/test_app.py     # 기존 전체 회귀 1096 checks (Playwright)
-python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) 84 checks
+python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 956 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
+python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 93 checks
 python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
 
@@ -244,7 +252,9 @@ python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 �
 - v21 추가 검증: 풀폭 390×390 1:1 스와이프 갤러리(`scroll-snap-type x mandatory`) · `1/N` 카운터 실시간 갱신 · 좌우 버튼/도트 · 상품당 ≥2장(전 상품 159종 332개 갤러리 URL 720×720 로드) · AI 라이프스타일 12종/색상 7종×2색=14장/디테일 컷 147종 · 색상 스와치 선택→해당 슬라이드 이동·저장·재오픈 복원·장바구니 옵션명 반영 · 가격 블록(취소선 원가→할인% 판매가+최대할인가+우측 🎟️ 쿠폰 받기) · 적립/혜택/배송 표 · 리뷰 요약 카드 · 다른 구성 상품 골라 담기 캐러셀(하트·이동) · 평점 줄 클릭 리뷰 스크롤 · 기존 유지 요소 전부 유지
 - 서비스 워커 `is-cache-v21` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(75장)
 - v22 추가 검증: 전 상품 159종 `gallery` 2번째 슬라이드가 `assets/gallery/{id}_life.jpg`(불일치 0) · `_detail.jpg` 참조 0건 · `assets/gallery/` 173장(`_life.jpg` 159 + `_color_*.jpg` 14) · 전 상품 갤러리 332개 URL 720×720 로드 · p72·elec13·lux_food5·lux1 `2 / 2` 슬라이드 이동(390px 스크롤 · `scene`) · 럭셔리 상세 갤러리에서도 하우스 태그 표시 · SW `is-cache-v22` 갤러리 이미지 173장 캐시
-- 서비스 워커 `is-cache-v22` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(79장)
+- v22 추가 검증(요약): 전 상품 159종 `gallery` 2번째 슬라이드가 `assets/gallery/{id}_life.jpg`(불일치 0) · `_detail.jpg` 참조 0건 · `assets/gallery/` 173장 · 전 상품 갤러리 332개 URL 720×720 로드 · p72·elec13·lux_food5·lux1 `2 / 2` 슬라이드 이동 · SW `is-cache-v22` 갤러리 이미지 173장 캐시
+- v23 추가 검증: 상품 25종(일반·전자·단독·무료/유료배송·색상 보유 포함) · 몰 행 63개 · 결제창 63건에서 카드 ↔ 가격비교 몰별 행(판매가·최대할인가·배송비·최종 결제가) ↔ 몰 판매 페이지 상단·하단 결제 바 ↔ 결제창 금액이 1원 단위 일치(불일치 0) · 장바구니 6종 라인 금액 일치 · 쿠폰 발급 후 최대 조합(기본+중복+카드+몰 전용) == 최대할인가 84,000원 · 색상 선택 후 금액 불변 · 배송 추적 1x 주행 진행률 0.6초=0.001(기존 0.02의 0.05배) · 주문 60건 정차 시간 범위·결정적 랜덤 배정 · 정차 중 차량 정지·남은 시간 카운트다운·새로고침 유지·정차 종료 후 자동 출발 · 동적 상세 캔버스 브랜드 엠블럼/무드 밴드 픽셀 확인 · SW `is-cache-v23`(누적 361항목 · 사진 159 · 상세 159)
+- 서비스 워커 `is-cache-v23` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(82장)
 
 ## 참고
 

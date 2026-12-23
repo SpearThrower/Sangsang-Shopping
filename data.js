@@ -784,8 +784,8 @@
     "weekLabel": "2026년 12월 4주차",
     "updatedAt": "2026-12-23",
     "note": "기본 99 + 번개전자 30 = 129종 실사 카탈로그",
-    "catalogVersion": "v22",
-    "updatedBy": "handoff-v22",
+    "catalogVersion": "v23",
+    "updatedBy": "handoff-v23",
     "week": null
    },
    "luxuryHouses": {
