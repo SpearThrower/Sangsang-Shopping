@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v28 — Playwright(390×844) 전체 검증 + 스크린샷 102장.
+"""상상 쇼핑 모바일 웹앱(PWA) v29 — Playwright(390×844) 전체 검증 + 스크린샷 106장.
 
 검증 범위
   1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 6탭(쇼핑/🏛️ 백화점/🛒 장바구니/주문내역/월급·지갑/설정 · v26 지갑 탭이 오른쪽에서 두 번째)
@@ -124,7 +124,7 @@ v23 추가 검증 (가격 단일 진실 공급원 · 배송 추적 0.05배 속�
 v24 추가 검증 (설정 탭 · 다크 테마 · 앱 정보/약관 · 4개국어 자동 감지/전환)
  73) 하단 내비게이션 6탭(설정 추가) · 설정 탭에서 테마(라이트/다크/기기 설정 자동) 전환·localStorage 유지·새로고침 후 유지 ·
      다크 테마에서 주요 화면 대비/에러 0
- 74) 설정 탭 앱 정보(앱 이름·버전 v28·캐시 is-cache-v28·가상 플랫폼/결제/배송 안내) · 이용약관 · 개인정보처리방침 · 오픈소스/라이선스/문의 열람
+ 74) 설정 탭 앱 정보(앱 이름·버전 v29·캐시 is-cache-v29·가상 플랫폼/결제/배송 안내) · 이용약관 · 개인정보처리방침 · 오픈소스/라이선스/문의 열람
  75) 4개국어(ko·en·ja·es) 선택 즉시 화면 전환(새로고침 없음)·document.documentElement.lang 갱신 · 기기 언어 자동 감지(ja-JP→ja · en-US→en · es-ES→es · fr-FR→ko)
      · 서비스 워커 is-cache-v24 · v24 스크린샷 83~86
 
@@ -159,13 +159,21 @@ v27 추가 검증 (번개전자 삼성닷컴형 2열 테두리 카드 그리드)
      타 플랫폼(포털·쿠빵·초록장터·12번지·옷신사·알리바나·백화점) 카드 레이아웃 무영향 ·
      서비스 워커 is-cache-v27 · v27 스크린샷 96~98
 
-v28 추가 검증 (배송지 검색 단일화 · 배송 단계 건너뛰기 유료 · 차량 이동 속도 0.5배)
- 84) 배송지 검색 UI 완전 단일화 — Daum Postcode 외부 iframe/스크립트 0건 · 앱 테마(라이트/다크)에 녹아드는 단일 검색 입력창·결과 리스트 ·
-     도로명(봉천로 167·해운대로 620) · 지번/동(신림동 808-152·역삼동·목동) · 역명(강남역·광화문역·서울역) · 우편번호(08706·06912) 검색 ·
-     우편번호 배지 + 도로명 굵게 + 지역 보조 줄 · 선택 시 상세주소 입력란 + 미니 Leaflet 지도 핀 미리보기 · 4개국어 · 콘솔/페이지 에러 0
- 85) '다음 구간' 유료 기능 — 버튼 '다음 구간 · 500원 →' · 클릭 시 상상페이 500원 차감·거래내역 '배송 구간 건너뛰기' 기록 ·
-     잔액 부족 시 차단 + 월급·지갑 탭 안내 토스트 · 배송 완료 시 비활성(🏠 배송 완료) ·
-     차량 이동 속도 v23의 0.5배 추가 감속(MOVE_BASE_MS 600,000 → 1,200,000 · 전 구간 1,200초) · 서비스 워커 is-cache-v28 · v28 스크린샷 99~102
+v28 추가 검증 (차량 이동 속도 0.5배 — v29에서 배송지 UI·건너뛰기는 아래 v29로 대체)
+ 84) (v28) 단일 통합 주소 검색 UI → v29에서 [주소 찾기] Daum 우편번호 팝업 시트로 대체 · 500원 유료 건너뛰기 → v29 광고 시청으로 대체
+ 85) 차량 이동 속도 v23의 0.5배 추가 감속(MOVE_BASE_MS 600,000 → 1,200,000 · 전 구간 1,200초) · 서비스 워커 is-cache-v28 · v28 스크린샷 99~102
+
+v29 추가 검증 (이동 건너뛰기 → 보상형 광고 시청 전환 · 배송지 [주소 찾기] → Daum 우편번호 팝업 시트 · 주소 중복 토큰 제거)
+ 86) 배송 추적 '다음 구간' 보상형 광고 전환 — 버튼 '🎬 다음 구간 (광고) →' · 안내 '보상형 광고 시청 후 다음 구간으로 이동'(500원 문구 0) ·
+     클릭 시 즉시 이동 없이 보상형 광고 모달(data-kind="skip-leg", 5초 카운트다운) 오픈 · 중도 닫기/취소 시 구간 유지 ·
+     시청 완료 시 상상페이 잔액 0원 변동·거래내역 추가 없이 다음 구간 이동 + 토스트 '🎬 광고 시청 완료 · 다음 구간으로 이동했어요' ·
+     잔액 0원이어도 차단 없음 · 배송 완료 시 비활성(🏠 배송 완료) · 과거 delivery-skip 내역 표시 호환 · 4개국어 · 다크/라이트 · 콘솔/페이지 에러 0
+ 87) 배송지 등록/관리 모달 단순화 — 기본 화면은 읽기 전용 우편번호·도로명 주소 칸(또는 미등록 안내) + [주소 찾기] 버튼 하나 ·
+     검색 입력창·빠른 칩·상시 Daum iframe/스크립트 0(클릭 시 지연 로드) · 선택 후 상세주소 입력란 + 미니 Leaflet 지도 핀 + [이 배송지로 저장] ·
+     [주소 찾기] → 별도 Daum 우편번호 팝업 시트(닫기 ×, 다크 테마에서 헤더/프레임 다크 + Daum theme 옵션 전달) ·
+     oncomplete 즉시 도로명·우편번호·지번·시도·시군구 채움 + 시트 자동 닫힘 → Nominatim 좌표 변환(실패 시 시·군·구 대표좌표 폴백) ·
+     '서울특별시 종로구 종로구' 같은 연속 중복 토큰 제거 · 4개국어 · v29 스크린샷 103~106
+ 88) 서비스 워커 is-cache-v29 · i18n APP_VERSION v29/CACHE_VERSION is-cache-v29 · 콘솔/페이지 에러 0
 """
 import functools
 import http.server
@@ -245,6 +253,55 @@ def layer_closed(page, layer_id):
         f"!document.querySelector('#{layer_id}') || !document.querySelector('#{layer_id}').classList.contains('active')",
         timeout=4000,
     )
+
+
+MOCK_DAUM_SCRIPT = """
+(function () {
+  function Postcode(opts) {
+    window.__lastDaumOptions = opts || {};
+    this.embed = function (el) {
+      window.__daumEmbedded = true;
+      var t = (opts && opts.theme) || null;
+      var searchBg = t ? t.searchBgColor : '#ffffff';
+      var contentBg = t ? t.contentBgColor : '#f8fafc';
+      var text = t ? t.textColor : '#111827';
+      var queryText = t ? t.queryTextColor : '#111827';
+      var outline = t ? t.outlineColor : '#d1d5db';
+      var postcodeColor = t ? t.postcodeTextColor : '#be123c';
+      var emphColor = t ? t.emphTextColor : '#2563eb';
+      el.innerHTML = '<div data-testid="mock-daum-embed" data-theme="' + (t ? 'dark' : 'light') + '" style="padding:14px;font-family:inherit;">' +
+        '<div style="background:' + searchBg + ';border:1.5px solid ' + outline + ';border-radius:12px;padding:11px 12px;color:' + queryText + ';font-size:12px;font-weight:700;">도로명·지번·건물명으로 검색 (Mock Daum Postcode)</div>' +
+        '<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:' + contentBg + ';color:' + text + ';font-size:11px;line-height:1.6;">' +
+        '<div style="font-weight:800;margin-bottom:3px;">' + (t ? 'Daum theme 옵션 · 다크 모드 적용' : '라이트 모드 · theme 옵션 없음') + '</div>' +
+        '<div>우편번호 <b style="color:' + postcodeColor + ';">03154</b> · 도로명 <b style="color:' + emphColor + ';">종로</b> · 100건 결과</div>' +
+        '</div></div>';
+    };
+    this.open = function () {};
+  }
+  window.daum = window.daum || {};
+  window.daum.Postcode = Postcode;
+})();
+"""
+
+
+def mock_daum(ctx):
+    """v29: Daum Postcode 스크립트를 mock으로 대체 — 지연 로드·theme 옵션·embed·oncomplete 흐름을 결정적으로 검증."""
+    ctx.route('**/postcode.v2.js', lambda route: route.fulfill(status=200, content_type='application/javascript', body=MOCK_DAUM_SCRIPT))
+
+
+def complete_daum(page, data):
+    """v29: [주소 찾기] → Daum 우편번호 시트(mock) → oncomplete 호출."""
+    page.wait_for_selector('#daum-layer.active [data-testid="daum-sheet"]', timeout=4000)
+    page.wait_for_timeout(150)
+    page.evaluate("(d) => { const o = window.__lastDaumOptions; if (!o || !o.oncomplete) throw new Error('no daum oncomplete'); o.oncomplete(d); }", data)
+
+
+def skip_leg_via_ad(page, timeout=9000):
+    """v29: '다음 구간 (광고)' 클릭 → 보상형 광고 모달 오픈 → 5초 시청 완료(모달 자동 닫힘) 대기."""
+    page.click('[data-testid="track-next-btn"]')
+    page.wait_for_selector('#reward-layer.active [data-testid="reward-player-modal"][data-kind="skip-leg"]', timeout=4000)
+    page.wait_for_function("() => !document.querySelector('#reward-layer').classList.contains('active')", timeout=timeout)
+    page.wait_for_timeout(150)
 
 
 def open_platform(page, pid):
@@ -1583,9 +1640,8 @@ def main():
             for _ in range(5):
                 if page.get_attribute('[data-testid="delivery-marker"]', 'data-leg') == '2':
                     break
-                page.click('[data-testid="track-next-btn"]')
-                page.wait_for_timeout(190)
-            check(page.get_attribute('[data-testid="delivery-marker"]', 'data-leg') == '2', '다음 구간 버튼으로 3번째 구간 진입')
+                skip_leg_via_ad(page)
+            check(page.get_attribute('[data-testid="delivery-marker"]', 'data-leg') == '2', 'v29: 다음 구간 (광고) 시청 완료로 3번째 구간 진입')
             pos1 = (page.get_attribute('[data-testid="delivery-marker"]', 'data-lat'), page.get_attribute('[data-testid="delivery-marker"]', 'data-lon'))
             page.wait_for_timeout(430)
             pos2 = (page.get_attribute('[data-testid="delivery-marker"]', 'data-lat'), page.get_attribute('[data-testid="delivery-marker"]', 'data-lon'))
@@ -1597,8 +1653,7 @@ def main():
             for _ in range(6):
                 if '도착 완료' in page.inner_text('[data-testid="track-leg-label"]'):
                     break
-                page.click('[data-testid="track-next-btn"]')
-                page.wait_for_timeout(200)
+                skip_leg_via_ad(page)
             check('도착 완료' in page.inner_text('[data-testid="track-leg-label"]') and page.inner_text('[data-testid="track-progress-pct"]') == '100%', '국내 배송 최종 도착 100%')
             page.click('.track-header [data-action="close-track"]')
             layer_closed(page, 'track-layer')
@@ -1658,8 +1713,7 @@ def main():
             for _ in range(4):
                 if page.get_attribute('[data-testid="delivery-marker"]', 'data-mode') == 'plane':
                     break
-                page.click('[data-testid="track-next-btn"]')
-                page.wait_for_timeout(200)
+                skip_leg_via_ad(page)
             check(page.get_attribute('[data-testid="delivery-marker"]', 'data-mode') == 'plane' and page.inner_text('[data-testid="track-mode-icon"]').strip() == '✈️', '출발 공항 출발 → 마커 비행기(✈️) 전환')
             check('비행 중' in page.inner_text('[data-testid="track-leg-label"]'), '항공 구간 안내 문구')
             # v23: 1x 이동 속도가 기존의 0.05배로 느려져 5x로 전환한 뒤 비행 구간 진행 확인
@@ -4719,9 +4773,9 @@ def main():
 
         info = v24_page.inner_text('[data-testid="settings-app-info"]')
         notice = v24_page.inner_text('[data-testid="settings-about-notice"]')
-        check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v28' in info and 'is-cache-v28' in info
+        check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v29' in info and 'is-cache-v29' in info
               and '100% 가상' in info and '가상 플랫폼' in info and 'localStorage' in info,
-              f'v24/v28: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v28·캐시 is-cache-v28·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
+              f'v24/v29: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v29·캐시 is-cache-v29·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
         check('실제 금전 결제' in notice and '가상' in notice and '배송' in notice and '상상페이' in notice, 'v24: 앱 정보 — 실제 금전 결제·배송 없음 가상 시뮬레이션 안내(가상 플랫폼·결제·배송)')
         v24_page.click('[data-testid="settings-toggle-terms"]'); v24_page.wait_for_timeout(260)
         terms = v24_page.inner_text('[data-testid="settings-terms-body"]')
@@ -4943,6 +4997,7 @@ def main():
         # ------------------------------------------------------------
         print('\n[16g] v25: 고정 가상 배송지 제거 · 첫 실행 배송지 등록 · 실제 주소 검색/좌표 · 주변 물류센터 실도로 경로')
         v25_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        mock_daum(v25_ctx)
         v25_errors = []
         v25_page = v25_ctx.new_page()
 
@@ -4966,8 +5021,8 @@ def main():
         v25_title = v25_page.inner_text('[data-testid="address-title"]')
         v25_privacy = v25_page.inner_text('[data-testid="address-privacy"]')
         check(v25_title == '배송지 등록' and 'localStorage' in v25_privacy and '외부 서버 계정' in v25_privacy
-              and 'Nominatim' in v25_privacy and 'Daum' not in v25_privacy,
-              f'v25/v28: 배송지 등록 모달 제목·프라이버시 고지(localStorage만 저장·검색 시 Nominatim, 외부 우편번호 위젯 없음): {v25_title!r}')
+              and 'Nominatim' in v25_privacy and 'Daum' in v25_privacy,
+              f'v25/v29: 배송지 등록 모달 제목·프라이버시 고지(localStorage만 저장·주소 찾기 Daum 우편번호·좌표 확인 Nominatim): {v25_title!r}')
         v25_meta = v25_page.evaluate("""async () => {
             const dv = await (await fetch('delivery.js')).text();
             const ap = await (await fetch('app.js')).text();
@@ -4997,36 +5052,38 @@ def main():
               and '배송지를 먼저 등록' in v25_page.inner_text('[data-testid="address-required-note"]'),
               'v25: 배송지 없이 결제 진입 → 결제창 대신 배송지 등록 필수 모달(required) · 결제창 열림 차단')
 
-        # v28: 외부 우편번호 위젯(Daum Postcode) 완전 제거 — 단일 통합 검색 입력창만 존재
+        # v29: 모달 기본 화면은 읽기 전용 주소 칸 + [주소 찾기] 버튼 하나 — 검색 입력창·빠른 칩·상시 Daum iframe/스크립트 0
         v25_unified = v25_page.evaluate("""() => ({
             iframes: document.querySelectorAll('#addr-layer iframe').length,
             daumScript: !!document.querySelector('script[src*="postcode"], script[src*="daum"]'),
             daumGlobal: typeof window.daum !== 'undefined',
-            daumBox: !!document.querySelector('#daum-postcode-container'),
-            oldInput: !!document.querySelector('[data-testid="address-nominatim-input"]'),
-            searchInput: !!document.querySelector('[data-testid="address-search-input"]'),
-            searchBtn: !!document.querySelector('[data-testid="address-search-submit"]'),
-            quick: document.querySelectorAll('[data-testid="address-quick-chip"]').length
+            oldInput: !!document.querySelector('[data-testid="address-search-input"]'),
+            oldSubmit: !!document.querySelector('[data-testid="address-search-submit"]'),
+            quick: document.querySelectorAll('[data-testid="address-quick-chip"]').length,
+            findBtn: !!document.querySelector('[data-testid="address-find-btn"]'),
+            findText: (document.querySelector('[data-testid="address-find-btn"]') || {innerText: ''}).innerText.trim(),
+            emptyMsg: !!document.querySelector('[data-testid="address-empty"]'),
+            saveDisabled: document.querySelector('[data-testid="address-save-btn"]').disabled
         })""")
-        check(v25_unified['iframes'] == 0 and not v25_unified['daumScript'] and not v25_unified['daumGlobal'] and not v25_unified['daumBox']
-              and not v25_unified['oldInput'] and v25_unified['searchInput'] and v25_unified['searchBtn'] and v25_unified['quick'] >= 5,
-              f"v25/v28: 배송지 검색 UI 단일화 — 외부 iframe/스크립트/위젯 0 · 통합 검색 입력창·검색 버튼·빠른 검색 칩 {v25_unified['quick']}개: {v25_unified}")
+        check(v25_unified['iframes'] == 0 and not v25_unified['daumScript'] and not v25_unified['daumGlobal']
+              and not v25_unified['oldInput'] and not v25_unified['oldSubmit'] and v25_unified['quick'] == 0
+              and v25_unified['findBtn'] and '주소 찾기' in v25_unified['findText'] and v25_unified['emptyMsg'] and v25_unified['saveDisabled'],
+              f"v25/v29: 배송지 모달 단순화 — 검색 입력창·빠른 칩·상시 Daum iframe/스크립트 0 · [주소 찾기] 버튼 하나·미등록 안내·저장 비활성: {v25_unified}")
 
-        # 단일 통합 검색: 도로명 검색 → 후보 선택 → 상세주소 입력 → 좌표 확인 → 저장 (부산 해운대구)
-        v25_page.fill('[data-testid="address-search-input"]', '부산 해운대구 해운대로 620')
-        v25_page.click('[data-testid="address-search-submit"]')
-        v25_page.wait_for_selector('[data-testid="address-candidate"]', timeout=10000)
-        v25_cand_count = v25_page.locator('[data-testid="address-candidate"]').count()
-        v25_cand_text = v25_page.locator('[data-testid="address-candidate"]').first.inner_text().replace('\n', ' | ')
-        check(v25_cand_count >= 1 and '해운대구' in v25_cand_text and '해운대로 620' in v25_cand_text,
-              f'v25: 도로명 검색(부산 해운대구 해운대로 620) → 후보 {v25_cand_count}건: {v25_cand_text[:90]}')
-        v25_page.locator('[data-testid="address-candidate"]').first.click(); v25_page.wait_for_timeout(420)
-        v25_sel_road = v25_page.inner_text('[data-testid="address-selected-road"]')
+        # v29: [주소 찾기] → Daum 우편번호 팝업 시트(mock) → oncomplete → 좌표 확인 → 상세주소 → 저장 (부산 해운대구)
+        v25_page.click('[data-testid="address-find-btn"]')
+        complete_daum(v25_page, {'zonecode': '48058', 'roadAddress': '부산광역시 해운대구 해운대로 620', 'jibunAddress': '부산광역시 해운대구 우동 1408-1', 'sido': '부산광역시', 'sigungu': '해운대구'})
+        v25_page.wait_for_timeout(300)
+        check(v25_page.locator('#daum-layer.active').count() == 0 and v25_page.locator('#addr-layer.active [data-testid="address-modal"]').count() == 1,
+              'v29: Daum 우편번호 oncomplete → 시트 자동 닫힘 · 배송지 모달 폼 반영')
+        v25_page.wait_for_function("() => { const e = document.querySelector('[data-testid=\"address-geocode-status\"]'); return e && e.dataset.status === 'ok'; }", timeout=15000)
+        v25_page.wait_for_timeout(260)
+        v25_sel_road = v25_page.input_value('[data-testid="address-selected-road"]')
         v25_geo_status = v25_page.get_attribute('[data-testid="address-geocode-status"]', 'data-status')
         v25_geo_text = v25_page.inner_text('[data-testid="address-geocode-status"]')
-        v25_zone = v25_page.inner_text('[data-testid="address-selected-zone"]') if v25_page.locator('[data-testid="address-selected-zone"]').count() else ''
-        check('부산광역시 해운대구 해운대로 620' == v25_sel_road and v25_geo_status == 'ok' and '35.16298, 129.15844' in v25_geo_text and '48904' in v25_zone,
-              f'v25: 후보 선택 → 도로명·우편번호·정확한 좌표 확인: {v25_sel_road} / {v25_zone} / {v25_geo_text}')
+        v25_zone = v25_page.input_value('[data-testid="address-selected-zone"]') if v25_page.locator('[data-testid="address-selected-zone"]').count() else ''
+        check('부산광역시 해운대구 해운대로 620' == v25_sel_road and v25_geo_status == 'ok' and '35.16298, 129.15844' in v25_geo_text and '48058' in v25_zone,
+              f'v25/v29: Daum 주소 선택 → 도로명·우편번호·Nominatim 좌표 확인: {v25_sel_road} / {v25_zone} / {v25_geo_text}')
         v25_page.fill('[data-testid="address-detail-input"]', '101동 1203호'); v25_page.wait_for_timeout(260)
         check(v25_page.locator('#addr-preview-map.leaflet-container').count() == 1
               and v25_page.locator('#addr-preview-map .leaflet-marker-icon').count() == 1
@@ -5041,12 +5098,12 @@ def main():
         check(v25_page.locator('#addr-layer.active').count() == 0 and v25_page.locator('#pay-layer.active [data-testid="pay-sheet"]').count() == 1,
               'v25: 배송지 저장 → 자동으로 상품 결제창 재개')
         check(set(['zonecode', 'roadAddress', 'jibunAddress', 'detailAddress', 'sido', 'sigungu', 'lat', 'lng', 'updatedAt']).issubset(set(v25_busan.keys()))
-              and v25_busan['zonecode'] == '48904' and v25_busan['roadAddress'] == '부산광역시 해운대구 해운대로 620'
+              and v25_busan['zonecode'] == '48058' and v25_busan['roadAddress'] == '부산광역시 해운대구 해운대로 620'
               and v25_busan['detailAddress'] == '101동 1203호' and v25_busan['sido'] == '부산광역시' and v25_busan['sigungu'] == '해운대구'
               and abs(v25_busan['lat'] - 35.16298) < 0.001 and abs(v25_busan['lng'] - 129.15844) < 0.001 and v25_busan['updatedAt'] > 0,
               f'v25: localStorage shippingAddress 스키마 저장: {{zonecode:{v25_busan["zonecode"]}, road:{v25_busan["roadAddress"]}, detail:{v25_busan["detailAddress"]}, sido:{v25_busan["sido"]}, sigungu:{v25_busan["sigungu"]}, lat:{v25_busan["lat"]}, lng:{v25_busan["lng"]}}}')
         v25_pay_addr = v25_page.inner_text('[data-testid="pay-address"]').replace('\n', ' | ')
-        check('부산광역시 해운대구 해운대로 620' in v25_pay_addr and '101동 1203호' in v25_pay_addr and '48904' in v25_pay_addr,
+        check('부산광역시 해운대구 해운대로 620' in v25_pay_addr and '101동 1203호' in v25_pay_addr and '48058' in v25_pay_addr,
               f'v25: 결제창에 입력 배송지(도로명+상세주소+우편번호) 표시: {v25_pay_addr[:110]}')
 
         # 새로고침 후 배송지 유지 · 첫 실행 모달 다시 안 뜸 · 설정 탭 배송지 관리에서 확인
@@ -5127,14 +5184,14 @@ def main():
         v25_page.click('[data-testid="settings-address-edit-btn"]')
         v25_page.wait_for_selector('#addr-layer.active [data-testid="address-modal"]', timeout=4000); v25_page.wait_for_timeout(240)
         check(v25_page.get_attribute('[data-testid="address-modal"]', 'data-mode') == 'edit' and v25_page.inner_text('[data-testid="address-title"]') == '배송지 관리'
-              and '부산광역시 해운대구 해운대로 620' == v25_page.inner_text('[data-testid="address-selected-road"]'),
+              and '부산광역시 해운대구 해운대로 620' == v25_page.input_value('[data-testid="address-selected-road"]'),
               'v25: 설정 탭 배송지 변경 모달(edit) — 현재 저장 주소 프리필')
-        v25_page.fill('[data-testid="address-search-input"]', '강원 강릉시 경강로 2050')
-        v25_page.click('[data-testid="address-search-submit"]')
-        v25_page.wait_for_selector('[data-testid="address-candidate"]', timeout=10000)
-        gang_cand = v25_page.locator('[data-testid="address-candidate"]').first.inner_text().replace('\n', ' | ')
-        v25_page.locator('[data-testid="address-candidate"]').first.click(); v25_page.wait_for_timeout(360)
-        gang_sel = v25_page.inner_text('[data-testid="address-selected-road"]')
+        v25_page.click('[data-testid="address-find-btn"]')
+        complete_daum(v25_page, {'zonecode': '25538', 'roadAddress': '강원특별자치도 강릉시 경강로 2050', 'jibunAddress': '강원특별자치도 강릉시 교동 1-1', 'sido': '강원특별자치도', 'sigungu': '강릉시'})
+        v25_page.wait_for_function("() => { const e = document.querySelector('[data-testid=\"address-geocode-status\"]'); return e && e.dataset.status === 'ok'; }", timeout=15000)
+        v25_page.wait_for_timeout(260)
+        gang_cand = v25_page.input_value('[data-testid="address-selected-road"]')
+        gang_sel = v25_page.input_value('[data-testid="address-selected-road"]')
         v25_page.fill('[data-testid="address-detail-input"]', '2층'); v25_page.wait_for_timeout(120)
         v25_page.click('[data-testid="address-save-btn"]'); v25_page.wait_for_timeout(560)
         v25_gang = read_saved(v25_page)['shippingAddress']
@@ -5199,14 +5256,14 @@ def main():
                     privacy: document.querySelector('[data-testid="address-privacy"]').innerText,
                     bodyOverflow: b.scrollWidth - b.clientWidth, modalW: Math.round(m.getBoundingClientRect().width),
                     bg: getComputedStyle(m).backgroundColor,
-                    btn: document.querySelector('[data-testid="address-search-submit"]').innerText.trim(),
-                    ph: document.querySelector('[data-testid="address-search-input"]').getAttribute('placeholder'),
+                    btn: document.querySelector('[data-testid="address-find-btn"]').innerText.trim(),
+                    empty: !!document.querySelector('[data-testid="address-empty"]'),
                     save: document.querySelector('[data-testid="address-save-btn"]').innerText.trim()};
         }""")
-        check(en_modal['title'] == 'Manage delivery address' and 'localStorage' in en_modal['privacy'] and 'Nominatim' in en_modal['privacy']
+        check(en_modal['title'] == 'Manage delivery address' and 'localStorage' in en_modal['privacy'] and 'Nominatim' in en_modal['privacy'] and 'Daum' in en_modal['privacy']
               and en_modal['bodyOverflow'] <= 1 and en_modal['modalW'] <= 390 and en_modal['bg'] == 'rgb(19, 25, 35)'
-              and en_modal['btn'] == 'Search' and 'Save' in en_modal['save'] and 'Daum' not in en_modal['privacy'],
-              f"v25 EN+다크: 주소 수정 모달 English 전환·다크 배경 {en_modal['bg']}·가로 넘침 0({en_modal['bodyOverflow']}px)·버튼 {en_modal['btn']!r}/{en_modal['save']!r}")
+              and 'Find address' in en_modal['btn'] and 'Save' in en_modal['save'],
+              f"v25/v29 EN+다크: 주소 수정 모달 English 전환·다크 배경 {en_modal['bg']}·가로 넘침 0({en_modal['bodyOverflow']}px)·버튼 {en_modal['btn']!r}/{en_modal['save']!r}")
         v25_page.click('[data-testid="address-close-btn"]'); layer_closed(v25_page, 'addr-layer'); v25_page.wait_for_timeout(220)
         v25_page.click('[data-testid="lang-option-ja"]'); v25_page.wait_for_timeout(420)
         ja_addr_card = v25_page.inner_text('[data-testid="settings-address-card"]').replace('\n', ' | ')
@@ -5216,10 +5273,10 @@ def main():
             const b = document.querySelector('.addr-body');
             return {title: document.querySelector('[data-testid="address-title"]').innerText.trim(),
                     overflow: b.scrollWidth - b.clientWidth,
-                    btn: document.querySelector('[data-testid="address-search-submit"]').innerText.trim()};
+                    btn: document.querySelector('[data-testid="address-find-btn"]').innerText.trim()};
         }""")
-        check('お届け先' in ja_addr_card and ja_modal['title'] == 'お届け先の管理' and ja_modal['overflow'] <= 1 and ja_modal['btn'] == '検索',
-              f"v25 JA: 주소 관리 카드·모달 日本語 전환·가로 넘침 0({ja_modal['overflow']}px): {ja_modal['title']!r} / {ja_modal['btn']!r}")
+        check('お届け先' in ja_addr_card and ja_modal['title'] == 'お届け先の管理' and ja_modal['overflow'] <= 1 and '住所を探す' in ja_modal['btn'],
+              f"v25/v29 JA: 주소 관리 카드·모달 日本語 전환·가로 넘침 0({ja_modal['overflow']}px): {ja_modal['title']!r} / {ja_modal['btn']!r}")
         v25_page.click('[data-testid="address-close-btn"]'); layer_closed(v25_page, 'addr-layer'); v25_page.wait_for_timeout(200)
         check(not v25_errors, f'v25 전용 페이지 콘솔/페이지 에러 0건: {v25_errors[:3]}')
         v25_ctx.close()
@@ -5480,8 +5537,8 @@ def main():
         v27_page.wait_for_selector('#job-layer.active [data-testid="job-modal"]', timeout=5000)
         v27_page.click('[data-job-id="newbie"]'); v27_page.wait_for_timeout(100)
         v27_page.click('[data-testid="confirm-job-btn"]'); v27_page.wait_for_timeout(420)
-        check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v28' && IS_I18N.CACHE_VERSION === 'is-cache-v28'"),
-              f"v28: i18n.js APP_VERSION·CACHE_VERSION 동기화: {v27_page.evaluate('() => [IS_I18N.APP_VERSION, IS_I18N.CACHE_VERSION]')}")
+        check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v29' && IS_I18N.CACHE_VERSION === 'is-cache-v29'"),
+              f"v29: i18n.js APP_VERSION·CACHE_VERSION 동기화: {v27_page.evaluate('() => [IS_I18N.APP_VERSION, IS_I18N.CACHE_VERSION]')}")
 
         # 4개국어(ko/en/ja/es) 번개전자 문구 — 키 존재·번역·보간 확인
         v27_i18n = v27_page.evaluate("""() => {
@@ -5921,276 +5978,397 @@ def main():
         v27_ctx.close()
 
         # ------------------------------------------------------------
-        print('\n[16j] v28: 배송지 단일 통합 주소 검색(외부 우편번호 위젯 제거) · 다음 구간 유료화(500원) · 차량 이동 속도 0.5배')
-        v28_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
-        v28_err = []
-        v28_page = v28_ctx.new_page()
-        v28_page.on('pageerror', lambda e: v28_err.append(f'pageerror: {e}'))
-        v28_page.on('console', lambda m: v28_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
-        v28_page.goto(base_url, wait_until='load')
-        v28_page.wait_for_selector('#job-layer.active [data-testid="job-modal"]', timeout=5000)
-        v28_page.click('[data-job-id="newbie"]'); v28_page.wait_for_timeout(110)
-        v28_page.click('[data-testid="confirm-job-btn"]'); v28_page.wait_for_timeout(560)
-        check(v28_page.locator('#addr-layer.active [data-testid="address-modal"]').count() == 1
-              and v28_page.get_attribute('[data-testid="address-modal"]', 'data-mode') == 'onboarding',
-              'v28: 첫 실행 배송지 등록 모달 — 단일 통합 검색 온보딩')
+        print('\n[16j] v29: 배송 이동 건너뛰기 → 보상형 광고 시청 전환 · 배송지 [주소 찾기] → Daum 우편번호 팝업 시트 · 주소 중복 토큰 제거')
+        v29_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        mock_daum(v29_ctx)
+        v29_err = []
+        v29_page = v29_ctx.new_page()
+        v29_page.on('pageerror', lambda e: v29_err.append(f'pageerror: {e}'))
+        v29_page.on('console', lambda m: v29_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+        v29_page.goto(base_url, wait_until='load')
+        v29_page.wait_for_selector('#job-layer.active [data-testid="job-modal"]', timeout=5000)
+        v29_page.click('[data-job-id="newbie"]'); v29_page.wait_for_timeout(110)
+        v29_page.click('[data-testid="confirm-job-btn"]'); v29_page.wait_for_timeout(560)
+        check(v29_page.locator('#addr-layer.active [data-testid="address-modal"]').count() == 1
+              and v29_page.get_attribute('[data-testid="address-modal"]', 'data-mode') == 'onboarding',
+              'v29: 첫 실행 배송지 등록 모달 — 단순 [주소 찾기] 버튼 온보딩')
 
-        # 1) 소스에 Daum Postcode 외부 스크립트/iframe 흔적 0
-        v28_src = v28_page.evaluate("""async () => {
+        # 1) 소스: Daum 스크립트 지연 로드 · 다크 theme 옵션 · 중복 토큰 제거 · 기존 검색 UI 제거 · sw is-cache-v29
+        v29_src = v29_page.evaluate("""async () => {
             const ap = await (await fetch('app.js')).text();
             const ih = await (await fetch('i18n.js')).text();
             const sw = await (await fetch('sw.js')).text();
-            const html = await (await fetch('index.html')).text();
-            const all = ap + '\\n' + ih + '\\n' + sw + '\\n' + html;
-            return {daum: /daum|kakao.*postcode|postcode\\.v2\\.js|postcode\\.embed/i.test(all),
-                    container: /daum-postcode-container/.test(all),
-                    hasNominatim: /nominatim\\.openstreetmap\\.org\\/search/.test(ap),
-                    hasQuick: /ADDRESS_QUICK_QUERIES/.test(ap)};
+            return {hasDaumUrl: /t1\\.daumcdn\\.net\\/mapjsapi\\/bundle\\/postcode\\/prod\\/postcode\\.v2\\.js/.test(ap),
+                    onDemand: /function ensureDaumPostcode/.test(ap) && /function openDaumSearch/.test(ap) && /function handleDaumComplete/.test(ap),
+                    hasTheme: /bgColor: '#141b29'/.test(ap) && /searchBgColor: '#0b0e14'/.test(ap) && /contentBgColor: '#141b29'/.test(ap) && /pageBgColor: '#0b0e14'/.test(ap) && /postcodeTextColor: '#ff6b81'/.test(ap) && /emphTextColor: '#38bdf8'/.test(ap) && /outlineColor: '#283244'/.test(ap),
+                    oldSearch: /searchAddressUnified|address-search-input|address-quick-chip|ADDRESS_QUICK_QUERIES/.test(ap) || /address\\.searchPlaceholder/.test(ih),
+                    dedupe: /dedupeAddressTokens/.test(ap),
+                    hasCache: /const CACHE_NAME = 'is-cache-v29'/.test(sw),
+                    appVersion: /const APP_VERSION = 'v29'/.test(ih) && /const CACHE_VERSION = 'is-cache-v29'/.test(ih)};
         }""")
-        check(not v28_src['daum'] and not v28_src['container'] and v28_src['hasNominatim'] and v28_src['hasQuick'],
-              f"v28: 외부 Daum Postcode iframe/스크립트·컨테이너 완전 제거(소스 grep 0) · Nominatim 검색·로컬 인덱스 구현: {v28_src}")
+        check(v29_src['hasDaumUrl'] and v29_src['onDemand'] and v29_src['hasTheme'] and not v29_src['oldSearch']
+              and v29_src['dedupe'] and v29_src['hasCache'] and v29_src['appVersion'],
+              f"v29: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v29/i18n v29: {v29_src}")
 
-        # 2) 다크 모드 통합 검색 화면 — 흰색 외부 박스 없이 앱 테마에 맞춘 검색 입력창 + 빠른 검색 (스크린샷 99)
-        v28_page.click('[data-testid="address-skip-btn"]'); layer_closed(v28_page, 'addr-layer'); v28_page.wait_for_timeout(260)
-        v28_page.click('[data-testid="nav-settings"]'); v28_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v28_page.wait_for_timeout(280)
-        v28_page.click('[data-testid="theme-option-dark"]'); v28_page.wait_for_timeout(300)
-        v28_page.click('[data-testid="settings-address-edit-btn"]')
-        v28_page.wait_for_selector('#addr-layer.active [data-testid="address-modal"]', timeout=4000); v28_page.wait_for_timeout(320)
-        v28_theme = v28_page.evaluate("""() => {
+        # 2) 주소 중복 토큰 제거 헬퍼 — '서울특별시 종로구 종로구' → '서울특별시 종로구'
+        v29_dedupe = v29_page.evaluate("""() => {
+            const H = IS.addressHelpers;
+            const cand = H.nominatimToCandidate({lat: '37.5735', lon: '126.979', type: 'administrative', name: '종로구', address: {borough: '종로구', city: '서울특별시'}}, '종로구', {mode: 'geocode'});
+            const cand2 = H.nominatimToCandidate({lat: '37.5735', lon: '126.979', type: 'administrative', name: '종로구', address: {borough: '종로구', city: '서울특별시'}}, '종로구', {mode: 'geocode'});
+            return {d1: H.dedupeAddressTokens(['서울특별시 종로구', '종로구']),
+                    d2: H.dedupeAddressTokens('서울특별시 종로구 종로구 종로 1'),
+                    d3: H.dedupeAddressTokens(['서울특별시', '종로구', '종로구', '삼청동']),
+                    candRoad: cand ? cand.roadAddress : '', candSigungu: cand ? cand.sigungu : '',
+                    url: H.DAUM_POSTCODE_SCRIPT_URL};
+        }""")
+        check(v29_dedupe['d1'] == '서울특별시 종로구' and v29_dedupe['d2'] == '서울특별시 종로구 종로 1' and v29_dedupe['d3'] == '서울특별시 종로구 삼청동'
+              and v29_dedupe['candRoad'] == '서울특별시 종로구' and v29_dedupe['candSigungu'] == '종로구'
+              and v29_dedupe['url'] == 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js',
+              f"v29: 주소 토큰 연속 중복 제거 — '서울특별시 종로구 종로구' → '{v29_dedupe['d1']}' · Nominatim 포매팅 '{v29_dedupe['candRoad']}' · Daum 스크립트 URL")
+
+        # 3) 모달 기본 화면 — 검색 입력창/빠른 칩/상시 Daum iframe 0 · [주소 찾기] 버튼 하나 · 미등록 안내 · 저장 비활성
+        v29_default = v29_page.evaluate("""() => ({
+            iframes: document.querySelectorAll('#addr-layer iframe').length,
+            searchInput: !!document.querySelector('[data-testid="address-search-input"]'),
+            quick: document.querySelectorAll('[data-testid="address-quick-chip"]').length,
+            daumScript: !!document.querySelector('#daum-postcode-script'),
+            daumGlobal: typeof window.daum !== 'undefined',
+            findBtn: document.querySelectorAll('[data-testid="address-find-btn"]').length,
+            findText: document.querySelector('[data-testid="address-find-btn"]').innerText.trim(),
+            empty: (document.querySelector('[data-testid="address-empty"]') || {innerText: ''}).innerText.trim(),
+            saveDisabled: document.querySelector('[data-testid="address-save-btn"]').disabled
+        })""")
+        check(v29_default['iframes'] == 0 and not v29_default['searchInput'] and v29_default['quick'] == 0
+              and not v29_default['daumScript'] and not v29_default['daumGlobal']
+              and v29_default['findBtn'] == 1 and '주소 찾기' in v29_default['findText']
+              and '아직 선택한 주소가 없어요' in v29_default['empty'] and v29_default['saveDisabled'],
+              f"v29: 배송지 모달 기본 화면 단순화 — [주소 찾기] 버튼 1개·검색창/칩/상시 iframe 0·미등록 안내·저장 비활성: {v29_default}")
+
+        # 4) 다크 모드 + 단일 [주소 찾기] 버튼 화면 (스크린샷 105)
+        v29_page.click('[data-testid="address-skip-btn"]'); layer_closed(v29_page, 'addr-layer'); v29_page.wait_for_timeout(240)
+        v29_page.click('[data-testid="nav-settings"]'); v29_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v29_page.wait_for_timeout(280)
+        v29_page.click('[data-testid="theme-option-dark"]'); v29_page.wait_for_timeout(300)
+        v29_page.click('[data-testid="settings-address-edit-btn"]')
+        v29_page.wait_for_selector('#addr-layer.active [data-testid="address-modal"]', timeout=4000); v29_page.wait_for_timeout(320)
+        v29_dark = v29_page.evaluate("""() => {
             const modal = document.querySelector('.addr-modal');
-            const input = document.querySelector('[data-testid="address-search-input"]');
-            const submit = document.querySelector('[data-testid="address-search-submit"]');
-            const quick = document.querySelector('[data-testid="address-quick-chip"]');
-            const sec = document.querySelector('.addr-search-section');
-            const r = input.getBoundingClientRect();
-            return {theme: document.documentElement.dataset.theme, iframes: document.querySelectorAll('#addr-layer iframe').length,
-                    modalBg: getComputedStyle(modal).backgroundColor, sectionBg: getComputedStyle(sec).backgroundColor,
-                    inputBg: getComputedStyle(input).backgroundColor, inputColor: getComputedStyle(input).color,
-                    submitBg: getComputedStyle(submit).backgroundImage, quickBg: getComputedStyle(quick).backgroundColor,
-                    inputW: Math.round(r.width), inputH: Math.round(r.height),
-                    overflow: document.querySelector('.addr-body').scrollWidth - document.querySelector('.addr-body').clientWidth,
-                    placeholder: input.getAttribute('placeholder'), quickCount: document.querySelectorAll('[data-testid="address-quick-chip"]').length};
+            const fields = document.querySelector('.addr-address-fields');
+            const btn = document.querySelector('[data-testid="address-find-btn"]');
+            const body = document.querySelector('.addr-body');
+            return {theme: document.documentElement.dataset.theme, modalBg: getComputedStyle(modal).backgroundColor,
+                    fieldsBg: getComputedStyle(fields).backgroundColor, btnBg: getComputedStyle(btn).backgroundImage,
+                    btnColor: getComputedStyle(btn).color, btnH: Math.round(btn.getBoundingClientRect().height),
+                    overflow: body.scrollWidth - body.clientWidth,
+                    findText: btn.innerText.trim(), iframes: document.querySelectorAll('#addr-layer iframe').length,
+                    readonly: document.querySelectorAll('.addr-readonly').length,
+                    saveText: document.querySelector('[data-testid="address-save-btn"]').innerText.trim()};
         }""")
-        check(v28_theme['theme'] == 'dark' and v28_theme['iframes'] == 0 and v28_theme['modalBg'] == 'rgb(19, 25, 35)'
-              and v28_theme['sectionBg'] == 'rgb(21, 26, 36)' and v28_theme['inputBg'] == 'rgb(26, 33, 48)'
-              and v28_theme['quickBg'] == 'rgb(26, 33, 48)' and 'gradient' in v28_theme['submitBg']
-              and v28_theme['quickCount'] >= 5 and v28_theme['overflow'] <= 1
-              and 240 <= v28_theme['inputW'] <= 300 and 38 <= v28_theme['inputH'] <= 42,
-              f"v28 다크: 단일 통합 주소 검색 — 앱 테마 배경(모달 {v28_theme['modalBg']} · 섹션 {v28_theme['sectionBg']} · 입력 {v28_theme['inputBg']} · 칩 {v28_theme['quickBg']}) · iframe 0 · 가로 넘침 0({v28_theme['overflow']}px) · 빠른 검색 칩 {v28_theme['quickCount']}개")
-        wait_toasts_clear(v28_page); v28_page.wait_for_timeout(160)
-        shot99 = os.path.join(SHOTS, '99-v28-address-unified-dark.png')
-        v28_page.screenshot(path=shot99); shots_to_verify.append(shot99)
+        check(v29_dark['theme'] == 'dark' and v29_dark['modalBg'] == 'rgb(19, 25, 35)' and v29_dark['fieldsBg'] == 'rgb(26, 33, 48)'
+              and 'gradient' in v29_dark['btnBg'] and v29_dark['btnColor'] == 'rgb(255, 255, 255)' and v29_dark['btnH'] >= 40
+              and v29_dark['overflow'] <= 1 and v29_dark['findText'] == '🔎 주소 찾기' and v29_dark['iframes'] == 0
+              and '이 배송지로 저장' in v29_dark['saveText'],
+              f"v29 다크: 단일 [주소 찾기] 버튼 화면 — 모달 {v29_dark['modalBg']} · 주소 칸 {v29_dark['fieldsBg']} · CTA {v29_dark['btnH']}px · 가로 넘침 {v29_dark['overflow']}px · iframe {v29_dark['iframes']} · 저장 버튼 '{v29_dark['saveText']}'")
+        wait_toasts_clear(v29_page); v29_page.wait_for_timeout(160)
+        shot105 = os.path.join(SHOTS, '105-v29-address-button-dark.png')
+        v29_page.screenshot(path=shot105); shots_to_verify.append(shot105)
 
-        # 3) 실제 검색어 '봉천로 167' → 결과 목록(우편번호 배지·도로명 굵게·지역 보조 줄) (스크린샷 100)
-        v28_page.fill('[data-testid="address-search-input"]', '봉천로 167')
-        v28_page.click('[data-testid="address-search-submit"]')
-        v28_page.wait_for_selector('[data-testid="address-candidate"]', timeout=15000)
-        v28_page.wait_for_timeout(300)
-        v28_first = v28_page.evaluate("""() => {
-            const rows = Array.from(document.querySelectorAll('[data-testid="address-candidate"]'));
-            const r0 = rows[0];
-            const road = r0.querySelector('[data-testid="address-candidate-road"]');
-            const zone = r0.querySelector('[data-testid="address-candidate-zone"]');
-            return {count: rows.length, road: road.innerText.trim(), roadWeight: getComputedStyle(road).fontWeight,
-                    zone: zone ? zone.innerText.trim() : '', badgeBg: zone ? getComputedStyle(zone).backgroundColor : '',
-                    text: r0.innerText.replace(/\\n/g, ' | '), countLabel: document.querySelector('[data-testid="address-result-count"]').innerText.trim(),
-                    candBg: getComputedStyle(r0).backgroundColor, candBorder: getComputedStyle(r0).borderColor};
+        # 5) [주소 찾기] → Daum 우편번호 팝업 시트(다크 theme 옵션) — 스크린샷 106
+        v29_page.click('[data-testid="address-find-btn"]')
+        v29_page.wait_for_selector('#daum-layer.active [data-testid="daum-sheet"]', timeout=4000); v29_page.wait_for_timeout(240)
+        v29_sheet = v29_page.evaluate("""() => {
+            const sheet = document.querySelector('[data-testid="daum-sheet"]');
+            const head = document.querySelector('.daum-head');
+            const opts = window.__lastDaumOptions || {};
+            const t = opts.theme || null;
+            return {layerActive: !!document.querySelector('#daum-layer.active'), sheetTheme: sheet.dataset.theme,
+                    sheetBg: getComputedStyle(sheet).backgroundColor, headBg: getComputedStyle(head).backgroundColor,
+                    embedded: !!document.querySelector('#daum-postcode-container [data-testid="mock-daum-embed"]'),
+                    theme: t, kill: !!document.querySelector('[data-testid="daum-close-btn"]'),
+                    title: document.querySelector('[data-testid="daum-sheet-title"]').innerText.trim(),
+                    scriptLoaded: !!document.querySelector('#daum-postcode-script'),
+                    scriptSrc: (document.querySelector('#daum-postcode-script') || {src: ''}).src};
         }""")
-        check(v28_first['count'] >= 1 and '봉천로 167' in v28_first['road'] and int(v28_first['roadWeight']) >= 700
-              and len(v28_first['zone']) == 5 and v28_first['zone'].isdigit() and '도로 구간 기준' in v28_first['text']
-              and v28_first['countLabel'] == f"검색 결과 {v28_first['count']}건" and v28_first['candBg'] == 'rgb(26, 33, 48)',
-              f"v28 주소 검색(봉천로 167): {v28_first['count']}건 — 우편번호 배지 '{v28_first['zone']}' · 도로명 굵게 '{v28_first['road']}' (weight {v28_first['roadWeight']}) · 보조 줄 '{v28_first['text']}' · 결과 수 라벨 '{v28_first['countLabel']}'")
-        wait_toasts_clear(v28_page); v28_page.wait_for_timeout(160)
-        shot100 = os.path.join(SHOTS, '100-v28-address-search-results.png')
-        v28_page.screenshot(path=shot100); shots_to_verify.append(shot100)
+        v29_theme = v29_sheet['theme'] or {}
+        check(v29_sheet['layerActive'] and v29_sheet['sheetTheme'] == 'dark' and v29_sheet['sheetBg'] == 'rgb(20, 27, 41)'
+              and v29_sheet['headBg'] == 'rgb(20, 27, 41)' and v29_sheet['embedded'] and v29_sheet['kill']
+              and v29_sheet['title'] == '주소 찾기' and v29_sheet['scriptLoaded']
+              and v29_sheet['scriptSrc'].endswith('/postcode.v2.js')
+              and v29_theme.get('bgColor') == '#141b29' and v29_theme.get('searchBgColor') == '#0b0e14'
+              and v29_theme.get('contentBgColor') == '#141b29' and v29_theme.get('pageBgColor') == '#0b0e14'
+              and v29_theme.get('textColor') == '#f1f5f9' and v29_theme.get('queryTextColor') == '#f1f5f9'
+              and v29_theme.get('postcodeTextColor') == '#ff6b81' and v29_theme.get('emphTextColor') == '#38bdf8'
+              and v29_theme.get('outlineColor') == '#283244',
+              f"v29 다크: [주소 찾기] → Daum 우편번호 팝업 시트 — 시트 {v29_sheet['sheetBg']} · 헤더 {v29_sheet['headBg']} · theme 옵션 {v29_theme} · 닫기 × · 지연 로드 스크립트")
+        wait_toasts_clear(v29_page); v29_page.wait_for_timeout(160)
+        shot106 = os.path.join(SHOTS, '106-v29-daum-sheet-dark.png')
+        v29_page.screenshot(path=shot106); shots_to_verify.append(shot106)
 
-        # 4) 한국 주소 커버리지: 도로명·지번/동·역명·우편번호 10개 쿼리
-        v28_cases = [
-            ('부산 해운대구 해운대로 620', '해운대로 620', '48904'),
-            ('강원 강릉시 경강로 2050', '경강로 2050', '25538'),
-            ('신림동 808-152', '신림동 808-152', ''),
-            ('역삼동', '역삼동', ''),
-            ('목동', '목동', ''),
-            ('강남역', '강남', ''),
-            ('광화문역', '광화문', ''),
-            ('서울역', '서울역', ''),
-            ('08706', '신림동', '08706'),
-            ('06912', '상도1동', '06912'),
-        ]
-        v28_seen = []
-        for (q, must, zcode) in v28_cases:
-            v28_page.fill('[data-testid="address-search-input"]', q)
-            v28_page.click('[data-testid="address-search-submit"]')
-            v28_page.wait_for_function("""(must) => { const c = document.querySelectorAll('[data-testid="address-candidate"]'); return c.length >= 1 && Array.from(c).some(x => x.dataset.road.includes(must) || x.innerText.includes(must)); }""", arg=must, timeout=15000)
-            v28_page.wait_for_timeout(120)
-            info = v28_page.evaluate("""() => Array.from(document.querySelectorAll('[data-testid="address-candidate"]')).slice(0, 4).map(x => ({road: x.querySelector('[data-testid="address-candidate-road"]').innerText.trim(), zone: x.dataset.zone, text: x.innerText.replace(/\\n/g, ' | ')}))""")
-            v28_seen.append((q, len(info), info[0]))
-            ok = any(must in row['road'] or must in row['text'] for row in info) and (not zcode or any(row['zone'] == zcode for row in info))
-            check(ok, f"v28 주소 검색 커버리지 '{q}' → 후보 {len(info)}건 · 첫 행 {info[0]['zone'] or '—'} | {info[0]['road']} | {info[0]['text'][:80]}")
-            v28_page.wait_for_timeout(900)
-        check(len(v28_seen) == 10, f"v28: 도로명·지번/동·역명·우편번호 10개 쿼리 검색 완료: {[(s[0], s[1]) for s in v28_seen]}")
-
-        # 5) '봉천로 167' 후보 선택 → 상세주소 입력 + 미니 Leaflet 지도 핀 + 좌표/우편번호 저장
-        v28_page.fill('[data-testid="address-search-input"]', '봉천로 167')
-        v28_page.click('[data-testid="address-search-submit"]')
-        v28_page.wait_for_selector('[data-testid="address-candidate"]', timeout=15000)
-        v28_page.wait_for_timeout(150)
-        v28_page.locator('[data-testid="address-candidate"]').first.click()
-        v28_page.wait_for_timeout(520)
-        v28_sel = v28_page.evaluate("""() => ({
-            road: document.querySelector('[data-testid="address-selected-road"]').innerText.trim(),
-            zone: (document.querySelector('[data-testid="address-selected-zone"]') || {}).innerText || '',
+        # 6) 시트 닫기 × → 주소 미선택 유지 → 다시 열어 oncomplete(중복 토큰 포함) → 중복 제거·자동 닫힘·우편번호/지번/좌표/미니맵
+        v29_page.click('[data-testid="daum-close-btn"]'); layer_closed(v29_page, 'daum-layer'); v29_page.wait_for_timeout(260)
+        check(v29_page.locator('#daum-layer.active').count() == 0 and v29_page.locator('[data-testid="address-empty"]').count() == 1
+              and v29_page.locator('[data-testid="address-selected-road"]').count() == 0,
+              'v29: Daum 시트 닫기(×) → 주소 미선택 상태 유지')
+        v29_page.click('[data-testid="address-find-btn"]')
+        complete_daum(v29_page, {'zonecode': '03154', 'roadAddress': '서울특별시 종로구 종로구 종로 1', 'jibunAddress': '서울특별시 종로구 종로1가 1', 'sido': '서울특별시', 'sigungu': '종로구'})
+        v29_page.wait_for_timeout(300)
+        check(v29_page.locator('#daum-layer.active').count() == 0,
+              'v29: Daum 우편번호 oncomplete → 시트 자동 닫힘')
+        v29_page.wait_for_function("() => { const e = document.querySelector('[data-testid=\"address-geocode-status\"]'); return e && e.dataset.status === 'ok'; }", timeout=15000)
+        v29_page.wait_for_timeout(320)
+        v29_sel = v29_page.evaluate("""() => ({
+            road: document.querySelector('[data-testid="address-selected-road"]').value,
+            zone: document.querySelector('[data-testid="address-selected-zone"]').value,
+            jibun: (document.querySelector('[data-testid="address-selected-jibun"]') || {innerText: ''}).innerText.trim(),
             detail: !!document.querySelector('[data-testid="address-detail-input"]'),
             map: !!document.querySelector('#addr-preview-map.leaflet-container'),
             marker: document.querySelectorAll('#addr-preview-map .leaflet-marker-icon').length,
             geo: document.querySelector('[data-testid="address-geocode-status"]').innerText.trim(),
             geoStatus: document.querySelector('[data-testid="address-geocode-status"]').dataset.status,
             saveDisabled: document.querySelector('[data-testid="address-save-btn"]').disabled,
-            candLeft: document.querySelectorAll('[data-testid="address-candidate"]').length,
-            selectedBg: getComputedStyle(document.querySelector('[data-testid="address-selected-card"]')).backgroundColor
+            boxRoad: document.querySelector('[data-testid="address-selected-card"]').dataset.road
         })""")
-        check('봉천로 167' in v28_sel['road'] and '관악구' in v28_sel['road'] and '우편번호' in v28_sel['zone'] and v28_sel['detail']
-              and v28_sel['map'] and v28_sel['marker'] == 1 and v28_sel['geoStatus'] == 'ok' and 'OpenStreetMap 좌표 확인 완료' in v28_sel['geo']
-              and not v28_sel['saveDisabled'] and v28_sel['candLeft'] == 0 and v28_sel['selectedBg'] == 'rgb(21, 26, 36)',
-              f"v28: 후보 선택 → 선택 카드(도로명 {v28_sel['road']!r} · {v28_sel['zone']}) + 상세주소 입력란 + 미니 지도 핀 {v28_sel['marker']}개 · 좌표 상태 {v28_sel['geoStatus']} · 저장 활성")
-        v28_page.fill('[data-testid="address-detail-input"]', '101동 1203호'); v28_page.wait_for_timeout(220)
-        v28_page.click('[data-testid="address-save-btn"]'); v28_page.wait_for_timeout(560)
-        v28_saved = read_saved(v28_page)['shippingAddress']
-        check(v28_page.locator('#addr-layer.active').count() == 0 and '봉천로 167' in v28_saved['roadAddress'] and '관악구' in v28_saved['roadAddress']
-              and v28_saved['detailAddress'] == '101동 1203호' and abs(v28_saved['lat'] - 37.486) < 0.02 and abs(v28_saved['lng'] - 126.93) < 0.05
-              and len(v28_saved['zonecode']) == 5 and v28_saved['sido'] == '서울특별시' and v28_saved['sigungu'] == '관악구',
-              f"v28: 단일 검색 결과를 localStorage.shippingAddress에 저장 — {v28_saved['roadAddress']} {v28_saved['detailAddress']} ({v28_saved['zonecode']}) · 좌표 {v28_saved['lat']},{v28_saved['lng']}")
+        check(v29_sel['road'] == '서울특별시 종로구 종로 1' and '종로구 종로구' not in v29_sel['road']
+              and v29_sel['zone'] == '우편번호 03154' and '지번' in v29_sel['jibun'] and v29_sel['detail']
+              and v29_sel['map'] and v29_sel['marker'] == 1 and v29_sel['geoStatus'] == 'ok'
+              and 'OpenStreetMap 좌표 확인 완료' in v29_sel['geo'] and not v29_sel['saveDisabled']
+              and v29_sel['boxRoad'] == '서울특별시 종로구 종로 1',
+              f"v29: oncomplete 즉시 반영 — 도로명 '{v29_sel['road']}'(중복 토큰 제거) · {v29_sel['zone']} · 상세주소 입력란 · 미니 지도 핀 {v29_sel['marker']}개 · {v29_sel['geo']}")
 
-        # 6) 라이트 모드 통합 검색 화면(검색 결과) — 스크린샷 101
-        v28_page.reload(wait_until='load'); v28_page.wait_for_timeout(560)
-        v28_page.click('[data-testid="nav-settings"]'); v28_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v28_page.wait_for_timeout(260)
-        v28_page.click('[data-testid="theme-option-light"]'); v28_page.wait_for_timeout(300)
-        v28_page.click('[data-testid="settings-address-edit-btn"]')
-        v28_page.wait_for_selector('#addr-layer.active [data-testid="address-modal"]', timeout=4000); v28_page.wait_for_timeout(320)
-        v28_page.fill('[data-testid="address-search-input"]', '강남역')
-        v28_page.click('[data-testid="address-search-submit"]')
-        v28_page.wait_for_selector('[data-testid="address-candidate"]', timeout=15000); v28_page.wait_for_timeout(300)
-        v28_light = v28_page.evaluate("""() => {
+        # 7) 상세주소 입력 + [이 배송지로 저장] → localStorage shippingAddress · 새로고침 유지
+        v29_page.fill('[data-testid="address-detail-input"]', '101동 1203호'); v29_page.wait_for_timeout(220)
+        v29_page.click('[data-testid="address-save-btn"]'); v29_page.wait_for_timeout(560)
+        v29_saved = read_saved(v29_page)['shippingAddress']
+        check(v29_page.locator('#addr-layer.active').count() == 0
+              and v29_saved['roadAddress'] == '서울특별시 종로구 종로 1' and v29_saved['detailAddress'] == '101동 1203호'
+              and v29_saved['zonecode'] == '03154' and v29_saved['sido'] == '서울특별시' and v29_saved['sigungu'] == '종로구'
+              and v29_saved['jibunAddress'] == '서울특별시 종로구 종로1가 1'
+              and abs(v29_saved['lat'] - 37.57) < 0.03 and abs(v29_saved['lng'] - 126.98) < 0.05,
+              f"v29: [이 배송지로 저장] → localStorage.shippingAddress — {v29_saved['roadAddress']} {v29_saved['detailAddress']} ({v29_saved['zonecode']}) · 좌표 {v29_saved['lat']},{v29_saved['lng']}")
+
+        # 8) 라이트 모드 — 저장 주소 프리필 + [주소 찾기] 시트 라이트(theme 없음)
+        v29_page.click('[data-testid="theme-option-light"]'); v29_page.wait_for_timeout(300)
+        v29_page.click('[data-testid="settings-address-edit-btn"]')
+        v29_page.wait_for_selector('#addr-layer.active [data-testid="address-modal"]', timeout=4000); v29_page.wait_for_timeout(320)
+        v29_light = v29_page.evaluate("""() => {
             const modal = document.querySelector('.addr-modal');
-            const input = document.querySelector('[data-testid="address-search-input"]');
-            const c = document.querySelector('[data-testid="address-candidate"]');
+            const fields = document.querySelector('.addr-address-fields');
             return {theme: document.documentElement.dataset.theme, modalBg: getComputedStyle(modal).backgroundColor,
-                    inputBg: getComputedStyle(input).backgroundColor, candBg: getComputedStyle(c).backgroundColor,
-                    candCount: document.querySelectorAll('[data-testid="address-candidate"]').length,
-                    overflow: document.querySelector('.addr-body').scrollWidth - document.querySelector('.addr-body').clientWidth,
-                    iframes: document.querySelectorAll('#addr-layer iframe').length};
+                    fieldsBg: getComputedStyle(fields).backgroundColor,
+                    road: document.querySelector('[data-testid="address-selected-road"]').value,
+                    detail: document.querySelector('[data-testid="address-detail-input"]').value};
         }""")
-        check(v28_light['theme'] == 'light' and v28_light['modalBg'] == 'rgb(255, 255, 255)' and v28_light['inputBg'] in ('rgb(248, 250, 252)', 'rgb(255, 255, 255)')
-              and v28_light['candBg'] == 'rgb(248, 250, 252)' and v28_light['candCount'] >= 1 and v28_light['overflow'] <= 1 and v28_light['iframes'] == 0,
-              f"v28 라이트: 단일 통합 주소 검색 — 라이트 테마 배경(모달 {v28_light['modalBg']} · 입력 {v28_light['inputBg']} · 결과 카드 {v28_light['candBg']}) · 외부 iframe 0 · 가로 넘침 0 · 결과 {v28_light['candCount']}건")
-        wait_toasts_clear(v28_page); v28_page.wait_for_timeout(160)
-        shot101 = os.path.join(SHOTS, '101-v28-address-unified-light.png')
-        v28_page.screenshot(path=shot101); shots_to_verify.append(shot101)
-        v28_page.click('[data-testid="address-close-btn"]'); layer_closed(v28_page, 'addr-layer'); v28_page.wait_for_timeout(260)
-
-        # 7) 4개국어(ko/en/ja/es) 문구 — 주소 검색·유료 건너뛰기
-        v28_i18n = v28_page.evaluate("""() => {
-            const out = {};
-            for (const code of ['ko','en','ja','es']) {
-                IS_I18N.setPref(code);
-                out[code] = {searchTitle: IS_I18N.t('address.searchTitle'), noResults: IS_I18N.t('address.noResults'), placeholder: IS_I18N.t('address.searchPlaceholder'), quick: IS_I18N.t('address.quickLabel'), count: IS_I18N.t('address.resultCount', { n: 2 }), next: IS_I18N.t('track.next', { amount: '500' }), hint: IS_I18N.t('track.skipHint', { amount: '500' }), insufficient: IS_I18N.t('track.skipInsufficient', { amount: '500', short: '100' }), skipToast: IS_I18N.t('track.skipToast', { amount: '500', balance: '1,000' }), history: IS_I18N.t('track.skipHistory')};
-            }
-            IS_I18N.setPref('ko');
-            return out;
+        v29_page.click('[data-testid="address-find-btn"]')
+        v29_page.wait_for_selector('#daum-layer.active [data-testid="daum-sheet"]', timeout=4000); v29_page.wait_for_timeout(220)
+        v29_light_sheet = v29_page.evaluate("""() => {
+            const sheet = document.querySelector('[data-testid="daum-sheet"]');
+            const opts = window.__lastDaumOptions || {};
+            return {sheetTheme: sheet.dataset.theme, hasTheme: ('theme' in opts) && !!opts.theme,
+                    themeVal: opts.theme === undefined ? 'undefined' : String(opts.theme),
+                    sheetBg: getComputedStyle(sheet).backgroundColor,
+                    headBg: getComputedStyle(document.querySelector('.daum-head')).backgroundColor};
         }""")
-        check(all(v28_i18n[c]['searchTitle'] and 'address.' not in v28_i18n[c]['searchTitle'] and 'address.' not in v28_i18n[c]['noResults']
-                  and 'address.' not in v28_i18n[c]['placeholder'] and 'address.' not in v28_i18n[c]['quick'] and 'address.' not in v28_i18n[c]['count']
-                  and 'track.' not in v28_i18n[c]['next'] and '500' in v28_i18n[c]['next'] and '500' in v28_i18n[c]['hint']
-                  and '500' in v28_i18n[c]['insufficient'] and '500' in v28_i18n[c]['skipToast'] and 'track.' not in v28_i18n[c]['history'] for c in ['ko','en','ja','es'])
-              and len({v28_i18n[c]['searchTitle'] for c in ['ko','en','ja','es']}) == 4 and len({v28_i18n[c]['next'] for c in ['ko','en','ja','es']}) == 4
-              and v28_i18n['ko']['next'] == '다음 구간 · 500 →' and v28_i18n['ko']['history'] == '배송 구간 건너뛰기'
-              and v28_i18n['ko']['count'] == '검색 결과 2건' and v28_i18n['en']['count'] == '2 results',
-              f"v28 4개국어 — 주소 검색 {[v28_i18n[c]['searchTitle'] for c in ['ko','en','ja','es']]} · 다음 구간 {[v28_i18n[c]['next'] for c in ['ko','en','ja','es']]} · 건너뛰기 기록 {[v28_i18n[c]['history'] for c in ['ko','en','ja','es']]}")
+        check(v29_light['theme'] == 'light' and v29_light['modalBg'] == 'rgb(255, 255, 255)' and v29_light['fieldsBg'] == 'rgb(248, 250, 252)'
+              and v29_light['road'] == '서울특별시 종로구 종로 1' and v29_light['detail'] == '101동 1203호'
+              and v29_light_sheet['sheetTheme'] == 'light' and not v29_light_sheet['hasTheme'] and v29_light_sheet['themeVal'] == 'undefined'
+              and v29_light_sheet['sheetBg'] == 'rgb(255, 255, 255)' and v29_light_sheet['headBg'] == 'rgb(255, 255, 255)',
+              f"v29 라이트: 저장 주소 프리필('{v29_light['road']}' {v29_light['detail']}) · 모달 {v29_light['modalBg']}/주소 칸 {v29_light['fieldsBg']} · Daum 시트 {v29_light_sheet['sheetBg']} · theme 옵션 {v29_light_sheet['themeVal']}")
+        v29_page.click('[data-testid="daum-close-btn"]'); layer_closed(v29_page, 'daum-layer'); v29_page.wait_for_timeout(220)
+        v29_page.click('[data-testid="address-close-btn"]'); layer_closed(v29_page, 'addr-layer'); v29_page.wait_for_timeout(240)
 
-        # 8) '다음 구간' 유료화 — 500원 차감·거래내역·잔액 부족 차단·배송 완료 비활성 (스크린샷 102)
-        v28_page.click('[data-testid="theme-option-dark"]'); v28_page.wait_for_timeout(280)
-        v28_page.locator('[data-testid="nav-shop"]').click(); v28_page.wait_for_timeout(340)
-        v28_page.locator('[data-testid="product-grid"] [data-testid="product-card"][data-id="p9"] .card-title').first.click()
-        v28_page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000); v28_page.wait_for_timeout(240)
-        v28_page.locator('#detail-layer.active [data-testid="offer-row"][data-pid-test="nava"]').click(); v28_page.wait_for_timeout(220)
-        v28_page.click('#detail-layer.active [data-testid="checkout-btn"]')
-        v28_page.wait_for_selector('#pay-layer.active [data-testid="pay-sheet"]', timeout=5000); v28_page.wait_for_timeout(260)
-        v28_page.click('[data-testid="pay-confirm-btn"]'); v28_page.wait_for_selector('[data-testid="pay-success"]', timeout=5000); v28_page.wait_for_timeout(260)
-        v28_page.click('[data-testid="pay-track-btn"]'); v28_page.wait_for_timeout(340)
-        if v28_page.locator('#interstitial-layer.active').count() > 0:
-            v28_page.click('[data-testid="interstitial-close"]'); v28_page.wait_for_timeout(200)
-        v28_page.wait_for_selector('#track-layer.active [data-testid="track-sheet"]:not([data-loading])', timeout=30000)
-        v28_page.wait_for_timeout(700)
-        v28_btn = v28_page.evaluate("""() => {
+        # 9) 배송 추적 '다음 구간 (광고)' — 버튼 문구·광고 모달·즉시 미이동·중도 닫기 유지·시청 완료 이동·잔액 0원 변동 (스크린샷 103·104)
+        v29_page.click('[data-testid="theme-option-dark"]'); v29_page.wait_for_timeout(280)
+        v29_page.locator('[data-testid="nav-shop"]').click(); v29_page.wait_for_timeout(340)
+        v29_page.locator('[data-testid="product-grid"] [data-testid="product-card"][data-id="p9"] .card-title').first.click()
+        v29_page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000); v29_page.wait_for_timeout(240)
+        v29_page.locator('#detail-layer.active [data-testid="offer-row"][data-pid-test="nava"]').click(); v29_page.wait_for_timeout(220)
+        v29_page.click('#detail-layer.active [data-testid="checkout-btn"]')
+        v29_page.wait_for_selector('#pay-layer.active [data-testid="pay-sheet"]', timeout=5000); v29_page.wait_for_timeout(260)
+        v29_page.click('[data-testid="pay-confirm-btn"]'); v29_page.wait_for_selector('[data-testid="pay-success"]', timeout=5000); v29_page.wait_for_timeout(260)
+        v29_page.click('[data-testid="pay-track-btn"]'); v29_page.wait_for_timeout(340)
+        if v29_page.locator('#interstitial-layer.active').count() > 0:
+            v29_page.click('[data-testid="interstitial-close"]'); v29_page.wait_for_timeout(200)
+        v29_page.wait_for_selector('#track-layer.active [data-testid="track-sheet"]:not([data-loading])', timeout=30000)
+        v29_page.wait_for_timeout(700)
+        v29_page.locator('[data-testid="track-next-btn"]').scroll_into_view_if_needed(); v29_page.wait_for_timeout(200)
+        v29_btn = v29_page.evaluate("""() => {
             const b = document.querySelector('[data-testid="track-next-btn"]');
             const n = document.querySelector('[data-testid="track-next-note"]');
-            return {text: b.innerText.trim(), price: b.dataset.price, disabled: b.disabled, hint: n ? n.innerText.trim() : '',
-                    bg: getComputedStyle(b).backgroundImage};
+            const txt = b.innerText + (n ? n.innerText : '');
+            return {text: b.innerText.trim(), ad: b.dataset.ad, price: b.dataset.price || '', disabled: b.disabled,
+                    hint: n ? n.innerText.trim() : '', bg: getComputedStyle(b).backgroundImage,
+                    has500: txt.includes('500') || txt.includes('원')};
         }""")
-        check(v28_btn['text'] == '다음 구간 · 500원 →' and v28_btn['price'] == '500' and not v28_btn['disabled']
-              and '500원 차감' in v28_btn['hint'] and 'gradient' in v28_btn['bg'],
-              f"v28: 배송 추적 '다음 구간' 유료 버튼 — '{v28_btn['text']}' (data-price {v28_btn['price']}) · 안내 '{v28_btn['hint']}'")
-        v28_bal0 = read_saved(v28_page)['balance']; v28_spent0 = read_saved(v28_page)['spentThisMonth']; v28_hist0 = len(read_saved(v28_page)['walletHistory'])
-        v28_page.click('[data-testid="track-next-btn"]'); v28_page.wait_for_timeout(220)
-        v28_saved1 = read_saved(v28_page)
-        hist0 = v28_saved1['walletHistory'][0]
-        v28_toast_txt = ' '.join(v28_page.locator('#toast-root .toast').all_inner_texts())
-        check(v28_saved1['balance'] == v28_bal0 - 500 and v28_saved1['spentThisMonth'] == v28_spent0 + 500
-              and len(v28_saved1['walletHistory']) == v28_hist0 + 1 and hist0['type'] == 'delivery-skip'
-              and hist0['label'] == '배송 구간 건너뛰기' and hist0['amount'] == -500 and hist0['balanceAfter'] == v28_bal0 - 500
-              and '500원 차감' in v28_toast_txt,
-              f"v28: '다음 구간' 클릭 → 상상페이 정확히 500원 차감({v28_bal0:,} → {v28_saved1['balance']:,}) · 지출 누계 +500 · 거래내역 '{hist0['label']}' {hist0['amount']}원 · 토스트 '{v28_toast_txt[:60]}'")
-        shot102 = os.path.join(SHOTS, '102-v28-delivery-paid-skip.png')
-        v28_page.screenshot(path=shot102); shots_to_verify.append(shot102)
-        for _ in range(12):
-            if v28_page.locator('[data-testid="track-next-btn"]').is_disabled():
-                break
-            v28_page.click('[data-testid="track-next-btn"]'); v28_page.wait_for_timeout(170)
-        v28_done = v28_page.evaluate("""() => { const b = document.querySelector('[data-testid="track-next-btn"]'); return {text: b.innerText.trim(), disabled: b.disabled, done: b.dataset.done, pct: document.querySelector('[data-testid="track-progress-pct"]').innerText.trim()}; }""")
-        check(v28_done['disabled'] and v28_done['done'] == 'true' and v28_done['text'] == '🏠 배송 완료' and v28_done['pct'] == '100%',
-              f"v28: 배송 완료 단계 → '다음 구간' 버튼 비활성 유지({v28_done['text']!r} · disabled={v28_done['disabled']} · 진행률 {v28_done['pct']})")
-        v28_page.click('.track-header [data-action="close-track"]'); layer_closed(v28_page, 'track-layer'); v28_page.wait_for_timeout(280)
-        v28_page.locator('[data-testid="nav-wallet"]').click(); v28_page.wait_for_timeout(360)
-        v28_hist_row = v28_page.locator('[data-testid="wallet-history-item"][data-type="delivery-skip"]').first.inner_text().replace('\n', ' | ')
-        check('배송 구간 건너뛰기' in v28_hist_row and '-500원' in v28_hist_row,
-              f"v28: 월급·지갑 탭 입출금 내역에 '배송 구간 건너뛰기 -500원' 표시: {v28_hist_row[:90]}")
+        check(v29_btn['text'] == '🎬 다음 구간 (광고) →' and v29_btn['ad'] == 'rewarded' and v29_btn['price'] == ''
+              and not v29_btn['disabled'] and v29_btn['hint'] == '🎬 보상형 광고 시청 후 다음 구간으로 이동'
+              and not v29_btn['has500'] and 'gradient' in v29_btn['bg'],
+              f"v29: '다음 구간' 버튼 — '{v29_btn['text']}' · 안내 '{v29_btn['hint']}' · data-ad={v29_btn['ad']} · 500원 문구 제거")
+        wait_toasts_clear(v29_page); v29_page.wait_for_timeout(160)
+        shot103 = os.path.join(SHOTS, '103-v29-delivery-ad-skip-btn.png')
+        v29_page.screenshot(path=shot103); shots_to_verify.append(shot103)
 
-        # 잔액 부족 → 건너뛰지 않고 안내 토스트만 (잔액·내역·진행률 불변)
-        v28_page.evaluate("""() => {
+        v29_before = read_saved(v29_page)
+        v29_bal0 = v29_before['balance']; v29_spent0 = v29_before['spentThisMonth']; v29_hist0 = len(v29_before['walletHistory'])
+        v29_prog0 = v29_before['orders'][0]['delivery']['progress']
+        v29_leg0 = v29_page.inner_text('[data-testid="track-leg-pos"]')
+        v29_page.click('[data-testid="track-next-btn"]')
+        v29_page.wait_for_selector('#reward-layer.active [data-testid="reward-player-modal"][data-kind="skip-leg"]', timeout=4000)
+        v29_page.wait_for_timeout(260)
+        v29_modal = v29_page.evaluate("""() => {
+            const m = document.querySelector('[data-testid="reward-player-modal"]');
+            const badge = m.querySelector('[data-testid="reward-ad-badge"]');
+            return {kind: m.dataset.kind, dur: m.dataset.durationMs, badge: badge.textContent.trim(),
+                    badgeFont: parseFloat(getComputedStyle(badge).fontSize),
+                    countdown: m.querySelector('[data-testid="reward-countdown"]').textContent.trim(),
+                    bar: parseFloat(m.querySelector('[data-testid="reward-progress-bar"]').style.width),
+                    notice: m.querySelector('[data-testid="reward-notice"]').textContent.trim(),
+                    reward: m.querySelector('[data-testid="reward-reward-line"]').textContent.trim(),
+                    cancel: m.querySelector('[data-testid="reward-cancel-btn"]').textContent.trim()};
+        }""")
+        v29_mid = read_saved(v29_page)
+        check(v29_modal['kind'] == 'skip-leg' and v29_modal['dur'] == '5000' and v29_modal['badge'] == 'AD' and v29_modal['badgeFont'] >= 15
+              and v29_modal['countdown'] in ('4', '5') and 0 <= v29_modal['bar'] < 100
+              and v29_modal['notice'] == '시청 완료 시 앱 내 가상 혜택만 지급 · 자발적 선택 · 중단 시 보상 없음'
+              and '보상형 광고 시청 후 다음 구간으로 이동' in v29_modal['reward'] and v29_modal['cancel'] == '중단하고 닫기'
+              and abs(v29_mid['orders'][0]['delivery']['progress'] - v29_prog0) < 0.002
+              and v29_page.inner_text('[data-testid="track-leg-pos"]') == v29_leg0
+              and v29_mid['balance'] == v29_bal0 and len(v29_mid['walletHistory']) == v29_hist0,
+              f"v29: '다음 구간' 클릭 → 즉시 이동 없이 보상형 광고 모달(kind=skip-leg·5초 카운트다운 '{v29_modal['countdown']}'·진행바 {v29_modal['bar']}%) · 안내 '{v29_modal['reward']}'")
+        wait_toasts_clear(v29_page); v29_page.wait_for_timeout(140)
+        shot104 = os.path.join(SHOTS, '104-v29-delivery-ad-modal.png')
+        v29_page.screenshot(path=shot104); shots_to_verify.append(shot104)
+
+        v29_page.click('[data-testid="reward-cancel-btn"]'); layer_closed(v29_page, 'reward-layer'); v29_page.wait_for_timeout(260)
+        v29_after_cancel = read_saved(v29_page)
+        v29_cancel_toast = ' '.join(v29_page.locator('#toast-root .toast').all_inner_texts())
+        v29_cancel_delta = abs(v29_after_cancel['orders'][0]['delivery']['progress'] - v29_prog0)
+        check(v29_cancel_delta < 0.006
+              and v29_page.inner_text('[data-testid="track-leg-pos"]') == v29_leg0
+              and v29_after_cancel['balance'] == v29_bal0 and len(v29_after_cancel['walletHistory']) == v29_hist0
+              and '광고를 중단해' in v29_cancel_toast,
+              f"v29: 광고 중도 닫기(중단) → 다음 구간으로 이동하지 않음(구간 {v29_leg0} 유지·진행률 변화 {v29_cancel_delta:.4f}) · 잔액 {v29_after_cancel['balance']:,}원 유지 · 토스트 '{v29_cancel_toast[:40]}'")
+
+        wait_toasts_clear(v29_page)
+        v29_prog_before = v29_after_cancel['orders'][0]['delivery']['progress']
+        v29_page.click('[data-testid="track-next-btn"]')
+        v29_page.wait_for_selector('#reward-layer.active [data-testid="reward-player-modal"][data-kind="skip-leg"]', timeout=4000)
+        v29_page.wait_for_function("() => !document.querySelector('#reward-layer').classList.contains('active')", timeout=9000)
+        v29_page.wait_for_timeout(320)
+        v29_after_ad = read_saved(v29_page)
+        v29_ad_toast = ' '.join(v29_page.locator('#toast-root .toast').all_inner_texts())
+        v29_prog_after = v29_after_ad['orders'][0]['delivery']['progress']
+        check(v29_prog_after > v29_prog_before + 0.02
+              and v29_after_ad['balance'] == v29_bal0 and v29_after_ad['spentThisMonth'] == v29_spent0
+              and len(v29_after_ad['walletHistory']) == v29_hist0
+              and '🎬 광고 시청 완료 · 다음 구간으로 이동했어요' in v29_ad_toast,
+              f"v29: 5초 광고 시청 완료 → 상상페이 잔액 0원 변동({v29_bal0:,} → {v29_after_ad['balance']:,})·거래내역 추가 0건으로 다음 구간 이동(진행률 {v29_prog_before:.3f} → {v29_prog_after:.3f}) · 토스트 '{v29_ad_toast[:50]}'")
+
+        for _ in range(8):
+            if v29_page.locator('[data-testid="track-next-btn"]').is_disabled():
+                break
+            skip_leg_via_ad(v29_page)
+        v29_done = v29_page.evaluate("""() => { const b = document.querySelector('[data-testid="track-next-btn"]'); const n = document.querySelector('[data-testid="track-next-note"]'); return {text: b.innerText.trim(), disabled: b.disabled, done: b.dataset.done, pct: document.querySelector('[data-testid="track-progress-pct"]').innerText.trim(), note: n ? n.innerText.trim() : ''}; }""")
+        check(v29_done['disabled'] and v29_done['done'] == 'true' and v29_done['text'] == '🏠 배송 완료' and v29_done['pct'] == '100%' and v29_done['note'] == '',
+              f"v29: 배송 완료(100%) → '다음 구간' 버튼 비활성 유지({v29_done['text']!r} · disabled={v29_done['disabled']} · 진행률 {v29_done['pct']})")
+        v29_page.click('.track-header [data-action="close-track"]'); layer_closed(v29_page, 'track-layer'); v29_page.wait_for_timeout(280)
+        v29_page.locator('[data-testid="nav-wallet"]').click(); v29_page.wait_for_timeout(360)
+        v29_final = read_saved(v29_page)
+        v29_skip_hist = [h for h in v29_final['walletHistory'] if h.get('type') == 'delivery-skip']
+        v29_bal_txt = v29_page.inner_text('[data-testid="wallet-balance"]')
+        check(v29_final['balance'] == v29_bal0 and v29_final['spentThisMonth'] == v29_spent0 and len(v29_skip_hist) == 0
+              and v29_bal_txt == f'{v29_final["balance"]:,}원',
+              f"v29: 광고 건너뛰기 반복 후에도 상상페이 잔액·지출 누계 변동 0 · delivery-skip 거래내역 추가 0건 (잔액 {v29_final['balance']:,}원)")
+
+        # 10) 잔액 0원이어도 차단 없음 + 과거 delivery-skip 내역 표시 호환
+        v29_page.evaluate("""() => {
             const k = 'imaginary-shopping-v1';
             const s = JSON.parse(localStorage.getItem(k));
-            s.balance = 300;
+            s.balance = 0;
+            s.walletHistory.unshift({type: 'delivery-skip', label: '배송 구간 건너뛰기', amount: -500, balanceAfter: 0, at: Date.now() - 86400000});
             const d = s.orders[0].delivery;
             d.progress = 0; d.done = false; d.dwellIdx = 0; d.dwellLeft = 0; d.at = Date.now();
             localStorage.setItem(k, JSON.stringify(s));
         }""")
-        v28_page.reload(wait_until='load'); v28_page.wait_for_timeout(560)
-        v28_page.locator('[data-testid="nav-orders"]').click(); v28_page.wait_for_selector('[data-testid="order-card"]', timeout=5000); v28_page.wait_for_timeout(280)
-        v28_page.locator('[data-testid="track-btn"]').first.click()
-        v28_page.wait_for_selector('#track-layer.active [data-testid="track-sheet"]:not([data-loading])', timeout=30000); v28_page.wait_for_timeout(620)
-        v28_before_short = v28_page.evaluate("JSON.parse(localStorage.getItem('imaginary-shopping-v1'))")
-        v28_page.click('[data-testid="track-next-btn"]'); v28_page.wait_for_timeout(220)
-        v28_after_short = v28_page.evaluate("JSON.parse(localStorage.getItem('imaginary-shopping-v1'))")
-        v28_short_toast = ' '.join(v28_page.locator('#toast-root .toast').all_inner_texts())
-        check(v28_after_short['balance'] == 300 and v28_after_short['walletHistory'][0] == v28_before_short['walletHistory'][0]
-              and abs(v28_after_short['orders'][0]['delivery']['progress'] - v28_before_short['orders'][0]['delivery']['progress']) < 0.01
-              and '잔액이 부족' in v28_short_toast and '월급·지갑' in v28_short_toast,
-              f"v28: 잔액 300원 < 500원 → 건너뛰기 차단(잔액 {v28_after_short['balance']}원 유지 · 내역·진행률 불변) · 안내 토스트: {v28_short_toast[:80]}")
+        v29_page.reload(wait_until='load'); v29_page.wait_for_timeout(560)
+        v29_page.locator('[data-testid="nav-orders"]').click(); v29_page.wait_for_selector('[data-testid="order-card"]', timeout=5000); v29_page.wait_for_timeout(280)
+        v29_page.locator('[data-testid="track-btn"]').first.click()
+        v29_page.wait_for_selector('#track-layer.active [data-testid="track-sheet"]:not([data-loading])', timeout=30000); v29_page.wait_for_timeout(620)
+        v29_zero_disabled = v29_page.locator('[data-testid="track-next-btn"]').is_disabled()
+        v29_zero_prog0 = read_saved(v29_page)['orders'][0]['delivery']['progress']
+        check(not v29_zero_disabled and read_saved(v29_page)['balance'] == 0
+              and v29_page.inner_text('[data-testid="track-next-btn"]').strip() == '🎬 다음 구간 (광고) →',
+              'v29: 잔액 0원이어도 [🎬 다음 구간 (광고) →] 버튼 활성(잔액 부족 차단 제거)')
+        skip_leg_via_ad(v29_page)
+        v29_zero_after = read_saved(v29_page)
+        check(v29_zero_after['orders'][0]['delivery']['progress'] > v29_zero_prog0 + 0.02 and v29_zero_after['balance'] == 0
+              and len([h for h in v29_zero_after['walletHistory'] if h.get('type') == 'delivery-skip']) == 1,
+              f"v29: 잔액 0원에서 광고 시청 완료 → 다음 구간 이동({v29_zero_prog0:.3f} → {v29_zero_after['orders'][0]['delivery']['progress']:.3f}) · 잔액 0원 유지")
+        v29_page.click('.track-header [data-action="close-track"]'); layer_closed(v29_page, 'track-layer'); v29_page.wait_for_timeout(280)
+        v29_page.locator('[data-testid="nav-wallet"]').click(); v29_page.wait_for_timeout(360)
+        v29_hist_row = v29_page.locator('[data-testid="wallet-history-item"][data-type="delivery-skip"]').first.inner_text().replace('\n', ' | ')
+        check('배송 구간 건너뛰기' in v29_hist_row and '-500원' in v29_hist_row,
+              f"v29: 과거 delivery-skip 거래내역 표시 호환(🚚 '배송 구간 건너뛰기 -500원'): {v29_hist_row[:90]}")
 
-        # 9) 차량 이동 속도 0.5배 추가 감속 확인
-        v28_speed = v28_page.evaluate("""() => {
+        # 11) 4개국어(ko/en/ja/es) — 광고 건너뛰기·주소 찾기 문구
+        v29_i18n = v29_page.evaluate("""() => {
+            const keys = ['address.find','address.findTitle','address.findPill','address.findHint','address.noneSelected','address.daumLoadFail','address.geocodeError','address.detailLabel','track.next','track.skipHint','track.skipToast','track.skipAdTitle','track.skipAdSponsor','track.skipAdReward','track.nextDone'];
+            const out = {};
+            for (const code of ['ko','en','ja','es']) { IS_I18N.setPref(code); out[code] = Object.fromEntries(keys.map(k => [k, IS_I18N.t(k)])); }
+            IS_I18N.setPref('ko');
+            return out;
+        }""")
+        v29_langs = ['ko', 'en', 'ja', 'es']
+        check(all(all(v29_i18n[c][k] and not v29_i18n[c][k].startswith(('address.', 'track.')) for k in v29_i18n[c]) for c in v29_langs)
+              and all(len({v29_i18n[c][k] for c in v29_langs}) == 4 for k in ('address.find', 'track.next', 'track.skipHint', 'track.skipToast', 'track.skipAdTitle', 'track.skipAdReward'))
+              and v29_i18n['ko']['address.find'] == '주소 찾기' and v29_i18n['en']['address.find'] == 'Find address'
+              and v29_i18n['ja']['address.find'] == '住所を探す' and v29_i18n['es']['address.find'] == 'Buscar dirección'
+              and v29_i18n['ko']['track.next'] == '🎬 다음 구간 (광고) →' and v29_i18n['ko']['track.skipHint'] == '보상형 광고 시청 후 다음 구간으로 이동'
+              and v29_i18n['ko']['track.skipToast'] == '🎬 광고 시청 완료 · 다음 구간으로 이동했어요'
+              and all('500' not in v29_i18n[c][k] and '원' not in v29_i18n[c][k] for c in v29_langs for k in ('track.next', 'track.skipHint', 'track.skipToast', 'track.skipAdTitle', 'track.skipAdReward')),
+              f"v29 4개국어 — 주소 찾기 {[v29_i18n[c]['address.find'] for c in v29_langs]} · 다음 구간 {[v29_i18n[c]['track.next'] for c in v29_langs]} · 토스트 {[v29_i18n[c]['track.skipToast'] for c in v29_langs]}")
+
+        # 12) 차량 이동 속도 0.5배 추가 감속 확인 (v28 유지)
+        v29_speed = v29_page.evaluate("""() => {
             const D = window.DELIVERY;
             return {move: D.MOVE_BASE_MS, legacy: D.LEGACY_BASE_MS, scale: D.SPEED_SCALE, scale28: D.SPEED_SCALE_V28,
                     expected: Math.round(D.LEGACY_BASE_MS / 0.025), v23: Math.round(D.LEGACY_BASE_MS / 0.05)};
         }""")
-        check(v28_speed['move'] == 1200000 and v28_speed['v23'] == 600000 and v28_speed['move'] == v28_speed['v23'] * 2
-              and v28_speed['expected'] == 1200000 and v28_speed['scale28'] == 0.025,
-              f"v28: MOVE_BASE_MS {v28_speed['v23']:,} → {v28_speed['move']:,}ms (전 구간 1x 이동 1,200초 · v23 대비 정확히 0.5배 속도)")
-        check(not v28_err, f'v28 컨텍스트 콘솔/페이지 에러 0건: {v28_err[:3]}')
-        v28_ctx.close()
+        check(v29_speed['move'] == 1200000 and v29_speed['v23'] == 600000 and v29_speed['move'] == v29_speed['v23'] * 2
+              and v29_speed['expected'] == 1200000 and v29_speed['scale28'] == 0.025,
+              f"v28/v29: MOVE_BASE_MS {v29_speed['v23']:,} → {v29_speed['move']:,}ms (전 구간 1x 이동 1,200초 · v23 대비 정확히 0.5배 속도 유지)")
+        check(not v29_err, f'v29 컨텍스트 콘솔/페이지 에러 0건: {v29_err[:3]}')
+        v29_ctx.close()
+
+        # 13) 좌표 변환 실패 → 시·군·구 대표좌표 폴백 (Nominatim 빈 응답 컨텍스트)
+        v29fb_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        mock_daum(v29fb_ctx)
+        v29fb_ctx.route(re.compile(r'.*nominatim\.openstreetmap\.org.*'), lambda route: route.fulfill(status=200, content_type='application/json', body='[]'))
+        v29fb_err = []
+        v29fb_page = v29fb_ctx.new_page()
+        v29fb_page.on('pageerror', lambda e: v29fb_err.append(f'pageerror: {e}'))
+        v29fb_page.on('console', lambda m: v29fb_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+        v29fb_page.goto(base_url, wait_until='load')
+        v29fb_page.wait_for_selector('#job-layer.active [data-testid="job-modal"]', timeout=5000)
+        v29fb_page.click('[data-job-id="newbie"]'); v29fb_page.wait_for_timeout(110)
+        v29fb_page.click('[data-testid="confirm-job-btn"]'); v29fb_page.wait_for_timeout(560)
+        v29fb_page.click('[data-testid="address-find-btn"]')
+        complete_daum(v29fb_page, {'zonecode': '48058', 'roadAddress': '부산광역시 해운대구 해운대로 620', 'jibunAddress': '부산광역시 해운대구 우동 1408-1', 'sido': '부산광역시', 'sigungu': '해운대구'})
+        v29fb_page.wait_for_function("() => { const e = document.querySelector('[data-testid=\"address-geocode-status\"]'); return e && e.dataset.status === 'fallback'; }", timeout=12000)
+        v29fb_page.wait_for_timeout(320)
+        v29fb = v29fb_page.evaluate("""() => {
+            const e = document.querySelector('[data-testid="address-geocode-status"]');
+            return {status: e.dataset.status, source: e.dataset.source, text: e.innerText.trim(),
+                    coords: (document.querySelector('[data-testid="address-preview-coords"]') || {innerText: ''}).innerText.trim(),
+                    marker: document.querySelectorAll('#addr-preview-map .leaflet-marker-icon').length,
+                    saveDisabled: document.querySelector('[data-testid="address-save-btn"]').disabled};
+        }""")
+        check(v29fb['status'] == 'fallback' and v29fb['source'] == 'local' and '대표좌표' in v29fb['text']
+              and '35.16310, 129.16380' in v29fb['coords'] and v29fb['marker'] == 1 and not v29fb['saveDisabled'],
+              f"v29: Nominatim 좌표 변환 실패 → 해운대구 대표좌표 폴백({v29fb['coords']}) · 지도 핀 {v29fb['marker']}개 · 저장 활성 · '{v29fb['text'][:50]}'")
+        check(not v29fb_err, f'v29 폴백 컨텍스트 콘솔/페이지 에러 0건: {v29fb_err[:3]}')
+        v29fb_ctx.close()
 
         # ------------------------------------------------------------
-        print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v28) · 스크린샷')
+        print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v29) · 스크린샷')
         page.wait_for_timeout(290)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -6203,12 +6381,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일·주소 검색(Nominatim)만 허용(외부 우편번호·Daum 호스트 0): {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v28')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v29')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, galleryCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v28')) {
-                const c = await caches.open('is-cache-v28');
+            if (keys.includes('is-cache-v29')) {
+                const c = await caches.open('is-cache-v29');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
@@ -6235,7 +6413,7 @@ def main():
                        'hasDelivery': bool(_s1.get('hasDelivery') or sw_info.get('hasDelivery')),
                        'hasLeaflet': bool(_s1.get('hasLeaflet') or sw_info.get('hasLeaflet')),
                        'controlled': bool(_s1.get('controlled') or sw_info.get('controlled'))}
-        check('is-cache-v28' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v28 교체: {sw_info["keys"]}')
+        check('is-cache-v29' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v29 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")

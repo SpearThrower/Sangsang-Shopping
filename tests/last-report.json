@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-23T22:45:24",
+  "ran_at": "2026-12-23T23:23:44",
   "viewport": "390x844 @2x",
-  "checks_passed": 1239,
+  "checks_passed": 1238,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -9,7 +9,7 @@
   "external_hosts": {},
   "sw_cache": {
     "keys": [
-      "is-cache-v28"
+      "is-cache-v29"
     ],
     "photoCount": 159,
     "detailCount": 159,
@@ -92,10 +92,10 @@
     "screenshots/96-v27-lightning-grid-light.png",
     "screenshots/98-v27-lightning-detail.png",
     "screenshots/97-v27-lightning-grid-dark.png",
-    "screenshots/99-v28-address-unified-dark.png",
-    "screenshots/100-v28-address-search-results.png",
-    "screenshots/101-v28-address-unified-light.png",
-    "screenshots/102-v28-delivery-paid-skip.png"
+    "screenshots/105-v29-address-button-dark.png",
+    "screenshots/106-v29-daum-sheet-dark.png",
+    "screenshots/103-v29-delivery-ad-skip-btn.png",
+    "screenshots/104-v29-delivery-ad-modal.png"
   ],
   "failures": []
 }
