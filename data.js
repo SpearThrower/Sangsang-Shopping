@@ -533,50 +533,55 @@
       colors: Array.isArray(s.colors) ? s.colors : []
     };
   }
-  /* ---------- v30: 가상 출근 커리어 사다리(21단계) · 월급 상승 공식 ----------
+  /* ---------- v34: 가상 출근 커리어 사다리(21단계) · 현실적인 세후 · 월세 제외 가처분 월급 ----------
      - 직업은 자유 선택이 아니라 출근(출석체크) 레벨업으로만 올라갑니다. 순서 고정.
-     - Lv.1 월급 50,000원 → 레벨업 k회차(1회차 Lv.1→2)마다 k × 50,000원 인상:
-       Lv.1 50,000 · Lv.2 100,000(+50,000) · Lv.3 200,000(+100,000) · Lv.4 350,000(+150,000) · Lv.5 550,000(+200,000) …
-     - v30 수정: 출근·광고 야근에는 돈이 지급되지 않습니다. 월급은 한 달에 1회만, 그리고 승진(레벨업) 시에는
-       새 직업의 월급이 즉시 1회 지급됩니다. */
+     - 각 직급의 현실적인 한국 세후 근로소득(net)에서 주거비(rent)를 뺀 '세후 · 월세 제외 평균 가처분 월급'(salary)으로 단조 증가.
+     - 상위 임원·자산가(상무~재벌)는 근로소득에 더해 배당·금융/주식 투자·부동산 임대(월세) 수익(extra)까지 합산해
+       주거·유지비를 뺀 현실적인 가처분 소득으로 책정합니다. (salary = net + extra - rent)
+     - v30 규칙 유지: 출근·광고 야근에는 돈이 지급되지 않습니다. 월급은 한 달에 1회만,
+       그리고 승진(레벨업) 시에는 새 직업의 월급이 즉시 1회 지급됩니다. */
   const CAREER_POINTS_PER_LEVEL = 30;
-  const CAREER_BASE_SALARY = 50000;
-  const CAREER_SALARY_STEP = 50000;
-  const CAREER_LADDER = [
-    { level: 1, id: 'construction', name: '건설 막노동', emoji: '🧱' },
-    { level: 2, id: 'delivery', name: '배달기사', emoji: '🛵' },
-    { level: 3, id: 'factory', name: '중소기업 공장노동자', emoji: '🏭' },
-    { level: 4, id: 'sme-contract', name: '중소기업 비정규직', emoji: '📄' },
-    { level: 5, id: 'sme-regular', name: '중소기업 정규직', emoji: '💼' },
-    { level: 6, id: 'good-sme-contract', name: '좋소기업 비정규직', emoji: '📋' },
-    { level: 7, id: 'good-sme-regular', name: '좋소기업 정규직', emoji: '🏢' },
-    { level: 8, id: 'big-contract', name: '대기업 비정규직', emoji: '📑' },
-    { level: 9, id: 'big-intern', name: '대기업 정규직 인턴', emoji: '🪪' },
-    { level: 10, id: 'big-staff', name: '대기업 사원', emoji: '👔' },
-    { level: 11, id: 'big-assistant', name: '대기업 대리', emoji: '🗂️' },
-    { level: 12, id: 'big-manager', name: '대기업 과장', emoji: '📊' },
-    { level: 13, id: 'big-deputy', name: '대기업 차장', emoji: '📈' },
-    { level: 14, id: 'big-director', name: '대기업 부장', emoji: '🏅' },
-    { level: 15, id: 'big-executive', name: '대기업 이사', emoji: '🎖️' },
-    { level: 16, id: 'big-senior', name: '대기업 상무', emoji: '💠' },
-    { level: 17, id: 'big-vp-senior', name: '대기업 전무', emoji: '🔷' },
-    { level: 18, id: 'big-vicepresident', name: '대기업 부사장', emoji: '💎' },
-    { level: 19, id: 'big-president', name: '대기업 사장', emoji: '🏆' },
-    { level: 20, id: 'chairman', name: '회장', emoji: '👑' },
-    { level: 21, id: 'chaebol', name: '재벌', emoji: '💰' }
+  const CAREER_BASE_SALARY = 1650000;
+  const CAREER_SALARY_TABLE = [
+    { level: 1, id: 'construction', name: '건설 막노동', emoji: '🧱', net: 2200000, rent: 550000, extra: 0 },
+    { level: 2, id: 'delivery', name: '배달기사', emoji: '🛵', net: 2400000, rent: 550000, extra: 0 },
+    { level: 3, id: 'factory', name: '중소기업 공장노동자', emoji: '🏭', net: 2450000, rent: 500000, extra: 0 },
+    { level: 4, id: 'sme-contract', name: '중소기업 비정규직', emoji: '📄', net: 2500000, rent: 450000, extra: 0 },
+    { level: 5, id: 'sme-regular', name: '중소기업 정규직', emoji: '💼', net: 2650000, rent: 450000, extra: 0 },
+    { level: 6, id: 'good-sme-contract', name: '좋소기업 비정규직', emoji: '📋', net: 2800000, rent: 450000, extra: 0 },
+    { level: 7, id: 'good-sme-regular', name: '좋소기업 정규직', emoji: '🏢', net: 2950000, rent: 450000, extra: 0 },
+    { level: 8, id: 'big-contract', name: '대기업 비정규직', emoji: '📑', net: 3100000, rent: 450000, extra: 0 },
+    { level: 9, id: 'big-intern', name: '대기업 정규직 인턴', emoji: '🪪', net: 3300000, rent: 550000, extra: 0 },
+    { level: 10, id: 'big-staff', name: '대기업 사원', emoji: '👔', net: 3400000, rent: 600000, extra: 0 },
+    { level: 11, id: 'big-assistant', name: '대기업 대리', emoji: '🗂️', net: 3900000, rent: 700000, extra: 0 },
+    { level: 12, id: 'big-manager', name: '대기업 과장', emoji: '📊', net: 4500000, rent: 800000, extra: 0 },
+    { level: 13, id: 'big-deputy', name: '대기업 차장', emoji: '📈', net: 5200000, rent: 900000, extra: 0 },
+    { level: 14, id: 'big-director', name: '대기업 부장', emoji: '🏅', net: 6200000, rent: 1000000, extra: 0 },
+    { level: 15, id: 'big-executive', name: '대기업 이사', emoji: '🎖️', net: 7500000, rent: 1000000, extra: 0 },
+    { level: 16, id: 'big-senior', name: '대기업 상무', emoji: '💠', net: 9000000, rent: 1000000, extra: 4000000 },
+    { level: 17, id: 'big-vp-senior', name: '대기업 전무', emoji: '🔷', net: 11000000, rent: 1000000, extra: 12000000 },
+    { level: 18, id: 'big-vicepresident', name: '대기업 부사장', emoji: '💎', net: 15000000, rent: 2000000, extra: 27000000 },
+    { level: 19, id: 'big-president', name: '대기업 사장', emoji: '🏆', net: 22000000, rent: 2000000, extra: 60000000 },
+    { level: 20, id: 'chairman', name: '회장', emoji: '👑', net: 30000000, rent: 5000000, extra: 275000000 },
+    { level: 21, id: 'chaebol', name: '재벌', emoji: '💰', net: 40000000, rent: 40000000, extra: 2000000000 }
   ];
+  const CAREER_LADDER = CAREER_SALARY_TABLE.map((e) => Object.assign({}, e, { salary: e.net + (e.extra || 0) - e.rent }));
   const CAREER_MAX_LEVEL = CAREER_LADDER.length;
   function careerSalaryForLevel(level) {
     const n = Math.max(1, Math.min(CAREER_MAX_LEVEL, Math.floor(Number(level) || 1)));
-    return CAREER_BASE_SALARY * (1 + ((n - 1) * n) / 2);
+    return CAREER_LADDER[n - 1].salary;
   }
   function careerRaiseForLevel(level) {
     const n = Math.max(1, Math.floor(Number(level) || 1));
     if (n >= CAREER_MAX_LEVEL) return 0;
-    return n * CAREER_SALARY_STEP;
+    return CAREER_LADDER[n].salary - CAREER_LADDER[n - 1].salary;
   }
   function careerDailyWageForLevel(level) {
     return Math.round(careerSalaryForLevel(level) / 20);
+  }
+  function careerIsAssetTier(level) {
+    const n = Math.max(1, Math.min(CAREER_MAX_LEVEL, Math.floor(Number(level) || 1)));
+    return (CAREER_LADDER[n - 1].extra || 0) > 0;
   }
   CAREER_LADDER.forEach((e) => {
     e.nameKey = 'career.job.' + e.id;
@@ -819,8 +824,8 @@
     "weekLabel": "2026년 12월 4주차",
     "updatedAt": "2026-12-24",
     "note": "기본 99 + 번개전자 30 = 129종 실사 카탈로그",
-    "catalogVersion": "v33",
-    "updatedBy": "handoff-v33",
+    "catalogVersion": "v34",
+    "updatedBy": "handoff-v34",
     "week": null
    },
    "luxuryHouses": {
@@ -5884,8 +5889,8 @@
     get LUXURY_PRODUCTS() { return LUXURY_PRODUCTS; },
     get LUXURY_SPECS() { return LUXURY_SPECS; },
     VIP_TIERS,
-    CAREER_LADDER, CAREER_POINTS_PER_LEVEL, CAREER_BASE_SALARY, CAREER_MAX_LEVEL,
-    careerSalaryForLevel, careerRaiseForLevel, careerDailyWageForLevel,
+    CAREER_LADDER, CAREER_SALARY_TABLE, CAREER_POINTS_PER_LEVEL, CAREER_BASE_SALARY, CAREER_MAX_LEVEL,
+    careerSalaryForLevel, careerRaiseForLevel, careerDailyWageForLevel, careerIsAssetTier,
     GEN_ITEMS, GEN_BRANDS_BY_CAT, DEFAULT_PHOTO, isRealPhoto, resolveProductPhoto, normalizePhotoPath, detailImgForPhoto,
     photoStem, knownDetailStems, hasDetailAsset, resolveDetailInfo, DETAIL_FALLBACK_BY_CAT,
     galleryFallbackFor,

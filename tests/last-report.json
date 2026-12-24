@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-24T19:34:11",
+  "ran_at": "2026-12-24T20:14:39",
   "viewport": "390x844 @2x",
-  "checks_passed": 1298,
+  "checks_passed": 1344,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -9,12 +9,12 @@
   "external_hosts": {},
   "sw_cache": {
     "keys": [
-      "is-cache-v33"
+      "is-cache-v34"
     ],
     "photoCount": 159,
     "detailCount": 159,
-    "galleryCount": 28,
-    "total": 384,
+    "galleryCount": 26,
+    "total": 382,
     "hasElec": 30,
     "hasLux": 26,
     "hasOts": 9,
@@ -99,7 +99,13 @@
     "screenshots/109-v30-wallet-career-light.png",
     "screenshots/108-v30-wallet-career-top-dark.png",
     "screenshots/110-v30-wallet-levelup-checked.png",
-    "screenshots/107-v30-orders-tracking-btn-dark.png"
+    "screenshots/107-v30-orders-tracking-btn-dark.png",
+    "screenshots/130-v34-main-dark-fixed.png",
+    "screenshots/127-v34-pulmarket-dark-fixed.png",
+    "screenshots/128-v34-saebbang-dark-fixed.png",
+    "screenshots/129-v34-jikguport-dark-fixed.png",
+    "screenshots/132-v34-wallet-salaries-dark.png",
+    "screenshots/131-v34-pulmarket-light-check.png"
   ],
   "failures": []
 }

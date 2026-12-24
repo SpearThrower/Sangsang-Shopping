@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v33 — Playwright(390×844) 전체 검증 + 스크린샷 110장.
+"""상상 쇼핑 모바일 웹앱(PWA) v34 — Playwright(390×844) 전체 검증 + 스크린샷 132장.
 
-v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v33.
+v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v34.
 소스 문자열 검증은 src/modules.json loadOrder 모듈을 합쳐서 검사합니다.
 
 검증 범위
@@ -181,13 +181,13 @@ v29 추가 검증 (이동 건너뛰기 → 보상형 광고 시청 전환 · 배
 v30 추가 검증 (가상 출근·커리어 21단계 레벨업 지갑 · 월급 한 달 1회 · 광고 야근은 점수만 · 주문내역 '실시간 배송 추적' 가독성 · SW 즉시 갱신)
  89) 지갑 탭 최상단 가상 출근 카드(현재 레벨·직업명·월급·다음 승진 월급 증가액·다음 직급 미리보기) · 자유 직업 선택 UI/구버전 광고 월급 버튼 완전 제거(0건)
      · 출석 점수 가로 진행률 바(transition width 0.5s · 그라데이션 · N / 30점 · P%) · 커리어 계급도 21단계 아코디언(기본 접힘·현재 위치)
- 90) CAREER_LADDER 21단계 순서(건설 막노동 → … → 회장 → 재벌) · 월급 공식 Lv.1 50,000 → Lv.2 100,000(+50,000) → Lv.3 200,000(+100,000) → Lv.4 350,000(+150,000) → Lv.5 550,000(+200,000) … Lv.21 10,550,000
+ 90) CAREER_LADDER 21단계 순서(건설 막노동 → … → 회장 → 재벌) · v34 현실화 월급 Lv.1 1,650,000 → Lv.2 1,850,000(+200,000) → Lv.3 1,950,000(+100,000) → Lv.4 2,050,000(+100,000) → Lv.5 2,200,000(+150,000) … Lv.21 2,000,000,000 (세후·월세 제외, 상위 직급 배당·투자·임대 포함)
      · 4개국어 명칭 · 광고는 점수만 지급 문구
  91) 정식 출근 하루 1회(중복 차단) · 연속 출근 +streak(5연속 +5점) · 출근 시 잔액·거래내역 변동 0 · 출근 직후 가로 바 증가 · 결근 하루 -1점(0점 하한)·연속 초기화·같은 날 중복 감점 없음
  92) 출석 30점 자동 승진 + 초과분 이월 · 승진 시 새 직업 월급 즉시 1회 지급('승진 월급 · {새 직업명}') · 월급은 한 달 1회(lastMonthlyPayMonth YYYY-MM) · 다음 달 재수령
  93) 광고 야근(kind=work-overtime) 5초 완주 → 출석 점수 +5점만(돈 0원) · 중도 닫기 지급 없음 · 승진 시 승진 월급만 정상 지급
  94) 주문내역 '실시간 배송 추적' 버튼(제목+국내/해외·OSRM·배속+열기 →) 라이트/다크 대비 4.5:1 이상 · 해외 직배송 배너 포함
- 95) 서비스 워커 is-cache-v33 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
+ 95) 서비스 워커 is-cache-v34 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
 
 참고: 실행 시간이 긴 회귀는 env로 나눠 실행할 수 있습니다.
   IS_TEST_SPLIT_PART=1 IS_TEST_SPLIT_STATE=tests/_split_state.json python3 tests/test_app.py
@@ -1786,9 +1786,9 @@ def main():
             page.locator('[data-testid="nav-wallet"]').click()
             page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
             page.wait_for_timeout(290)
-            check(page.inner_text('[data-testid="net-salary"]') == '50,000원' and page.inner_text('[data-testid="gross-salary"]') == '50,000원'
-                  and page.locator('[data-testid="deduction-item"]').count() == 0 and '세금·4대보험 공제가 없는 가상 금액' in page.inner_text('[data-testid="payslip"]'),
-                  'v30 급여명세서: 커리어 Lv.1 월급 50,000원 · 공제 없는 가상 커리어 월급')
+            check(page.inner_text('[data-testid="net-salary"]') == '1,650,000원' and page.inner_text('[data-testid="gross-salary"]') == '1,650,000원'
+                  and page.locator('[data-testid="deduction-item"]').count() == 0 and '세후 근로소득에서 월세·주거비를 뺀 평균 가처분 소득' in page.inner_text('[data-testid="payslip"]'),
+                  'v34 급여명세서: 커리어 Lv.1 월급 1,650,000원(세후·월세 제외 평균) · 공제 항목 0')
             check(page.inner_text('[data-testid="disclaimer"]') == '본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.',
                   'v17: 가상 시뮬레이션 고지 문구는 월급·지갑 탭 하단에 1회 표시')
             meta_txt = page.inner_text('[data-testid="catalog-meta"]')
@@ -1808,7 +1808,7 @@ def main():
             bal_before_salary = read_saved(page)['balance']
             page.click('[data-testid="receive-salary-btn"]')
             page.wait_for_timeout(350)
-            check(read_saved(page)['balance'] == bal_before_salary + 50000 and read_saved(page)['month'] == 2, 'v30: 이번 달 월급 받기 → 잔액 +50,000원(Lv.1 월급) · 2개월차')
+            check(read_saved(page)['balance'] == bal_before_salary + 1650000 and read_saved(page)['month'] == 2, 'v34: 이번 달 월급 받기 → 잔액 +1,650,000원(Lv.1 세후·월세 제외 월급) · 2개월차')
             check(page.get_attribute('[data-testid="receive-salary-btn"]', 'disabled') is not None
                   and page.inner_text('[data-testid="receive-salary-btn"]') == '✅ 이번 달 월급 지급 완료',
                   'v30: 월급은 한 달에 한 번만 — 수령 후 이번 달 월급 지급 완료로 비활성')
@@ -4806,9 +4806,9 @@ def main():
 
             info = v24_page.inner_text('[data-testid="settings-app-info"]')
             notice = v24_page.inner_text('[data-testid="settings-about-notice"]')
-            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v33' in info and 'is-cache-v33' in info
+            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v34' in info and 'is-cache-v34' in info
                   and '100% 가상' in info and '가상 플랫폼' in info and 'localStorage' in info,
-                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v33·캐시 is-cache-v33·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
+                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v34·캐시 is-cache-v34·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
             check('실제 금전 결제' in notice and '가상' in notice and '배송' in notice and '상상페이' in notice, 'v24: 앱 정보 — 실제 금전 결제·배송 없음 가상 시뮬레이션 안내(가상 플랫폼·결제·배송)')
             v24_page.click('[data-testid="settings-toggle-terms"]'); v24_page.wait_for_timeout(260)
             terms = v24_page.inner_text('[data-testid="settings-terms-body"]')
@@ -5561,7 +5561,7 @@ def main():
             v27_page.on('console', lambda m: v27_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
             v27_page.goto(base_url, wait_until='load')
             wait_app_ready(v27_page)
-            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v33' && IS_I18N.CACHE_VERSION === 'is-cache-v33'"),
+            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v34' && IS_I18N.CACHE_VERSION === 'is-cache-v34'"),
                   f"v31: i18n.js APP_VERSION·CACHE_VERSION 동기화: {v27_page.evaluate('() => [IS_I18N.APP_VERSION, IS_I18N.CACHE_VERSION]')}")
 
             # 4개국어(ko/en/ja/es) 번개전자 문구 — 키 존재·번역·보간 확인
@@ -6042,12 +6042,12 @@ def main():
                     hasTheme: /bgColor: '#141b29'/.test(ap) && /searchBgColor: '#0b0e14'/.test(ap) && /contentBgColor: '#141b29'/.test(ap) && /pageBgColor: '#0b0e14'/.test(ap) && /postcodeTextColor: '#ff6b81'/.test(ap) && /emphTextColor: '#38bdf8'/.test(ap) && /outlineColor: '#283244'/.test(ap),
                     oldSearch: /searchAddressUnified|address-search-input|address-quick-chip|ADDRESS_QUICK_QUERIES/.test(ap) || /address\\.searchPlaceholder/.test(ih),
                     dedupe: /dedupeAddressTokens/.test(ap),
-                    hasCache: /const CACHE_NAME = 'is-cache-v33'/.test(sw),
-                    appVersion: /const APP_VERSION = 'v33'/.test(ih) && /const CACHE_VERSION = 'is-cache-v33'/.test(ih)};
+                    hasCache: /const CACHE_NAME = 'is-cache-v34'/.test(sw),
+                    appVersion: /const APP_VERSION = 'v34'/.test(ih) && /const CACHE_VERSION = 'is-cache-v34'/.test(ih)};
         }""")
         check(v29_src['hasDaumUrl'] and v29_src['onDemand'] and v29_src['hasTheme'] and not v29_src['oldSearch']
               and v29_src['dedupe'] and v29_src['hasCache'] and v29_src['appVersion'],
-              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v33/i18n v33: {v29_src}")
+              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v34/i18n v34: {v29_src}")
 
         # 2) 주소 중복 토큰 제거 헬퍼 — '서울특별시 종로구 종로구' → '서울특별시 종로구'
         v29_dedupe = v29_page.evaluate("""() => {
@@ -6422,12 +6422,12 @@ def main():
             const ih = await (await fetch('i18n.js')).text();
             const sw = await (await fetch('sw.js')).text();
             return {
-                cacheV30: /const CACHE_NAME = 'is-cache-v33'/.test(sw),
+                cacheV30: /const CACHE_NAME = 'is-cache-v34'/.test(sw),
                 skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw),
                 claim: /self\\.clients\\.claim\\(\\)/.test(sw),
                 skipMsg: /SKIP_WAITING/.test(sw),
                 appUpdate: /reg\\.update\\(\\)/.test(ap) && /controllerchange/.test(ap) && /is-sw-reload-guard/.test(ap) && /updateViaCache/.test(ap),
-                appV30: /const APP_VERSION = 'v33'/.test(ih) && /const CACHE_VERSION = 'is-cache-v33'/.test(ih),
+                appV30: /const APP_VERSION = 'v34'/.test(ih) && /const CACHE_VERSION = 'is-cache-v34'/.test(ih),
                 hasCareerKey: /CAREER_STORAGE_KEY = 'careerState'/.test(ap),
                 noLegacyAdSalary: !/openRewardForWalletBonus|reward-wallet-bonus|wallet-bonus|야근 보너스/.test(ap),
                 noJobSelect: !/renderJobModal|confirm-job|open-jobs|job-layer|job-option/.test(ap),
@@ -6438,9 +6438,9 @@ def main():
             };
         }""")
         check(v30_src['cacheV30'] and v30_src['skipWaiting'] and v30_src['claim'] and v30_src['skipMsg'],
-              f"v31: sw.js is-cache-v33 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
+              f"v31: sw.js is-cache-v34 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
         check(v30_src['appUpdate'], 'v31: js/app.js 서비스 워커 자동 즉시 갱신 — register(updateViaCache:none) + reg.update() + controllerchange 1회 리로드 + sessionStorage 무한 리로드 가드')
-        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v33 / CACHE_VERSION is-cache-v33 · 커리어 별도 키 careerState')
+        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v34 / CACHE_VERSION is-cache-v34 · 커리어 별도 키 careerState')
         check(v30_src['noLegacyAdSalary'] and v30_src['noJobSelect'], 'v30: 구버전 광고 월급(야근 보너스 +500,000원) 완전 제거 · 자유 직업 선택(직업 모달·open-jobs·job-layer) 코드 제거')
         check(v30_src['noPaidSkip'] and v30_src['skipLegAd'] and v30_src['skipI18n'] and v30_src['skipI18nKoAd'],
               f"v30: 배송 추적 500원 차감 코드 0건 · 보상형 광고 건너뛰기(kind=skip-leg · 4개국어 '🎬 다음 구간 (광고) →' 문구) 유지: {[v30_src['noPaidSkip'], v30_src['skipLegAd'], v30_src['skipI18n'], v30_src['skipI18nKoAd']]}")
@@ -6454,8 +6454,11 @@ def main():
             return {
                 len: L.length, ko: L.map(e => e.name), ids: L.map(e => e.id),
                 salaries: L.map(e => e.salary), raises: L.map(e => e.raise), levels: L.map(e => e.level), names,
-                formulaOk: L.every((e, i) => e.salary === 50000 * (1 + i * (i + 1) / 2)),
-                raiseOk: L.every((e, i) => (i < L.length - 1 ? e.raise === (i + 1) * 50000 : e.raise === 0)),
+                formulaOk: L.every((e) => e.salary === e.net + (e.extra || 0) - e.rent),
+                monotonic: L.every((e, i) => i === 0 || e.salary > L[i - 1].salary),
+                raiseOk: L.every((e, i) => (i < L.length - 1 ? e.raise === L[i + 1].salary - e.salary : e.raise === 0)),
+                assetLevels: L.filter(e => (e.extra || 0) > 0).map(e => e.level),
+                rents: L.map(e => e.rent), nets: L.map(e => e.net), extras: L.map(e => e.extra || 0),
                 pts: IS.CAREER_POINTS_PER_LEVEL, base: IS.CAREER_BASE_SALARY, max: IS.CAREER_MAX_LEVEL
             };
         }""")
@@ -6464,10 +6467,12 @@ def main():
                                '대기업 전무', '대기업 부사장', '대기업 사장', '회장', '재벌']
         check(v30_ladder['len'] == 21 and v30_ladder['ko'] == v30_expected_ladder and v30_ladder['levels'] == list(range(1, 22)),
               f"v30: CAREER_LADDER 21단계 순서 고정(건설 막노동 → … → 회장 → 재벌): {v30_ladder['ko']}")
-        check(v30_ladder['salaries'][:5] == [50000, 100000, 200000, 350000, 550000]
-              and v30_ladder['raises'][:4] == [50000, 100000, 150000, 200000] and v30_ladder['salaries'][-1] == 10550000
-              and v30_ladder['formulaOk'] and v30_ladder['raiseOk'] and v30_ladder['pts'] == 30 and v30_ladder['max'] == 21,
-              f"v30: 월급 상승 공식 — Lv.1 50,000 → Lv.2 100,000(+50,000) → Lv.3 200,000(+100,000) → Lv.4 350,000(+150,000) → Lv.5 550,000(+200,000) … Lv.21 {v30_ladder['salaries'][-1]:,}원 · 출석 30점당 승진")
+        check(v30_ladder['salaries'][:5] == [1650000, 1850000, 1950000, 2050000, 2200000]
+              and v30_ladder['raises'][:4] == [200000, 100000, 100000, 150000] and v30_ladder['salaries'][-1] == 2000000000
+              and v30_ladder['formulaOk'] and v30_ladder['monotonic'] and v30_ladder['raiseOk']
+              and v30_ladder['assetLevels'] == [16, 17, 18, 19, 20, 21]
+              and v30_ladder['pts'] == 30 and v30_ladder['max'] == 21,
+              f"v34: 현실화 월급 — Lv.1 1,650,000 → Lv.2 1,850,000(+200,000) → Lv.3 1,950,000(+100,000) → Lv.4 2,050,000(+100,000) → Lv.5 2,200,000(+150,000) … Lv.21 {v30_ladder['salaries'][-1]:,}원 · 단조 증가 · 상위 직급(16~21) extra(배당·투자·임대) 반영 · salary=net+extra-rent")
         v30_i18n_jobs = v30_ladder['names']
         check(all(len(set(v30_i18n_jobs[c])) == 21 and all(x and x.strip() for x in v30_i18n_jobs[c]) for c in ('ko', 'en', 'ja', 'es'))
               and sum(1 for a, b in zip(v30_i18n_jobs['ko'], v30_i18n_jobs['en']) if a != b) == 21
@@ -6475,7 +6480,7 @@ def main():
               and sum(1 for a, b in zip(v30_i18n_jobs['ko'], v30_i18n_jobs['es']) if a != b) == 21,
               f"v30: 커리어 21단계 4개국어 명칭 완비 — en 예: {v30_i18n_jobs['en'][:3]} · ja: {v30_i18n_jobs['ja'][:3]} · es: {v30_i18n_jobs['es'][:3]}")
         v30_i18n_ui = v30_page.evaluate("""() => {
-            const keys = ['career.kicker','career.overtimeBtn','career.monthlyBtn','career.adNote','career.levelUpToast','career.absenceToast'];
+            const keys = ['career.kicker','career.overtimeBtn','career.monthlyBtn','career.adNote','career.levelUpToast','career.absenceToast','career.salaryBasis','career.salaryBasisHigh','career.payslipBasis','career.payslipBasisHigh'];
             const out = {};
             for (const c of ['ko', 'en', 'ja', 'es']) { IS_I18N.setPref(c); out[c] = Object.fromEntries(keys.map(k => [k, IS_I18N.t(k, { points: 5, amount: '50,000원', days: 2, deducted: 2, level: 2, name: 'x', salary: '100,000원' })])); }
             IS_I18N.setPref('ko');
@@ -6484,6 +6489,11 @@ def main():
         check(all(v30_i18n_ui[c]['career.overtimeBtn'] and v30_i18n_ui[c]['career.adNote'] and v30_i18n_ui[c]['career.kicker'] for c in ('ko', 'en', 'ja', 'es'))
               and '광고' in v30_i18n_ui['ko']['career.adNote'] and '월급' in v30_i18n_ui['ko']['career.adNote'] and '지급되지 않' in v30_i18n_ui['ko']['career.adNote'],
               f"v30: 커리어 UI 4개국어 — 광고는 점수만 지급 문구: {v30_i18n_ui['ko']['career.adNote']}")
+        check(all(v30_i18n_ui[c]['career.salaryBasis'] and v30_i18n_ui[c]['career.salaryBasisHigh'] and v30_i18n_ui[c]['career.payslipBasisHigh'] for c in ('ko', 'en', 'ja', 'es'))
+              and '세후' in v30_i18n_ui['ko']['career.salaryBasis'] and '월세 제외' in v30_i18n_ui['ko']['career.salaryBasis']
+              and '배당' in v30_i18n_ui['ko']['career.salaryBasisHigh'] and '임대' in v30_i18n_ui['ko']['career.salaryBasisHigh']
+              and v30_i18n_ui['en']['career.salaryBasis'] != v30_i18n_ui['ko']['career.salaryBasis'] and v30_i18n_ui['ja']['career.salaryBasis'] != v30_i18n_ui['ko']['career.salaryBasis'] and v30_i18n_ui['es']['career.salaryBasis'] != v30_i18n_ui['ko']['career.salaryBasis'],
+              f"v34: 월급 기준 안내 문구 4개국어(세후·월세 제외 / 상위 직급 배당·투자·임대 포함) — ko: {v30_i18n_ui['ko']['career.salaryBasis']} / {v30_i18n_ui['ko']['career.salaryBasisHigh']}")
 
         # 3) 지갑 탭 상단 출근 카드 · 자유 직업 선택 제거 · 커리어 계급도 아코디언 (라이트)
         v30_page.locator('[data-testid="nav-wallet"]').click()
@@ -6500,6 +6510,9 @@ def main():
                 level: q('[data-testid="career-level"]').innerText.trim(),
                 name: q('[data-testid="career-name"]').innerText.trim(),
                 salary: q('[data-testid="career-salary"]').innerText.trim(),
+                salaryBasis: (q('[data-testid="career-salary-basis"]') || {innerText: ''}).innerText.trim(),
+                basisNote: (q('[data-testid="career-basis-note"]') || {innerText: ''}).innerText.trim(),
+                payslipNote: (q('[data-testid="career-payslip-note"]') || {innerText: ''}).innerText.trim(),
                 next: q('[data-testid="career-next"]').innerText.trim(),
                 score: q('[data-testid="career-score"]').innerText.trim(),
                 streak: q('[data-testid="career-streak"]').innerText.trim(),
@@ -6524,9 +6537,11 @@ def main():
                 scrollTop: q('#main').scrollTop
             };
         }""")
-        check(w30['cardBeforeWallet'] and w30['level'] == 'Lv.1' and w30['name'] == '건설 막노동' and w30['salary'] == '월급 50,000원'
-              and '다음 승진 +50,000원 → 배달기사 · 월급 100,000원' in w30['next'],
-              f"v30: 지갑 탭 최상단 출근·커리어 카드 — {w30['level']} {w30['name']} · {w30['salary']} · {w30['next']}")
+        check(w30['cardBeforeWallet'] and w30['level'] == 'Lv.1' and w30['name'] == '건설 막노동' and w30['salary'] == '월급 1,650,000원'
+              and '다음 승진 +200,000원 → 배달기사 · 월급 1,850,000원' in w30['next']
+              and '세후 · 월세 제외 평균' in w30['salaryBasis'] and '세후 · 월세 제외 평균' in w30['basisNote']
+              and '세후 근로소득에서 월세·주거비를 뺀 평균 가처분 소득' in w30['payslipNote'],
+              f"v34: 지갑 탭 최상단 출근·커리어 카드 — {w30['level']} {w30['name']} · {w30['salary']} · {w30['next']} · 기준 '{w30['salaryBasis']}'")
         check(w30['score'] == '0 / 30점 · 0%' and w30['fillW'] <= 0.5 and w30['transitionDur'] == '0.5s' and 'width' in w30['transitionProp'] and 'gradient' in w30['fillBg']
               and w30['streak'] == '🔥 연속 출근 0일' and w30['today'] == '⏳ 오늘 출근 전',
               f"v30: 출석 점수 가로 진행률 바 — '{w30['score']}' · 채움 {w30['fillW']:.1f}px · transition {w30['transitionDur']} {w30['transitionProp']} · 그라데이션 채움 · 연속 {w30['streak']}")
@@ -6534,8 +6549,8 @@ def main():
               and '광고는 출석 점수 +5점만 지급' in w30['adNote'] and '월급·수당 등 돈은 지급되지 않아요' in w30['adNote'],
               f"v30: 출근 버튼 '{w30['workBtn']}' · 광고 야근 버튼 '{w30['ovBtn']}' · 광고는 점수만 지급 명시: {w30['adNote']}")
         check(w30['oldJobUI'] == 0 and not w30['legacyText'], 'v30: 자유 직업 선택 UI·구버전 광고 월급 버튼 완전 제거(0건) · 직업 바꾸기/야근 보너스 문구 0건')
-        check(w30['walletBalance'] == '3,117,200원' and w30['netSalary'] == '50,000원' and w30['deductItems'] == 0,
-              f"v30: 지갑 잔액 {w30['walletBalance']} · 커리어 Lv.1 월급 {w30['netSalary']} · 공제 항목 0")
+        check(w30['walletBalance'] == '3,117,200원' and w30['netSalary'] == '1,650,000원' and w30['deductItems'] == 0,
+              f"v34: 지갑 잔액 {w30['walletBalance']} · 커리어 Lv.1 월급 {w30['netSalary']} · 공제 항목 0")
         check(w30['ladderCount'] == 21 and not w30['ladderVisible'] and w30['ladderNames'] == v30_expected_ladder and w30['ladderCur'] == '건설 막노동',
               'v30: 커리어 계급도 아코디언 — 기본 접힘 · 21단계 순서 일치 · 현재 Lv.1 건설 막노동 표시')
         v30_page.click('[data-testid="career-ladder-toggle"]')
@@ -6549,7 +6564,7 @@ def main():
                     itemCount: items.length, open: document.querySelector('[data-testid="career-ladder-card"], [data-testid="career-ladder"]').dataset.open};
         }""")
         check(v30_ladder_open['visible'] and v30_ladder_open['aria'] == 'true' and v30_ladder_open['itemCount'] == 21
-              and v30_ladder_open['curLevel'] == '1' and '건설 막노동' in v30_ladder_open['curText'] and '50,000원' in v30_ladder_open['curText'],
+              and v30_ladder_open['curLevel'] == '1' and '건설 막노동' in v30_ladder_open['curText'] and '1,650,000원' in v30_ladder_open['curText'],
               f"v30: 커리어 계급도 펼침 — 21단계 전부 표시 · 현재 Lv.1 '{v30_ladder_open['curText']}'")
         # 라이트 모드 지갑 탭 상단(출근 카드) + 계급도 — 스크린샷 109
         v30_page.evaluate("""() => {
@@ -6706,13 +6721,13 @@ def main():
             hist: Array.from(document.querySelectorAll('[data-testid="wallet-history-item"]')).slice(0, 1).map(e => ({type: e.dataset.type, text: e.innerText.replace(/\\n/g, ' ').trim()}))})""")
         check(v30l_lv['career']['level'] == 2 and v30l_lv['career']['score'] == 0 and v30l_lv['career']['streak'] == 1 and v30l_lv['career']['lastWorkDate'] == v30l_today,
               f"v30: 출석 30점 도달 → 자동 승진 Lv.2 · 초과분(29+1-30=0) 이월 · 연속 1일: {v30l_lv['career']}")
-        check(v30l_lv['saved']['balance'] == 1000000 + 100000 and v30l_lv['hist'] and v30l_lv['hist'][0]['type'] == 'promotion'
-              and '승진 월급 · 배달기사' in v30l_lv['hist'][0]['text'] and '+100,000원' in v30l_lv['hist'][0]['text'],
-              f"v30: 승진 시 새 직업(Lv.2 배달기사) 월급 100,000원 즉시 지급 · 거래내역 '승진 월급 · 배달기사' +100,000원 — 잔액 {v30l_lv['saved']['balance']:,}원 ({v30l_lv['hist']})")
-        check(v30l_lv['level'] == 'Lv.2' and v30l_lv['name'] == '배달기사' and v30l_lv['salary'] == '월급 100,000원'
-              and '다음 승진 +100,000원 → 중소기업 공장노동자 · 월급 200,000원' in v30l_lv['next'] and v30l_lv['scoreTxt'] == '0 / 30점 · 0%',
-              f"v30: 승진 후 UI — {v30l_lv['level']} {v30l_lv['name']} · {v30l_lv['salary']} · {v30l_lv['next']} · {v30l_lv['scoreTxt']}")
-        check('승진' in v30l_lv['toast'] and '100,000원' in v30l_lv['toast'], f"v30: 승진 토스트: {v30l_lv['toast'][:70]!r}")
+        check(v30l_lv['saved']['balance'] == 1000000 + 1850000 and v30l_lv['hist'] and v30l_lv['hist'][0]['type'] == 'promotion'
+              and '승진 월급 · 배달기사' in v30l_lv['hist'][0]['text'] and '+1,850,000원' in v30l_lv['hist'][0]['text'],
+              f"v34: 승진 시 새 직업(Lv.2 배달기사) 월급 1,850,000원 즉시 지급 · 거래내역 '승진 월급 · 배달기사' +1,850,000원 — 잔액 {v30l_lv['saved']['balance']:,}원 ({v30l_lv['hist']})")
+        check(v30l_lv['level'] == 'Lv.2' and v30l_lv['name'] == '배달기사' and v30l_lv['salary'] == '월급 1,850,000원'
+              and '다음 승진 +100,000원 → 중소기업 공장노동자 · 월급 1,950,000원' in v30l_lv['next'] and v30l_lv['scoreTxt'] == '0 / 30점 · 0%',
+              f"v34: 승진 후 UI — {v30l_lv['level']} {v30l_lv['name']} · {v30l_lv['salary']} · {v30l_lv['next']} · {v30l_lv['scoreTxt']}")
+        check('승진' in v30l_lv['toast'] and '1,850,000원' in v30l_lv['toast'], f"v34: 승진 토스트: {v30l_lv['toast'][:70]!r}")
 
         # 월급 한 달 1회 제한 — 이번 달 첫 수령 · 재수령 차단 · 새로고침 유지 · 다음 달 재수령 가능
         wait_toasts_clear(v30l_page)
@@ -6722,9 +6737,9 @@ def main():
             btn: document.querySelector('[data-testid="receive-salary-btn"]').innerText.trim(), disabled: document.querySelector('[data-testid="receive-salary-btn"]').disabled,
             month: document.querySelector('.wc-month').innerText.trim()})""")
         v30l_curmonth = v30l_today[:7]
-        check(v30l_ms['career']['lastMonthlyPayMonth'] == v30l_curmonth and v30l_ms['saved']['balance'] == 1100000 + 100000 and v30l_ms['saved']['month'] == 2
+        check(v30l_ms['career']['lastMonthlyPayMonth'] == v30l_curmonth and v30l_ms['saved']['balance'] == 2850000 + 1850000 and v30l_ms['saved']['month'] == 2
               and v30l_ms['disabled'] and v30l_ms['btn'] == '✅ 이번 달 월급 지급 완료',
-              f"v30: 이번 달 월급 100,000원 1회 지급 — lastMonthlyPayMonth {v30l_ms['career']['lastMonthlyPayMonth']} · 잔액 {v30l_ms['saved']['balance']:,}원 · 버튼 '{v30l_ms['btn']}'")
+              f"v34: 이번 달 월급 1,850,000원 1회 지급 — lastMonthlyPayMonth {v30l_ms['career']['lastMonthlyPayMonth']} · 잔액 {v30l_ms['saved']['balance']:,}원 · 버튼 '{v30l_ms['btn']}'")
         v30l_page.evaluate("""() => { const b = document.querySelector('[data-testid="receive-salary-btn"]'); b.click(); b.dispatchEvent(new MouseEvent('click', {bubbles: true})); }""")
         v30l_page.wait_for_timeout(260)
         v30l_dup = v30l_page.evaluate("JSON.parse(localStorage.getItem('imaginary-shopping-v1'))")
@@ -6745,13 +6760,13 @@ def main():
         v30l_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
         v30l_page.wait_for_timeout(380)
         v30l_enabled = v30l_page.evaluate("({disabled: document.querySelector('[data-testid=\"receive-salary-btn\"]').disabled, btn: document.querySelector('[data-testid=\"receive-salary-btn\"]').innerText.trim()})")
-        check(not v30l_enabled['disabled'] and v30l_enabled['btn'] == '💸 이번 달 월급 받기 · +100,000원', f"v30: 다음 달이 되면 월급 버튼 다시 활성 — '{v30l_enabled['btn']}'")
+        check(not v30l_enabled['disabled'] and v30l_enabled['btn'] == '💸 이번 달 월급 받기 · +1,850,000원', f"v34: 다음 달이 되면 월급 버튼 다시 활성 — '{v30l_enabled['btn']}'")
         v30l_page.click('[data-testid="receive-salary-btn"]')
         v30l_page.wait_for_timeout(460)
         v30l_next = v30l_page.evaluate("JSON.parse(localStorage.getItem('imaginary-shopping-v1'))")
-        check(v30l_next['balance'] == v30l_ms['saved']['balance'] + 100000 and v30l_next['month'] == 3, f"v30: 다음 달 월급 재수령 — 잔액 +100,000원 ({v30l_next['balance']:,}원) · 3개월차")
+        check(v30l_next['balance'] == v30l_ms['saved']['balance'] + 1850000 and v30l_next['month'] == 3, f"v34: 다음 달 월급 재수령 — 잔액 +1,850,000원 ({v30l_next['balance']:,}원) · 3개월차")
 
-        # 5연속 출근 +5점 · 초과분 이월 (Lv.2 score 28 + 5 = 33 → Lv.3 score 3) · 승진 월급 200,000원 즉시 지급
+        # 5연속 출근 +5점 · 초과분 이월 (Lv.2 score 28 + 5 = 33 → Lv.3 score 3) · 승진 월급 1,950,000원 즉시 지급
         v30l_bal_before_streak = v30l_next['balance']
         wait_toasts_clear(v30l_page)
         v30l_page.evaluate("""(y) => {
@@ -6777,11 +6792,11 @@ def main():
             bar: document.querySelector('[data-testid="career-progress-bar"]').getBoundingClientRect().width, toast: document.getElementById('toast-root').innerText})""")
         check(v30l_co['career']['streak'] == 5 and v30l_co['career']['level'] == 3 and v30l_co['career']['score'] == 3,
               f"v30: 5연속 출근 → +5점(28+5=33) → 승진 Lv.3 · 초과분 3점 이월: {v30l_co['career']}")
-        check(v30l_co['saved']['balance'] == v30l_bal_before_streak + 200000,
-              f"v30: 승진 Lv.3 즉시 새 직업 월급 200,000원 지급 — 잔액 {v30l_bal_before_streak:,} → {v30l_co['saved']['balance']:,}원")
+        check(v30l_co['saved']['balance'] == v30l_bal_before_streak + 1950000,
+              f"v34: 승진 Lv.3 즉시 새 직업 월급 1,950,000원 지급 — 잔액 {v30l_bal_before_streak:,} → {v30l_co['saved']['balance']:,}원")
         v30l_hist0 = v30l_page.evaluate("JSON.parse(localStorage.getItem('imaginary-shopping-v1')).walletHistory[0]")
-        check(v30l_hist0['type'] == 'promotion' and '승진 월급 · 중소기업 공장노동자' in v30l_hist0['label'] and v30l_hist0['amount'] == 200000,
-              f"v30: Lv.3 승진 월급 거래내역 — {v30l_hist0}")
+        check(v30l_hist0['type'] == 'promotion' and '승진 월급 · 중소기업 공장노동자' in v30l_hist0['label'] and v30l_hist0['amount'] == 1950000,
+              f"v34: Lv.3 승진 월급 거래내역 — {v30l_hist0}")
         check(v30l_co['level'] == 'Lv.3' and v30l_co['name'] == '중소기업 공장노동자' and v30l_co['scoreTxt'] == '3 / 30점 · 10%'
               and abs(v30l_co['fill'] - v30l_co['bar'] * 0.1) < 2,
               f"v30: 승진 후 진행률 바 — {v30l_co['scoreTxt']} · 채움 {v30l_co['fill']:.1f}px / {v30l_co['bar']:.1f}px")
@@ -6955,16 +6970,190 @@ def main():
         v30sw_page = v30sw_ctx.new_page()
         v30sw_page.goto(base_url, wait_until='load')
         wait_app_ready(v30sw_page)
-        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v33')", timeout=12000)
+        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v34')", timeout=12000)
         v30sw = v30sw_page.evaluate("""async () => {
             const keys = await caches.keys();
             const reg = await navigator.serviceWorker.ready;
             const sw = await (await fetch('sw.js')).text();
             return {keys, active: !!reg.active, controlled: !!navigator.serviceWorker.controller, hasGuard: /is-sw-reload-guard/.test((await Promise.all((await (await fetch('src/modules.json')).json()).loadOrder.map((f) => fetch(f).then((r) => r.text())))).join(String.fromCharCode(10))), skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw), claim: /clients\\.claim\\(\\)/.test(sw)};
         }""")
-        check('is-cache-v33' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v33' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
-              f"v30: 서비스 워커 is-cache-v33 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
+        check('is-cache-v34' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v34' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
+              f"v30: 서비스 워커 is-cache-v34 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
         v30sw_ctx.close()
+
+
+        # ------------------------------------------------------------
+        print('\n[16l] v34: 다크 모드 가독성 전수 수정(실효 배경 WCAG 대비 감사) · 직업별 월급 현실화(세후·월세 제외, 상위 직급 배당·투자·임대 포함) · 스크린샷 127~132')
+        v34_css = open(os.path.join(ROOT, 'styles.css'), encoding='utf-8').read()
+        v34_data = open(os.path.join(ROOT, 'data.js'), encoding='utf-8').read()
+        v34_i18n = open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read()
+        v34_src_ok = all(k in v34_css for k in (
+            'html[data-theme="dark"] .phone.platform-mode[data-platform="coupbang"]',
+            'html[data-theme="dark"] .phone.platform-mode[data-platform="nava"]',
+            'html[data-theme="dark"] .app-header.mall-header[data-mall="nava"]',
+            'html[data-theme="dark"] .store-name', 'html[data-theme="dark"] .lookbook-brand b',
+            'html[data-theme="dark"] .platform-banner[data-platform="lightning"]',
+            'html[data-theme="dark"] .event-page .event-hero', 'html[data-theme="dark"] .ledger-empty')) \
+            and 'CAREER_SALARY_TABLE' in v34_data and 'careerIsAssetTier' in v34_data \
+            and all(k in v34_i18n for k in ("'career.salaryBasis'", "'career.salaryBasisHigh'", "'career.payslipBasis'", "'career.payslipBasisHigh'")) \
+            and v34_i18n.count("'career.salaryBasis':") == 4 and v34_i18n.count("'career.salaryBasisHigh':") == 4
+        check(v34_src_ok, 'v34 소스: 다크 모드 개별 몰 헤더·배경·배너·카드·이벤트·지갑 오버라이드 · CAREER_SALARY_TABLE(현실 월급) · 월급 기준 4개국어 문구 존재')
+
+        v34_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        add_fixture_address(v34_ctx, MAIN_FIXTURE_BALANCE)
+        v34_ctx.add_init_script("try { const k='imaginary-shopping-v1'; const s=JSON.parse(localStorage.getItem(k)||'{}'); s.theme='dark'; localStorage.setItem(k, JSON.stringify(s)); } catch (e) {}")
+        v34_err = []
+        v34_page = v34_ctx.new_page()
+        v34_page.on('pageerror', lambda e: v34_err.append(f'pageerror: {e}'))
+        v34_page.on('console', lambda m: v34_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+        v34_audit = "(label) => {\n  const parse = (s) => {\n    if (!s) return null;\n    const m = String(s).match(/rgba?\\(([^)]+)\\)/);\n    if (!m) return null;\n    const p = m[1].split(/[,\\s\\/]+/).filter(Boolean).map(Number);\n    if (p.length < 3 || p.some((x) => Number.isNaN(x))) return null;\n    return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];\n  };\n  const over = (fg, bg) => { const a = fg[3]; return [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a), 1]; };\n  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };\n  const ratio = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };\n  const hex = (c) => '#' + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');\n  const bgStops = (bi) => {\n    if (!bi || bi === 'none' || !/gradient\\(/.test(bi)) return null;\n    const out = []; const re = /rgba?\\([^)]+\\)/g; let m;\n    while ((m = re.exec(bi))) { const c = parse(m[0]); if (c && c[3] > 0.02) out.push(c); }\n    if (!out.length) return null;\n    const picks = [out[0], out[out.length - 1]];\n    if (out.length > 2) picks.push(out[Math.floor(out.length / 2)]);\n    return picks;\n  };\n  const selOf = (el) => {\n    if (!el || el.nodeType !== 1) return '';\n    let s = el.tagName.toLowerCase();\n    if (el.id) s += '#' + el.id;\n    const cls = (el.getAttribute('class') || '').split(/\\s+/).filter(Boolean);\n    if (cls.length) s += '.' + cls.slice(0, 3).join('.');\n    const tid = el.getAttribute('data-testid'); if (tid) s += '[' + tid + ']';\n    const pid = el.getAttribute('data-pid') || el.getAttribute('data-platform') || el.getAttribute('data-mall');\n    if (pid) s += '[pid=' + pid + ']';\n    return s;\n  };\n  const results = [];\n  try { document.getAnimations().forEach((a) => { try { a.finish(); } catch (e) {} }); } catch (e) {}\n  const dl = document.querySelector('#detail-layer');\n  const root = (dl && dl.classList.contains('active')) ? dl : document.body;\n  for (const el of root.querySelectorAll('*')) {\n    const own = Array.from(el.childNodes).filter((n) => n.nodeType === 3 && n.textContent.trim().length > 0);\n    if (!own.length) continue;\n    const rawTxt = own.map((n) => n.textContent.trim()).join(' ');\n    const meaningful = rawTxt.replace(/[\\s\\p{P}\\p{S}\\p{Extended_Pictographic}\\uFE0F\\u200D]/gu, '');\n    if (!meaningful) continue;\n    const cs = getComputedStyle(el);\n    if (cs.display === 'none' || cs.visibility === 'hidden') continue;\n    const r = el.getBoundingClientRect();\n    if (r.width < 1 || r.height < 1) continue;\n    let hidden = false, op = 1;\n    for (let a = el; a && a.nodeType === 1; a = a.parentElement) {\n      const acs = getComputedStyle(a);\n      if (acs.display === 'none' || acs.visibility === 'hidden' || parseFloat(acs.opacity) === 0) { hidden = true; break; }\n      op *= parseFloat(acs.opacity);\n      if (a.id === 'detail-layer' && !a.classList.contains('active')) { hidden = true; break; }\n    }\n    if (hidden || op < 0.05) continue;\n    const chain = [];\n    for (let a = el; a && a.nodeType === 1; a = a.parentElement) chain.push(a);\n    chain.reverse();\n    let poss = [[255, 255, 255, 1]];\n    for (const a of chain) {\n      const acs = getComputedStyle(a);\n      const bc = parse(acs.backgroundColor);\n      if (bc && bc[3] > 0.001) poss = poss.map((p) => over(bc, p));\n      const stops = bgStops(acs.backgroundImage);\n      if (stops) { const next = []; for (const p of poss) for (const s of stops) next.push(over(s, p)); poss = next.slice(0, 9); }\n    }\n    const seen = new Set();\n    poss = poss.filter((p) => { const k = hex(p); if (seen.has(k)) return false; seen.add(k); return true; });\n    const fgRaw = parse(cs.color); if (!fgRaw) continue;\n    const fs = parseFloat(cs.fontSize); const fw = parseInt(cs.fontWeight, 10) || 400;\n    const large = fs >= 24 || (fs >= 18.66 && fw >= 700);\n    const need = large ? 3.0 : 4.5;\n    let worst = null;\n    for (const bg of poss) {\n      let fg = fgRaw;\n      if (op < 1) fg = [fg[0] * op + bg[0] * (1 - op), fg[1] * op + bg[1] * (1 - op), fg[2] * op + bg[2] * (1 - op), 1];\n      else fg = over(fgRaw, bg);\n      const cr = ratio(fg, bg);\n      if (!worst || cr < worst.cr) worst = { cr, fg, bg };\n    }\n    if (worst && worst.cr < need) {\n      const text = own.map((n) => n.textContent.trim()).join(' ').replace(/\\s+/g, ' ').slice(0, 46);\n      results.push({ screen: label, sel: selOf(el), text, fg: hex(worst.fg), bg: hex(worst.bg), ratio: Math.round(worst.cr * 100) / 100, need });\n    }\n  }\n  return results;\n}"
+        v34_violations = {}
+
+        def v34_settle(ms=300):
+            v34_page.wait_for_timeout(ms)
+            v34_page.evaluate("() => Promise.all(Array.from(document.images).filter(i => !i.complete).map(i => new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 800); })))")
+            v34_page.wait_for_timeout(80)
+
+        def v34_check_contrast(label):
+            res = v34_page.evaluate(v34_audit, label)
+            v34_violations[label] = res
+            sample = [(x['sel'], x['text'], x['fg'], x['bg'], x['ratio']) for x in res[:3]]
+            check(len(res) == 0, f'v34 다크 대비 [{label}] 저대비 텍스트 0건 (위반 {len(res)}건) {sample if res else ""}')
+
+        def v34_shot(name, full=False):
+            sp = os.path.join(SHOTS, name)
+            v34_page.screenshot(path=sp, full_page=full)
+            shots_to_verify.append(sp)
+            check(os.path.isfile(sp) and os.path.getsize(sp) > 20000, f'v34 스크린샷 {name} ({os.path.getsize(sp) if os.path.isfile(sp) else 0} bytes)')
+            return sp
+
+        v34_page.goto(base_url, wait_until='load')
+        wait_app_ready(v34_page)
+        v34_settle(450)
+        check(v34_page.evaluate("document.documentElement.dataset.theme") == 'dark', 'v34: 다크 모드 컨텍스트(data-theme=dark)')
+        v34_check_contrast('portal')
+
+        v34_malls = [('coupbang', '새빵'), ('nava', '풀마켓'), ('12st', '타임픽'), ('otsinsa', '모노옷장'), ('alibana', '직구포트'), ('dept', '메종 상상 백화점'), ('lightning', '번개전자')]
+        for pid, kname in v34_malls:
+            if pid == 'dept':
+                v34_page.locator('[data-testid="nav-dept"]').click()
+            else:
+                v34_page.locator('[data-testid="back-to-portal"]').first.click() if v34_page.locator('[data-testid="back-to-portal"]').count() else None
+                v34_page.wait_for_timeout(220)
+                v34_page.locator('[data-testid="nav-shop"]').click()
+                v34_page.wait_for_selector('[data-testid="product-grid"]', timeout=6000)
+                v34_page.locator('[data-testid="platform-chip-lightning"]' if pid == 'lightning' else f'[data-testid="platform-chip"][data-pid="{pid}"]').click()
+            v34_page.wait_for_selector(f'[data-testid="mall-site"][data-platform="{pid}"]', timeout=6000)
+            v34_settle(320)
+            v34_check_contrast(f'mall:{pid}')
+            if pid in ('nava', 'coupbang', 'alibana'):
+                # 헤더 배경이 다크(흰색 고정 해소)인지 직접 확인
+                hdr = v34_page.evaluate("() => { const h = document.querySelector('#app-header'); const cs = getComputedStyle(h); return {mall: h.getAttribute('data-mall'), bg: cs.backgroundImage + '|' + cs.backgroundColor, theme: document.documentElement.dataset.theme}; }")
+                check(hdr['mall'] == pid and hdr['theme'] == 'dark' and 'rgb(255, 255, 255)' not in hdr['bg'].split('|')[1], f"v34: {kname} 몰 헤더 다크 배경 적용: {hdr['bg'][:90]}")
+            # 이벤트/쿠폰 페이지 대비
+            evb = v34_page.locator('[data-testid="platform-tab-event"]')
+            if evb.count():
+                evb.click(); v34_page.wait_for_timeout(320); v34_settle(200)
+                v34_check_contrast(f'event:{pid}')
+                v34_page.locator('[data-testid="platform-tab-home"]').click(); v34_page.wait_for_timeout(220)
+
+        # 상세 · 장바구니 · 주문내역 · 월급·지갑 · 설정
+        v34_page.locator('[data-testid="back-to-portal"]').first.click() if v34_page.locator('[data-testid="back-to-portal"]').count() else None
+        v34_page.wait_for_timeout(220)
+        v34_page.locator('[data-testid="nav-shop"]').click()
+        v34_page.wait_for_selector('[data-testid="product-grid"]', timeout=6000)
+        v34_page.locator('[data-testid="product-card"]').first.click()
+        v34_page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=6000)
+        v34_settle(320)
+        v34_check_contrast('detail')
+        v34_page.evaluate("() => { const sc = document.getElementById('detail-scroll'); if (sc) sc.scrollTop = sc.scrollHeight; }")
+        v34_page.wait_for_timeout(220)
+        v34_check_contrast('detail:bottom')
+        v34_page.locator('#detail-layer .icon-btn[data-action="close-detail"]').first.click()
+        v34_page.wait_for_timeout(280)
+        for tab, lbl in (('cart', 'cart'), ('orders', 'orders'), ('wallet', 'wallet'), ('settings', 'settings')):
+            v34_page.locator(f'[data-testid="nav-{tab}"]').click()
+            v34_page.wait_for_timeout(320); v34_settle(180)
+            v34_check_contrast(lbl)
+        v34_total = sum(len(v) for v in v34_violations.values())
+        check(v34_total == 0, f'v34: 다크 모드 전 화면 실효 배경 WCAG 대비 감사 — {len(v34_violations)}개 화면/상태 저대비 0건')
+        check(not v34_err, f'v34 다크 감사 컨텍스트 콘솔/페이지 에러 0건: {v34_err[:3]}')
+
+        # 스크린샷 127~132 (390×844 · 다크 중심 + 라이트 회귀 + 지갑 월급)
+        v34_page.locator('[data-testid="nav-shop"]').click()
+        v34_page.wait_for_selector('[data-testid="product-grid"]', timeout=6000)
+        v34_settle(300)
+        # 130 메인 포털 다크
+        v34_page.evaluate("document.getElementById('main').scrollTop = 0")
+        v34_page.wait_for_timeout(240)
+        v34_shot('130-v34-main-dark-fixed.png')
+        # 127 풀마켓 다크 (사용자가 짚은 화면)
+        v34_page.locator('[data-testid="platform-chip"][data-pid="nava"]').click()
+        v34_page.wait_for_selector('[data-testid="mall-site"][data-platform="nava"]', timeout=6000)
+        v34_settle(450)
+        v34_shot('127-v34-pulmarket-dark-fixed.png')
+        # 128 새빵 다크
+        v34_page.locator('[data-testid="back-to-portal"]').first.click(); v34_page.wait_for_timeout(260)
+        v34_page.locator('[data-testid="platform-chip"][data-pid="coupbang"]').click()
+        v34_page.wait_for_selector('[data-testid="mall-site"][data-platform="coupbang"]', timeout=6000)
+        v34_settle(420)
+        v34_shot('128-v34-saebbang-dark-fixed.png')
+        # 129 직구포트 다크 (해외직구 스트립 포함)
+        v34_page.locator('[data-testid="back-to-portal"]').first.click(); v34_page.wait_for_timeout(260)
+        v34_page.locator('[data-testid="platform-chip"][data-pid="alibana"]').click()
+        v34_page.wait_for_selector('[data-testid="mall-site"][data-platform="alibana"]', timeout=6000)
+        v34_settle(420)
+        v34_shot('129-v34-jikguport-dark-fixed.png')
+        # 132 지갑/커리어 다크 — 새 월급(1,650,000원) + 기준 문구
+        v34_page.locator('[data-testid="nav-wallet"]').click()
+        v34_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
+        v34_settle(360)
+        v34_page.evaluate("document.getElementById('main').scrollTop = 0")
+        v34_page.wait_for_timeout(220)
+        w34_sal = v34_page.evaluate("() => ({salary: document.querySelector('[data-testid=\\\"career-salary\\\"]').innerText.trim(), basis: document.querySelector('[data-testid=\\\"career-salary-basis\\\"]').innerText.trim(), net: document.querySelector('[data-testid=\\\"net-salary\\\"]').innerText.trim()})")
+        check(w34_sal['salary'] == '월급 1,650,000원' and w34_sal['net'] == '1,650,000원' and '세후 · 월세 제외 평균' in w34_sal['basis'],
+              f"v34: 지갑 다크 — 새 월급 표기 {w34_sal}")
+        v34_shot('132-v34-wallet-salaries-dark.png')
+        # 131 라이트 모드 풀마켓 회귀 확인
+        v34_page.locator('[data-testid="nav-settings"]').click(); v34_page.wait_for_timeout(300)
+        v34_page.click('[data-testid="theme-option-light"]'); v34_page.wait_for_timeout(240)
+        v34_page.locator('[data-testid="nav-shop"]').click(); v34_page.wait_for_timeout(240)
+        v34_page.locator('[data-testid="platform-chip"][data-pid="nava"]').click()
+        v34_page.wait_for_selector('[data-testid="mall-site"][data-platform="nava"]', timeout=6000)
+        v34_settle(400)
+        l31 = v34_page.evaluate("() => { const h = document.querySelector('#app-header'); const cs = getComputedStyle(h); return {theme: document.documentElement.dataset.theme, bgImg: cs.backgroundImage, name: (document.querySelector('[data-testid=\\\"mall-name\\\"]') || {innerText: ''}).innerText.trim()}; }")
+        check(l31['theme'] == 'light' and 'rgb(255, 255, 255)' in l31['bgImg'] and '풀마켓' in l31['name'], f"v34: 라이트 모드 풀마켓 헤더 회귀 없음(흰 그라데이션 유지): {l31}")
+        v34_shot('131-v34-pulmarket-light-check.png')
+
+        # 최상위 직급(Lv.21 재벌 2,000,000,000원) 숫자 오버플로·레이아웃 확인
+        v34_page.evaluate("() => { localStorage.setItem('careerState', JSON.stringify({level: 21, score: 0, streak: 0, lastWorkDate: null, lastAccountedDate: null, lastPenaltyDate: null, lastPenalty: null, lastMonthlyPayMonth: null, totalScore: 630, totalWorkDays: 630, overtimeDays: 0})); }")
+        v34_page.reload(wait_until='load')
+        wait_app_ready(v34_page)
+        v34_page.locator('[data-testid="nav-wallet"]').click()
+        v34_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
+        v34_settle(320)
+        v34_page.locator('[data-testid="career-ladder-toggle"]').click(); v34_page.wait_for_timeout(260)
+        v34_big = v34_page.evaluate("""() => {
+            const main = document.getElementById('main');
+            const q = (s) => document.querySelector(s);
+            const ov = (el) => el ? Math.max(0, el.scrollWidth - el.clientWidth) : 0;
+            return {level: q('[data-testid="career-level"]').innerText.trim(), name: q('[data-testid="career-name"]').innerText.trim(),
+                    salary: q('[data-testid="career-salary"]').innerText.trim(), basis: q('[data-testid="career-salary-basis"]').innerText.trim(),
+                    net: q('[data-testid="net-salary"]').innerText.trim(),
+                    mainOverflow: main.scrollWidth - main.clientWidth,
+                    salaryOverflow: ov(q('[data-testid="career-salary"]')), basisOverflow: ov(q('[data-testid="career-salary-basis"]')),
+                    netOverflow: ov(q('[data-testid="net-salary"]')), ladderSalOverflow: Math.max(...Array.from(document.querySelectorAll('.cl-sal')).map(ov)),
+                    lastLadder: (q('[data-testid="career-ladder-item"][data-level="21"]') || {innerText: ''}).innerText.replace(/\\n/g, ' ').trim()};
+        }""")
+        check(v34_big['level'] == 'Lv.21' and v34_big['name'] == '재벌' and v34_big['salary'] == '월급 2,000,000,000원' and v34_big['net'] == '2,000,000,000원'
+              and '배당·투자·임대' in v34_big['basis'] and v34_big['mainOverflow'] <= 1 and v34_big['salaryOverflow'] <= 1
+              and v34_big['basisOverflow'] <= 1 and v34_big['netOverflow'] <= 1 and v34_big['ladderSalOverflow'] <= 1
+              and '재벌' in v34_big['lastLadder'] and '2,000,000,000원' in v34_big['lastLadder'],
+              f"v34: 최상위 Lv.21 재벌 2,000,000,000원 — 숫자 잘림·가로 넘침 0 ({v34_big})")
+        high_v = v34_page.evaluate(v34_audit, 'wallet:lv21')
+        check(len(high_v) == 0, f'v34 다크 대비 [wallet:lv21] 저대비 텍스트 0건 (위반 {len(high_v)}건)')
+        check(not v34_err, f'v34 스크린샷·Lv.21 컨텍스트 콘솔/페이지 에러 0건: {v34_err[:3]}')
+        v34_ctx.close()
 
         # ------------------------------------------------------------
         print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v31) · 스크린샷')
@@ -6980,12 +7169,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일·주소 검색(Nominatim)만 허용(외부 우편번호·Daum 호스트 0): {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v33')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v34')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, galleryCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v33')) {
-                const c = await caches.open('is-cache-v33');
+            if (keys.includes('is-cache-v34')) {
+                const c = await caches.open('is-cache-v34');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.webp')).length;
@@ -7012,7 +7201,7 @@ def main():
                        'hasDelivery': bool(_s1.get('hasDelivery') or sw_info.get('hasDelivery')),
                        'hasLeaflet': bool(_s1.get('hasLeaflet') or sw_info.get('hasLeaflet')),
                        'controlled': bool(_s1.get('controlled') or sw_info.get('controlled'))}
-        check('is-cache-v33' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v33 교체: {sw_info["keys"]}')
+        check('is-cache-v34' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v33', 'is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v34 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 모노옷장 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")

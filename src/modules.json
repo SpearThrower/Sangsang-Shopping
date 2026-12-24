@@ -1,5 +1,5 @@
 {
-  "version": "v33",
+  "version": "v34",
   "phase": "Phase 1 — 코드·구조 정비(모듈 분리 · 잔재 제거 · WebP)",
   "runtime": "정적 GitHub Pages(빌드 스텝 없음) — 루트 index.html이 아래 loadOrder 순서로 클래식 스크립트를 로드하고, 전역 렉시컬 스코프를 공유합니다(구 app.js IIFE 스코프와 동일). file:// 내장 폴백 로딩도 유지됩니다.",
   "entry": "js/app.js",

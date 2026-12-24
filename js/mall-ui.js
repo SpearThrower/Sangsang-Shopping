@@ -192,7 +192,7 @@ function lookbookCardHtml(p, card) {
         <img src="${p.img}" alt="${p.name}" loading="lazy">
       </div>
       <div class="lookbook-body">
-        <div class="lookbook-brand"><b>OTSINSA</b><span class="lookbook-pbrand" style="color:${anchorP.color}">${p.brand}</span></div>
+        <div class="lookbook-brand"><b>OTSINSA</b><span class="lookbook-pbrand" style="--pb-color:${anchorP.color}">${p.brand}</span></div>
         <h3 class="card-title">${p.name}</h3>
         <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="lookbook-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span></div></div>
       </div>

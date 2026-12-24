@@ -16,8 +16,8 @@
 
   const SUPPORTED = ['ko', 'en', 'ja', 'es'];
   const STORAGE_KEY = 'imaginary-shopping-lang';
-  const APP_VERSION = 'v33';
-  const CACHE_VERSION = 'is-cache-v33';
+  const APP_VERSION = 'v34';
+  const CACHE_VERSION = 'is-cache-v34';
   const LANG_LABELS = { ko: '한국어', en: 'English', ja: '日本語', es: 'Español' };
 
   /* ---------- UI 문구 사전 ---------- */
@@ -509,6 +509,10 @@
       'career.sub': '출근으로만 승진해요',
       'career.jobDesc': '월급 {salary} · 출석 30점마다 승진',
       'career.salaryLabel': '월급',
+      'career.salaryBasis': '세후 · 월세 제외 평균 가처분 월급',
+      'career.salaryBasisHigh': '상위 직급: 세후 근로 + 배당·투자·임대 수익 − 주거비 (평균)',
+      'career.payslipBasis': '가상 커리어 월급은 실제 한국의 세후 근로소득에서 월세·주거비를 뺀 평균 가처분 소득을 바탕으로 한 가상 금액이에요.',
+      'career.payslipBasisHigh': '상위 직급 월급에는 세후 근로소득뿐 아니라 배당·금융/주식 투자·부동산 임대(월세) 수익까지 포함해 주거·유지비를 뺀 금액을 반영했어요.',
       'career.monthlyBtn': '💸 이번 달 월급 받기 · +{amount}',
       'career.monthlyDoneBtn': '✅ 이번 달 월급 지급 완료',
       'career.monthlyNote': '월급은 한 달에 한 번만 지급돼요 · 승진하면 새 직업 월급이 즉시 1회 지급돼요',
@@ -1101,6 +1105,10 @@
       'career.sub': 'Promotions only by clocking in',
       'career.jobDesc': 'Salary {salary} · promote every 30 attendance points',
       'career.salaryLabel': 'Salary',
+      'career.salaryBasis': 'Net after tax · avg. take-home after rent',
+      'career.salaryBasisHigh': 'Senior tiers: net pay + dividends, investments & rental income − housing (avg.)',
+      'career.payslipBasis': 'Virtual career salaries are based on realistic Korean net income minus rent and housing costs.',
+      'career.payslipBasisHigh': 'Senior-tier salaries also include dividends, investment income and rental income, net of housing and living costs.',
       'career.monthlyBtn': '💸 Get monthly salary · +{amount}',
       'career.monthlyDoneBtn': '✅ Monthly salary paid this month',
       'career.monthlyNote': 'Salary is paid once a month · each promotion pays the new job salary once, immediately',
@@ -1693,6 +1701,10 @@
       'career.sub': '出勤でのみ昇進します',
       'career.jobDesc': '月給 {salary} · 出席30点ごとに昇進',
       'career.salaryLabel': '月給',
+      'career.salaryBasis': '税引後・家賃差引後の平均手取り月収',
+      'career.salaryBasisHigh': '上位職：税引後給与＋配当・投資・賃貸収入−住居費（平均）',
+      'career.payslipBasis': '仮想キャリア月収は、韓国の現実的な税引後収入から家賃・住居費を差し引いた平均可処分所得に基づく仮想金額です。',
+      'career.payslipBasisHigh': '上位職の月収には、税引後給与に加え配当・投資・不動産賃貸収入も含め、住居・維持費を差し引いた金額を反映しています。',
       'career.monthlyBtn': '💸 今月の月給を受け取る · +{amount}',
       'career.monthlyDoneBtn': '✅ 今月の月給は支給済み',
       'career.monthlyNote': '月給は月に1回のみ支給 · 昇進すると新しい職業の月給が即時1回支給されます',
@@ -2285,6 +2297,10 @@
       'career.sub': 'Solo se asciende fichando',
       'career.jobDesc': 'Salario {salary} · asciende cada 30 puntos de asistencia',
       'career.salaryLabel': 'Salario',
+      'career.salaryBasis': 'Neto tras impuestos · promedio tras alquiler',
+      'career.salaryBasisHigh': 'Altos cargos: neto + dividendos, inversiones y rentas − vivienda (prom.)',
+      'career.payslipBasis': 'Los salarios virtuales se basan en un ingreso neto realista en Corea menos el alquiler y la vivienda.',
+      'career.payslipBasisHigh': 'Los salarios de altos cargos incluyen dividendos, inversiones y rentas inmobiliarias, menos vivienda y mantenimiento.',
       'career.monthlyBtn': '💸 Cobrar el salario de este mes · +{amount}',
       'career.monthlyDoneBtn': '✅ Salario de este mes cobrado',
       'career.monthlyNote': 'El salario se paga una vez al mes · al ascender se paga al instante el salario del nuevo puesto',

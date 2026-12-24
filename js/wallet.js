@@ -142,6 +142,13 @@ function renderWallet() {
   const pct = isMax ? 100 : Math.min(100, Math.round((c.score / CAREER_POINTS_PER_LEVEL) * 100));
   const penalty = (c.lastPenalty && c.lastPenalty.date === today) ? c.lastPenalty : null;
   const paidThisMonth = c.lastMonthlyPayMonth === currentMonthKey();
+  const basisHigh = (entry.extra || 0) > 0;
+  const basisNote = basisHigh
+    ? t('career.salaryBasisHigh', null, '상위 직급: 세후 근로 + 배당·투자·임대 수익 − 주거비 (평균)')
+    : t('career.salaryBasis', null, '세후 · 월세 제외 평균 가처분 월급');
+  const payslipNote = basisHigh
+    ? t('career.payslipBasisHigh', null, '상위 직급 월급에는 세후 근로소득뿐 아니라 배당·금융/주식 투자·부동산 임대(월세) 수익까지 포함해 주거·유지비를 뺀 금액을 반영했어요.')
+    : t('career.payslipBasis', null, '가상 커리어 월급은 실제 한국의 세후 근로소득에서 월세·주거비를 뺀 평균 가처분 소득을 바탕으로 한 가상 금액이에요.');
   const histIcon = (type) => type === 'salary' || type === 'promotion' ? '💸' : type === 'work' ? '🪪' : type === 'overtime' ? '🌙' : type === 'bonus' ? '🎬' : type === 'delivery-skip' ? '🚚' : '💳';
 
   mainEl.innerHTML = `
@@ -156,6 +163,7 @@ function renderWallet() {
             <div class="cc-job-text">
               <strong class="cc-job" data-testid="career-name">${escHtml(jobName)}</strong>
               <small class="cc-salary" data-testid="career-salary">${t('career.salary', { amount: won(salary) }, `월급 ${won(salary)}`)}</small>
+              <span class="cc-salary-basis" data-testid="career-salary-basis">${basisNote}</span>
             </div>
           </div>
           ${isMax
@@ -197,6 +205,7 @@ function renderWallet() {
             </div>
           </div>
           <div class="job-net-row"><span>${t('career.salaryLabel', null, '월급')}</span><strong data-testid="net-salary">${won(salary)}</strong></div>
+          <div class="job-basis-note" data-testid="career-basis-note">${basisNote}</div>
           <button class="salary-btn ${paidThisMonth ? 'is-paid' : ''}" data-action="receive-salary" data-testid="receive-salary-btn" ${paidThisMonth ? 'disabled' : ''}>${paidThisMonth ? t('career.monthlyDoneBtn', null, '✅ 이번 달 월급 지급 완료') : t('career.monthlyBtn', { amount: won(salary) }, `💸 이번 달 월급 받기 · +${won(salary)}`)}</button>
           <p class="mp-note" data-testid="career-monthly-note">${t('career.monthlyNote', null, '월급은 한 달에 한 번만 지급돼요 · 승진하면 새 직업 월급이 즉시 1회 지급돼요')}</p>
         </div>
@@ -204,7 +213,7 @@ function renderWallet() {
         <div class="payslip" data-testid="payslip">
           <div class="payslip-title">급여명세서 <span>가상 커리어 월급</span></div>
           <div class="payslip-row"><span>기본급 (월급)</span><strong data-testid="gross-salary">${won(salary)}</strong></div>
-          <div class="tax-free-note">🌿 가상 커리어 월급은 세금·4대보험 공제가 없는 가상 금액이에요. 승진하면 새 직업의 월급이 즉시 1회 지급됩니다.</div>
+          <div class="tax-free-note" data-testid="career-payslip-note">🌿 ${payslipNote}</div>
           <div class="payslip-total"><span>실수령액 (월급)</span><strong>${won(salary)}</strong></div>
         </div>
 
@@ -234,7 +243,7 @@ function renderWallet() {
             ? state.walletHistory.slice(0, 12).map((h) => `<div class="ledger-item" data-testid="wallet-history-item" data-type="${h.type}"><span class="li-icon">${histIcon(h.type)}</span><span class="li-body"><strong>${escHtml(h.label)}</strong><small>${fmtDate(h.at)} · 잔액 ${won(h.balanceAfter)}</small></span><span class="li-amount ${h.amount >= 0 ? 'plus' : 'minus'}">${h.amount >= 0 ? '+' : '-'}${won(Math.abs(h.amount))}</span></div>`).join('')
             : '<div class="ledger-empty" data-testid="wallet-history-empty">아직 상상페이 입출금 내역이 없어요.</div>'}
         </section>
-        <p class="wallet-tip">※ 가상 커리어 월급은 세금·4대보험 공제가 없는 가상 금액이며, 월급은 한 달에 한 번만 지급돼요. 출근과 광고 야근은 출석 점수만 올리고 돈은 지급되지 않아요. '이번 달 월급 받기'를 누르면 월차가 넘어가고 이번 달 사용액이 초기화돼요.</p>
+        <p class="wallet-tip">※ 가상 커리어 월급은 실제 한국의 세후 근로소득(상위 직급은 배당·투자·임대 수익 포함)에서 월세·주거비를 뺀 평균 가처분 소득을 바탕으로 한 가상 금액이며, 월급은 한 달에 한 번만 지급돼요. 출근과 광고 야근은 출석 점수만 올리고 돈은 지급되지 않아요. '이번 달 월급 받기'를 누르면 월차가 넘어가고 이번 달 사용액이 초기화돼요.</p>
         <div class="catalog-meta wallet-catalog-meta" data-testid="catalog-meta">
           <div class="catalog-meta-top">
             <span class="catalog-week"><i class="catalog-dot"></i>${CATALOG_META.weekLabel} 카탈로그</span>

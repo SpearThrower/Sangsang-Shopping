@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""상상 쇼핑 v33 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 · WebP/모듈 분리 검증 테스트.
+"""상상 쇼핑 v34 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 · WebP/모듈 분리 검증 테스트.
 
 tests/test_app.py(966개 스냅샷 회귀)와 별개로, 데이터 분리 아키텍처와
 tools/ai_weekly_update.py 의 규칙 검증·파싱·이미지/상세 이미지 연동을 검사합니다.
@@ -96,9 +96,9 @@ def run_catalog_structure_tests():
           f"meta(weekLabel/updatedAt/note) 완비: {meta.get('weekLabel')} · {meta.get('updatedAt')} · {meta.get('note')}")
     # v31: 하드코딩된 구 스냅샷 날짜 대신 동적 스키마 검증(ISO 날짜 · 주차 라벨 · 최신 버전)
     import re as _re
-    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v33'
+    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v34'
           and bool(_re.search(r'\d{4}년\s*\d{1,2}월\s*\d{1,2}주차', str(meta.get('weekLabel', '')))),
-          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v33): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
+          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v34): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
 
     # v22/v31: 전 상품 gallery(>=2) · colors 스키마 + 이미지 파일 존재·720×720 WebP + AI 라이프스타일/색상 컷 수
     gal_missing, gal_bad_schema, gal_bad_img = [], [], []
@@ -162,7 +162,7 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v33';" in sw, 'sw.js CACHE_NAME is-cache-v33 · i18n.js 프리캐시')
+    check("const CACHE_NAME = 'is-cache-v34';" in sw, 'sw.js CACHE_NAME is-cache-v34 · i18n.js 프리캐시')
     check("'./i18n.js'" in sw, 'sw.js 프리캐시 목록에 i18n.js 포함(v24)')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
@@ -214,8 +214,8 @@ def run_data_js_fallback_tests():
     check('.jpg' not in open(CATALOG_PATH, encoding='utf-8').read() and '.webp' in data_src
           and _re.search(r'assets/products/[a-z0-9_]+\.jpg', data_src) is None and _re.search(r'assets/(products|gallery|details)/[a-z0-9_]+\.jpg', js_all) is None,
           'v31: catalog.json·data.js·js/*.js 경로 참조 전부 WebP(구 .jpg 잔여 0)')
-    check('is-cache-v33' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v33'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
-          'v31: i18n.js APP_VERSION v33 · CACHE_VERSION is-cache-v33 동기화')
+    check('is-cache-v34' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v34'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
+          'v31: i18n.js APP_VERSION v34 · CACHE_VERSION is-cache-v34 동기화')
 
 
 def run_loader_browser_tests():
@@ -374,7 +374,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v33' and new == 'is-cache-v34' and "const CACHE_NAME = 'is-cache-v34';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v34' and new == 'is-cache-v35' and "const CACHE_NAME = 'is-cache-v35';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')
@@ -615,10 +615,10 @@ def run_rebrand_tests():
     ots_names = [p['name'] for p in catalog['baseSpecs'] if p.get('brand') == '모노옷장']
     check(len(ots_names) == 15 and all(n.startswith('모노옷장 ') for n in ots_names),
           f'v32: 모노옷장 의류 15종 brand·상품명 접두어 교체 ({len(ots_names)}종)')
-    check("const CACHE_NAME = 'is-cache-v33';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-          and catalog['meta']['catalogVersion'] == 'v33' and catalog['meta']['updatedBy'] == 'handoff-v33'
+    check("const CACHE_NAME = 'is-cache-v34';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+          and catalog['meta']['catalogVersion'] == 'v34' and catalog['meta']['updatedBy'] == 'handoff-v34'
           and catalog['meta']['updatedAt'] == '2026-12-24',
-          'v32: sw.js is-cache-v33 · catalog meta v33 / handoff-v33 · updatedAt 2026-12-24')
+          'v32: sw.js is-cache-v34 · catalog meta v34 / handoff-v34 · updatedAt 2026-12-24')
     monos = [h[k]['monogram'] for k in ('belluton', 'chanelia', 'guccio', 'hermiss', 'bangolson', 'laduel')]
     check(len(set(monos)) == 6, f'v32: 새 명품관 6곳 모노그램 서로 중복 없음 {monos}')
 

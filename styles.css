@@ -945,7 +945,7 @@ img { -webkit-user-drag: none; user-select: none; }
 .success-actions { display: flex; gap: 8px; margin-top: 14px; }
 .success-actions button { flex: 1; padding: 13px 6px; border-radius: 14px; font-size: 12.5px; font-weight: 800; cursor: pointer; letter-spacing: -.2px; border: none; }
 .ghost-btn { background: #f1f3f6; color: #374151; }
-.success-actions .primary-btn { background: linear-gradient(115deg, #ff3d71, #ff7a3d); color: #fff; box-shadow: 0 6px 16px rgba(255, 61, 113, .26); }
+.success-actions .primary-btn { background: linear-gradient(115deg, #e11d48, #c2410c); color: #fff; box-shadow: 0 6px 16px rgba(255, 61, 113, .26); }
 
 /* ============================================================
    JOB MODAL
@@ -1008,7 +1008,7 @@ img { -webkit-user-drag: none; user-select: none; }
   padding: 14px;
   border-radius: 16px;
   border: none;
-  background: linear-gradient(115deg, #ff3d71, #ff7a3d);
+  background: linear-gradient(115deg, #e11d48, #c2410c);
   color: #fff;
   font-size: 14px;
   font-weight: 800;
@@ -1055,7 +1055,7 @@ img { -webkit-user-drag: none; user-select: none; }
 .wallet-card {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(132deg, #1c1a3a 0%, #46247f 54%, #ff4d7d 118%);
+  background: linear-gradient(132deg, #1c1a3a 0%, #46247f 54%, #a8204f 118%);
   color: #fff;
   border-radius: 22px;
   padding: 15px 17px 15px;
@@ -1071,14 +1071,14 @@ img { -webkit-user-drag: none; user-select: none; }
   top: -55px;
   background: radial-gradient(circle, rgba(255, 255, 255, .22), transparent 68%);
 }
-.wc-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; opacity: .88; }
-.wc-month { background: rgba(255, 255, 255, .2); padding: 2px 8px; border-radius: 999px; font-size: 10px; }
+.wc-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; opacity: 1; }
+.wc-month { background: rgba(0, 0, 0, .28); padding: 2px 8px; border-radius: 999px; font-size: 10px; }
 .wc-balance { font-size: 29px; font-weight: 900; letter-spacing: -1.1px; margin: 3px 0 9px; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.wc-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; opacity: .92; gap: 8px; }
+.wc-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; opacity: 1; gap: 8px; }
 .wc-row span:last-child { font-weight: 900; white-space: nowrap; }
 .wc-bar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .22); overflow: hidden; margin: 6px 0 5px; }
 .wc-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #fff, #ffe08a); transition: width .4s; }
-.wc-spent { font-size: 10px; opacity: .74; font-weight: 500; }
+.wc-spent { font-size: 10px; opacity: .92; font-weight: 500; }
 
 .tab-title-row { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 2px 10px; }
 .tab-title-row h2 { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: -.5px; }
@@ -1106,7 +1106,7 @@ img { -webkit-user-drag: none; user-select: none; }
   padding: 13px;
   border-radius: 15px;
   border: none;
-  background: linear-gradient(115deg, #10b981, #059669);
+  background: linear-gradient(115deg, #047857, #065f46);
   color: #fff;
   font-size: 13.5px;
   font-weight: 800;
@@ -1360,7 +1360,7 @@ img { -webkit-user-drag: none; user-select: none; }
 .vip-rate-pill { background: rgba(212, 175, 55, .16); border: 1px solid rgba(212, 175, 55, .45); color: #f3e0a0; font-size: 9px; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
 .vip-perk { font-size: 9px; color: #cfc5ad; background: rgba(255, 255, 255, .06); padding: 3px 8px; border-radius: 999px; font-weight: 600; }
 .vip-tiers-row { display: flex; gap: 4px; margin-top: 10px; }
-.vip-step { flex: 1; text-align: center; font-size: 7px; font-weight: 800; letter-spacing: -.1px; padding: 4px 0; border-radius: 8px; color: #7e7768; background: rgba(255, 255, 255, .05); white-space: nowrap; overflow: hidden; }
+.vip-step { flex: 1; text-align: center; font-size: 7px; font-weight: 800; letter-spacing: -.1px; padding: 4px 0; border-radius: 8px; color: #c8b787; background: rgba(255, 255, 255, .05); white-space: nowrap; overflow: hidden; }
 .vip-step.passed { color: #c8b787; }
 .vip-step.active { color: #191714; background: linear-gradient(135deg, #c8a253, #f1dfa4); }
 .vip-fund-btn { margin-top: 10px; width: 100%; padding: 8px; border-radius: 11px; border: 1px dashed rgba(212, 175, 55, .45); background: rgba(212, 175, 55, .08); color: #e8d28e; font-size: 9.5px; font-weight: 800; cursor: pointer; position: relative; z-index: 1; }
@@ -1680,7 +1680,7 @@ img { -webkit-user-drag: none; user-select: none; }
 
 .platform-banner[data-platform="otsinsa"] { background: linear-gradient(135deg, #030712 0%, #111827 55%, #374151 120%); border: 1px solid rgba(255, 255, 255, .1); }
 .platform-banner[data-platform="alibana"] { background: linear-gradient(135deg, #78350f 0%, #b45309 45%, #f59e0b 115%); }
-.platform-banner[data-platform="dept"] { background: linear-gradient(135deg, #16161a 0%, #2d2719 58%, #6b5322 120%); border: 1px solid rgba(212, 175, 55, .45); color: #f3e6c4; }
+.platform-banner[data-platform="dept"] { background: linear-gradient(135deg, #16161a 0%, #2d2719 58%, #3d311a 120%); border: 1px solid rgba(212, 175, 55, .45); color: #f3e6c4; }
 .platform-banner[data-platform="dept"] .pb-eyebrow, .platform-banner[data-platform="dept"] .pb-sub { color: #c8a253; opacity: 1; }
 .platform-banner[data-platform="lightning"] {
   background:
@@ -1832,15 +1832,18 @@ img { -webkit-user-drag: none; user-select: none; }
 .lux-houses-head h2 { margin: 0; font-size: 14.5px; font-weight: 900; color: #f3e6c4; letter-spacing: -.3px; }
 .lux-houses-head .live-dot { background: rgba(212, 175, 55, .16); color: #e8d28e; }
 .lux-house-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.luxury-house-card { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 10px 9px; border-radius: 15px; border: 1px solid var(--hca); background: linear-gradient(145deg, var(--hc), var(--hcd)); color: var(--hca); cursor: pointer; font-family: inherit; box-shadow: 0 6px 16px rgba(0, 0, 0, .28); transition: transform .15s; }
+.luxury-house-card { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 10px 9px; border-radius: 15px; border: 1px solid var(--hca); background: linear-gradient(145deg, var(--hc), var(--hcd)); color: #fff; cursor: pointer; font-family: inherit; box-shadow: 0 6px 16px rgba(0, 0, 0, .28); transition: transform .15s; }
+.luxury-house-card[data-house="hermiss"] { background: linear-gradient(145deg, #c2410c, #7c2d12); }
+.luxury-house-card[data-house="guccio"] .lhc-monogram { color: #fecaca; border-color: #fecaca; }
+.luxury-house-card[data-house="hermiss"] .lhc-monogram { color: #ffedd5; border-color: #ffedd5; }
 .luxury-house-card:active { transform: scale(.97); }
 .lhc-monogram { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(0, 0, 0, .22); border: 1.5px solid var(--hca); font-family: Georgia, 'Noto Serif KR', serif; font-size: 19px; font-weight: 700; color: var(--hca); }
 .lhc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .lhc-info b { font-size: 11.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lhc-info b em { font-style: normal; font-family: Georgia, serif; font-size: 8px; letter-spacing: .5px; opacity: .85; }
-.lhc-info small { font-size: 8px; font-weight: 600; opacity: .86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lhc-info > span { font-size: 7.5px; font-weight: 700; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lhc-arrow { flex: 0 0 auto; font-size: 13px; font-weight: 900; opacity: .85; }
+.lhc-info b em { font-style: normal; font-family: Georgia, serif; font-size: 8px; letter-spacing: .5px; opacity: .96; }
+.lhc-info small { font-size: 8px; font-weight: 600; opacity: .96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lhc-info > span { font-size: 7.5px; font-weight: 700; opacity: .96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lhc-arrow { flex: 0 0 auto; font-size: 13px; font-weight: 900; opacity: .9; }
 
 .lux-house-emblem { position: absolute; right: 7px; top: 38px; z-index: 2; width: 25px; height: 25px; border-radius: 8px; display: grid; place-items: center; font-family: Georgia, serif; font-size: 14px; font-weight: 700; border: 1px solid; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
 .lux-house-en { font-family: Georgia, serif; font-size: 7.5px; letter-spacing: .5px; opacity: .8; margin-left: 2px; }
@@ -1854,7 +1857,7 @@ img { -webkit-user-drag: none; user-select: none; }
 .house-hermiss .house-hero { background: linear-gradient(145deg, #7c2d12 0%, #c2410c 48%, #f97316 115%); }
 .house-back-btn { background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .28); color: #fff; font-size: 9.5px; font-weight: 800; padding: 5px 10px; border-radius: 999px; cursor: pointer; margin-bottom: 10px; }
 .house-emblem { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; font-family: Georgia, serif; font-size: 30px; font-weight: 700; background: rgba(0, 0, 0, .22); border: 2px solid var(--hca); color: var(--hca); box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
-.house-eyebrow { margin-top: 9px; font-size: 8px; font-weight: 800; letter-spacing: 1.7px; color: var(--hca); opacity: .9; }
+.house-eyebrow { margin-top: 9px; font-size: 8px; font-weight: 800; letter-spacing: 1.7px; color: var(--hca); opacity: 1; }
 .house-title { margin: 4px 0 2px; font-family: Georgia, 'Noto Serif KR', 'Batang', serif; font-size: 25px; font-weight: 700; letter-spacing: -.4px; color: #fff; line-height: 1.15; }
 .house-title em { font-style: italic; font-size: 15px; color: var(--hca); margin-left: 3px; letter-spacing: .4px; }
 .house-tagline { margin: 0; font-size: 10.5px; font-weight: 700; color: var(--hca); }
@@ -2249,7 +2252,7 @@ button.lc-swatch.selected { border-color: #111827; box-shadow: inset 0 0 0 2px #
 .lux-subcat { font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: rgba(212, 175, 55, .16); border: 1px solid rgba(212, 175, 55, .45); color: #e6cd8a; white-space: nowrap; }
 .lux-cat-house { font-size: 7.5px; font-weight: 700; color: #8f8878; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
 .house-cats { margin-top: 8px; font-size: 9.5px; font-weight: 700; color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid var(--hca); border-radius: 10px; padding: 6px 9px; line-height: 1.45; }
-.house-cats b { color: var(--hca); margin-right: 4px; font-size: 8.5px; letter-spacing: .3px; }
+.house-cats b { color: #f7ecd0; margin-right: 4px; font-size: 8.5px; letter-spacing: .3px; }
 .luxury-cat-line { margin-top: 3px; font-size: 9.5px; font-weight: 700; color: #c8a253; }
 .lux-zone-gourmet, .lux-zone-tech { margin-top: 12px; }
 .lux-zone-gourmet .lux-houses-head h2, .lux-zone-tech .lux-houses-head h2 { font-size: 14px; }
@@ -2725,7 +2728,7 @@ button.lc-swatch.selected { border-color: #111827; box-shadow: inset 0 0 0 2px #
 .slim-cart-btn:active { transform: scale(.97); }
 .slim-pay-btn {
   flex: 1 1 auto; min-width: 0; height: 38px; border: none; border-radius: 11px;
-  background: linear-gradient(115deg, #ff3d71, #ff7a3d); color: #fff;
+  background: linear-gradient(115deg, #e11d48, #c2410c); color: #fff;
   font-family: inherit; font-size: 13px; font-weight: 900; letter-spacing: -.2px;
   cursor: pointer; white-space: nowrap; box-shadow: 0 6px 14px rgba(255, 61, 113, .26);
 }
@@ -2852,7 +2855,7 @@ button.lc-swatch.selected { border-color: #111827; box-shadow: inset 0 0 0 2px #
 /* 모노옷장 2열 룩북 (3:4 화보 유지) */
 .lookbook-grid { gap: 8px; padding: 8px 10px 20px; }
 .lookbook-body { padding: 7px 8px 9px; }
-.lookbook-pbrand { margin-left: auto; font-size: 8px; font-weight: 800; letter-spacing: -.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lookbook-pbrand { margin-left: auto; font-size: 8px; font-weight: 800; letter-spacing: -.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--pb-color, #111827); }
 .lookbook-card .card-title { margin: 3px 0 2px; }
 .lookbook-price-row { gap: 1px 2px !important; }
 .lookbook-price-row .rate { font-size: 10px; font-weight: 900; color: #111827; }
@@ -3882,7 +3885,7 @@ html[data-theme="dark"] .track-open-btn.is-boutique .tob-text small { color: #c9
 .career-card { background: linear-gradient(140deg, #ffffff 0%, #fff7fa 52%, #eef6ff 100%); border: 1px solid rgba(255, 61, 113, .18); border-radius: 22px; padding: 14px 15px 13px; box-shadow: 0 10px 24px rgba(255, 61, 113, .10); }
 .cc-top { display: flex; align-items: center; justify-content: space-between; }
 .cc-kicker { font-size: 11px; font-weight: 900; color: #be123c; letter-spacing: .1px; }
-.cc-level { font-size: 11px; font-weight: 900; color: #fff; background: linear-gradient(135deg, #ff3d71, #ff8a3d); padding: 3px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.cc-level { font-size: 11px; font-weight: 900; color: #fff; background: linear-gradient(135deg, #e11d48, #c2410c); padding: 3px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
 .cc-job-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .cc-emoji { width: 44px; height: 44px; border-radius: 14px; background: #ffe4ea; display: grid; place-items: center; font-size: 22px; flex: 0 0 auto; }
 .cc-job-text { min-width: 0; }
@@ -3898,7 +3901,7 @@ html[data-theme="dark"] .track-open-btn.is-boutique .tob-text small { color: #c9
 .cc-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 10.5px; font-weight: 800; color: #374151; }
 .cc-penalty { margin-top: 8px; font-size: 10.5px; font-weight: 800; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 6px 9px; }
 .cc-actions { display: flex; flex-direction: column; gap: 7px; margin-top: 11px; }
-.cc-work-btn { width: 100%; padding: 13px; border-radius: 15px; border: none; background: linear-gradient(115deg, #ff3d71, #ff8a3d); color: #fff; font-size: 14px; font-weight: 900; letter-spacing: -.2px; cursor: pointer; box-shadow: 0 8px 18px rgba(255, 61, 113, .28); transition: transform .15s; }
+.cc-work-btn { width: 100%; padding: 13px; border-radius: 15px; border: none; background: linear-gradient(115deg, #e11d48, #c2410c); color: #fff; font-size: 14px; font-weight: 900; letter-spacing: -.2px; cursor: pointer; box-shadow: 0 8px 18px rgba(255, 61, 113, .28); transition: transform .15s; }
 .cc-work-btn:active { transform: scale(.985); }
 .cc-work-btn:disabled { background: #e5e7eb; color: #4b5563; box-shadow: none; cursor: default; }
 .cc-overtime-btn { width: 100%; padding: 11px; border-radius: 14px; border: 1.5px solid #c4b5fd; background: #f5f3ff; color: #4c1d95; font-size: 12.5px; font-weight: 800; cursor: pointer; }
@@ -3919,10 +3922,10 @@ html[data-theme="dark"] .track-open-btn.is-boutique .tob-text small { color: #c9
 .cl-item .cl-emoji { font-size: 14px; width: 18px; text-align: center; flex: 0 0 auto; }
 .cl-item .cl-name { flex: 1; min-width: 0; }
 .cl-item .cl-sal { font-size: 10.5px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cl-item.passed { opacity: .62; }
+.cl-item.passed { opacity: .82; }
 .cl-item.current { background: #fff1f4; border-radius: 10px; border-top-color: transparent; color: #be123c; font-weight: 900; }
 .cl-item.current .cl-lv, .cl-item.current .cl-sal { color: #be123c; }
-.cl-now { font-size: 8.5px; font-weight: 900; color: #fff; background: #ff3d71; border-radius: 999px; padding: 2px 6px; flex: 0 0 auto; }
+.cl-now { font-size: 8.5px; font-weight: 900; color: #fff; background: #be123c; border-radius: 999px; padding: 2px 6px; flex: 0 0 auto; }
 html[data-theme="dark"] .career-card { background: linear-gradient(140deg, #171e2b 0%, #1c1a2e 100%); border-color: rgba(255, 92, 133, .28); box-shadow: none; }
 html[data-theme="dark"] .cc-kicker { color: #ff8fa8; }
 html[data-theme="dark"] .cc-emoji { background: #232c3c; }
@@ -3946,3 +3949,110 @@ html[data-theme="dark"] .cl-item { color: #cbd5e1; border-top-color: #232c3c; }
 html[data-theme="dark"] .cl-item .cl-lv, html[data-theme="dark"] .cl-item .cl-sal { color: var(--muted); }
 html[data-theme="dark"] .cl-item.current { background: #2a1721; color: #ff8fa8; border-top-color: transparent; }
 html[data-theme="dark"] .cl-item.current .cl-lv, html[data-theme="dark"] .cl-item.current .cl-sal { color: #ff8fa8; }
+
+/* ============================================================
+   v34: 다크 모드 가독성 전수 수정 — 개별 몰 헤더·배경·배너·버튼·카드·상세·지갑
+   ============================================================ */
+/* 1) 개별 몰 페이지 배경 — 라이트 파스텔 배경이 다크 모드에 남아 있던 문제 */
+html[data-theme="dark"] .phone.platform-mode[data-platform="coupbang"] { background: #140e12; }
+html[data-theme="dark"] .phone.platform-mode[data-platform="nava"] { background: #0c1410; }
+html[data-theme="dark"] .phone.platform-mode[data-platform="12st"] { background: #14110d; }
+html[data-theme="dark"] .phone.platform-mode[data-platform="alibana"] { background: #14110b; }
+html[data-theme="dark"] .phone.platform-mode[data-platform="otsinsa"] { background: #101012; }
+
+/* 2) 몰 상단 헤더 — 흰 그라데이션 배경 위 흰 글씨로 묻히던 문제 */
+html[data-theme="dark"] .app-header.mall-header[data-mall="coupbang"] { background: linear-gradient(120deg, #15101a, #2c1620); border-bottom-color: rgba(225, 29, 72, .32); }
+html[data-theme="dark"] .app-header.mall-header[data-mall="nava"] { background: linear-gradient(120deg, #0f1713, #12271c); border-bottom-color: rgba(3, 199, 90, .32); }
+html[data-theme="dark"] .app-header.mall-header[data-mall="12st"] { background: linear-gradient(120deg, #17130e, #2b1d0f); border-bottom-color: rgba(249, 115, 22, .34); }
+html[data-theme="dark"] .app-header.mall-header[data-mall="alibana"] { background: linear-gradient(120deg, #16130c, #2b200c); border-bottom-color: rgba(245, 158, 11, .34); }
+html[data-theme="dark"] .app-header.mall-header .mall-portal-back { background: rgba(255, 255, 255, .1); color: var(--ink); border-color: rgba(255, 255, 255, .2); }
+html[data-theme="dark"] .app-header.mall-header .mall-wallet-chip { background: #1a2130; border-color: rgba(255, 255, 255, .14); }
+html[data-theme="dark"] .app-header.mall-header .mall-en { color: #b6c0d0; }
+
+/* 3) 플랫폼 채운 탭·칩·버튼 — 다크에서는 흰 글씨가 읽히는 짙은 플랫폼 색 */
+html[data-theme="dark"] .phone[data-platform="coupbang"] { --plat-fill: #be123c; }
+html[data-theme="dark"] .phone[data-platform="nava"] { --plat-fill: #047857; }
+html[data-theme="dark"] .phone[data-platform="12st"] { --plat-fill: #9a3412; }
+html[data-theme="dark"] .phone[data-platform="otsinsa"] { --plat-fill: #334155; }
+html[data-theme="dark"] .phone[data-platform="alibana"] { --plat-fill: #92400e; }
+html[data-theme="dark"] .phone[data-platform="dept"] { --plat-fill: #6b5322; }
+html[data-theme="dark"] .phone[data-platform="lightning"] { --plat-fill: #1d4ed8; }
+html[data-theme="dark"] .platform-tab.active,
+html[data-theme="dark"] .platform-home .cat-chip.active,
+html[data-theme="dark"] .mall-toolbar .cat-chip.active,
+html[data-theme="dark"] .mall-nav-item.active,
+html[data-theme="dark"] .ec-claim-btn,
+html[data-theme="dark"] .event-claim-all-btn { background: var(--plat-fill, #334155); border-color: var(--plat-fill, #334155); color: #fff; }
+html[data-theme="dark"] .platform-tab .pt-badge { background: #be123c; color: #fff; }
+html[data-theme="dark"] .nava-search.mall-searchbar .ns-btn { background: #047857; color: #fff; }
+html[data-theme="dark"] .ali-searchbar.mall-searchbar .ms-btn { background: #92400e; color: #fff; }
+
+/* 4) 몰 히어로 배너 — 밝은 플랫폼 배경 위 흰 글씨 → 짙은 다크 배너 */
+html[data-theme="dark"] .platform-banner[data-platform="coupbang"] { background: linear-gradient(132deg, #4c0d1c 0%, #9f1239 68%, #7f1d2d 110%); box-shadow: 0 12px 26px rgba(0, 0, 0, .4); }
+html[data-theme="dark"] .platform-banner[data-platform="nava"] { background: linear-gradient(132deg, #033d27 0%, #047857 68%, #036b45 110%); box-shadow: 0 12px 26px rgba(0, 0, 0, .4); }
+html[data-theme="dark"] .platform-banner[data-platform="12st"] { background: linear-gradient(132deg, #431407 0%, #9a3412 68%, #7c2d12 110%); box-shadow: 0 12px 26px rgba(0, 0, 0, .4); }
+html[data-theme="dark"] .platform-banner[data-platform="alibana"] { background: linear-gradient(132deg, #3b2405 0%, #92400e 68%, #78350f 110%); box-shadow: 0 12px 26px rgba(0, 0, 0, .4); }
+html[data-theme="dark"] .platform-banner[data-platform="dept"] { background: linear-gradient(135deg, #16161a 0%, #241f14 58%, #3d311a 120%); }
+html[data-theme="dark"] .platform-banner[data-platform="coupbang"] .pb-sub,
+html[data-theme="dark"] .platform-banner[data-platform="nava"] .pb-sub,
+html[data-theme="dark"] .platform-banner[data-platform="12st"] .pb-sub,
+html[data-theme="dark"] .platform-banner[data-platform="alibana"] .pb-sub { opacity: 1; color: #f8fafc; }
+html[data-theme="dark"] .platform-banner[data-platform="coupbang"] .pb-eyebrow,
+html[data-theme="dark"] .platform-banner[data-platform="nava"] .pb-eyebrow,
+html[data-theme="dark"] .platform-banner[data-platform="12st"] .pb-eyebrow,
+html[data-theme="dark"] .platform-banner[data-platform="alibana"] .pb-eyebrow { opacity: 1; color: #e2e8f0; }
+html[data-theme="dark"] .platform-banner[data-platform="lightning"] { background: radial-gradient(120% 120% at 100% 0%, rgba(250, 204, 21, .18) 0%, transparent 44%), linear-gradient(135deg, #0f1624 0%, #14243f 52%, #0f1b30 100%); color: #f1f5f9; border-color: rgba(37, 99, 235, .35); box-shadow: 0 12px 26px rgba(0, 0, 0, .4); }
+html[data-theme="dark"] .platform-banner[data-platform="lightning"]::before { opacity: .16; }
+html[data-theme="dark"] .platform-banner[data-platform="lightning"] .pb-eyebrow { color: #93c5fd; }
+html[data-theme="dark"] .platform-banner[data-platform="lightning"] .pb-title { color: #f1f5f9; }
+html[data-theme="dark"] .platform-banner[data-platform="lightning"] .pb-sub { color: #cbd5e1; }
+html[data-theme="dark"] .platform-banner[data-platform="lightning"] .pb-chip { background: rgba(255, 255, 255, .1); color: #93c5fd; border-color: rgba(147, 197, 253, .35); box-shadow: none; }
+
+/* 5) 몰별 카드 텍스트 색 */
+html[data-theme="dark"] .dawn-price-row .rate,
+html[data-theme="dark"] .lookbook-price-row .rate,
+html[data-theme="dark"] .related-price .rate,
+html[data-theme="dark"] .offer-row.winner .offer-real strong,
+html[data-theme="dark"] .offer-max-price,
+html[data-theme="dark"] .sales-delta,
+html[data-theme="dark"] .drs-head h2 b { color: #fb7185; }
+html[data-theme="dark"] .store-name { color: #34d399; }
+html[data-theme="dark"] .store-name em { color: #a6b0c0; }
+html[data-theme="dark"] .lookbook-brand b, html[data-theme="dark"] .lookbook-pbrand { color: #f1f5f9; }
+html[data-theme="dark"] .lookbook-price-row .msrp { color: #808b9c; }
+html[data-theme="dark"] .lookbook-meta { color: #a6b0c0; }
+html[data-theme="dark"] .lookbook-brand .cat-mini { background: #232c3c; color: #cbd5e1; }
+html[data-theme="dark"] .sponsored-note { background: #3a2a10; color: #fcd34d; }
+html[data-theme="dark"] .badge-crown { background: #3a2a10; color: #fcd34d; box-shadow: none; }
+html[data-theme="dark"] .badge-base { background: #1e2440; color: #c7d2fe; }
+html[data-theme="dark"] .rank-delta.up { color: #6ee7b7; background: #10201a; }
+html[data-theme="dark"] .rank-delta.down { color: #fda4af; background: #2a1418; }
+html[data-theme="dark"] .rank-delta.same { color: #a6b0c0; background: #232c3c; }
+
+/* 6) 지갑/내역 */
+html[data-theme="dark"] .ledger-empty { background: var(--card); color: var(--muted); border-color: #2a3342; }
+html[data-theme="dark"] .feed-footer-note { color: var(--muted); }
+html[data-theme="dark"] .offer-row.selected .offer-real-note, html[data-theme="dark"] .offer-row.selected small.offer-real-note { color: #cbd5e1; }
+
+/* 7) 이벤트/쿠폰 페이지 · 브랜드관 히어로 다크 */
+html[data-theme="dark"] .phone[data-platform="coupbang"] { --plat-text: #fda4af; }
+html[data-theme="dark"] .phone[data-platform="nava"] { --plat-text: #6ee7b7; }
+html[data-theme="dark"] .phone[data-platform="12st"] { --plat-text: #fdba74; }
+html[data-theme="dark"] .phone[data-platform="otsinsa"] { --plat-text: #cbd5e1; }
+html[data-theme="dark"] .phone[data-platform="alibana"] { --plat-text: #fcd34d; }
+html[data-theme="dark"] .phone[data-platform="dept"] { --plat-text: #e6cd8a; }
+html[data-theme="dark"] .phone[data-platform="lightning"] { --plat-text: #93c5fd; }
+html[data-theme="dark"] .event-page .event-hero { background: linear-gradient(135deg, #151a24 0%, var(--plat-fill, #334155) 70%, #10141d 115%); color: #fff; box-shadow: 0 12px 26px rgba(0, 0, 0, .4); }
+html[data-theme="dark"] .event-page.event-p-dept .event-hero { color: #f3e6c4; }
+html[data-theme="dark"] .event-page .event-eyebrow, html[data-theme="dark"] .event-page .event-theme-sub { opacity: 1; }
+html[data-theme="dark"] .event-month-badge { background: rgba(0, 0, 0, .3); border-color: rgba(255, 255, 255, .32); }
+html[data-theme="dark"] .emp-label { color: #cbd5e1; }
+html[data-theme="dark"] .event-coupon-card .ec-value, html[data-theme="dark"] .event-coupon-card .ec-value small, html[data-theme="dark"] .event-coupon-head span[data-testid="event-claim-count"] { color: var(--plat-text, #cbd5e1); }
+html[data-theme="dark"] .ec-tag.soft { background: #232c3c; color: #cbd5e1; }
+
+/* 8) v34: 커리어 월급 기준 안내 문구 */
+.cc-salary-basis { display: block; margin-top: 2px; font-size: 9px; font-weight: 700; color: var(--muted); line-height: 1.35; word-break: keep-all; }
+.job-basis-note { margin-top: 2px; font-size: 9px; font-weight: 600; color: var(--muted); line-height: 1.35; word-break: keep-all; }
+
+
+

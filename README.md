@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v33
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v34
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -334,10 +334,19 @@ python3 -m http.server 8080
 - **버전**: `sw.js` 캐시 `is-cache-v33` · `i18n.js` APP_VERSION v33 / CACHE_VERSION is-cache-v33 · `catalog.json` meta v33(2026-12-24, updatedBy handoff-v33) · `data.js` FALLBACK_CATALOG 동기화.
 - **검증**: `tests/test_app.py` **1,298 checks passed / 0 failed**(콘솔 에러 0 · 실패 요청 0 · 이미지 깨짐 0) · `tests/test_catalog.py` **136 checks passed / 0 failed**(v33 직구포트·리네임 정적 검사 21개 추가: 직구포트 입점=overseas 41종 · 비직구 0건 · 고아 0건 · 국내 특산물 0건 · 실시간 생성 시뮬레이션 · 주간 mock · 옛 이름 잔존 0건 · 로고 경로) · v33 스크린샷 `122-v33-jikguport-only.png` · `123-v33-jikguport-detail.png` · `124-v33-saebbang-pulmarket-logos.png` · `125-v33-saebbang-logo.png` · `126-v33-pulmarket-logo.png`.
 
+### 30. v34 다크 모드 가독성 전수 수정 · 직업별 월급 현실화
+
+- **다크 모드 가독성 전수 수정**: 사용자가 실기기 스크린샷으로 짚은 "밝은 배경에 하얀 글자" 문제의 원인은 v24 다크 테마가 포털 헤더와 번개전자 몰만 다크로 덮고, v32/v33에서 이름이 바뀐 개별 몰(`data-mall="coupbang|nava|12st|alibana|otsinsa"`)의 흰 그라데이션 헤더·파스텔 몰 배경(`.phone.platform-mode[data-platform=...]`), 몰별 카드 텍스트(`.store-name`, `.lookbook-*`, `.dawn-price-row .rate`), 플랫폼 배너·탭·검색 버튼, 이벤트/쿠폰 페이지 히어로, 백화점 하우스 카드, 지갑·상세·장바구니 일부 텍스트에 다크 오버라이드가 빠져 있던 데서 비롯됐습니다. 이를 전수 보완했습니다.
+- **전수 WCAG 실효 배경 대비 감사**: 조상 배경(그라데이션 스톱 포함)을 합성한 실효 배경색과 글자색의 대비를 Playwright로 계산. 다크 모드 23개 화면/상태(포털·7개 몰·각 몰 이벤트 쿠폰·백화점 브랜드관·상품 상세 상/하단·장바구니·주문내역·월급·지갑·설정·Lv.21 지갑)에서 수정 전 **507건** → 수정 후 **0건**(일반 텍스트 4.5:1 · 큰 텍스트 3.0:1). 라이트 모드는 1,259건 → 1,205건으로 개선(브랜드 버튼 그라데이션·지갑 카드·백화점 하우스 카드 등 공통 대비 개선)되며 화면별 회귀 0건.
+- **직업별 월급 현실화**: `CAREER_LADDER` 21단계 월급을 실제 한국의 **세후 근로소득 − 주거비(월세)** 기반 평균 가처분 월급으로 단조 증가하게 재설계했습니다. Lv.1 건설 막노동 1,650,000원(세후 2,200,000 − 월세 550,000) → Lv.10 대기업 사원 2,800,000원 → Lv.15 대기업 이사 6,500,000원. 상위 직급은 배당·금융/주식 투자·부동산 임대(월세) 수익까지 합산(− 주거·유지비)해 Lv.16 상무 12,000,000원 · Lv.17 전무 22,000,000원 · Lv.18 부사장 40,000,000원 · Lv.19 사장 80,000,000원 · Lv.20 회장 300,000,000원 · Lv.21 재벌 2,000,000,000원으로 책정했습니다(각 단계 `net + extra - rent = salary`). 출근·승진 지급 규칙(월 1회 정기 월급, 승진 시 즉시 1회 지급, 광고 야근은 점수만)과 기존 `careerState` 호환은 그대로 유지됩니다.
+- **기준 안내**: 지갑 커리어 카드·직업 카드·급여명세서·푸터에 "세후 · 월세 제외 평균 가처분 월급"(상위 직급은 "세후 근로 + 배당·투자·임대 수익 − 주거비") 문구를 4개국어(ko/en/ja/es)로 추가했습니다. Lv.21 2,000,000,000원도 숫자 잘림·가로 넘침 0을 확인했습니다.
+- **버전**: `sw.js` 캐시 `is-cache-v34` · `i18n.js` APP_VERSION v34 / CACHE_VERSION is-cache-v34 · `catalog.json` meta v34(2026-12-24, updatedBy handoff-v34) · `data.js` FALLBACK_CATALOG · `src/modules.json` v34.
+- **검증**: `tests/test_app.py` **1,344 checks passed / 0 failed**(v34 다크 대비 감사 21개 화면/상태 + Lv.21 포함 · 콘솔/페이지 에러 0 · 이미지 깨짐 0) · `tests/test_catalog.py` **136 checks passed / 0 failed** · v34 스크린샷 `127-v34-pulmarket-dark-fixed.png` · `128-v34-saebbang-dark-fixed.png` · `129-v34-jikguport-dark-fixed.png` · `130-v34-main-dark-fixed.png` · `131-v34-pulmarket-light-check.png` · `132-v34-wallet-salaries-dark.png`.
+
 ## 검증
 
 ```bash
-python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,298 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
+python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,344 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
 python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 · v32 리브랜딩·v33 직구포트/리네임 · 모듈/WebP 검증 136 checks
 python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
