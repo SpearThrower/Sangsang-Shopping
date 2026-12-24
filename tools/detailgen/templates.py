@@ -38,7 +38,7 @@ def shell(title, css, body):
 
 
 # ===========================================================================
-# 1) 패션 에디토리얼 (무신사 스타일) — 일반 패션 · 옷신사 · 백화점 패션 하우스(다크 아틀리에 변주)
+# 1) 패션 에디토리얼 (무신사 스타일) — 일반 패션 · 모노옷장 · 백화점 패션 하우스(다크 아틀리에 변주)
 # ===========================================================================
 FASHION_CSS = """
 .f-wrap{width:700px;background:#fff;color:#111;}
@@ -175,7 +175,7 @@ def fashion_html(p, photo, d):
     else:
         fit_head_html = f'<h2>{esc(head)}</h2><p class="f-sub">{esc(sub)} · {esc(d["fit"])}</p>'
 
-    brand_block = B.brand_identity_html(p)
+    brand_block = B.brand_identity_html(p, d.get('brand_id'))
     style_rows = ''.join(f'<div class="f-style-row2"><span>{esc(k)}</span><b>{esc(v)}</b></div>' for k, v in d.get('styling', typ['styling']))
     detail_cells = ''
     for i, (t, desc) in enumerate(d.get('details', typ['details'])):
@@ -299,7 +299,7 @@ BEAUTY_CSS = """
 .b-wrap.lux .b-info-card b{color:#9a7a3f;}
 .b-wrap.lux .b-foot{background:#e9dfcd;border-top-color:#d6c5a4;color:#7d6a4e;}
 .b-wrap.lux .b-foot b{color:#1c1712;}
-.b-wrap.lux .b-check::before{content:'CHANELIA';left:8px;letter-spacing:2px;font-size:96px;}
+.b-wrap.lux .b-check::before{content:'MAISON';left:8px;letter-spacing:2px;font-size:96px;}
 """
 
 
@@ -311,7 +311,7 @@ def beauty_html(p, photo, d):
     checks = ''.join(f'<div class="b-row"><span>{row}</span></div>' for row in c['checks'])
     info_cards = ''.join(f'<div class="b-info-card"><b>{esc(k)}</b><p>{esc(v)}</p></div>' for k, v in c['info'])
     brand_html = f"{esc(brand_en)}" + (f" <span>{esc(p['brand'])}</span>" if brand_kr else "")
-    brand_block = B.brand_identity_html(p)
+    brand_block = B.brand_identity_html(p, d.get('brand_id'))
     price_txt = (f"백화점 정가 {d['msrp']:,}원 · 100% 단독 판매" if lux
                  else f"정가 {d['msrp']:,}원 → <b>{d['price']:,}원</b> · {esc(d['platform']['name'])}")
 
@@ -420,7 +420,7 @@ TECH_CSS = """
 .t-wrap.lightning .t-foot{background:#e6f0ff;border-top-color:#cfe0fb;color:#47618f;}
 .t-wrap.lightning .t-foot small{color:#7a8fb5;}
 
-/* 방앤올슨 하이엔드 오디오 — 딥 네이비 & 골드 */
+/* 노르드 사운드 하이엔드 오디오 — 딥 네이비 & 골드 */
 .t-wrap.audio{background:#0c1726;color:#f2ead8;}
 .t-wrap.audio .t-hero{background:linear-gradient(160deg,#06121f 0%,#0c2a4a 58%,#12406e 100%);}
 .t-wrap.audio .t-partner em{color:#c8a253;}
@@ -466,7 +466,7 @@ def tech_html(p, photo, d):
     box_html = ''.join(f'<li>{esc(x)}</li>' for x in box_items)
     spec_html = ''.join(f'<tr><th>{esc(k)}</th><td>{v}</td></tr>' for k, v in spec_rows)
     caution_html = ''.join(f'<li>{esc(x)}</li>' for x in cautions)
-    brand_block = B.brand_identity_html(p)
+    brand_block = B.brand_identity_html(p, d.get('brand_id'))
 
     body = f"""
 <div class="t-wrap {theme}">
@@ -582,7 +582,7 @@ def food_html(p, photo, d):
     brand_html = p['brand']
     q_html = d['q_html']
     q_prefix = d.get('q_prefix', '시중에서 산')
-    brand_block = B.brand_identity_html(p)
+    brand_block = B.brand_identity_html(p, d.get('brand_id'))
 
     body = f"""
 <div class="d-wrap">

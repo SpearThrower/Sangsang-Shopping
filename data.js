@@ -37,32 +37,32 @@
   const PLATFORM_ALL_ORDER = ['coupbang', 'nava', '12st', 'otsinsa', 'alibana', 'dept', 'lightning'];
   const PLATFORMS = {
     coupbang: {
-      id: 'coupbang', name: '쿠빵', en: 'Coupbang', color: '#e11d48', soft: '#fff1f2', dark: '#9f1239',
-      tagline: '내일 아침 가상배송', symbol: 'bun', emoji: '🥐',
+      id: 'coupbang', name: '새벽상자', en: 'DawnBox', color: '#e11d48', soft: '#fff1f2', dark: '#9f1239',
+      tagline: '내일 아침 가상배송', symbol: 'dawn', emoji: '🌅',
       bannerTitle: '내일 아침 문 앞 도착', bannerSub: '로즈 레드 특가 · 아침 배송 특화 장터',
       coupon: { pct: 8, fixed: 3000, card: 5 }
     },
     nava: {
-      id: 'nava', name: '초록장터', en: 'Nava Shop', color: '#03c75a', soft: '#ecfdf3', dark: '#047857',
-      tagline: '검색하면 다 나오는 장터', symbol: 'n', emoji: '🔎',
-      bannerTitle: '검색하면 다 나오는 초록 장터', bannerSub: '네이버 그린 무드 · 스토어 장터',
+      id: 'nava', name: '풀잎마켓', en: 'Leaf Market', color: '#03c75a', soft: '#ecfdf3', dark: '#047857',
+      tagline: '검색하면 다 나오는 장터', symbol: 'leaf', emoji: '🔎',
+      bannerTitle: '검색하면 다 나오는 풀잎 마켓', bannerSub: '산뜻한 그린 무드 · 스토어 마켓',
       coupon: { pct: 7, fixed: 2000, card: 4 }
     },
     '12st': {
-      id: '12st', name: '12번지', en: '12st', color: '#f97316', soft: '#fff7ed', dark: '#c2410c',
-      tagline: '오늘의 특가가 모이는 곳', symbol: '12', emoji: '⏰',
+      id: '12st', name: '타임픽', en: 'TimePick', color: '#f97316', soft: '#fff7ed', dark: '#c2410c',
+      tagline: '오늘의 특가가 모이는 곳', symbol: 'clock', emoji: '⏰',
       bannerTitle: '오늘의 특가 타임딜', bannerSub: '오렌지 무드 · 매시간 바뀌는 타임딜',
       coupon: { pct: 9, fixed: 4000, card: 6 }
     },
     otsinsa: {
-      id: 'otsinsa', name: '옷신사', en: 'Otsinsa', color: '#111827', soft: '#f3f4f6', dark: '#111827',
+      id: 'otsinsa', name: '모노옷장', en: 'MonoCloset', color: '#111827', soft: '#f3f4f6', dark: '#111827',
       tagline: '패션에 진심인 신사', symbol: 'hanger', emoji: '🖤',
-      bannerTitle: '옷신사 패션 셀렉트샵', bannerSub: '모노 블랙 무드 · 오늘의 룩 셀렉션',
+      bannerTitle: '모노옷장 패션 셀렉트샵', bannerSub: '모노 블랙 무드 · 오늘의 룩 셀렉션',
       coupon: { pct: 10, fixed: 3000, card: 5 }
     },
     alibana: {
-      id: 'alibana', name: '알리바나', en: 'Alibana', color: '#f59e0b', soft: '#fffbeb', dark: '#b45309',
-      tagline: '신상이 매일 쏟아지는 글로벌', symbol: 'star', emoji: '🌍',
+      id: 'alibana', name: '직구포트', en: 'JikguPort', color: '#f59e0b', soft: '#fffbeb', dark: '#b45309',
+      tagline: '신상이 매일 쏟아지는 글로벌', symbol: 'plane', emoji: '🌍',
       bannerTitle: '글로벌 직구 특가', bannerSub: '앰버 골드 무드 · 해외 직배송 신상',
       coupon: { pct: 8, fixed: 5000, card: 7 }
     },
@@ -140,7 +140,7 @@
       platform: { pct: 10, bigPct: 12, minOrder: 50000, max: 10000, bigMax: 15000 },
       fixed: { value: 5000, bigValue: 10000, minOrder: 50000 },
       category: { category: '패션', pct: 10, bigPct: 12, minOrder: 50000, max: 10000, bigMax: 15000 },
-      brand: { brand: '옷신사', pct: 15, minOrder: 50000, max: 15000, label: '옷신사 아우터·패션 전용 15% 쿠폰' },
+      brand: { brand: '모노옷장', pct: 15, minOrder: 50000, max: 15000, label: '모노옷장 아우터·패션 전용 15% 쿠폰' },
       stack: { pct: 5, bigPct: 7, minOrder: 10000, max: 3000, bigMax: 5000 },
       card: { pct: 5, minOrder: 0, max: 10000 }
     },
@@ -233,19 +233,26 @@
     const c = p ? p.color : '#111827';
     let inner = '';
     if (id === 'coupbang') {
-      inner = `<path d="M10.5 18.6a7.8 7.8 0 1 1 2.8 5.9" stroke="#fff" stroke-width="3.1" fill="none" stroke-linecap="round"/>
-               <circle cx="18.2" cy="17.2" r="2.5" fill="#fff"/>`;
+      /* v32: 새벽상자 — 해가 떠오르는 상자 심볼 */
+      inner = `<path d="M8.8 21.6h16.4v5.8H8.8z" stroke="#fff" stroke-width="2.4" fill="none" stroke-linejoin="round"/>
+               <path d="M12.4 21.6a4.6 4.6 0 0 1 9.2 0" fill="#fff"/>
+               <path d="M17 7.4v3M9.8 10.8l1.9 2.1M24.2 10.8l-1.9 2.1" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`;
     } else if (id === 'nava') {
-      inner = `<path d="M10.5 24V10.2L23.3 24V10.2" stroke="#fff" stroke-width="3.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-               <path d="M24 7.5c-3.6.2-5.6 1.8-6 4.9 3.3.3 5.4-1.3 6-4.9z" fill="#fff"/>`;
+      /* v32: 풀잎마켓 — 돋보기 + 잎사귀 심볼 (구 'N' 자형 제거) */
+      inner = `<circle cx="14.6" cy="14.6" r="7" stroke="#fff" stroke-width="2.9" fill="none"/>
+               <path d="M19.8 19.8 27 27" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/>
+               <path d="M11.7 16.8c0-3.3 2.3-5.2 5.5-4.7-.2 3.2-2.2 5.1-5.5 4.7z" fill="#fff"/>`;
     } else if (id === '12st') {
-      inner = `<text x="17" y="23.4" text-anchor="middle" font-family="Pretendard Variable, Arial, sans-serif" font-size="14.5" font-weight="800" fill="#fff">12</text>`;
+      /* v32: 타임픽 — 시계(clock) 심볼 (구 '12' 텍스트 제거) */
+      inner = `<circle cx="17" cy="17" r="9.1" stroke="#fff" stroke-width="2.8" fill="none"/>
+               <path d="M17 11.5V17l3.9 2.4" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     } else if (id === 'otsinsa') {
       inner = `<circle cx="17" cy="9.6" r="2.3" stroke="#fff" stroke-width="2.2" fill="none"/>
                <path d="M17 12.2v2.2M17 14.4l-9.8 6.9h19.6L17 14.4" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     } else if (id === 'alibana') {
-      inner = `<path d="M17 6.5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#fff"/>
-               <circle cx="17" cy="17.5" r="2.1" fill="${c}"/>`;
+      /* v32: 직구포트 — 종이비행기 심볼 */
+      inner = `<path d="M6.8 16.9 27.4 7.6l-6 19.1-4.6-7.3-6.2-1.5z" stroke="#fff" stroke-width="2.4" fill="none" stroke-linejoin="round"/>
+               <path d="M16.8 19.4 27.4 7.6" stroke="#fff" stroke-width="2.4"/>`;
     } else if (id === 'lightning') {
       /* 번개전자 — 블루 배경에 노란 번개 심볼 */
       inner = `<path d="M19.4 4.8 10.6 18.4h4.7l-1.9 10.8 9.3-14.2h-4.8z" fill="#facc15" stroke="#facc15" stroke-width="1.1" stroke-linejoin="round"/>`;
@@ -264,7 +271,7 @@
   }
 
   /* ---------- 배달료 및 무료배송 기준 ---------- */
-  /* 일반 쇼핑몰 4곳: 3,000원 / 40,000원 이상 무료 · 옷신사·번개전자: 5,000원 / 100,000원 이상 무료 · 백화점: 10,000원 / 400,000원 이상 무료 */
+  /* 일반 쇼핑몰 4곳: 3,000원 / 40,000원 이상 무료 · 모노옷장·번개전자: 5,000원 / 100,000원 이상 무료 · 백화점: 10,000원 / 400,000원 이상 무료 */
   const SHIPPING_POLICIES = {
     coupbang: { fee: 3000, freeThreshold: 40000 },
     nava: { fee: 3000, freeThreshold: 40000 },
@@ -290,8 +297,8 @@
   }
 
   /* ---------- 상품별 입점 플랫폼 분포 (1~4개 몰만 취급 · 시드 기반 결정적 분포) ---------- */
-  /* 옷신사는 의류 전용이므로 옷신사 라인업(패션 의류)에만 명시적으로 입점합니다.
-     비의류 패션 잡화(신발·가방·모자·액세서리)는 쿠빵·초록장터·12번지·알리바나에서만 판매합니다. */
+  /* 모노옷장는 의류 전용이므로 모노옷장 라인업(패션 의류)에만 명시적으로 입점합니다.
+     비의류 패션 잡화(신발·가방·모자·액세서리)는 새벽상자·풀잎마켓·타임픽·직구포트에서만 판매합니다. */
   const PLATFORM_PROFILES = {
     '테크': ['coupbang', 'nava', '12st', 'alibana'],
     '패션': ['coupbang', 'nava', '12st', 'alibana'],
@@ -794,16 +801,16 @@
     "weekLabel": "2026년 12월 4주차",
     "updatedAt": "2026-12-24",
     "note": "기본 99 + 번개전자 30 = 129종 실사 카탈로그",
-    "catalogVersion": "v31",
-    "updatedBy": "handoff-v31",
+    "catalogVersion": "v32",
+    "updatedBy": "handoff-v32",
     "week": null
    },
    "luxuryHouses": {
     "belluton": {
      "id": "belluton",
-     "name": "벨루통",
-     "en": "BELLUTON",
-     "monogram": "B",
+     "name": "메종 로르",
+     "en": "MAISON LAURE",
+     "monogram": "L",
      "founded": "1892",
      "origin": "파리",
      "color": "#4c1d95",
@@ -822,14 +829,14 @@
      ],
      "categoryLabel": "가방 · 트렁크 · 트렌치코트 · 가죽 액세서리",
      "signature": "모노그램 하드 트렁크 & 트렌치 코트",
-     "history": "1892년 파리 생토노레 거리의 작은 트렁크 공방에서 시작된 가상 메종. 반복되는 B 모노그램 캔버스와 금장 하드웨어로 사랑받으며, 오늘날에는 하드 트렁크, 트렌치 코트, 가죽 액세서리의 대명사가 되었습니다."
+     "history": "1892년 파리 생토노레 거리의 작은 트렁크 공방에서 시작된 가상 메종. 반복되는 L 모노그램 캔버스와 금장 하드웨어로 사랑받으며, 오늘날에는 하드 트렁크, 트렌치 코트, 가죽 액세서리의 대명사가 되었습니다."
     },
     "chanelia": {
      "id": "chanelia",
-     "name": "샤넬리아",
-     "en": "CHANELIA",
-     "monogram": "C",
-     "founded": "1913",
+     "name": "아틀리에 느와르",
+     "en": "ATELIER NOIR",
+     "monogram": "A",
+     "founded": "1926",
      "origin": "파리",
      "color": "#111827",
      "accent": "#d9c7a3",
@@ -848,13 +855,13 @@
      ],
      "categoryLabel": "트위드 자켓 · 캐시미어 코트 · 드레스 · 니치 향수 · 18K 주얼리",
      "signature": "트위드 자켓 & 18K 퀼팅 주얼리",
-     "history": "1913년 파리 캉봉 거리에서 시작된 가상 꾸튀르 하우스. 몸판을 자유롭게 움직이게 만든 트위드 자켓과 다이아몬드 퀼팅 패턴으로 100년 넘게 여성복의 문법을 바꿔 왔습니다. 블랙과 크림의 대비, 퀼팅 18K 주얼리와 니치 향수가 시그니처입니다."
+     "history": "1926년 파리 리볼리 거리에서 시작된 가상 꾸튀르 하우스. 몸판을 자유롭게 움직이게 만든 트위드 자켓과 다이아몬드 퀼팅 패턴으로 100년 넘게 여성복의 문법을 바꿔 왔습니다. 블랙과 크림의 대비, 퀼팅 18K 주얼리와 니치 향수가 시그니처입니다."
     },
     "guccio": {
      "id": "guccio",
-     "name": "구치오",
-     "en": "GUCCIO",
-     "monogram": "G",
+     "name": "벨라 피오레",
+     "en": "BELLA FIORE",
+     "monogram": "F",
      "founded": "1921",
      "origin": "피렌체",
      "color": "#14532d",
@@ -877,17 +884,17 @@
     },
     "hermiss": {
      "id": "hermiss",
-     "name": "에르미스",
-     "en": "HERMISS",
-     "monogram": "H",
+     "name": "살롱 오르",
+     "en": "SALON D'OR",
+     "monogram": "O",
      "founded": "1837",
      "origin": "파리",
      "color": "#f97316",
      "accent": "#7c2d12",
      "soft": "#fff7ed",
      "dark": "#9a3412",
-     "motif": "새들 & 오렌지",
-     "tagline": "새들과 오렌지의 메종",
+     "motif": "오렌지 & 레더",
+     "tagline": "오렌지와 가죽의 메종",
      "zone": "fashion",
      "line": "boutique",
      "categories": [
@@ -899,7 +906,7 @@
      ],
      "categoryLabel": "패션(케이프 코트·실크 드레스·레더백) · 시계(투르비용 워치) · 향수",
      "signature": "케이프 코트 & 실크 드레스",
-     "history": "1837년 파리에서 마구 공방으로 출발한 가상 메종. 시그니처 오렌지 컬러 박스와 안장 바느질에서 영감을 받은 H 모티프가 상징입니다. 케이프 코트, 실크 드레스, 레더백, 투르비용 워치, 향수까지 장인 정신을 담은 오브제를 선보입니다."
+     "history": "1837년 파리에서 가죽 공방으로 출발한 가상 메종. 앰버 오렌지 컬러와 안장 바느질에서 영감을 받은 O 모티프가 상징입니다. 케이프 코트, 실크 드레스, 레더백, 투르비용 워치, 향수까지 장인 정신을 담은 오브제를 선보입니다."
     },
     "sandomenico": {
      "id": "sandomenico",
@@ -971,9 +978,9 @@
     },
     "laduel": {
      "id": "laduel",
-     "name": "라뒤엘",
-     "en": "LADUEL",
-     "monogram": "L",
+     "name": "메종 슈크레",
+     "en": "MAISON SUCRE",
+     "monogram": "S",
      "founded": "1994",
      "origin": "파리",
      "color": "#3f1d2e",
@@ -989,7 +996,7 @@
      ],
      "categoryLabel": "프렌치 파티세리 · 블랙 트러플 가나슈 케이크",
      "signature": "블랙 트러플 가나슈 케이크",
-     "history": "1994년 파리 마레 지구에 문을 연 가상 파티세리. 발로나 초콜릿과 블랙 트러플로 만든 가나슈 케이크 한 가지에만 집중해 당일 제조·냉장 배송합니다."
+     "history": "1994년 파리 마레 지구에 문을 연 가상 파티세리. 프렌치 다크 초콜릿과 블랙 트러플로 만든 가나슈 케이크 한 가지에만 집중해 당일 제조·냉장 배송합니다."
     },
     "caspia": {
      "id": "caspia",
@@ -1015,11 +1022,11 @@
     },
     "bangolson": {
      "id": "bangolson",
-     "name": "방앤올슨",
-     "en": "BANG & OLSON",
-     "monogram": "B",
+     "name": "노르드 사운드",
+     "en": "NORD SOUND",
+     "monogram": "N",
      "founded": "1925",
-     "origin": "스트루어",
+     "origin": "코펜하겐",
      "color": "#0c4a6e",
      "accent": "#f59e0b",
      "soft": "#f0f9ff",
@@ -1033,7 +1040,7 @@
      ],
      "categoryLabel": "하이엔드 오디오 · 진공관 사운드",
      "signature": "빈티지 진공관 오디오 세트",
-     "history": "1925년 덴마크 스트루어에서 시작된 가상 하이엔드 오디오 아틀리에. 진공관 앰프와 월넛 스피커로 음악 본연의 질감을 재현하며, 백화점 테크·오디오 전문관에서만 선보입니다."
+     "history": "1925년 덴마크 코펜하겐에서 시작된 가상 하이엔드 오디오 아틀리에. 진공관 앰프와 월넛 스피커로 음악 본연의 질감을 재현하며, 백화점 테크·오디오 전문관에서만 선보입니다."
     }
    },
    "luxuryZones": {
@@ -1200,8 +1207,8 @@
     {
      "id": "p5",
      "photo": "assets/products/p5.webp",
-     "brand": "옷신사",
-     "name": "옷신사 프리미엄 헤비 후드",
+     "brand": "모노옷장",
+     "name": "모노옷장 프리미엄 헤비 후드",
      "category": "패션",
      "msrp": 229000,
      "street": 159000,
@@ -1254,8 +1261,8 @@
     {
      "id": "p6",
      "photo": "assets/products/p6.webp",
-     "brand": "옷신사",
-     "name": "옷신사 셀비지 데님 트러커 자켓",
+     "brand": "모노옷장",
+     "name": "모노옷장 셀비지 데님 트러커 자켓",
      "category": "패션",
      "msrp": 419000,
      "street": 289000,
@@ -1873,8 +1880,8 @@
     {
      "id": "p27",
      "photo": "assets/products/p27.webp",
-     "brand": "옷신사",
-     "name": "옷신사 클래식 캐시미어 트렌치코트",
+     "brand": "모노옷장",
+     "name": "모노옷장 클래식 캐시미어 트렌치코트",
      "category": "패션",
      "msrp": 890000,
      "street": 590000,
@@ -1934,8 +1941,8 @@
     {
      "id": "p29",
      "photo": "assets/products/p29.webp",
-     "brand": "옷신사",
-     "name": "옷신사 프리미엄 구스다운 패딩",
+     "brand": "모노옷장",
+     "name": "모노옷장 프리미엄 구스다운 패딩",
      "category": "패션",
      "msrp": 990000,
      "street": 690000,
@@ -2047,8 +2054,8 @@
     {
      "id": "p33",
      "photo": "assets/products/p33.webp",
-     "brand": "옷신사",
-     "name": "옷신사 캐시미어 블렌드 가디건",
+     "brand": "모노옷장",
+     "name": "모노옷장 캐시미어 블렌드 가디건",
      "category": "패션",
      "msrp": 459000,
      "street": 329000,
@@ -2125,8 +2132,8 @@
     {
      "id": "p35",
      "photo": "assets/products/p35.webp",
-     "brand": "옷신사",
-     "name": "옷신사 테일러드 울 트라우저",
+     "brand": "모노옷장",
+     "name": "모노옷장 테일러드 울 트라우저",
      "category": "패션",
      "msrp": 379000,
      "street": 249000,
@@ -2574,8 +2581,8 @@
     {
      "id": "ots1",
      "photo": "assets/products/ots1.webp",
-     "brand": "옷신사",
-     "name": "옷신사 더블브레스트 캐시미어 코트",
+     "brand": "모노옷장",
+     "name": "모노옷장 더블브레스트 캐시미어 코트",
      "category": "패션",
      "msrp": 1190000,
      "street": 850000,
@@ -2602,8 +2609,8 @@
     {
      "id": "ots2",
      "photo": "assets/products/ots2.webp",
-     "brand": "옷신사",
-     "name": "옷신사 이탈리안 울 블레이저",
+     "brand": "모노옷장",
+     "name": "모노옷장 이탈리안 울 블레이저",
      "category": "패션",
      "msrp": 649000,
      "street": 459000,
@@ -2630,8 +2637,8 @@
     {
      "id": "ots3",
      "photo": "assets/products/ots3.webp",
-     "brand": "옷신사",
-     "name": "옷신사 몽골 캐시미어 터틀넥 니트",
+     "brand": "모노옷장",
+     "name": "모노옷장 몽골 캐시미어 터틀넥 니트",
      "category": "패션",
      "msrp": 399000,
      "street": 279000,
@@ -2658,8 +2665,8 @@
     {
      "id": "ots4",
      "photo": "assets/products/ots4.webp",
-     "brand": "옷신사",
-     "name": "옷신사 테일러드 울 수트 세트",
+     "brand": "모노옷장",
+     "name": "모노옷장 테일러드 울 수트 세트",
      "category": "패션",
      "msrp": 1090000,
      "street": 790000,
@@ -2686,8 +2693,8 @@
     {
      "id": "ots5",
      "photo": "assets/products/ots5.webp",
-     "brand": "옷신사",
-     "name": "옷신사 실크 샤틴 미디 드레스",
+     "brand": "모노옷장",
+     "name": "모노옷장 실크 샤틴 미디 드레스",
      "category": "패션",
      "msrp": 549000,
      "street": 389000,
@@ -2714,8 +2721,8 @@
     {
      "id": "ots6",
      "photo": "assets/products/ots6.webp",
-     "brand": "옷신사",
-     "name": "옷신사 프리미엄 램스킨 레더 자켓",
+     "brand": "모노옷장",
+     "name": "모노옷장 프리미엄 램스킨 레더 자켓",
      "category": "패션",
      "msrp": 1190000,
      "street": 850000,
@@ -2742,8 +2749,8 @@
     {
      "id": "ots7",
      "photo": "assets/products/ots7.webp",
-     "brand": "옷신사",
-     "name": "옷신사 플리츠 울 미디 스커트",
+     "brand": "모노옷장",
+     "name": "모노옷장 플리츠 울 미디 스커트",
      "category": "패션",
      "msrp": 329000,
      "street": 229000,
@@ -2770,8 +2777,8 @@
     {
      "id": "ots8",
      "photo": "assets/products/ots8.webp",
-     "brand": "옷신사",
-     "name": "옷신사 하이웨이스트 와이드 슬랙스",
+     "brand": "모노옷장",
+     "name": "모노옷장 하이웨이스트 와이드 슬랙스",
      "category": "패션",
      "msrp": 269000,
      "street": 189000,
@@ -2798,8 +2805,8 @@
     {
      "id": "ots9",
      "photo": "assets/products/ots9.webp",
-     "brand": "옷신사",
-     "name": "옷신사 벨기에 캐시미어 롱 코트",
+     "brand": "모노옷장",
+     "name": "모노옷장 벨기에 캐시미어 롱 코트",
      "category": "패션",
      "msrp": 1150000,
      "street": 820000,
@@ -5030,8 +5037,8 @@
      "id": "lux1",
      "photo": "assets/products/lux1.webp",
      "house": "belluton",
-     "brand": "벨루통",
-     "name": "벨루통 모노그램 악어가죽 토트백",
+     "brand": "메종 로르",
+     "name": "메종 로르 모노그램 악어가죽 토트백",
      "subcategory": "가방",
      "line": "boutique",
      "price": 18500000,
@@ -5053,12 +5060,12 @@
      "id": "lux7",
      "photo": "assets/products/lux7.webp",
      "house": "belluton",
-     "brand": "벨루통",
-     "name": "벨루통 오뜨꾸뛰르 모노그램 트렌치 코트",
+     "brand": "메종 로르",
+     "name": "메종 로르 오뜨꾸뛰르 모노그램 트렌치 코트",
      "subcategory": "트렌치코트",
      "line": "boutique",
      "price": 4900000,
-     "tagline": "오뜨꾸뛰르 실루엣 · B 모노그램 자수",
+     "tagline": "오뜨꾸뛰르 실루엣 · L 모노그램 자수",
      "tags": [
       "오뜨꾸뛰르",
       "한정 제작"
@@ -5076,8 +5083,8 @@
      "id": "lux8",
      "photo": "assets/products/lux8.webp",
      "house": "belluton",
-     "brand": "벨루통",
-     "name": "벨루통 모노그램 하드 트렁크 55",
+     "brand": "메종 로르",
+     "name": "메종 로르 모노그램 하드 트렁크 55",
      "subcategory": "트렁크",
      "line": "boutique",
      "price": 6800000,
@@ -5099,8 +5106,8 @@
      "id": "lux3",
      "photo": "assets/products/lux3.webp",
      "house": "belluton",
-     "brand": "벨루통",
-     "name": "벨루통 모노그램 레더 벨트",
+     "brand": "메종 로르",
+     "name": "메종 로르 모노그램 레더 벨트",
      "subcategory": "가죽 액세서리",
      "line": "boutique",
      "price": 480000,
@@ -5122,12 +5129,12 @@
      "id": "lux9",
      "photo": "assets/products/lux9.webp",
      "house": "chanelia",
-     "brand": "샤넬리아",
-     "name": "샤넬리아 오뜨꾸뛰르 트위드 자켓",
+     "brand": "아틀리에 느와르",
+     "name": "아틀리에 느와르 오뜨꾸뛰르 트위드 자켓",
      "subcategory": "트위드 자켓",
      "line": "boutique",
      "price": 5200000,
-     "tagline": "핸드우븐 트위드 · C 엠블럼 버튼",
+     "tagline": "핸드우븐 트위드 · A 엠블럼 버튼",
      "tags": [
       "오뜨꾸뛰르",
       "트위드"
@@ -5145,12 +5152,12 @@
      "id": "lux4",
      "photo": "assets/products/lux4.webp",
      "house": "chanelia",
-     "brand": "샤넬리아",
-     "name": "샤넬리아 이탈리아 캐시미어 롱코트",
+     "brand": "아틀리에 느와르",
+     "name": "아틀리에 느와르 이탈리아 캐시미어 롱코트",
      "subcategory": "캐시미어 코트",
      "line": "boutique",
      "price": 4200000,
-     "tagline": "100% 캐시미어 · C 엠블럼 벨트",
+     "tagline": "100% 캐시미어 · A 엠블럼 벨트",
      "tags": [
       "전용 포장",
       "시즌 한정"
@@ -5168,12 +5175,12 @@
      "id": "lux10",
      "photo": "assets/products/lux10.webp",
      "house": "chanelia",
-     "brand": "샤넬리아",
-     "name": "샤넬리아 실크 미디 드레스",
+     "brand": "아틀리에 느와르",
+     "name": "아틀리에 느와르 실크 미디 드레스",
      "subcategory": "드레스",
      "line": "boutique",
      "price": 3800000,
-     "tagline": "100% 실크 · 퀼팅 C 벨트",
+     "tagline": "100% 실크 · 퀼팅 A 벨트",
      "tags": [
       "오뜨꾸뛰르",
       "실크"
@@ -5191,12 +5198,12 @@
      "id": "lux15",
      "photo": "assets/products/lux15.webp",
      "house": "chanelia",
-     "brand": "샤넬리아",
-     "name": "샤넬리아 니치 오드퍼퓸 100ml",
+     "brand": "아틀리에 느와르",
+     "name": "아틀리에 느와르 니치 오드퍼퓸 100ml",
      "subcategory": "니치 향수",
      "line": "boutique",
      "price": 520000,
-     "tagline": "블랙 트러플 · 아이리스 · C 엠블럼 캡",
+     "tagline": "블랙 트러플 · 아이리스 · A 엠블럼 캡",
      "tags": [
       "전용 포장",
       "100ml"
@@ -5214,8 +5221,8 @@
      "id": "lux6",
      "photo": "assets/products/lux6.webp",
      "house": "chanelia",
-     "brand": "샤넬리아",
-     "name": "샤넬리아 18K 퀼팅 다이아 브레이슬릿",
+     "brand": "아틀리에 느와르",
+     "name": "아틀리에 느와르 18K 퀼팅 다이아 브레이슬릿",
      "subcategory": "18K 주얼리",
      "line": "boutique",
      "price": 8900000,
@@ -5237,12 +5244,12 @@
      "id": "lux11",
      "photo": "assets/products/lux11.webp",
      "house": "guccio",
-     "brand": "구치오",
-     "name": "구치오 이탈리안 캐시미어 수트",
+     "brand": "벨라 피오레",
+     "name": "벨라 피오레 이탈리안 캐시미어 수트",
      "subcategory": "이탈리안 수트",
      "line": "boutique",
      "price": 5900000,
-     "tagline": "피렌체 테일러링 · G 자수 엠블럼",
+     "tagline": "피렌체 테일러링 · F 자수 엠블럼",
      "tags": [
       "오뜨꾸뛰르",
       "수트"
@@ -5260,12 +5267,12 @@
      "id": "lux12",
      "photo": "assets/products/lux12.webp",
      "house": "guccio",
-     "brand": "구치오",
-     "name": "구치오 실크 벨벳 블레이저",
+     "brand": "벨라 피오레",
+     "name": "벨라 피오레 실크 벨벳 블레이저",
      "subcategory": "벨벳 블레이저",
      "line": "boutique",
      "price": 4200000,
-     "tagline": "버건디 실크 벨벳 · 금장 G 버튼",
+     "tagline": "버건디 실크 벨벳 · 금장 F 버튼",
      "tags": [
       "오뜨꾸뛰르",
       "벨벳"
@@ -5283,8 +5290,8 @@
      "id": "lux16",
      "photo": "assets/products/lux16.webp",
      "house": "guccio",
-     "brand": "구치오",
-     "name": "구치오 이탈리안 실크 드레스",
+     "brand": "벨라 피오레",
+     "name": "벨라 피오레 이탈리안 실크 드레스",
      "subcategory": "드레스",
      "line": "boutique",
      "price": 4100000,
@@ -5306,12 +5313,12 @@
      "id": "lux17",
      "photo": "assets/products/lux17.webp",
      "house": "guccio",
-     "brand": "구치오",
-     "name": "구치오 홀스빗 레더 로퍼",
+     "brand": "벨라 피오레",
+     "name": "벨라 피오레 말굽 레더 로퍼",
      "subcategory": "가죽 잡화",
      "line": "boutique",
      "price": 1290000,
-     "tagline": "이탈리안 송아지 가죽 · 골드 홀스빗",
+     "tagline": "이탈리안 송아지 가죽 · 골드 말굽",
      "tags": [
       "수제화",
       "가죽 잡화"
@@ -5329,12 +5336,12 @@
      "id": "lux13",
      "photo": "assets/products/lux13.webp",
      "house": "hermiss",
-     "brand": "에르미스",
-     "name": "에르미스 오뜨꾸뛰르 케이프 코트",
+     "brand": "살롱 오르",
+     "name": "살롱 오르 오뜨꾸뛰르 케이프 코트",
      "subcategory": "케이프 코트",
      "line": "boutique",
      "price": 9500000,
-     "tagline": "코냑 오렌지 울 · 안장 바느질 H 엠블럼",
+     "tagline": "코냑 오렌지 울 · 안장 바느질 O 엠블럼",
      "tags": [
       "오뜨꾸뛰르",
       "한정 제작"
@@ -5352,12 +5359,12 @@
      "id": "lux14",
      "photo": "assets/products/lux14.webp",
      "house": "hermiss",
-     "brand": "에르미스",
-     "name": "에르미스 실크 시프트 드레스",
+     "brand": "살롱 오르",
+     "name": "살롱 오르 실크 시프트 드레스",
      "subcategory": "실크 드레스",
      "line": "boutique",
      "price": 3500000,
-     "tagline": "오렌지 H 모노그램 실크 · 미디 기장",
+     "tagline": "오렌지 O 모노그램 실크 · 미디 기장",
      "tags": [
       "오뜨꾸뛰르",
       "실크"
@@ -5375,12 +5382,12 @@
      "id": "lux18",
      "photo": "assets/products/lux18.webp",
      "house": "hermiss",
-     "brand": "에르미스",
-     "name": "에르미스 H 레더 토트백",
+     "brand": "살롱 오르",
+     "name": "살롱 오르 O 레더 토트백",
      "subcategory": "레더백",
      "line": "boutique",
      "price": 12800000,
-     "tagline": "코냑 오렌지 토고 레더 · 안장 바느질 H 잠금",
+     "tagline": "코냑 오렌지 토고 레더 · 안장 바느질 O 잠금",
      "tags": [
       "한정판",
       "전용 기프트 포장"
@@ -5398,8 +5405,8 @@
      "id": "lux2",
      "photo": "assets/products/lux2.webp",
      "house": "hermiss",
-     "brand": "에르미스",
-     "name": "에르미스 투르비용 기계식 워치",
+     "brand": "살롱 오르",
+     "name": "살롱 오르 투르비용 기계식 워치",
      "subcategory": "투르비용 워치",
      "line": "boutique",
      "price": 34000000,
@@ -5421,12 +5428,12 @@
      "id": "lux19",
      "photo": "assets/products/lux19.webp",
      "house": "hermiss",
-     "brand": "에르미스",
-     "name": "에르미스 오렌지 에르블랑 오드퍼퓸 100ml",
+     "brand": "살롱 오르",
+     "name": "살롱 오르 오렌지 블로섬 오드퍼퓸 100ml",
      "subcategory": "향수",
      "line": "boutique",
      "price": 620000,
-     "tagline": "오렌지 블로섬 · 앰버 우디 · H 모노그램 캡",
+     "tagline": "오렌지 블로섬 · 앰버 우디 · O 모노그램 캡",
      "tags": [
       "전용 포장",
       "100ml"
@@ -5444,12 +5451,12 @@
      "id": "lux5",
      "photo": "assets/products/lux5.webp",
      "house": "bangolson",
-     "brand": "방앤올슨",
-     "name": "방앤올슨 빈티지 진공관 오디오 세트",
+     "brand": "노르드 사운드",
+     "name": "노르드 사운드 빈티지 진공관 오디오 세트",
      "subcategory": "하이엔드 오디오",
      "line": "tech",
      "price": 12800000,
-     "tagline": "진공관 앰프 · 월넛 스피커 · B&O 사운드",
+     "tagline": "진공관 앰프 · 월넛 스피커 · 스튜디오 사운드",
      "tags": [
       "발렛 배송",
       "한정 생산"
@@ -5582,12 +5589,12 @@
      "id": "lux_food3",
      "photo": "assets/products/lux_food3.webp",
      "house": "laduel",
-     "brand": "라뒤엘",
-     "name": "라뒤엘 블랙 트러플 가나슈 케이크",
+     "brand": "메종 슈크레",
+     "name": "메종 슈크레 블랙 트러플 가나슈 케이크",
      "subcategory": "파티세리 케이크",
      "line": "gourmet",
      "price": 198000,
-     "tagline": "발로나 초콜릿 · 블랙 트러플 5% · L 엠블럼",
+     "tagline": "프렌치 다크 초콜릿 · 블랙 트러플 5% · S 엠블럼",
      "tags": [
       "냉장 배송",
       "당일 제조"

@@ -77,7 +77,7 @@ function backToCompareView() {
 }
 
 /* ============================================================
-   v21: 상세 갤러리 · 색상 바리에이션 · 네이버+ 스타일 구매 정보
+   v21: 상세 갤러리 · 색상 바리에이션 · 스토어 스타일 구매 정보
    ============================================================ */
 function productGallery(product) {
   let g = (product && Array.isArray(product.gallery) && product.gallery.length) ? product.gallery.slice() : [(product && (product.img || product.photo)) || ''];

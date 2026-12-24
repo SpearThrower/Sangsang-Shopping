@@ -5,9 +5,9 @@
 매주 월요일 11:00 KST(.github/workflows/weekly-ai-catalog.yml)에 실행되어
   ① catalog.json 읽기
   ② LLM(OpenAI gpt-4o-mini 또는 Gemini gemini-2.5-flash)으로 주간 변경분 JSON 생성
-     - 비전자(패션·식품·리빙, 옷신사 제외): 약 10% 판매 종료 + 신규 가상 브랜드(1브랜드 1카테고리) 신상품 교체
+     - 비전자(패션·식품·리빙, 모노옷장 제외): 약 10% 판매 종료 + 신규 가상 브랜드(1브랜드 1카테고리) 신상품 교체
      - 전자기기(테크·가전, 번개전자 포함): 70% 유지 · 20% 기존 브랜드의 차세대 업그레이드 · 10% 신규 교체
-     - 단독판매 비율 유지: 일반 10% · 번개전자 50% · 옷신사 80%
+     - 단독판매 비율 유지: 일반 10% · 번개전자 50% · 모노옷장 80%
   ③ 이미지 API(gpt-image-1 또는 Gemini 이미지/Imagen)
      - 신규 상품: 스튜디오 실사 제품 사진 → 720×720 WebP (assets/products/)
      - 전자기기 업그레이드: 기존 제품 사진을 입력으로 넘기는 image-to-image(edit) → 같은 경로에 후속 모델 사진
@@ -77,7 +77,7 @@ def dumps_catalog(catalog: dict) -> str:
 def compute_plan(catalog: dict) -> dict:
     base = catalog.get('baseSpecs') or []
     elec = catalog.get('elecSpecs') or []
-    non_elec_pool = [p for p in base if p.get('category') in NON_ELEC_CATS and p.get('brand') != '옷신사']
+    non_elec_pool = [p for p in base if p.get('category') in NON_ELEC_CATS and p.get('brand') != '모노옷장']
     elec_pool = [p for p in base if p.get('category') == '테크'] + [p for p in elec if p.get('category') == '가전']
     retire_n = max(1, round_half_up(len(non_elec_pool) * 0.10))
     upgrade_n = max(1, round_half_up(len(elec_pool) * 0.20))
@@ -136,7 +136,7 @@ weekLabel={meta.get('weekLabel')!r}, updatedAt={meta.get('updatedAt')!r}, note={
 [오늘 날짜] {today.isoformat()} · 이번 주 업데이트 라벨 예시: {today.year}년 {today.month}월 {week_no}주차 · updatedAt은 {today.isoformat()} 형식
 
 [이번 주 필수 규칙 — 개수를 정확히 지켜야 한다]
-1. 비전자(패션·식품·리빙, 옷신사 브랜드 제외):
+1. 비전자(패션·식품·리빙, 모노옷장 브랜드 제외):
    - 판매 종료(retire): 정확히 {plan['retireCount']}개 (아래 nonElectronicsPool에서만 선택)
    - 신규 신상품(newProducts): 정확히 {plan['retireCount']}개. 각각 종료된 상품 1개를 대체하며 category는 종료 상품과 동일해야 한다.
    - 신규 브랜드 규칙: '신상품마다 완전히 새로운 가상 브랜드 1개'만 사용(1브랜드=1상품=1카테고리). 기존의 어떤 브랜드·백화점 하우스 이름과도 겹치지 말 것. name은 반드시 '{'{brand} {아이템명}'}' 형태.
@@ -146,7 +146,7 @@ weekLabel={meta.get('weekLabel')!r}, updatedAt={meta.get('updatedAt')!r}, note={
    - upgrades: 정확히 {plan['upgradeCount']}개. elecPool의 기존 상품 id를 그대로 유지하고, 같은 브랜드의 차세대 모델로 이름·태그라인·스펙을 업그레이드한다(name은 기존 브랜드명으로 시작해야 함). 가전(번개전자) 상품은 specs(4개 문자열)·energy·perf를 반드시 포함.
    - newElectronics: 정확히 {plan['newElectronicsCount']}개. category는 반드시 '가전'. 각각 완전히 새로운 가상 브랜드(1브랜드=1상품)를 쓰고 specs(4개)·energy·perf를 포함.
    - 단독판매 비율: 번개전자 전체 {plan['elecTotalNow']}종 중 단독 {plan['elecExclusiveNow']}종(50%). 신규 가전 {plan['newElectronicsCount']}개 중 정확히 {plan['newElectronicsExclusiveCount']}개만 exclusivePlatform='lightning', 나머지는 null(공유 판매).
-3. 옷신사(브랜드 '옷신사' · ots*)는 이번 변경에서 건드리지 않는다(단독 80% 유지).
+3. 모노옷장(브랜드 '모노옷장' · ots*)는 이번 변경에서 건드리지 않는다(단독 80% 유지).
 4. 모든 가격은 100원 단위 정수, 0 < street < msrp. rating은 4.0~5.0, reviews는 50~3000 정수, badge는 '신상' 권장.
 5. imagePrompt: 각 신규 상품·신규 가전·업그레이드마다 이미지 생성용 한국어 프롬프트 — 제품 외형·소재·색상·구도, 1:1 스튜디오 실사. 반드시 가상 브랜드의 팔레트 색상(신규 상품은 palette 2색 지정)과 브랜드 무드·스토리를 한 줄 포함하고, 제품 또는 패키징·라벨에 가상 브랜드 워드마크(브랜드명)와 모노그램 심볼이 브랜드 로고처럼 자연스럽게 보이도록 지시할 것(실존 브랜드·상표·실제 로고·유명 캐릭터는 절대 모방 금지, 실존 인물 없음). 업그레이드는 기존 제품 사진을 참고 이미지로 넣어 같은 브랜드 디자인·색감·로고 방향을 유지하는 후속 모델임을 명시.
 6. 출력은 아래 스키마의 **순수 JSON 객체 하나만** (코드블록·설명 금지).
@@ -688,12 +688,12 @@ def validate_catalog(catalog: dict) -> list:
     for b, cs in brand_cats.items():
         if len(cs) > 1:
             problems.append(f'브랜드 {b}가 여러 카테고리 취급: {sorted(cs)}')
-    # 옷신사 80% 단독 유지
-    ots = [p for p in base if p.get('brand') == '옷신사' or p.get('exclusivePlatform') == 'otsinsa']
+    # 모노옷장 80% 단독 유지
+    ots = [p for p in base if p.get('brand') == '모노옷장' or p.get('exclusivePlatform') == 'otsinsa']
     if ots:
         ots_excl = sum(1 for p in ots if p.get('exclusivePlatform') == 'otsinsa')
         if abs(ots_excl / len(ots) - 0.8) > 1e-9:
-            problems.append(f'옷신사 단독 비율이 80%가 아님: {ots_excl}/{len(ots)}')
+            problems.append(f'모노옷장 단독 비율이 80%가 아님: {ots_excl}/{len(ots)}')
     # 번개전자 단독 50% (±3%p)
     if elec:
         le = sum(1 for p in elec if p.get('exclusivePlatform') == 'lightning')

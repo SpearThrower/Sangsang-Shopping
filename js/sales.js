@@ -16,7 +16,7 @@ const REVIEW_MALLS = RANKED_MALLS;
 const SALES_TICK_MS = 5000;
 
 const MALL_LAYOUTS = {
-  coupbang: { list: 'rocket-list', label: '1열 로켓 가로형 리스트' },
+  coupbang: { list: 'dawn-list', label: '1열 새벽 가로형 리스트' },
   nava: { list: 'store-grid', label: '스토어형 2열 카드' },
   '12st': { list: 'timedeal-list', label: '긴급 타임딜 랭킹 카드' },
   otsinsa: { list: 'lookbook-grid', label: '패션 룩북 2열 화보 카드' },

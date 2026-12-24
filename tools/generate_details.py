@@ -211,6 +211,13 @@ def build_content(p, data, stem, photo):
         gen_template=(p.get('photo') or '') if p.get('isGenerated') else '',
         brand_id=B.brand_identity(p),  # v23: 가상 브랜드 로고·모노그램·한/영 워드마크·무드(상세 이미지 상단 브랜드 섹션)
     )
+    # v32: 백화점 명품관 하우스는 하우스 공식 영문명·모노그램·시그니처 컬러를 브랜드 아이덴티티에 사용
+    if p.get('house') and p['house'] in data.get('houses', {}):
+        _h = data['houses'][p['house']]
+        _bi = d['brand_id']
+        d['brand_id'] = dict(_bi, brand_en=_h.get('en') or _bi['brand_en'],
+                             monogram=_h.get('monogram') or _bi['monogram'],
+                             palette=[_h.get('color') or _bi['palette'][0], _h.get('accent') or _bi['palette'][-1]])
 
     if fam in ('fashion', 'lux_fashion'):
         item = fashion_item_for(p)
@@ -326,10 +333,10 @@ def build_content(p, data, stem, photo):
 
 # 백화점 패션 하우스 스타일링(같은 하우스 아이템으로 매칭)
 LUX_STYLING = {
-    'belluton': [('Outer', '벨루통 오뜨꾸뛰르 모노그램 트렌치 코트'), ('Acc', '벨루통 모노그램 레더 벨트'), ('Travel', '벨루통 모노그램 하드 트렁크 55')],
-    'chanelia': [('Outer', '샤넬리아 이탈리아 캐시미어 롱코트'), ('Jewelry', '샤넬리아 18K 퀼팅 다이아 브레이슬릿'), ('Perfume', '샤넬리아 니치 오드퍼퓸 100ml')],
-    'guccio': [('Outer', '구치오 이탈리안 캐시미어 수트'), ('Top', '구치오 실크 벨벳 블레이저'), ('Shoes', '구치오 홀스빗 레더 로퍼')],
-    'hermiss': [('Outer', '에르미스 오뜨꾸뛰르 케이프 코트'), ('Bag', '에르미스 H 레더 토트백'), ('Watch', '에르미스 투르비용 기계식 워치')],
+    'belluton': [('Outer', '메종 로르 오뜨꾸뛰르 모노그램 트렌치 코트'), ('Acc', '메종 로르 모노그램 레더 벨트'), ('Travel', '메종 로르 모노그램 하드 트렁크 55')],
+    'chanelia': [('Outer', '아틀리에 느와르 이탈리아 캐시미어 롱코트'), ('Jewelry', '아틀리에 느와르 18K 퀼팅 다이아 브레이슬릿'), ('Perfume', '아틀리에 느와르 니치 오드퍼퓸 100ml')],
+    'guccio': [('Outer', '벨라 피오레 이탈리안 캐시미어 수트'), ('Top', '벨라 피오레 실크 벨벳 블레이저'), ('Shoes', '벨라 피오레 말굽 레더 로퍼')],
+    'hermiss': [('Outer', '살롱 오르 오뜨꾸뛰르 케이프 코트'), ('Bag', '살롱 오르 O 레더 토트백'), ('Watch', '살롱 오르 투르비용 기계식 워치')],
 }
 
 

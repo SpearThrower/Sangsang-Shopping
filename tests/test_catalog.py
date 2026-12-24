@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""상상 쇼핑 v31 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 · WebP/모듈 분리 검증 테스트.
+"""상상 쇼핑 v32 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 · WebP/모듈 분리 검증 테스트.
 
 tests/test_app.py(966개 스냅샷 회귀)와 별개로, 데이터 분리 아키텍처와
 tools/ai_weekly_update.py 의 규칙 검증·파싱·이미지/상세 이미지 연동을 검사합니다.
@@ -96,9 +96,9 @@ def run_catalog_structure_tests():
           f"meta(weekLabel/updatedAt/note) 완비: {meta.get('weekLabel')} · {meta.get('updatedAt')} · {meta.get('note')}")
     # v31: 하드코딩된 구 스냅샷 날짜 대신 동적 스키마 검증(ISO 날짜 · 주차 라벨 · 최신 버전)
     import re as _re
-    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v31'
+    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v32'
           and bool(_re.search(r'\d{4}년\s*\d{1,2}월\s*\d{1,2}주차', str(meta.get('weekLabel', '')))),
-          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v31): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
+          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v32): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
 
     # v22/v31: 전 상품 gallery(>=2) · colors 스키마 + 이미지 파일 존재·720×720 WebP + AI 라이프스타일/색상 컷 수
     gal_missing, gal_bad_schema, gal_bad_img = [], [], []
@@ -162,7 +162,7 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v31';" in sw, 'sw.js CACHE_NAME is-cache-v31 · i18n.js 프리캐시')
+    check("const CACHE_NAME = 'is-cache-v32';" in sw, 'sw.js CACHE_NAME is-cache-v32 · i18n.js 프리캐시')
     check("'./i18n.js'" in sw, 'sw.js 프리캐시 목록에 i18n.js 포함(v24)')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
@@ -214,8 +214,8 @@ def run_data_js_fallback_tests():
     check('.jpg' not in open(CATALOG_PATH, encoding='utf-8').read() and '.webp' in data_src
           and _re.search(r'assets/products/[a-z0-9_]+\.jpg', data_src) is None and _re.search(r'assets/(products|gallery|details)/[a-z0-9_]+\.jpg', js_all) is None,
           'v31: catalog.json·data.js·js/*.js 경로 참조 전부 WebP(구 .jpg 잔여 0)')
-    check('is-cache-v31' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v31'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
-          'v31: i18n.js APP_VERSION v31 · CACHE_VERSION is-cache-v31 동기화')
+    check('is-cache-v32' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v32'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
+          'v31: i18n.js APP_VERSION v32 · CACHE_VERSION is-cache-v32 동기화')
 
 
 def run_loader_browser_tests():
@@ -303,7 +303,7 @@ def run_unit_tests():
           f"비율: 비전자 종료 {plan['ratios']['nonElectronicsRetire']:.1%} · 전자 업그레이드 {plan['ratios']['electronicsUpgrade']:.1%} · 전자 신규 {plan['ratios']['electronicsNew']:.1%}")
     check(abs(plan['ratios']['lightningExclusiveAfter'] - 0.5) <= 0.03, f"번개전자 단독 비율 목표 50% 유지: {plan['ratios']['lightningExclusiveAfter']:.1%}")
     check(all(not p.startswith('ots') for p in plan['nonElecPoolIds']) and 'p5' not in plan['nonElecPoolIds'],
-          '옷신사 라인(ots·옷신사 브랜드)은 판매 종료 풀에서 제외(80% 단독 유지)')
+          '모노옷장 라인(ots·모노옷장 브랜드)은 판매 종료 풀에서 제외(80% 단독 유지)')
     check(any(i.startswith('elec') for i in plan['elecPoolIds']) and 'p1' in plan['elecPoolIds'], '전자기기 풀에 테크 base + 번개전자 elec 포함')
 
     # 목 변경분 → 정규화 → 규칙 검증
@@ -374,7 +374,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v31' and new == 'is-cache-v32' and "const CACHE_NAME = 'is-cache-v32';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v32' and new == 'is-cache-v33' and "const CACHE_NAME = 'is-cache-v33';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')
@@ -527,7 +527,7 @@ def run_brand_identity_tests():
     check(all(t in bh for t in need) and '<svg' in bh and '</svg>' in bh,
           f'v23: brand_identity_html — SVG 로고 엠블럼·모노그램·한/영 워드마크·무드 배너·스토리·팔레트 스와치 포함({len(bh)}자)')
     tpl_src = open(os.path.join(ROOT, 'tools', 'detailgen', 'templates.py'), encoding='utf-8').read()
-    check(tpl_src.count('brand_block = B.brand_identity_html(p)') == 4 and tpl_src.count('{brand_block}') == 4
+    check(tpl_src.count("brand_block = B.brand_identity_html(p, d.get('brand_id'))") == 4 and tpl_src.count('{brand_block}') == 4
           and '{BASE_CSS}{B.BRAND_CSS}{css}' in tpl_src,
           'v23: 상세 템플릿 4종(패션·뷰티/리빙·테크·식품) 모두 브랜드 아이덴티티 섹션 + 공용 BRAND_CSS 적용')
 
@@ -564,6 +564,61 @@ def run_brand_identity_tests():
           f"v23: 기존 상품 p1({p1['brand']})도 같은 규칙으로 로고·무드 계산: {bi_p1['monogram']} · {bi_p1['brand_en']} · {bi_p1['mood']}")
 
 
+def run_rebrand_tests():
+    print('\n[8] v32 상표 안전 리브랜딩 — 옛 브랜드/문구 0건 · 새 이름/심볼/모노그램 · 캐시 v32')
+    banned = ['쿠빵', 'Coupbang', 'COUPBANG', '초록장터', 'Nava Shop', 'NAVA SHOP', '네이버', '로켓', 'Rocket', 'rocket',
+              'ロケット', 'cohete', '12번지', '옷신사', 'Otsinsa', 'OOTSINSA', '알리바나', 'Alibana', 'ALIBANA',
+              '벨루통', 'BELLUTON', '샤넬리아', 'CHANELIA', '구치오', 'GUCCIO', '에르미스', 'HERMISS',
+              '방앤올슨', 'BANG & OLSON', '라뒤엘', 'LADUEL', '홀스빗', '발로나', '캉봉', '스트루어', '에르블랑']
+    files = [os.path.join(ROOT, n) for n in ('catalog.json', 'data.js', 'i18n.js', 'index.html', 'styles.css', 'sw.js', 'README.md')]
+    for d in ('js', 'docs', 'src', 'tools', 'tools/detailgen'):
+        for n in sorted(os.listdir(os.path.join(ROOT, d))):
+            p = os.path.join(ROOT, d, n)
+            if os.path.isfile(p) and os.path.splitext(n)[1].lower() in ('.js', '.md', '.py', '.json', '.html'):
+                files.append(p)
+    hits = []
+    for p in files:
+        s = open(p, encoding='utf-8', errors='ignore').read()
+        # v32 스크린샷 파일명(119-v32-dawnbox-rocket-removed.png)은 계획서 지정 이름이라 검사에서 제외
+        s = s.replace('119-v32-dawnbox-rocket-removed.png', '')
+        for t in banned:
+            if t in s:
+                hits.append((os.path.relpath(p, ROOT), t))
+    check(hits == [], f'v32: 카탈로그·앱·문서·도구에 옛 상표/문구 0건 (남은 것 {hits[:5]})')
+    ih = open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read()
+    ok_names = all(x in ih for x in ["'platform.coupbang': '새벽상자'", "'platform.coupbang': 'DawnBox'", "'platform.nava': '풀잎마켓'",
+                                     "'platform.nava': 'Leaf Market'", "'platform.12st': '타임픽'", "'platform.12st': 'TimePick'",
+                                     "'platform.otsinsa': '모노옷장'", "'platform.otsinsa': 'MonoCloset'", "'platform.alibana': '직구포트'",
+                                     "'platform.alibana': 'JikguPort'"])
+    check(ok_names and ih.count("'platform.12st': 'TimePick'") == 3,
+          'v32: i18n.js 4개국어 플랫폼 표시명 — 새벽상자/DawnBox · 풀잎마켓/Leaf Market · 타임픽/TimePick · 모노옷장/MonoCloset · 직구포트/JikguPort')
+    ds = open(os.path.join(ROOT, 'data.js'), encoding='utf-8').read()
+    check("symbol: 'leaf'" in ds and "symbol: 'clock'" in ds and "symbol: 'plane'" in ds and '>12</text>' not in ds
+          and 'M10.5 24V10.2L23.3 24V10.2' not in ds and "name: '새벽상자'" in ds and "en: 'DawnBox'" in ds
+          and "name: '풀잎마켓'" in ds and "name: '타임픽', en: 'TimePick'" in ds,
+          'v32: 로고 심볼 교체 — 풀잎마켓 돋보기+잎(구 N 자형 0) · 타임픽 시계(구 12 텍스트 0) · 새벽상자 해+상자 · 직구포트 비행기')
+    catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
+    h = catalog['luxuryHouses']
+    houses = {k: (h[k]['name'], h[k]['en'], h[k]['monogram']) for k in ('belluton', 'chanelia', 'guccio', 'hermiss', 'bangolson', 'laduel')}
+    exp = {'belluton': ('메종 로르', 'MAISON LAURE', 'L'), 'chanelia': ('아틀리에 느와르', 'ATELIER NOIR', 'A'),
+           'guccio': ('벨라 피오레', 'BELLA FIORE', 'F'), 'hermiss': ('살롱 오르', "SALON D'OR", 'O'),
+           'bangolson': ('노르드 사운드', 'NORD SOUND', 'N'), 'laduel': ('메종 슈크레', 'MAISON SUCRE', 'S')}
+    check(houses == exp, f'v32: 명품관 6곳 오리지널 이름·영문·모노그램 — {houses}')
+    lux_names = [p['name'] + '|' + p['brand'] + '|' + p['tagline'] for p in catalog['luxurySpecs']]
+    check(all(any(b in n for n in lux_names) for b in ['메종 로르', '아틀리에 느와르', '벨라 피오레', '살롱 오르', '노르드 사운드', '메종 슈크레'])
+          and not any(x in ' '.join(lux_names) for x in ['루이비통', '샤넬 ', '구찌', '에르메스', '뱅앤올룹슨']),
+          'v32: 명품 26종 상품명·brand·tagline에 새 하우스 이름 일관 반영')
+    ots_names = [p['name'] for p in catalog['baseSpecs'] if p.get('brand') == '모노옷장']
+    check(len(ots_names) == 15 and all(n.startswith('모노옷장 ') for n in ots_names),
+          f'v32: 모노옷장 의류 15종 brand·상품명 접두어 교체 ({len(ots_names)}종)')
+    check("const CACHE_NAME = 'is-cache-v32';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+          and catalog['meta']['catalogVersion'] == 'v32' and catalog['meta']['updatedBy'] == 'handoff-v32'
+          and catalog['meta']['updatedAt'] == '2026-12-24',
+          'v32: sw.js is-cache-v32 · catalog meta v32 / handoff-v32 · updatedAt 2026-12-24')
+    monos = [h[k]['monogram'] for k in ('belluton', 'chanelia', 'guccio', 'hermiss', 'bangolson', 'laduel')]
+    check(len(set(monos)) == 6, f'v32: 새 명품관 6곳 모노그램 서로 중복 없음 {monos}')
+
+
 def main():
     print(f'[catalog tests] root={ROOT}')
     run_catalog_structure_tests()
@@ -573,6 +628,7 @@ def main():
     run_file_op_tests()
     run_dry_run_and_details_tests()
     run_brand_identity_tests()
+    run_rebrand_tests()
     passed = len(results) - len(failures)
     print(f'\n[catalog tests RESULT] {passed} passed / {len(failures)} failed')
     if failures:

@@ -1,6 +1,6 @@
 /* ============================================================
    상상 쇼핑 — js/mall-ui.js
-   개별 쇼핑몰 페이지(쿠빵·초록장터·12번지·옷신사·알리바나·번개전자) · 검색 · 이벤트 페이지
+   개별 쇼핑몰 페이지(새벽상자·풀잎마켓·타임픽·모노옷장·직구포트·번개전자) · 검색 · 이벤트 페이지
    (v31 Phase 1: app.js에서 역할별로 분리한 클래식 스크립트 · index.html 로드 순서 공유 · 'use strict')
    ============================================================ */
 'use strict';
@@ -140,14 +140,14 @@ function coupbangCardHtml(p, card) {
   const { displayPrice, rate, anchorP } = card;
   const ri = card.ri;
   const rt = card.rating;
-  return `<article class="product-card rocket-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="coupbang" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" ${cardQuoteAttrs(card)} data-layout="rocket-line">
-      <div class="rocket-thumb">
+  return `<article class="product-card dawn-card" data-action="open-product" data-id="${p.id}" data-ctx-pid="coupbang" data-testid="product-card" data-rank="${ri.rank}" data-sales="${ri.salesCount}" data-reviews="${rt ? rt.count : 0}" ${cardQuoteAttrs(card)} data-layout="dawn-line">
+      <div class="dawn-thumb">
         <img src="${p.img}" alt="${p.name}" loading="lazy">
       </div>
-      <div class="rocket-body">
+      <div class="dawn-body">
         <div class="card-brand"><i style="background:${anchorP.color}"></i>${p.brand}</div>
         <h3 class="card-title">${p.name}</h3>
-        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="rocket-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="rocket-add" data-action="add-cart" data-id="${p.id}" data-pid="coupbang" data-testid="card-add-cart-btn">${t('card.addNow')}</button></div></div>
+        <div class="card-price-stack">${cardOrigHtml(p.msrp, displayPrice)}<div class="dawn-price-row"><span class="rate">${rate}%</span><span class="price">${won(displayPrice)}</span><button type="button" class="dawn-add" data-action="add-cart" data-id="${p.id}" data-pid="coupbang" data-testid="card-add-cart-btn">${t('card.addNow')}</button></div></div>
       </div>
     </article>`;
 }

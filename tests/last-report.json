@@ -1,5 +1,5 @@
 {
-  "ran_at": "2026-12-24T17:58:59",
+  "ran_at": "2026-12-24T18:59:18",
   "viewport": "390x844 @2x",
   "checks_passed": 1295,
   "checks_failed": 0,
@@ -9,7 +9,7 @@
   "external_hosts": {},
   "sw_cache": {
     "keys": [
-      "is-cache-v31"
+      "is-cache-v32"
     ],
     "photoCount": 159,
     "detailCount": 159,

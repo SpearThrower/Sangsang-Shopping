@@ -108,9 +108,9 @@ def emblem_svg(identity, size=64):
     )
 
 
-def brand_identity_html(product):
+def brand_identity_html(product, identity=None):
     """상세 설명 이미지(HTML→JPEG)용 브랜드 아이덴티티 섹션 — 무드 배너 + 로고·한/영 워드마크·스토리·팔레트."""
-    ident = brand_identity(product)
+    ident = identity or brand_identity(product)
     c1, c2 = ident['palette'][0], ident['palette'][-1]
     svg_big = emblem_svg(ident, 72)
     svg_small = emblem_svg(ident, 40)

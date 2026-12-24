@@ -11,7 +11,7 @@
      4) sw.js 프리캐시 목록은 빌드 산출물 기준으로 생성
    로드 순서의 단일 출처(single source of truth)는 src/modules.json 입니다.
    ============================================================ */
-export const APP_VERSION = 'v31';
+export const APP_VERSION = 'v32';
 export const MODULE_LOAD_ORDER = [
   'js/state.js',
   'js/pricing.js',
