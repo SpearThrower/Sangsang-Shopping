@@ -1,6 +1,6 @@
 /* ============================================================
    상상 쇼핑 — js/mall-ui.js
-   개별 쇼핑몰 페이지(새벽상자·풀잎마켓·타임픽·모노옷장·직구포트·번개전자) · 검색 · 이벤트 페이지
+   개별 쇼핑몰 페이지(새빵·풀마켓·타임픽·모노옷장·직구포트·번개전자) · 검색 · 이벤트 페이지
    (v31 Phase 1: app.js에서 역할별로 분리한 클래식 스크립트 · index.html 로드 순서 공유 · 'use strict')
    ============================================================ */
 'use strict';
@@ -38,11 +38,11 @@ function platformStripHtml() {
 function platformBannerHtml(pid) {
   const p = PLATFORMS[pid];
   const extras = {
-    coupbang: ['🌅 내일 아침 가상배송', '🆓 전 상품 무료배송', '🔁 간편 반품'],
-    nava: ['🔎 검색이 편한 장터', '🏷 스토어 특가', '⭐ 리뷰 실시간'],
+    coupbang: ['🥐 내일 아침 빵배송', '🆓 전 상품 무료배송', '🔁 간편 반품'],
+    nava: ['🌿 잎사귀 마켓', '🏷 스토어 특가', '⭐ 리뷰 실시간'],
     '12st': ['⏰ 오늘의 타임딜', '🔥 매시간 특가', '⚡ 한정 수량'],
     otsinsa: ['🖤 패션 셀렉트샵', '🧥 오늘의 룩', '👗 핏 추천'],
-    alibana: ['🌍 글로벌 직구', '✈️ 해외 직배송', '💱 앰버 골드 특가'],
+    alibana: ['✈️ 해외직구 전용관', '🛃 인천공항 통관', '💱 앰버 골드 특가'],
     dept: ['👑 VIP 살롱', '🎁 전용 기프트 포장', '🚙 화이트글러브 배송'],
     lightning: ['⚡ 번개 직배송', '🔋 에너지 1등급', '🛠 AS 3년', '📊 성능 배지']
   };
@@ -434,8 +434,13 @@ function renderMallHomeHtml(pid, pool, cats, activeCat, visible) {
         ${sortControlsHtml()}
       </div>`;
   const emptyHtml = (pid === 'lightning' && !ranked.length) ? `<div class="lc-empty" data-testid="lc-empty">${t('lightning.empty')}</div>` : '';
+  /* v33: 직구포트는 해외직구 전용 몰 — 전 상품 해외 출고지 항공 직배송 + 인천공항 통관 안내 */
+  const overseasStrip = pid === 'alibana'
+    ? `<div class="overseas-strip" data-testid="overseas-strip" data-kind="overseas-specialty"><b>✈️ ${t('overseas.stripTitle')}</b><span>${t('overseas.stripDesc')}</span></div>`
+    : '';
   return `<section class="platform-home platform-home-${pid}" data-testid="platform-home" data-layout="${layout.list}">
       ${platformBannerHtml(pid)}
+      ${overseasStrip}
       ${toolbarHtml}
       <div class="mall-product-list ${layout.list}" data-testid="product-list" data-layout="${layout.list}" data-platform="${pid}">
         ${emptyHtml}${ranked.map((x) => mallCardHtml(pid, x)).join('')}

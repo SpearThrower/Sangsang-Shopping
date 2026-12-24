@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-24T18:59:18",
+  "ran_at": "2026-12-24T19:34:11",
   "viewport": "390x844 @2x",
-  "checks_passed": 1295,
+  "checks_passed": 1298,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -9,12 +9,12 @@
   "external_hosts": {},
   "sw_cache": {
     "keys": [
-      "is-cache-v32"
+      "is-cache-v33"
     ],
     "photoCount": 159,
     "detailCount": 159,
-    "galleryCount": 26,
-    "total": 382,
+    "galleryCount": 28,
+    "total": 384,
     "hasElec": 30,
     "hasLux": 26,
     "hasOts": 9,

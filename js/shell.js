@@ -45,8 +45,8 @@ function mallHeaderHtml(pid) {
 function mallNavHtml(pid) {
   const p = PLATFORMS[pid];
   const navs = {
-    coupbang: ['🌅 새벽배송', '⚡ 아침특가', '🏆 실시간 랭킹', '🎁 이벤트'],
-    nava: ['🔎 검색', '🏪 스토어', '⭐ 리뷰', '🎁 이벤트'],
+    coupbang: ['🥐 새벽배송', '⚡ 아침특가', '🏆 실시간 랭킹', '🎁 이벤트'],
+    nava: ['🌿 검색', '🏪 스토어', '⭐ 리뷰', '🎁 이벤트'],
     '12st': ['⏰ 타임딜', '🔥 긴급특가', '🏆 랭킹', '🎁 이벤트'],
     otsinsa: ['LOOKBOOK', 'OUTER', 'KNIT', 'ONLY 단독'],
     alibana: ['✈️ 해외직구', '🔥 초특가', '🏆 랭킹', '🎁 이벤트'],
@@ -57,13 +57,13 @@ function mallNavHtml(pid) {
   const searchVal = state.search && state.search.pid === pid ? escHtml(state.search.query) : '';
   let search = '';
   if (pid === 'nava') {
-    search = `<div class="nava-search mall-searchbar" data-testid="nava-search" data-search-pid="${pid}" role="search"><span class="ns-ico">🔎</span><input class="ns-input" type="text" value="${searchVal}" placeholder="${t('mall.searchPlaceholder.nava')}" aria-label="${t('mall.searchAria', { name: platformName(pid) })}"><button type="button" class="ns-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">${t('mall.searchBtn')}</button></div>`;
+    search = `<div class="nava-search mall-searchbar" data-testid="nava-search" data-search-pid="${pid}" role="search"><span class="ns-ico">🌿</span><input class="ns-input" type="text" value="${searchVal}" placeholder="${t('mall.searchPlaceholder.nava')}" aria-label="${t('mall.searchAria', { name: platformName(pid) })}"><button type="button" class="ns-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">${t('mall.searchBtn')}</button></div>`;
   } else if (pid === 'alibana') {
     search = `<div class="ali-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>✈️</span><input type="text" value="${searchVal}" placeholder="${t('mall.searchPlaceholder.alibana')}" aria-label="${t('mall.searchAria', { name: platformName(pid) })}"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">${t('mall.searchBtn')}</button></div>`;
   } else if (pid === 'lightning') {
     search = `<div class="tech-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>⚡</span><input type="text" value="${searchVal}" placeholder="${t('mall.searchPlaceholder.lightning')}" aria-label="${t('mall.searchAria', { name: platformName(pid) })}"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">${t('mall.searchBtn')}</button></div>`;
   } else if (pid === 'coupbang') {
-    search = `<div class="dawn-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>🌅</span><input type="text" value="${searchVal}" placeholder="${t('mall.searchPlaceholder.coupbang')}" aria-label="${t('mall.searchAria', { name: platformName(pid) })}"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">${t('mall.searchBtn')}</button></div>`;
+    search = `<div class="dawn-searchbar mall-searchbar" data-testid="mall-search" data-search-pid="${pid}" role="search"><span>🥐</span><input type="text" value="${searchVal}" placeholder="${t('mall.searchPlaceholder.coupbang')}" aria-label="${t('mall.searchAria', { name: platformName(pid) })}"><button type="button" class="ms-btn" data-action="do-search" data-pid="${pid}" data-testid="mall-search-btn">${t('mall.searchBtn')}</button></div>`;
   }
   return `<nav class="mall-nav mall-nav-${pid}" data-testid="mall-nav" data-platform="${pid}" aria-label="${t('mall.navAria', { name: platformName(pid) })}">
       ${search}

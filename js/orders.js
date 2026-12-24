@@ -10,6 +10,8 @@
    ============================================================ */
 function orderCardHtml(order) {
   const stage = orderStage(order);
+  /* v33: 직구포트 주문은 항상 해외직구 배송 — platform·routeType·overseas 중 하나라도 해외면 해외 배송으로 표시 */
+  const isOverseas = order.platform === 'alibana' || order.routeType === 'overseas' || order.overseas === true;
   const stageLabel = t(`orders.stage.${ORDER_STAGES[stage].key}`);
   const stagesHtml = ORDER_STAGES.map((s, i) => {
     const reached = i <= stage;
@@ -43,9 +45,9 @@ function orderCardHtml(order) {
         <div class="op-price">${won(order.final)}<small>${t('orders.savedVsMsrp', { amount: won(order.savings) })}</small></div>
       </div>
       <div class="order-stages">${stagesHtml}</div>
-      <button class="track-open-btn ${order.platform === 'dept' ? 'is-boutique' : order.platform === 'alibana' ? 'is-overseas' : ''}" data-action="open-tracking" data-id="${order.id}" data-testid="track-btn" aria-label="${t('orders.trackTitle', null, '실시간 배송 추적')}">
-        <span class="tob-icon">${order.platform === 'dept' ? '🏛️' : order.platform === 'alibana' ? '✈️' : '🚚'}</span>
-        <span class="tob-text"><strong data-testid="track-btn-title">${t('orders.trackTitle', null, '실시간 배송 추적')}</strong><small data-testid="track-btn-sub">${order.platform === 'dept' ? t('orders.trackKindBoutique', null, '🏛️ 화이트글러브 프리미엄') : order.platform === 'alibana' ? t('orders.trackKindOverseas', null, '✈️ 해외 직배송') : t('orders.trackKindDomestic', null, '🚚 국내 배송')} · ${t('orders.trackSub')}</small></span>
+      <button class="track-open-btn ${order.platform === 'dept' ? 'is-boutique' : isOverseas ? 'is-overseas' : ''}" data-action="open-tracking" data-id="${order.id}" data-testid="track-btn" aria-label="${t('orders.trackTitle', null, '실시간 배송 추적')}">
+        <span class="tob-icon">${order.platform === 'dept' ? '🏛️' : isOverseas ? '✈️' : '🚚'}</span>
+        <span class="tob-text"><strong data-testid="track-btn-title">${t('orders.trackTitle', null, '실시간 배송 추적')}</strong><small data-testid="track-btn-sub">${order.platform === 'dept' ? t('orders.trackKindBoutique', null, '🏛️ 화이트글러브 프리미엄') : isOverseas ? t('orders.trackKindOverseas', null, '✈️ 해외 직배송') : t('orders.trackKindDomestic', null, '🚚 국내 배송')} · ${t('orders.trackSub')}</small></span>
         <span class="tob-arrow">${t('orders.open')}</span>
       </button>
       <div class="receipt" data-testid="receipt">

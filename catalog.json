@@ -4,8 +4,8 @@
   "weekLabel": "2026년 12월 4주차",
   "updatedAt": "2026-12-24",
   "note": "기본 99 + 번개전자 30 = 129종 실사 카탈로그",
-  "catalogVersion": "v32",
-  "updatedBy": "handoff-v32",
+  "catalogVersion": "v33",
+  "updatedBy": "handoff-v33",
   "week": null
  },
  "luxuryHouses": {
@@ -377,7 +377,8 @@
     "assets/products/p3.webp",
     "assets/gallery/p3_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true
   },
   {
    "id": "p4",
@@ -405,7 +406,13 @@
     "assets/products/p4.webp",
     "assets/gallery/p4_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "alibana",
+    "12st"
+   ]
   },
   {
    "id": "p5",
@@ -541,7 +548,13 @@
     "assets/products/p7.webp",
     "assets/gallery/p7_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "alibana",
+    "12st",
+    "coupbang"
+   ]
   },
   {
    "id": "p8",
@@ -569,7 +582,13 @@
     "assets/products/p8.webp",
     "assets/gallery/p8_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "alibana",
+    "coupbang",
+    "nava"
+   ]
   },
   {
    "id": "p9",
@@ -854,7 +873,13 @@
     "assets/products/p18.webp",
     "assets/gallery/p18_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "nava",
+    "alibana"
+   ]
   },
   {
    "id": "p19",
@@ -882,7 +907,13 @@
     "assets/products/p19.webp",
     "assets/gallery/p19_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "alibana",
+    "nava",
+    "coupbang"
+   ]
   },
   {
    "id": "p20",
@@ -910,7 +941,14 @@
     "assets/products/p20.webp",
     "assets/gallery/p20_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "12st",
+    "alibana",
+    "coupbang",
+    "nava"
+   ]
   },
   {
    "id": "p21",
@@ -994,7 +1032,12 @@
     "assets/products/p23.webp",
     "assets/gallery/p23_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "alibana"
+   ]
   },
   {
    "id": "p24",
@@ -1022,7 +1065,14 @@
     "assets/products/p24.webp",
     "assets/gallery/p24_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "12st",
+    "nava",
+    "alibana",
+    "coupbang"
+   ]
   },
   {
    "id": "p25",
@@ -1196,7 +1246,13 @@
     "assets/products/p30.webp",
     "assets/gallery/p30_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "alibana",
+    "coupbang",
+    "12st"
+   ]
   },
   {
    "id": "p31",
@@ -1252,7 +1308,14 @@
     "assets/products/p32.webp",
     "assets/gallery/p32_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "12st",
+    "nava",
+    "alibana"
+   ]
   },
   {
    "id": "p33",
@@ -1330,6 +1393,11 @@
      "img": "assets/gallery/p34_color_grey.webp",
      "swatch": "#a5a7ab"
     }
+   ],
+   "overseas": true,
+   "platforms": [
+    "alibana",
+    "coupbang"
    ]
   },
   {
@@ -1667,7 +1735,13 @@
     "assets/products/p46.webp",
     "assets/gallery/p46_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "nava",
+    "alibana"
+   ]
   },
   {
    "id": "p47",
@@ -1695,7 +1769,14 @@
     "assets/products/p47.webp",
     "assets/gallery/p47_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "12st",
+    "nava",
+    "alibana"
+   ]
   },
   {
    "id": "p48",
@@ -1779,7 +1860,13 @@
     "assets/products/p50.webp",
     "assets/gallery/p50_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "alibana",
+    "coupbang",
+    "nava"
+   ]
   },
   {
    "id": "ots1",
@@ -2059,7 +2146,14 @@
     "assets/products/p51.webp",
     "assets/gallery/p51_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "12st",
+    "nava",
+    "alibana"
+   ]
   },
   {
    "id": "p52",
@@ -2087,7 +2181,13 @@
     "assets/products/p52.webp",
     "assets/gallery/p52_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "12st",
+    "alibana",
+    "coupbang"
+   ]
   },
   {
    "id": "p53",
@@ -2165,6 +2265,11 @@
      "img": "assets/gallery/p54_color_silver.webp",
      "swatch": "#a2a7ac"
     }
+   ],
+   "overseas": true,
+   "platforms": [
+    "alibana",
+    "coupbang"
    ]
   },
   {
@@ -2193,7 +2298,13 @@
     "assets/products/p55.webp",
     "assets/gallery/p55_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "alibana",
+    "nava",
+    "coupbang"
+   ]
   },
   {
    "id": "p56",
@@ -2221,7 +2332,13 @@
     "assets/products/p56.webp",
     "assets/gallery/p56_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "nava",
+    "alibana"
+   ]
   },
   {
    "id": "p57",
@@ -2249,7 +2366,13 @@
     "assets/products/p57.webp",
     "assets/gallery/p57_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "nava",
+    "alibana",
+    "coupbang"
+   ]
   },
   {
    "id": "p58",
@@ -2277,7 +2400,13 @@
     "assets/products/p58.webp",
     "assets/gallery/p58_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "12st",
+    "coupbang",
+    "alibana"
+   ]
   },
   {
    "id": "p59",
@@ -2305,7 +2434,13 @@
     "assets/products/p59.webp",
     "assets/gallery/p59_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "alibana",
+    "nava"
+   ]
   },
   {
    "id": "p60",
@@ -2333,7 +2468,14 @@
     "assets/products/p60.webp",
     "assets/gallery/p60_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "12st",
+    "nava",
+    "alibana"
+   ]
   },
   {
    "id": "p61",
@@ -2361,7 +2503,12 @@
     "assets/products/p61.webp",
     "assets/gallery/p61_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "alibana"
+   ]
   },
   {
    "id": "p62",
@@ -2389,7 +2536,13 @@
     "assets/products/p62.webp",
     "assets/gallery/p62_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "alibana",
+    "nava",
+    "coupbang"
+   ]
   },
   {
    "id": "p63",
@@ -2417,7 +2570,13 @@
     "assets/products/p63.webp",
     "assets/gallery/p63_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "12st",
+    "coupbang",
+    "alibana"
+   ]
   },
   {
    "id": "p64",
@@ -2445,7 +2604,14 @@
     "assets/products/p64.webp",
     "assets/gallery/p64_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "alibana",
+    "coupbang",
+    "nava",
+    "12st"
+   ]
   },
   {
    "id": "p65",
@@ -2473,7 +2639,13 @@
     "assets/products/p65.webp",
     "assets/gallery/p65_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "12st",
+    "alibana",
+    "coupbang"
+   ]
   },
   {
    "id": "p66",
@@ -2529,7 +2701,13 @@
     "assets/products/p67.webp",
     "assets/gallery/p67_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "12st",
+    "alibana",
+    "coupbang"
+   ]
   },
   {
    "id": "p68",
@@ -2585,7 +2763,13 @@
     "assets/products/p69.webp",
     "assets/gallery/p69_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "alibana",
+    "12st"
+   ]
   },
   {
    "id": "p70",
@@ -2614,7 +2798,8 @@
     "assets/products/p70.webp",
     "assets/gallery/p70_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true
   },
   {
    "id": "p71",
@@ -2698,7 +2883,13 @@
     "assets/products/p73.webp",
     "assets/gallery/p73_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "alibana",
+    "coupbang",
+    "12st"
+   ]
   },
   {
    "id": "p74",
@@ -2726,7 +2917,13 @@
     "assets/products/p74.webp",
     "assets/gallery/p74_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "coupbang",
+    "12st",
+    "alibana"
+   ]
   },
   {
    "id": "p75",
@@ -2867,7 +3064,14 @@
     "assets/products/p79.webp",
     "assets/gallery/p79_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true,
+   "platforms": [
+    "alibana",
+    "coupbang",
+    "nava",
+    "12st"
+   ]
   },
   {
    "id": "p80",
@@ -3268,7 +3472,8 @@
     "assets/products/elec3.webp",
     "assets/gallery/elec3_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true
   },
   {
    "id": "elec4",
@@ -3525,7 +3730,8 @@
     "assets/products/elec11.webp",
     "assets/gallery/elec11_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true
   },
   {
    "id": "elec12",
@@ -3577,7 +3783,8 @@
      "img": "assets/gallery/elec12_color_rosegold.webp",
      "swatch": "#e6b3b8"
     }
-   ]
+   ],
+   "overseas": true
   },
   {
    "id": "elec13",
@@ -3726,7 +3933,8 @@
     "assets/products/elec17.webp",
     "assets/gallery/elec17_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true
   },
   {
    "id": "elec18",
@@ -3902,7 +4110,8 @@
     "assets/products/elec23.webp",
     "assets/gallery/elec23_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true
   },
   {
    "id": "elec24",
@@ -4054,7 +4263,8 @@
     "assets/products/elec28.webp",
     "assets/gallery/elec28_life.webp"
    ],
-   "colors": []
+   "colors": [],
+   "overseas": true
   },
   {
    "id": "elec29",

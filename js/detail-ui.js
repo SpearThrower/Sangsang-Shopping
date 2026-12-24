@@ -187,6 +187,18 @@ function colorSwatchHtml(product) {
     </div>`;
 }
 
+function overseasNoticeHtml() {
+  /* v33: 직구포트(alibana) 해외직구 상품 안내 — 항공 직배송 + 인천공항 통관 */
+  return `<section class="overseas-notice" data-testid="overseas-notice" data-kind="overseas">
+      <div class="on-head"><span class="on-badge">✈️ ${t('overseas.badge')}</span><b>${t('overseas.title')}</b></div>
+      <ul class="on-list">
+        <li>${t('overseas.item1')}</li>
+        <li>${t('overseas.item2')}</li>
+        <li>${t('overseas.item3')}</li>
+      </ul>
+    </section>`;
+}
+
 function detailBenefitTableHtml(product, offer, pr) {
   const p = PLATFORMS[offer.pid];
   const cardPct = p.coupon ? (p.coupon.card || 0) : 0;
@@ -215,6 +227,7 @@ function detailBenefitTableHtml(product, offer, pr) {
           <b>${shipLine}</b>
           <span>${deliveryEtaFor(offer.pid)}</span>
           <span>${p.tagline}</span>
+          ${offer.pid === 'alibana' ? `<span data-testid="benefit-overseas">${t('overseas.benefit')}</span>` : ''}
         </div>
       </div>
     </section>`;
@@ -344,7 +357,7 @@ function detailHeadHtml(product, offer, d, quote = null) {
           <button type="button" class="detail-coupon-btn" data-action="open-detail-coupons" data-testid="detail-coupon-btn"><span class="dcb-icon">🎟️</span>${t('detail.getCoupon')}</button>
         </div>
       </div>
-      <div class="detail-ship-line" data-testid="detail-ship-line"><span>🚚 ${shipLine}</span><span class="dsl-eta">${deliveryEtaFor(offer.pid)}</span></div>
+      <div class="detail-ship-line" data-testid="detail-ship-line"><span>${offer.pid === 'alibana' ? '✈️' : '🚚'} ${shipLine}</span><span class="dsl-eta">${deliveryEtaFor(offer.pid)}</span></div>
       ${colors.length ? colorSwatchHtml(product) : ''}
     </div>`;
 }
@@ -359,6 +372,7 @@ function detailTopBlocksHtml(product, offer, d) {
   return `
           ${detailGalleryHtml(product, d)}
           ${detailHeadHtml(product, offer, d, q)}
+          ${offer.pid === 'alibana' ? overseasNoticeHtml() : ''}
           ${d.isAd ? `<div class="ad-disclosure"><span class="ad-badge">AD</span><button type="button" class="ad-info-btn" data-action="ad-info" data-id="${product.id}" aria-label="${t('ad.aria')}">ⓘ</button><span>${t('detail.adDisclosure', { name: platformName(product.sponsor) || '가상' })}</span></div>` : ''}
           ${isExclusive ? `<div class="exclusive-banner" data-testid="exclusive-banner">${t('detail.exclusiveBanner', { name: platformName(offer.pid) })}</div>` : ''}
           ${detailBenefitTableHtml(product, offer, pr)}

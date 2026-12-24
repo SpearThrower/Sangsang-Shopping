@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""상상 쇼핑 v32 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 · WebP/모듈 분리 검증 테스트.
+"""상상 쇼핑 v33 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 · WebP/모듈 분리 검증 테스트.
 
 tests/test_app.py(966개 스냅샷 회귀)와 별개로, 데이터 분리 아키텍처와
 tools/ai_weekly_update.py 의 규칙 검증·파싱·이미지/상세 이미지 연동을 검사합니다.
@@ -96,9 +96,9 @@ def run_catalog_structure_tests():
           f"meta(weekLabel/updatedAt/note) 완비: {meta.get('weekLabel')} · {meta.get('updatedAt')} · {meta.get('note')}")
     # v31: 하드코딩된 구 스냅샷 날짜 대신 동적 스키마 검증(ISO 날짜 · 주차 라벨 · 최신 버전)
     import re as _re
-    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v32'
+    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v33'
           and bool(_re.search(r'\d{4}년\s*\d{1,2}월\s*\d{1,2}주차', str(meta.get('weekLabel', '')))),
-          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v32): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
+          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v33): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
 
     # v22/v31: 전 상품 gallery(>=2) · colors 스키마 + 이미지 파일 존재·720×720 WebP + AI 라이프스타일/색상 컷 수
     gal_missing, gal_bad_schema, gal_bad_img = [], [], []
@@ -162,7 +162,7 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v32';" in sw, 'sw.js CACHE_NAME is-cache-v32 · i18n.js 프리캐시')
+    check("const CACHE_NAME = 'is-cache-v33';" in sw, 'sw.js CACHE_NAME is-cache-v33 · i18n.js 프리캐시')
     check("'./i18n.js'" in sw, 'sw.js 프리캐시 목록에 i18n.js 포함(v24)')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
@@ -214,8 +214,8 @@ def run_data_js_fallback_tests():
     check('.jpg' not in open(CATALOG_PATH, encoding='utf-8').read() and '.webp' in data_src
           and _re.search(r'assets/products/[a-z0-9_]+\.jpg', data_src) is None and _re.search(r'assets/(products|gallery|details)/[a-z0-9_]+\.jpg', js_all) is None,
           'v31: catalog.json·data.js·js/*.js 경로 참조 전부 WebP(구 .jpg 잔여 0)')
-    check('is-cache-v32' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v32'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
-          'v31: i18n.js APP_VERSION v32 · CACHE_VERSION is-cache-v32 동기화')
+    check('is-cache-v33' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v33'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
+          'v31: i18n.js APP_VERSION v33 · CACHE_VERSION is-cache-v33 동기화')
 
 
 def run_loader_browser_tests():
@@ -374,7 +374,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v32' and new == 'is-cache-v33' and "const CACHE_NAME = 'is-cache-v33';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v33' and new == 'is-cache-v34' and "const CACHE_NAME = 'is-cache-v34';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')
@@ -586,17 +586,21 @@ def run_rebrand_tests():
                 hits.append((os.path.relpath(p, ROOT), t))
     check(hits == [], f'v32: 카탈로그·앱·문서·도구에 옛 상표/문구 0건 (남은 것 {hits[:5]})')
     ih = open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read()
-    ok_names = all(x in ih for x in ["'platform.coupbang': '새벽상자'", "'platform.coupbang': 'DawnBox'", "'platform.nava': '풀잎마켓'",
+    ok_names = all(x in ih for x in ["'platform.coupbang': '새빵'", "'platform.coupbang': 'DawnBox'", "'platform.nava': '풀마켓'",
                                      "'platform.nava': 'Leaf Market'", "'platform.12st': '타임픽'", "'platform.12st': 'TimePick'",
                                      "'platform.otsinsa': '모노옷장'", "'platform.otsinsa': 'MonoCloset'", "'platform.alibana': '직구포트'",
                                      "'platform.alibana': 'JikguPort'"])
     check(ok_names and ih.count("'platform.12st': 'TimePick'") == 3,
-          'v32: i18n.js 4개국어 플랫폼 표시명 — 새벽상자/DawnBox · 풀잎마켓/Leaf Market · 타임픽/TimePick · 모노옷장/MonoCloset · 직구포트/JikguPort')
+          'v32: i18n.js 4개국어 플랫폼 표시명 — 새빵/DawnBox · 풀마켓/Leaf Market · 타임픽/TimePick · 모노옷장/MonoCloset · 직구포트/JikguPort')
     ds = open(os.path.join(ROOT, 'data.js'), encoding='utf-8').read()
-    check("symbol: 'leaf'" in ds and "symbol: 'clock'" in ds and "symbol: 'plane'" in ds and '>12</text>' not in ds
-          and 'M10.5 24V10.2L23.3 24V10.2' not in ds and "name: '새벽상자'" in ds and "en: 'DawnBox'" in ds
-          and "name: '풀잎마켓'" in ds and "name: '타임픽', en: 'TimePick'" in ds,
-          'v32: 로고 심볼 교체 — 풀잎마켓 돋보기+잎(구 N 자형 0) · 타임픽 시계(구 12 텍스트 0) · 새벽상자 해+상자 · 직구포트 비행기')
+    check("symbol: 'bun'" in ds and "emoji: '🥐'" in ds and "symbol: 'leaf'" in ds and "emoji: '🌿'" in ds
+          and "symbol: 'clock'" in ds and "symbol: 'plane'" in ds and '>12</text>' not in ds
+          and 'M10.5 24V10.2L23.3 24V10.2' not in ds and "name: '새빵'" in ds and "en: 'DawnBox'" in ds
+          and "name: '풀마켓'" in ds and "name: '타임픽', en: 'TimePick'" in ds,
+          'v33: 로고 — 새빵 빵(bun·🥐) 심볼 복원 · 풀마켓 잎사귀(leaf·🌿) 전용(돋보기·구 N 자형 0) · 타임픽 시계 · 직구포트 비행기')
+    check('M8.8 21.6h16.4v5.8H8.8z' not in ds and '<circle cx="14.6" cy="14.6" r="7"' not in ds
+          and 'M10.5 18.6a7.8 7.8 0 1 1 2.8 5.9' in ds,
+          'v33: v32 해+상자·돋보기 SVG 제거 · v31 빵(bun) SVG 경로 그대로 복원 확인')
     catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
     h = catalog['luxuryHouses']
     houses = {k: (h[k]['name'], h[k]['en'], h[k]['monogram']) for k in ('belluton', 'chanelia', 'guccio', 'hermiss', 'bangolson', 'laduel')}
@@ -611,12 +615,105 @@ def run_rebrand_tests():
     ots_names = [p['name'] for p in catalog['baseSpecs'] if p.get('brand') == '모노옷장']
     check(len(ots_names) == 15 and all(n.startswith('모노옷장 ') for n in ots_names),
           f'v32: 모노옷장 의류 15종 brand·상품명 접두어 교체 ({len(ots_names)}종)')
-    check("const CACHE_NAME = 'is-cache-v32';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-          and catalog['meta']['catalogVersion'] == 'v32' and catalog['meta']['updatedBy'] == 'handoff-v32'
+    check("const CACHE_NAME = 'is-cache-v33';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+          and catalog['meta']['catalogVersion'] == 'v33' and catalog['meta']['updatedBy'] == 'handoff-v33'
           and catalog['meta']['updatedAt'] == '2026-12-24',
-          'v32: sw.js is-cache-v32 · catalog meta v32 / handoff-v32 · updatedAt 2026-12-24')
+          'v32: sw.js is-cache-v33 · catalog meta v33 / handoff-v33 · updatedAt 2026-12-24')
     monos = [h[k]['monogram'] for k in ('belluton', 'chanelia', 'guccio', 'hermiss', 'bangolson', 'laduel')]
     check(len(set(monos)) == 6, f'v32: 새 명품관 6곳 모노그램 서로 중복 없음 {monos}')
+
+
+def run_v33_tests():
+    print('\n[9] v33 직구포트(alibana) 해외직구 전용화 · 새빵/풀마켓 리네임·로고')
+    catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
+    specs = catalog['baseSpecs'] + catalog['elecSpecs']
+    by_id = {p['id']: p for p in specs}
+    resolved = {p['id']: aiw.resolve_platforms_spec(p) for p in specs}
+    alibana_ids = sorted(i for i, pl in resolved.items() if 'alibana' in pl)
+    overseas_ids = sorted(p['id'] for p in specs if p.get('overseas') is True)
+    check(len(alibana_ids) == 41 and set(alibana_ids) == set(overseas_ids),
+          f'v33: 직구포트 입점 {len(alibana_ids)}종 == 해외직구(overseas) {len(overseas_ids)}종 (전부 해외직구)')
+    non_ov = [i for i in alibana_ids if by_id[i].get('overseas') is not True]
+    check(non_ov == [], f'v33: 직구포트(alibana) 입점 상품 중 해외직구가 아닌 것 0건 (위반 {non_ov[:5]})')
+    excl_ali = [p['id'] for p in specs if p.get('exclusivePlatform') == 'alibana']
+    check(excl_ali == ['p70'] and by_id['p70'].get('overseas') is True,
+          f'v33: exclusivePlatform=alibana 상품은 모두 해외직구 (p70 오드트렁크 하드 캐리어): {excl_ali}')
+    orphan = [i for i, pl in resolved.items() if not pl]
+    check(orphan == [], f'v33: 고아 상품(입점 몰 0개) 0건 (위반 {orphan[:5]})')
+    no_other = [i for i, pl in resolved.items() if i not in alibana_ids
+                and not any(x in ('coupbang', 'nava', '12st', 'otsinsa', 'lightning', 'dept') for x in pl)]
+    check(no_other == [], f'v33: 직구포트 제외 상품은 모두 다른 오픈마켓 1곳 이상 입점 (위반 {no_other[:5]})')
+    ban = ['완도', '돌미역', '된장', '닭가슴살', '두유', '누룽지', '블루베리', '제주 말차', '흑임자', '참숯',
+           '수건', '수저', '옷걸이', '건조대', '화분', '프라이팬', '머그컵', '인체공학 의자', '트롤리', '선풍기',
+           '무드등', '담요', '샤워기', '도예가', '콤부차', '견과류', '드립백', '탄산수']
+    domestic_in_ali = [i for i in alibana_ids
+                       if any(w in (by_id[i].get('name', '') + ' ' + by_id[i].get('tagline', '')) for w in ban)]
+    check(domestic_in_ali == [], f'v33: 직구포트에 국내 특산물·국내 전용 상품 0건 (위반 {domestic_in_ali[:5]})')
+    bad_explicit = [p['id'] for p in specs if p.get('overseas') is not True and 'alibana' in (p.get('platforms') or [])]
+    check(bad_explicit == [], f'v33: 비해외직구 상품의 platforms에 alibana 0건 (위반 {bad_explicit[:5]})')
+    domestic_new = [{'id': f'gen-dom-{k}', 'name': f'새봄 데일리 상품 {k}', 'category': c, 'anchor': k % 4}
+                    for k, c in enumerate(['테크', '패션', '식품', '리빙', '가전'] * 10)]
+    check(all('alibana' not in aiw.resolve_platforms_spec(s) for s in domestic_new),
+          'v33: 실시간 생성(시드 분포) 국내 신상품 50개 시뮬레이션 전부 직구포트 제외')
+    sample_over = {'id': 'ov-test', 'name': '해외 직구 테스트 상품', 'category': '테크', 'overseas': True, 'anchor': 0}
+    check('alibana' in aiw.resolve_platforms_spec(sample_over), 'v33: overseas 상품은 시드 분포에서도 직구포트에 반드시 입점')
+    data_src = open(os.path.join(ROOT, 'data.js'), encoding='utf-8').read()
+    check("spec.overseas === true" in data_src and "basePool.filter((id) => id !== 'alibana')" in data_src and 'overseas: false' in data_src,
+          'v33: data.js resolvePlatforms — 비해외 상품 alibana 풀 제외 · 생성 상품 overseas=false')
+    det_src = open(os.path.join(ROOT, 'js', 'detail-ui.js'), encoding='utf-8').read()
+    check('function overseasNoticeHtml' in det_src and 'overseas-notice' in det_src and "offer.pid === 'alibana'" in det_src,
+          'v33: 상품 상세에 직구포트 해외직구 안내 카드(overseas-notice)')
+    mall_src = open(os.path.join(ROOT, 'js', 'mall-ui.js'), encoding='utf-8').read()
+    check('overseas-strip' in mall_src and "pid === 'alibana'" in mall_src,
+          'v33: 직구포트 목록 상단 해외직구 전용 안내 스트립(overseas-strip)')
+    del_src = open(os.path.join(ROOT, 'delivery.js'), encoding='utf-8').read()
+    check('function isOverseasOrder' in del_src and "order.platform === 'alibana'" in del_src
+          and "order.routeType === 'overseas'" in del_src and 'isOverseasOrder(order)' in del_src,
+          'v33: delivery.js — 직구포트 주문은 항상 해외 경로(항공+통관), routeType/overseas도 동일 처리')
+    pay_src = open(os.path.join(ROOT, 'js', 'pay.js'), encoding='utf-8').read()
+    cart_src = open(os.path.join(ROOT, 'js', 'cart.js'), encoding='utf-8').read()
+    ord_src = open(os.path.join(ROOT, 'js', 'orders.js'), encoding='utf-8').read()
+    check("routeType: offer.pid === 'alibana' ? 'overseas' : 'domestic'" in pay_src
+          and "routeType: pid === 'alibana' ? 'overseas' : 'domestic'" in cart_src
+          and "order.routeType === 'overseas'" in ord_src,
+          'v33: 주문 생성 시 routeType/overseas 저장 · 주문내역 해외직배송 배지 연동')
+    ih = open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read()
+    ov_keys = ['overseas.badge', 'overseas.title', 'overseas.item1', 'overseas.item2', 'overseas.item3',
+               'overseas.benefit', 'overseas.stripTitle', 'overseas.stripDesc']
+    check(all(ih.count(f"'{k}':") == 4 for k in ov_keys), 'v33: i18n.js 해외직구 안내 문구 4개국어(ko/en/ja/es) 완비')
+    css = open(os.path.join(ROOT, 'styles.css'), encoding='utf-8').read()
+    check('.overseas-notice' in css and '.overseas-strip' in css and 'html[data-theme="dark"] .overseas-notice' in css,
+          'v33: 해외직구 안내 카드·스트립 라이트/다크 스타일')
+    check('alibana' not in aiw.OPEN_MARKETS and aiw.OVERSEAS_MARKET == 'alibana',
+          f'v33: 주간 도구 OPEN_MARKETS(일반 신상품)={aiw.OPEN_MARKETS} — alibana 제외')
+    plan = aiw.compute_plan(catalog)
+    import datetime as _dt
+    mock = aiw.mock_weekly_change(catalog, plan, _dt.date(2026, 12, 28), seed=0)
+    new_ali = [x['name'] for x in mock['newProducts'] if x.get('exclusivePlatform') == 'alibana'] \
+        + [x['name'] for x in mock['newElectronics'] if 'alibana' in (x.get('platforms') or [])]
+    check(new_ali == [], f'v33: 주간 mock 신상품에는 직구포트(alibana) 입점 0건 (위반 {new_ali[:3]})')
+
+    # 새빵/풀마켓 리네임 잔존 0건 (문자열 분할로 테스트 파일 자체는 제외)
+    old_names = ['새벽' + '상자', '풀' + '잎' + '마켓', '풀' + '잎']
+    files = [os.path.join(ROOT, n) for n in ('catalog.json', 'data.js', 'i18n.js', 'index.html', 'styles.css', 'sw.js', 'README.md')]
+    for d in ('js', 'docs', 'src', 'tools', 'tools/detailgen', 'tests'):
+        for n in sorted(os.listdir(os.path.join(ROOT, d))):
+            p = os.path.join(ROOT, d, n)
+            if os.path.isfile(p) and os.path.splitext(n)[1].lower() in ('.js', '.md', '.py', '.json', '.html'):
+                files.append(p)
+    residual = []
+    for p in files:
+        s = open(p, encoding='utf-8', errors='ignore').read()
+        for t in old_names:
+            if t in s:
+                residual.append((os.path.relpath(p, ROOT), t))
+    check(residual == [], f'v33: 옛 몰 이름 잔존 0건 (남은 것 {residual[:5]})')
+    check("'platform.coupbang': '새빵'" in ih and "'platform.nava': '풀마켓'" in ih
+          and ih.count("'platform.coupbang': '새빵'") == 1 and ih.count("'platform.nava': '풀마켓'") == 1,
+          'v33: i18n.js 한국어 표시명 새빵 · 풀마켓')
+    shell_src = open(os.path.join(ROOT, 'js', 'shell.js'), encoding='utf-8').read()
+    check("emoji: '🥐'" in data_src and "emoji: '🌿'" in data_src and '🌿' in shell_src and '🥐' in shell_src,
+          'v33: 새빵 🥐(복원) · 풀마켓 🌿 이모지 적용')
 
 
 def main():
@@ -629,6 +726,7 @@ def main():
     run_dry_run_and_details_tests()
     run_brand_identity_tests()
     run_rebrand_tests()
+    run_v33_tests()
     passed = len(results) - len(failures)
     print(f'\n[catalog tests RESULT] {passed} passed / {len(failures)} failed')
     if failures:

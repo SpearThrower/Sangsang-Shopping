@@ -48,7 +48,17 @@ import urllib.request
 import uuid
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OPEN_MARKETS = ['coupbang', 'nava', '12st', 'alibana']
+# v33: 직구포트(alibana)는 해외직구(overseas) 전용 몰 — 주간 신규 국내 상품의 단독/공유 입점에서 제외
+OPEN_MARKETS = ['coupbang', 'nava', '12st']
+OVERSEAS_MARKET = 'alibana'
+OVERSEAS_ONLY_MARKETS = ['alibana']
+PLATFORM_PROFILES = {
+    '테크': ['coupbang', 'nava', '12st', 'alibana'],
+    '패션': ['coupbang', 'nava', '12st', 'alibana'],
+    '식품': ['coupbang', 'nava', '12st', 'alibana'],
+    '리빙': ['coupbang', 'nava', '12st', 'alibana'],
+    '가전': ['lightning', 'coupbang', 'nava', '12st', 'alibana'],
+}
 NON_ELEC_CATS = ['패션', '식품', '리빙']
 ELEC_CATS = ['테크', '가전']
 PHOTO_RE = re.compile(r'^assets/products/([a-z0-9_]+)\.webp$', re.I)
@@ -116,7 +126,7 @@ def compute_plan(catalog: dict) -> dict:
 # ---------------------------------------------------------------------------
 def _brief_product(p: dict) -> dict:
     keep = ['id', 'brand', 'name', 'category', 'msrp', 'street', 'tagline', 'specs', 'energy', 'perf',
-            'exclusivePlatform', 'platforms', 'shape', 'generation']
+            'exclusivePlatform', 'platforms', 'overseas', 'shape', 'generation']
     return {k: p[k] for k in keep if k in p}
 
 
@@ -140,7 +150,7 @@ weekLabel={meta.get('weekLabel')!r}, updatedAt={meta.get('updatedAt')!r}, note={
    - 판매 종료(retire): 정확히 {plan['retireCount']}개 (아래 nonElectronicsPool에서만 선택)
    - 신규 신상품(newProducts): 정확히 {plan['retireCount']}개. 각각 종료된 상품 1개를 대체하며 category는 종료 상품과 동일해야 한다.
    - 신규 브랜드 규칙: '신상품마다 완전히 새로운 가상 브랜드 1개'만 사용(1브랜드=1상품=1카테고리). 기존의 어떤 브랜드·백화점 하우스 이름과도 겹치지 말 것. name은 반드시 '{'{brand} {아이템명}'}' 형태.
-   - 단독판매: 신규 일반 신상품 {plan['retireCount']}개 중 정확히 {plan['generalExclusiveCount']}개만 exclusivePlatform에 {OPEN_MARKETS} 중 하나를 넣고, 나머지는 null(여러 몰 입점).
+   - 단독판매: 신규 일반 신상품 {plan['retireCount']}개 중 정확히 {plan['generalExclusiveCount']}개만 exclusivePlatform에 {OPEN_MARKETS} 중 하나를 넣고, 나머지는 null(여러 몰 입점). {OVERSEAS_MARKET}(직구포트)은 해외직구 전용 몰이므로 신규 국내 상품에 넣지 말 것.
 2. 전자기기(테크·가전, 번개전자 포함) — 위 elecPool {len(elec_list)}종 대상:
    - 70% 유지(변경 없음) · 20% 차세대 업그레이드(upgrades) · 10% 신규 교체(newElectronics)
    - upgrades: 정확히 {plan['upgradeCount']}개. elecPool의 기존 상품 id를 그대로 유지하고, 같은 브랜드의 차세대 모델로 이름·태그라인·스펙을 업그레이드한다(name은 기존 브랜드명으로 시작해야 함). 가전(번개전자) 상품은 specs(4개 문자열)·energy·perf를 반드시 포함.
@@ -486,7 +496,7 @@ def normalize_and_apply(catalog: dict, raw: dict, plan: dict, today: _dt.date, p
             raise RuleError(f'신상품 가격이 올바르지 않습니다: msrp={msrp}, street={street}')
         excl = item.get('exclusivePlatform') or None
         if excl is not None and excl not in OPEN_MARKETS:
-            raise RuleError(f'일반 신상품의 exclusivePlatform은 {OPEN_MARKETS} 또는 null이어야 합니다: {excl!r}')
+            raise RuleError(f'일반 신상품의 exclusivePlatform은 {OPEN_MARKETS} 또는 null이어야 합니다(v33: 직구포트 alibana는 해외직구 전용): {excl!r}')
         if excl:
             excl_new_general.append(rep)
         pid = _next_id(next_p_existing, 'p')
@@ -591,7 +601,7 @@ def normalize_and_apply(catalog: dict, raw: dict, plan: dict, today: _dt.date, p
         eid = _next_id(next_e_existing, 'elec')
         next_e_existing.append(eid)
         h = _hash_int(eid)
-        shared = [OPEN_MARKETS[(h + k) % 4] for k in range(2)]
+        shared = [OPEN_MARKETS[(h + k) % len(OPEN_MARKETS)] for k in range(2)]
         spec = {
             'id': eid, 'photo': f'assets/products/{eid}.webp', 'brand': brand, 'name': name, 'category': '가전',
             'msrp': r100(msrp), 'street': r100(street),
@@ -645,6 +655,63 @@ def normalize_and_apply(catalog: dict, raw: dict, plan: dict, today: _dt.date, p
 # ---------------------------------------------------------------------------
 # 5) 규칙 검증 (apply 후 카탈로그 전체 불변식)
 # ---------------------------------------------------------------------------
+def _fnv1a32(text: str) -> int:
+    h = 2166136261
+    for ch in str(text):
+        h ^= ord(ch)
+        h = (h * 16777619) & 0xffffffff
+    return h
+
+
+def _mulberry32(seed: int):
+    a = seed & 0xffffffff
+
+    def _next():
+        nonlocal a
+        a = (a + 0x6D2B79F5) & 0xffffffff
+        t = a
+        t = ((t ^ (t >> 15)) * (t | 1)) & 0xffffffff
+        t = (t + (((t ^ (t >> 7)) * (t | 61)) & 0xffffffff)) & 0xffffffff
+        return ((t ^ (t >> 14)) & 0xffffffff) / 4294967296
+
+    return _next
+
+
+def resolve_platforms_spec(spec: dict) -> list:
+    """data.js resolvePlatforms(v33)의 파이썬 미러 — 정적 불변식 검사용."""
+    overseas = spec.get('overseas') is True
+    excl = spec.get('exclusivePlatform')
+    if excl:
+        if not (excl in OVERSEAS_ONLY_MARKETS and not overseas):
+            return [excl]
+    plats = spec.get('platforms')
+    if isinstance(plats, list) and plats:
+        out = []
+        for pid in plats:
+            if pid in PLATFORM_PROFILES['가전'] and pid not in out and (overseas or pid != OVERSEAS_MARKET):
+                out.append(pid)
+        if out:
+            return out[:4]
+    base_pool = [x for x in PLATFORM_PROFILES.get(spec.get('category') or '', ['coupbang', 'nava', '12st', 'otsinsa', 'alibana']) if x != 'lightning']
+    pool = base_pool[:] if overseas else [x for x in base_pool if x != OVERSEAS_MARKET]
+    seed = _fnv1a32(f"{spec.get('id', '')}|{spec.get('name', '')}|{spec.get('category', '')}")
+    rand = _mulberry32(seed)
+    shuffled = pool[:]
+    for i in range(len(shuffled) - 1, 0, -1):
+        j = int(rand() * (i + 1))
+        shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+    must = pool[0]
+    rest = [x for x in shuffled if x != must]
+    max_n = min(4, len(pool))
+    r = rand()
+    count = max_n if max_n <= 2 else (2 if r < 0.30 else (3 if r < 0.75 else max_n))
+    chosen = [must] + rest[:count - 1]
+    if overseas and OVERSEAS_MARKET not in chosen:
+        chosen = chosen[:max(1, len(chosen) - 1)] + [OVERSEAS_MARKET]
+    anchor_pos = max(0, int(spec.get('anchor') or 0) % len(chosen))
+    return chosen[anchor_pos:] + chosen[:anchor_pos]
+
+
 def validate_catalog(catalog: dict) -> list:
     """카탈로그 전체 불변식을 검사해 문제 목록을 돌려준다(빈 리스트 = 통과)."""
     problems = []
@@ -673,6 +740,16 @@ def validate_catalog(catalog: dict) -> list:
                 problems.append(f'{pid}: 알 수 없는 카테고리 {p.get("category")!r}')
             if not isinstance(p.get('tagline'), str) or not p['tagline'].strip():
                 problems.append(f'{pid}: tagline 없음')
+            # v33: 직구포트(alibana) 해외직구 전용화 불변식
+            plats = resolve_platforms_spec(p)
+            if not plats:
+                problems.append(f'{pid}: 입점 몰이 0개(고아 상품)')
+            if OVERSEAS_MARKET in plats and p.get('overseas') is not True:
+                problems.append(f'{pid}: 직구포트({OVERSEAS_MARKET}) 입점 상품이 해외직구(overseas)가 아님')
+            if p.get('overseas') is True and OVERSEAS_MARKET not in plats:
+                problems.append(f'{pid}: overseas 상품이 직구포트에 입점하지 않음')
+            if p.get('exclusivePlatform') == OVERSEAS_MARKET and p.get('overseas') is not True:
+                problems.append(f'{pid}: 직구포트 단독판매 상품이 해외직구(overseas)가 아님')
     for p in elec:
         if p.get('category') != '가전':
             problems.append(f"{p['id']}: 번개전자 상품 카테고리가 '가전'이 아님")

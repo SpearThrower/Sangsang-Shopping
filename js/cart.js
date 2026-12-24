@@ -348,6 +348,9 @@ function completeCartPurchase(pid) {
     cartItems: pricing.items.map((it) => ({ productId: it.productId, name: it.product.name, brand: it.product.brand, img: it.product.img, qty: it.qty, unitPrice: it.offer.price, lineBase: it.lineBase, colorName: it.colorName || '' })),
     platform: pid,
     platformName: PLATFORMS[pid].name,
+    /* v33: 직구포트(alibana) 장바구니 주문도 항상 해외직구 배송 경로(항공 + 통관) */
+    routeType: pid === 'alibana' ? 'overseas' : 'domestic',
+    overseas: pid === 'alibana',
     msrp: pricing.listTotal,
     basePrice: pricing.baseTotal,
     shipping: pricing.shipping,

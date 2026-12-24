@@ -165,6 +165,9 @@ function completePurchase(product, offer, pr) {
     isAd: !!product.isAd,
     platform: offer.pid,
     platformName: PLATFORMS[offer.pid].name,
+    /* v33: 직구포트(alibana) 주문은 항상 해외직구 배송 경로(항공 + 통관) */
+    routeType: offer.pid === 'alibana' ? 'overseas' : 'domestic',
+    overseas: offer.pid === 'alibana',
     msrp: product.msrp,
     basePrice: offer.price,
     shipping: pr.shipping,
@@ -346,6 +349,8 @@ function completeVipPurchase() {
     luxuryLine: p.line,
     platform: 'dept',
     platformName: '메종 상상 백화점',
+    routeType: 'boutique',
+    overseas: false,
     msrp: p.price,
     basePrice: p.price,
     shipping: shipInfo.shipping,

@@ -481,6 +481,11 @@
     return best;
   }
 
+  /* v33: 직구포트(alibana) 주문은 항상 해외직구 배송 경로(해외 출고지 → 항공 → 인천공항 통관 → 국내 배송).
+     주문에 routeType/overseas가 함께 저장된 경우도 동일하게 해외 경로로 처리해 정합성을 보장합니다. */
+  function isOverseasOrder(order) {
+    return !!order && (order.platform === 'alibana' || order.routeType === 'overseas' || order.overseas === true);
+  }
   /* v23/v25: 경로 형태(거점·구간) 결정 — 네트워크 없이 동기적으로 계산
      (buildRoute의 OSRM 조회와 arrivalsFor의 진행률 계산이 같은 스펙을 공유)
      destination은 사용자가 등록한 shippingAddress 객체 { roadAddress, detailAddress, sido, sigungu, lat, lng } */
@@ -489,7 +494,7 @@
     if (!dest) throw new Error('shipping address required');
     const home = { id: `home_${dest.lat.toFixed(5)}_${dest.lng.toFixed(5)}`, name: dest.label, lat: dest.lat, lng: dest.lng };
     const isBoutique = order.platform === 'dept';
-    const overseas = order.platform === 'alibana';
+    const overseas = isOverseasOrder(order);
     const nodes = [];
     const rawLegs = []; // { from, to, mode }
     let cityLabel = '';
@@ -677,7 +682,7 @@
       try { return dwellGroupsForRouteSpec(buildRouteSpec(order, dest)); }
       catch (err) { /* fall through */ }
     }
-    const type = !order ? 'domestic' : order.platform === 'dept' ? 'boutique' : order.platform === 'alibana' ? 'overseas' : 'domestic';
+    const type = !order ? 'domestic' : order.platform === 'dept' ? 'boutique' : isOverseasOrder(order) ? 'overseas' : 'domestic';
     return DWELL_GROUPS_BY_TYPE[type] || DWELL_GROUPS_BY_TYPE.domestic;
   }
   function destKeyOf(destination) {
@@ -869,7 +874,7 @@
     SPEEDS, FREE_SPEEDS, REWARDED_SPEED,
     /* v23: 1x 이동 속도 = 기존의 0.05배(20배 느림) · v28: 그 0.5배 추가 감속(0.025배) · 단계별 정차(대기) 시간 */
     SPEED_SCALE, SPEED_SCALE_V28, LEGACY_BASE_MS, MOVE_BASE_MS,
-    DWELL_RANGES, DWELL_GROUPS_BY_TYPE, dwellGroupsForOrder,
+    DWELL_RANGES, DWELL_GROUPS_BY_TYPE, dwellGroupsForOrder, isOverseasOrder,
     assignDwells, createDelivery, ensureDwellState, advanceDeliveryState, isDwelling, formatDwellRemain,
     buildRouteSpec, arrivalsFor, shapeKmForLeg,
     hashStr, haversineKm, simplifyCoords, greatCircleSegments,

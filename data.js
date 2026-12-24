@@ -37,15 +37,15 @@
   const PLATFORM_ALL_ORDER = ['coupbang', 'nava', '12st', 'otsinsa', 'alibana', 'dept', 'lightning'];
   const PLATFORMS = {
     coupbang: {
-      id: 'coupbang', name: '새벽상자', en: 'DawnBox', color: '#e11d48', soft: '#fff1f2', dark: '#9f1239',
-      tagline: '내일 아침 가상배송', symbol: 'dawn', emoji: '🌅',
+      id: 'coupbang', name: '새빵', en: 'DawnBox', color: '#e11d48', soft: '#fff1f2', dark: '#9f1239',
+      tagline: '내일 아침 가상배송', symbol: 'bun', emoji: '🥐',
       bannerTitle: '내일 아침 문 앞 도착', bannerSub: '로즈 레드 특가 · 아침 배송 특화 장터',
       coupon: { pct: 8, fixed: 3000, card: 5 }
     },
     nava: {
-      id: 'nava', name: '풀잎마켓', en: 'Leaf Market', color: '#03c75a', soft: '#ecfdf3', dark: '#047857',
-      tagline: '검색하면 다 나오는 장터', symbol: 'leaf', emoji: '🔎',
-      bannerTitle: '검색하면 다 나오는 풀잎 마켓', bannerSub: '산뜻한 그린 무드 · 스토어 마켓',
+      id: 'nava', name: '풀마켓', en: 'Leaf Market', color: '#03c75a', soft: '#ecfdf3', dark: '#047857',
+      tagline: '검색하면 다 나오는 장터', symbol: 'leaf', emoji: '🌿',
+      bannerTitle: '검색하면 다 나오는 풀마켓', bannerSub: '산뜻한 그린 무드 · 스토어 마켓',
       coupon: { pct: 7, fixed: 2000, card: 4 }
     },
     '12st': {
@@ -62,8 +62,8 @@
     },
     alibana: {
       id: 'alibana', name: '직구포트', en: 'JikguPort', color: '#f59e0b', soft: '#fffbeb', dark: '#b45309',
-      tagline: '신상이 매일 쏟아지는 글로벌', symbol: 'plane', emoji: '🌍',
-      bannerTitle: '글로벌 직구 특가', bannerSub: '앰버 골드 무드 · 해외 직배송 신상',
+      tagline: '해외직구 전용 · 글로벌 직배송', symbol: 'plane', emoji: '🌍',
+      bannerTitle: '글로벌 직구 특가', bannerSub: '앰버 골드 무드 · 해외직구 전용관',
       coupon: { pct: 8, fixed: 5000, card: 7 }
     },
     dept: {
@@ -233,15 +233,13 @@
     const c = p ? p.color : '#111827';
     let inner = '';
     if (id === 'coupbang') {
-      /* v32: 새벽상자 — 해가 떠오르는 상자 심볼 */
-      inner = `<path d="M8.8 21.6h16.4v5.8H8.8z" stroke="#fff" stroke-width="2.4" fill="none" stroke-linejoin="round"/>
-               <path d="M12.4 21.6a4.6 4.6 0 0 1 9.2 0" fill="#fff"/>
-               <path d="M17 7.4v3M9.8 10.8l1.9 2.1M24.2 10.8l-1.9 2.1" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`;
+      /* v33: 새빵 — v31 이전 빵(bun) 심볼 복원 (해+상자 심볼 제거) */
+      inner = `<path d="M10.5 18.6a7.8 7.8 0 1 1 2.8 5.9" stroke="#fff" stroke-width="3.1" fill="none" stroke-linecap="round"/>
+               <circle cx="18.2" cy="17.2" r="2.5" fill="#fff"/>`;
     } else if (id === 'nava') {
-      /* v32: 풀잎마켓 — 돋보기 + 잎사귀 심볼 (구 'N' 자형 제거) */
-      inner = `<circle cx="14.6" cy="14.6" r="7" stroke="#fff" stroke-width="2.9" fill="none"/>
-               <path d="M19.8 19.8 27 27" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/>
-               <path d="M11.7 16.8c0-3.3 2.3-5.2 5.5-4.7-.2 3.2-2.2 5.1-5.5 4.7z" fill="#fff"/>`;
+      /* v33: 풀마켓 — 잎사귀(leaf) 전용 심볼 (돋보기 제거) */
+      inner = `<path d="M25.6 8.4C17.2 8.6 11 13 11 19.4c0 2 .5 3.5 1.4 4.8 1.2-3.7 3.6-6.5 7.3-8.5-2.4 2.6-4 5.4-4.7 8.4 1.1.4 2.2.6 3.4.6 6.2 0 10.3-5.4 10.5-13.7-1.2-.9-2.5-1.7-4.3-2.6z" fill="#fff"/>
+               <path d="M12.9 24.4 10.6 27.1" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>`;
     } else if (id === '12st') {
       /* v32: 타임픽 — 시계(clock) 심볼 (구 '12' 텍스트 제거) */
       inner = `<circle cx="17" cy="17" r="9.1" stroke="#fff" stroke-width="2.8" fill="none"/>
@@ -298,7 +296,7 @@
 
   /* ---------- 상품별 입점 플랫폼 분포 (1~4개 몰만 취급 · 시드 기반 결정적 분포) ---------- */
   /* 모노옷장는 의류 전용이므로 모노옷장 라인업(패션 의류)에만 명시적으로 입점합니다.
-     비의류 패션 잡화(신발·가방·모자·액세서리)는 새벽상자·풀잎마켓·타임픽·직구포트에서만 판매합니다. */
+     비의류 패션 잡화(신발·가방·모자·액세서리)는 새빵·풀마켓·타임픽·직구포트에서만 판매합니다. */
   const PLATFORM_PROFILES = {
     '테크': ['coupbang', 'nava', '12st', 'alibana'],
     '패션': ['coupbang', 'nava', '12st', 'alibana'],
@@ -329,12 +327,26 @@
     }
     return out;
   }
+  /* v33: 직구포트(alibana)는 해외직구(overseas === true) 전용 몰입니다.
+     - exclusivePlatform === 'alibana'는 overseas 상품만 허용
+     - 명시 platforms 배열에 alibana가 있으면 overseas 상품만 유지(국내 상품은 제거)
+     - 시드 해시 분포에서도 국내 상품은 alibana 후보 풀에서 제외 — 새로 생성되는 상품이
+       무작위로 직구포트에 입점하지 않습니다. */
+  const OVERSEAS_ONLY_MARKETS = ['alibana'];
+  function isOverseasSpec(spec) { return !!(spec && spec.overseas === true); }
   function resolvePlatforms(spec = {}) {
-    if (spec.exclusivePlatform) return [spec.exclusivePlatform];
-    if (Array.isArray(spec.platforms) && spec.platforms.length) {
-      return spec.platforms.filter((pid, i, a) => PLATFORMS[pid] && a.indexOf(pid) === i).slice(0, 4);
+    const overseas = isOverseasSpec(spec);
+    if (spec.exclusivePlatform) {
+      if (!(OVERSEAS_ONLY_MARKETS.includes(spec.exclusivePlatform) && !overseas)) return [spec.exclusivePlatform];
+      /* 국내 상품이 직구포트 단독으로 지정된 경우 일반 몰 풀로 재배정(고아 방지) */
     }
-    const pool = (PLATFORM_PROFILES[spec.category] || PLATFORM_ORDER).filter((id) => id !== 'lightning');
+    if (Array.isArray(spec.platforms) && spec.platforms.length) {
+      const plats = spec.platforms.filter((pid, i, a) => PLATFORMS[pid] && a.indexOf(pid) === i)
+        .filter((pid) => overseas || pid !== 'alibana').slice(0, 4);
+      if (plats.length) return plats;
+    }
+    const basePool = (PLATFORM_PROFILES[spec.category] || PLATFORM_ORDER).filter((id) => id !== 'lightning');
+    const pool = overseas ? basePool.slice() : basePool.filter((id) => id !== 'alibana');
     const seed = hashString(`${spec.id || ''}|${spec.name || ''}|${spec.category || ''}`);
     const rand = mulberry32(seed);
     const shuffled = seededShuffle(pool, seed);
@@ -343,7 +355,9 @@
     const maxN = Math.min(4, pool.length);
     const r = rand();
     const count = maxN <= 2 ? maxN : (r < 0.30 ? 2 : r < 0.75 ? 3 : maxN);
-    const chosen = [must, ...rest.slice(0, count - 1)];
+    let chosen = [must, ...rest.slice(0, count - 1)];
+    /* 해외직구 상품은 직구포트에 반드시 입점 */
+    if (overseas && !chosen.includes('alibana')) chosen = [...chosen.slice(0, Math.max(1, chosen.length - 1)), 'alibana'];
     const anchorPos = Math.max(0, (spec.anchor ?? 0) % chosen.length);
     return [...chosen.slice(anchorPos), ...chosen.slice(0, anchorPos)];
   }
@@ -467,6 +481,8 @@
     return {
       ...s,
       photo,
+      /* v33: 직구포트 전용화 — 해외직구(글로벌 직배송) 상품 플래그 */
+      overseas: s.overseas === true,
       exclusivePlatform: exclusivePlatform || null,
       offers,
       img: photo,
@@ -715,6 +731,8 @@
       rating: Math.round((4.4 + rand() * 0.5) * 10) / 10,
       reviews: randInt(48, 2400, rand),
       anchor,
+      /* v33: 실시간 생성 상품은 국내 상품 — overseas=false로 직구포트 입점을 막습니다 */
+      overseas: false,
       isGenerated: true,
       createdAt: Date.now()
     });
@@ -801,8 +819,8 @@
     "weekLabel": "2026년 12월 4주차",
     "updatedAt": "2026-12-24",
     "note": "기본 99 + 번개전자 30 = 129종 실사 카탈로그",
-    "catalogVersion": "v32",
-    "updatedBy": "handoff-v32",
+    "catalogVersion": "v33",
+    "updatedBy": "handoff-v33",
     "week": null
    },
    "luxuryHouses": {
@@ -1174,7 +1192,8 @@
       "assets/products/p3.webp",
       "assets/gallery/p3_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true
     },
     {
      "id": "p4",
@@ -1202,7 +1221,13 @@
       "assets/products/p4.webp",
       "assets/gallery/p4_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "alibana",
+      "12st"
+     ]
     },
     {
      "id": "p5",
@@ -1338,7 +1363,13 @@
       "assets/products/p7.webp",
       "assets/gallery/p7_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "alibana",
+      "12st",
+      "coupbang"
+     ]
     },
     {
      "id": "p8",
@@ -1366,7 +1397,13 @@
       "assets/products/p8.webp",
       "assets/gallery/p8_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "alibana",
+      "coupbang",
+      "nava"
+     ]
     },
     {
      "id": "p9",
@@ -1651,7 +1688,13 @@
       "assets/products/p18.webp",
       "assets/gallery/p18_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "nava",
+      "alibana"
+     ]
     },
     {
      "id": "p19",
@@ -1679,7 +1722,13 @@
       "assets/products/p19.webp",
       "assets/gallery/p19_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "alibana",
+      "nava",
+      "coupbang"
+     ]
     },
     {
      "id": "p20",
@@ -1707,7 +1756,14 @@
       "assets/products/p20.webp",
       "assets/gallery/p20_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "12st",
+      "alibana",
+      "coupbang",
+      "nava"
+     ]
     },
     {
      "id": "p21",
@@ -1791,7 +1847,12 @@
       "assets/products/p23.webp",
       "assets/gallery/p23_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "alibana"
+     ]
     },
     {
      "id": "p24",
@@ -1819,7 +1880,14 @@
       "assets/products/p24.webp",
       "assets/gallery/p24_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "12st",
+      "nava",
+      "alibana",
+      "coupbang"
+     ]
     },
     {
      "id": "p25",
@@ -1993,7 +2061,13 @@
       "assets/products/p30.webp",
       "assets/gallery/p30_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "alibana",
+      "coupbang",
+      "12st"
+     ]
     },
     {
      "id": "p31",
@@ -2049,7 +2123,14 @@
       "assets/products/p32.webp",
       "assets/gallery/p32_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "12st",
+      "nava",
+      "alibana"
+     ]
     },
     {
      "id": "p33",
@@ -2127,6 +2208,11 @@
        "img": "assets/gallery/p34_color_grey.webp",
        "swatch": "#a5a7ab"
       }
+     ],
+     "overseas": true,
+     "platforms": [
+      "alibana",
+      "coupbang"
      ]
     },
     {
@@ -2464,7 +2550,13 @@
       "assets/products/p46.webp",
       "assets/gallery/p46_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "nava",
+      "alibana"
+     ]
     },
     {
      "id": "p47",
@@ -2492,7 +2584,14 @@
       "assets/products/p47.webp",
       "assets/gallery/p47_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "12st",
+      "nava",
+      "alibana"
+     ]
     },
     {
      "id": "p48",
@@ -2576,7 +2675,13 @@
       "assets/products/p50.webp",
       "assets/gallery/p50_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "alibana",
+      "coupbang",
+      "nava"
+     ]
     },
     {
      "id": "ots1",
@@ -2856,7 +2961,14 @@
       "assets/products/p51.webp",
       "assets/gallery/p51_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "12st",
+      "nava",
+      "alibana"
+     ]
     },
     {
      "id": "p52",
@@ -2884,7 +2996,13 @@
       "assets/products/p52.webp",
       "assets/gallery/p52_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "12st",
+      "alibana",
+      "coupbang"
+     ]
     },
     {
      "id": "p53",
@@ -2962,6 +3080,11 @@
        "img": "assets/gallery/p54_color_silver.webp",
        "swatch": "#a2a7ac"
       }
+     ],
+     "overseas": true,
+     "platforms": [
+      "alibana",
+      "coupbang"
      ]
     },
     {
@@ -2990,7 +3113,13 @@
       "assets/products/p55.webp",
       "assets/gallery/p55_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "alibana",
+      "nava",
+      "coupbang"
+     ]
     },
     {
      "id": "p56",
@@ -3018,7 +3147,13 @@
       "assets/products/p56.webp",
       "assets/gallery/p56_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "nava",
+      "alibana"
+     ]
     },
     {
      "id": "p57",
@@ -3046,7 +3181,13 @@
       "assets/products/p57.webp",
       "assets/gallery/p57_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "nava",
+      "alibana",
+      "coupbang"
+     ]
     },
     {
      "id": "p58",
@@ -3074,7 +3215,13 @@
       "assets/products/p58.webp",
       "assets/gallery/p58_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "12st",
+      "coupbang",
+      "alibana"
+     ]
     },
     {
      "id": "p59",
@@ -3102,7 +3249,13 @@
       "assets/products/p59.webp",
       "assets/gallery/p59_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "alibana",
+      "nava"
+     ]
     },
     {
      "id": "p60",
@@ -3130,7 +3283,14 @@
       "assets/products/p60.webp",
       "assets/gallery/p60_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "12st",
+      "nava",
+      "alibana"
+     ]
     },
     {
      "id": "p61",
@@ -3158,7 +3318,12 @@
       "assets/products/p61.webp",
       "assets/gallery/p61_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "alibana"
+     ]
     },
     {
      "id": "p62",
@@ -3186,7 +3351,13 @@
       "assets/products/p62.webp",
       "assets/gallery/p62_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "alibana",
+      "nava",
+      "coupbang"
+     ]
     },
     {
      "id": "p63",
@@ -3214,7 +3385,13 @@
       "assets/products/p63.webp",
       "assets/gallery/p63_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "12st",
+      "coupbang",
+      "alibana"
+     ]
     },
     {
      "id": "p64",
@@ -3242,7 +3419,14 @@
       "assets/products/p64.webp",
       "assets/gallery/p64_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "alibana",
+      "coupbang",
+      "nava",
+      "12st"
+     ]
     },
     {
      "id": "p65",
@@ -3270,7 +3454,13 @@
       "assets/products/p65.webp",
       "assets/gallery/p65_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "12st",
+      "alibana",
+      "coupbang"
+     ]
     },
     {
      "id": "p66",
@@ -3326,7 +3516,13 @@
       "assets/products/p67.webp",
       "assets/gallery/p67_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "12st",
+      "alibana",
+      "coupbang"
+     ]
     },
     {
      "id": "p68",
@@ -3382,7 +3578,13 @@
       "assets/products/p69.webp",
       "assets/gallery/p69_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "alibana",
+      "12st"
+     ]
     },
     {
      "id": "p70",
@@ -3411,7 +3613,8 @@
       "assets/products/p70.webp",
       "assets/gallery/p70_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true
     },
     {
      "id": "p71",
@@ -3495,7 +3698,13 @@
       "assets/products/p73.webp",
       "assets/gallery/p73_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "alibana",
+      "coupbang",
+      "12st"
+     ]
     },
     {
      "id": "p74",
@@ -3523,7 +3732,13 @@
       "assets/products/p74.webp",
       "assets/gallery/p74_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "coupbang",
+      "12st",
+      "alibana"
+     ]
     },
     {
      "id": "p75",
@@ -3664,7 +3879,14 @@
       "assets/products/p79.webp",
       "assets/gallery/p79_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true,
+     "platforms": [
+      "alibana",
+      "coupbang",
+      "nava",
+      "12st"
+     ]
     },
     {
      "id": "p80",
@@ -4065,7 +4287,8 @@
       "assets/products/elec3.webp",
       "assets/gallery/elec3_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true
     },
     {
      "id": "elec4",
@@ -4322,7 +4545,8 @@
       "assets/products/elec11.webp",
       "assets/gallery/elec11_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true
     },
     {
      "id": "elec12",
@@ -4374,7 +4598,8 @@
        "img": "assets/gallery/elec12_color_rosegold.webp",
        "swatch": "#e6b3b8"
       }
-     ]
+     ],
+     "overseas": true
     },
     {
      "id": "elec13",
@@ -4523,7 +4748,8 @@
       "assets/products/elec17.webp",
       "assets/gallery/elec17_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true
     },
     {
      "id": "elec18",
@@ -4699,7 +4925,8 @@
       "assets/products/elec23.webp",
       "assets/gallery/elec23_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true
     },
     {
      "id": "elec24",
@@ -4851,7 +5078,8 @@
       "assets/products/elec28.webp",
       "assets/gallery/elec28_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "overseas": true
     },
     {
      "id": "elec29",
@@ -5639,7 +5867,7 @@
     PLATFORMS, PLATFORM_ORDER, PLATFORM_ALL_ORDER, PLATFORM_PROFILES, platformLogoSvg,
     SHIPPING_POLICIES, getShippingPolicy, shippingFor,
     MONTH_THEMES, EVENT_QUICK_MONTHS, currentMonthNumber, getMonthTheme, getPlatformCoupons,
-    resolvePlatforms, buildOffers,
+    resolvePlatforms, buildOffers, isOverseasSpec,
     get BASE_PRODUCTS() { return BASE_PRODUCTS; },
     get ELEC_PRODUCTS() { return ELEC_PRODUCTS; },
     get ELEC_SPECS() { return ELEC_SPECS; },
