@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v27
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v31
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -55,7 +55,7 @@ python3 -m http.server 8080
 - **v14 신상품 50종(기존 5개 카테고리 테크·패션·식품·리빙·가전에 각 10종씩 균등 추가)**: `p51`~`p90`(테크·패션·식품·리빙 각 10종) + `elec21`~`elec30`(가전 10종). 전부 기존에 없던 새 가상 브랜드 50개(1브랜드=1카테고리) · AI 실사 사진 50장 · 카테고리별 상세 설명 이미지 50장. 일반 쇼핑몰 신상품 40종 중 4종(10%, `p53` 쿠빵 · `p70` 알리바나 · `p78` 12번지 · `p85` 초록장터)만 한 몰 단독판매이고, 번개전자 신상품 10종은 5종 단독·5종 공유(번개전자 30종 중 15종=50% 단독).
 - **⚡ 번개전자 30종**: 데스크탑·게이밍 PC·노트북·양문형 냉장고·4K OLED TV·로봇청소기·세탁건조기·시스템 에어컨·공기청정기·게이밍 모니터·사운드바·태블릿·미니PC·NAS·식기세척기·인덕션·에스프레소 머신·빔프로젝터·무선청소기·스마트 도어락 + v14 에어프라이어 오븐·진공 블렌더·스팀 핸디다리미·공기순환 서큘레이터·스마트 비데·전기매트·제습기·홈캠·무선 전기포트·음식물처리기.
   - **15종(50%)은 `⚡ 번개전자 단독판매`**, 나머지 15종은 쿠빵/초록장터/12번지/알리바나와 일부 겹쳐 판매
-  - `elec1.jpg`~`elec30.jpg` 720×720 실사 사진
+  - `elec1.webp`~`elec30.webp` 720×720 실사 사진
 - **옷신사**: 의류(패션)만 15종 취급(15만~85만원대 코트·블레이저·니트·수트·드레스·데님 등). **12종(80%) 옷신사 단독판매**. 비의류 잡화는 옷신사 입점 제외
 - **단독판매** 상품은 피드·상세에 `단독판매` 배지가 붙고 가격비교 타 몰 없이 해당 플랫폼 1곳에서만 구매 가능
 - **✨ 새 가상 브랜드·신상 생성**: 조합 규칙으로 브랜드·상품·1~4개 몰 오퍼를 즉시 생성
@@ -111,7 +111,7 @@ python3 -m http.server 8080
 
 ### 8. 모바일 UX / PWA
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(159장)
-- 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.jpg` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
+- 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.webp` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
 - 외부 네트워크 사용은 OSRM 라우팅 · OpenStreetMap 타일 · 주소 검색/좌표 확인 시 Daum 우편번호(카카오)와 OpenStreetMap Nominatim뿐
 - `manifest.json` + `sw.js` 서비스 워커 `is-cache-v27`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
 - v24: 하단 **설정** 탭(테마 라이트/다크/기기 설정 자동 · 언어 기기 언어 자동/한국어/English/日本語/Español · 앱 정보/이용약관/개인정보처리방침/오픈소스·라이선스·문의) · `i18n.js` 4개국어 자동 감지·즉시 전환 · `html[data-theme="dark"]` 다크 테마
@@ -137,9 +137,9 @@ python3 -m http.server 8080
 - **장바구니 ↔ 이벤트 페이지 왕복**: 장바구니에서 이벤트 페이지로 이동하면 `🛒 장바구니로 돌아가기` 바가 나타나고, 발급 현황이 이벤트 페이지·쿠폰 패널·링크에 100% 동기화됩니다.
 - 서비스 워커 캐시 `is-cache-v11`.
 
-### 11. v12 전 상품 카테고리별 상세 설명 이미지 (`assets/details/{id}.jpg`)
-- **전 상품 109종 첨부**: 일반 79종 + 네이티브 광고 4종 + 백화점 26종(패션 하우스·고메·테크 오디오) 모두에 상세 설명 이미지를 연결했습니다. 실시간 생성 상품(`GEN_ITEMS`)은 `photo`와 1:1 매칭되는 `assets/details/{stem}.jpg`(예: `p21.jpg` → `assets/details/p21.jpg`)로 자동 연결됩니다.
-- **상품 사진 100% 일관성**: 모든 상세페이지의 히어로 컷·부분 확대 크롭·비교 컷은 기존 `assets/products/{stem}.jpg` 실사 사진 원본을 그대로 사용해 같은 제품임을 보장합니다.
+### 11. v12 전 상품 카테고리별 상세 설명 이미지 (`assets/details/{id}.webp`)
+- **전 상품 109종 첨부**: 일반 79종 + 네이티브 광고 4종 + 백화점 26종(패션 하우스·고메·테크 오디오) 모두에 상세 설명 이미지를 연결했습니다. 실시간 생성 상품(`GEN_ITEMS`)은 `photo`와 1:1 매칭되는 `assets/details/{stem}.webp`(예: `p21.webp` → `assets/details/p21.webp`)로 자동 연결됩니다.
+- **상품 사진 100% 일관성**: 모든 상세페이지의 히어로 컷·부분 확대 크롭·비교 컷은 기존 `assets/products/{stem}.webp` 실사 사진 원본을 그대로 사용해 같은 제품임을 보장합니다.
 - **카테고리별 4가지 시그니처 디자인**(`tools/generate_details.py` + `tools/detailgen/`의 HTML/CSS 템플릿을 Playwright Chromium으로 700px 폭 렌더링 → JPEG q82):
   1. **패션 에디토리얼(무신사 스타일)**: 옷신사·일반 패션 23종 — 브랜드×에디션 헤더, 스타일링 코멘트(Outer/Top/Bottom), 160cm 미만/초반/후반 핏·기장 비교 크롭, 소재·봉제 2분할 클로즈업, 소재·세탁 표. 백화점 패션 하우스 16종은 딥 차콜×샴페인 골드 아틀리에 무드로 변주.
   2. **수려한 보윤 스타일(뷰티·향수·리빙·케어)**: 11종 — 감성 브랜드 타이틀·스튜디오 컷·영문 띠 배너·`Check Point` 고민 체크리스트 7줄(형광 하이라이트)·KEY/HOW TO/CARE 안내. 백화점 니치 향수 2종은 아이보리×골드 + TOP/HEART/BASE 노트로 변주.
@@ -153,7 +153,7 @@ python3 -m http.server 8080
 - **가격비교 뷰(compare)는 비교와 몰 선택 진입에 집중**: 상품 상세의 `가격비교 · 쿠폰 조합` 뷰에서 몰별 가격비교 행(`offer-row`)이나 `판매 페이지로 이동` 버튼을 누르면 해당 쇼핑몰의 **브랜드 컬러·헤더가 적용된 전용 상품 판매 페이지(서브페이지 뷰, `data-view="mall"`)**로 이동합니다. 판매 페이지 상단에 `← 가격비교로 돌아가기` 버튼이 있고, 백화점 상품은 기존 백화점 브랜드관 상세(VIP 결제)를 그대로 유지합니다.
 - **단독판매·개별 몰 사이트 진입은 판매 페이지 바로 열림**: 단독판매 상품이거나 개별 몰 사이트(쿠빵·초록장터·12번지·옷신사·알리바나·번개전자)에서 상품을 클릭해 들어오면 그 몰의 상품 판매 페이지가 바로 열립니다.
 - **몰 전용 추가 쿠폰 다운로드 → 즉시 적용**: 판매 페이지의 `MALL ONLY` 카드에서 그 몰·그 상품 전용 쿠폰(상품가 3만원 이상 **5% · 최대 5,000원**, 3만원 미만 **1,000원 정액**)을 눌러 다운로드하면 발급과 동시에 `mall` 슬롯에 자동 적용되어 최종 결제금액이 즉시 깎입니다. 기존 기본(1) + 중복(1) + 카드(1) 쿠폰 조합과 중복 적용되고 장바구니·결제창에도 그대로 반영됩니다.
-- **리뷰·상품 설명 이미지는 판매 페이지에서**: 가격비교 뷰에서는 리뷰·상품 설명 이미지를 빼고, 몰 판매 페이지 안에 별점·리뷰 목록·리뷰 작성 폼과 `상품 상세 설명` 이미지(`assets/details/{stem}.jpg`, 700px 폭)를 배치했습니다.
+- **리뷰·상품 설명 이미지는 판매 페이지에서**: 가격비교 뷰에서는 리뷰·상품 설명 이미지를 빼고, 몰 판매 페이지 안에 별점·리뷰 목록·리뷰 작성 폼과 `상품 상세 설명` 이미지(`assets/details/{stem}.webp`, 700px 폭)를 배치했습니다.
 - **detailImg 누락 0건 전수 보장**: 일반 79 + 광고 4 + 백화점 26 = 109종, `GEN_ITEMS` 생성 템플릿 50종, `localStorage`의 `generated`와 레거시 `customProducts`까지 전수 확인·마이그레이션합니다. 새 브랜드·상품 생성 시 대표 이미지(`img`)와 `detailImg`가 함께 첨부되고, 어떤 파일과도 매칭되지 않는 임의 동적 상품은 카테고리 대표 이미지를 즉시 표시한 뒤 상품 대표 사진·카테고리·스펙으로 오프스크린 캔버스 상세 이미지를 자동 렌더링(`IS.renderDynamicDetail`)합니다.
 - 서비스 워커 캐시 `is-cache-v13` · 스크린샷 41~44 v13 화면 4장 추가(가격비교 → 쿠빵 판매 페이지 · 몰 전용 쿠폰 적용 · 판매 페이지 상세 설명 이미지).
 
@@ -166,7 +166,7 @@ python3 -m http.server 8080
   - 가전 `elec21`~`elec30`: 오븐큐브 에어프라이어 오븐 25L(단독) · 블렌드맥스 초고속 진공 블렌더 · 스팀보일 듀얼 스팀 핸디다리미 · 순환바람 BLDC 공기순환 서큘레이터 · 퓨어워시 스마트 비데(단독) · 웜슬립 탄소열 전기매트 · 에어드라이 20L 인버터 제습기(단독) · 홈가드 2K 실내 홈캠 · 온수온 1.7L 무선 전기포트(단독) · 클린싱크 음식물처리기 4L(단독)
 - **1브랜드 = 1카테고리 원칙**: 신규 가상 브랜드 50개 전부 기존 78개 브랜드와 겹치지 않는 새 이름이며, 각 브랜드는 자기 카테고리의 상품 1종만 취급합니다.
 - **단독판매 규칙 유지**: 일반 쇼핑몰 신상품 40종 중 4종(10%)만 한 몰 단독판매, 옷신사 15종 중 12종(80%) 단독 유지, 번개전자 30종 중 15종(50%) 단독.
-- **AI 실사 사진 50장**(`assets/products/p51`~`p90`, `elec21`~`elec30`, 720×720 JPEG q85) + **카테고리별 상세 설명 이미지 50장**(`assets/details/{id}.jpg`, 700px 폭 세로형 · 패션 에디토리얼 / 리빙·뷰티 / 테크·가전 / 식품 템플릿). `tools/detailgen/content.py`에 신상품 카피·스펙 추가.
+- **AI 실사 사진 50장**(`assets/products/p51`~`p90`, `elec21`~`elec30`, 720×720 JPEG q85) + **카테고리별 상세 설명 이미지 50장**(`assets/details/{id}.webp`, 700px 폭 세로형 · 패션 에디토리얼 / 리빙·뷰티 / 테크·가전 / 식품 템플릿). `tools/detailgen/content.py`에 신상품 카피·스펙 추가.
 - 실시간 판매량·랭킹, 몰별 가상 리뷰·별점, 몰 전용 추가 쿠폰(5%·1,000원), 판매 페이지·상세 설명 이미지 연결 모두 신상품에 그대로 동작합니다.
 - `CATALOG_META.note` → `'기본 99 + 번개전자 30 = 129종 실사 카탈로그'`, 서비스 워커 캐시 `is-cache-v14`.
 
@@ -215,15 +215,15 @@ python3 -m http.server 8080
 
 ### 19. v21 네이버+ 스토어 스타일 상세 — 풀폭 스와이프 갤러리 · 라이프스타일/색상 컷 · 적립·혜택·배송 · 리뷰 요약 · 골라 담기
 - **풀폭 스와이프 대형 갤러리(compare·mall 공통)**: 상품 상세 상단을 화면 좌우 끝까지 꽉 차는 390×390(1:1, 최대 420px) 가로 스와이프 갤러리(`scroll-snap-type: x mandatory`)로 교체하고, 우하단 `1 / N` 반투명 카운터 · 좌우 `‹ ›` 버튼 · 하단 도트 인디케이터를 두었습니다. 스크롤에 따라 카운터·도트가 실시간 갱신됩니다.
-- **상품당 2장 이상 일관 썸네일**: 대표 사진(단색 배경) 뒤에 카테고리별 라이프스타일 컷을 붙였습니다 — **AI 실사 라이프스타일 컷 12종**: 테크/가전 4종(`p1` 무선헤드폰 · `p54` 클립형 무선 마이크 · `elec6` 물걸레 로봇청소기 · `elec12` 태블릿), 패션 3종(`p5` 헤비 후드 · `p6` 데님 트러커 자켓 · `p34` 데일리 백팩), 식품 3종(`p9` 프로틴칩 한 상 차림 · `lux_food1` A5 와규 그릴 조리 · `p71` 완도 돌미역 바다·고기잡이 배), 리빙 2종(`p13` 인체공학 의자 · `p14` 에스프레소 머신). 나머지 147종은 기존 원본 사진 + 디테일/확대 프리뷰 컷(`assets/gallery/{id}_detail.jpg`)으로 기본 2장(`1 / 2`)을 채워 누락·깨진 이미지 0건입니다.
+- **상품당 2장 이상 일관 썸네일**: 대표 사진(단색 배경) 뒤에 카테고리별 라이프스타일 컷을 붙였습니다 — **AI 실사 라이프스타일 컷 12종**: 테크/가전 4종(`p1` 무선헤드폰 · `p54` 클립형 무선 마이크 · `elec6` 물걸레 로봇청소기 · `elec12` 태블릿), 패션 3종(`p5` 헤비 후드 · `p6` 데님 트러커 자켓 · `p34` 데일리 백팩), 식품 3종(`p9` 프로틴칩 한 상 차림 · `lux_food1` A5 와규 그릴 조리 · `p71` 완도 돌미역 바다·고기잡이 배), 리빙 2종(`p13` 인체공학 의자 · `p14` 에스프레소 머신). 나머지 147종은 기존 원본 사진 + 디테일/확대 프리뷰 컷(`assets/gallery/{id}_detail.webp`)으로 기본 2장(`1 / 2`)을 채워 누락·깨진 이미지 0건입니다.
 - **색상 바리에이션 7종(추가 컷 14장)**: `p1`(네이비·블랙·실버) · `p54`(블랙·화이트·실버) · `elec6`(블랙·화이트·실버) · `elec12`(실버·스페이스 그레이·로즈 골드) · `p5`(세이지 그린·블랙·크림) · `p6`(워시드 블루·워시드 블랙·에크루) · `p34`(틸·블랙·그레이). 색상 스와치를 탭하면 해당 색상 사진 슬라이드로 즉시 이동하고 선택 상태가 `localStorage`(`colorPick`)에 저장·복원되며, 장바구니·결제·주문 옵션명(`색상: 블랙`)에도 반영됩니다.
 - **네이버+ 스토어 정보 배치**: 갤러리 바로 아래 브랜드·상품명 → `★ 4.8 · N건 리뷰`(클릭 시 리뷰 섹션 스크롤) → 작은 회색 취소선 원가 → `할인% 판매가` + 빨간 `최대할인가` + 오른쪽 끝 `[🎟️ 쿠폰 받기]`(쿠폰 조합 아코디언 열고 이동) → `🚚 무료배송`·도착 예정 한 줄 → `적립`/`혜택`/`배송` 2열 라벨-값 표 → `4점 이상 리뷰가 OO%예요` 가로 스크롤 리뷰 요약 카드 3장 → `다른 구성 상품 골라 담기` 가로 스크롤 캐러셀(같은 브랜드·카테고리 8개 · 하트 담기 · 탭 시 이동). 기존 `실시간 판매 정보`·`몰별 가격비교`·`상세 설명 이미지`·`리뷰 전체`·하단 초슬림 결제 바는 그대로 유지하며, 삭제된 `결제 금액 요약` 카드는 복원하지 않았습니다.
 - **갤러리/색상 스키마**: `catalog.json`(및 `data.js` 내장 폴백) 각 상품에 `gallery`(≥2장, 첫 장은 대표 원본) · `colors`([{name, slug, img, swatch}]) 필드를 추가해 159종 전 상품을 720×720 JPEG로 연결했습니다. 실시간 생성 상품은 템플릿 사진의 `gallery`를 상속합니다.
 - **검증**: `tests/test_app.py` **1,088 checks passed / 0 failed**(Playwright 390×844 · 콘솔 error/warning 0) · `tests/test_catalog.py` **81 checks passed / 0 failed** · v21 스크린샷 `72-v21-detail-gallery-top.png` · `73-v21-detail-lifestyle-slide2.png` · `74-v21-detail-color-swatch.png` · `75-v21-detail-benefits-carousel.png` · `sw.js` 캐시 `is-cache-v21`.
 
-### 20. v22 전 상품 159종 AI 실사 라이프스타일 컷 전수 교체 · `_detail.jpg` 삭제
-- **2번째 썸네일을 전 상품 AI 실사 라이프스타일 컷으로 교체**: `catalog.json`(및 `data.js` 내장 폴백)의 전 상품 159종(`baseSpecs` 99 + `elecSpecs` 30 + `adSpecs` 4 + `luxurySpecs` 26) `gallery` 2번째 슬라이드를 `assets/gallery/{id}_life.jpg`로 바꿨습니다. 1차 배치 12종만 있던 라이프스타일 컷이 147종까지 확대되어 모든 상품이 `[대표 원본, _life.jpg]` 기본 2장(`1 / 2`)이 되고, 색상 바리에이션 7종은 기존 `[대표 원본, _life.jpg, _color_*.jpg, _color_*.jpg]` 4장 구조를 그대로 유지합니다(추가가 아니라 기존 2번째 썸네일 교체).
-- **`_detail.jpg` 전부 삭제**: 기존 147종 `assets/gallery/{id}_detail.jpg`를 모두 삭제해 `assets/gallery/`에는 AI 실사 `_life.jpg` 159장 + AI 색상 `_color_*.jpg` 14장 = 173장만 남았습니다. `catalog.json`·`data.js`·`app.js`의 `_detail.jpg` 참조는 0건입니다.
+### 20. v22 전 상품 159종 AI 실사 라이프스타일 컷 전수 교체 · `_detail.webp` 삭제
+- **2번째 썸네일을 전 상품 AI 실사 라이프스타일 컷으로 교체**: `catalog.json`(및 `data.js` 내장 폴백)의 전 상품 159종(`baseSpecs` 99 + `elecSpecs` 30 + `adSpecs` 4 + `luxurySpecs` 26) `gallery` 2번째 슬라이드를 `assets/gallery/{id}_life.webp`로 바꿨습니다. 1차 배치 12종만 있던 라이프스타일 컷이 147종까지 확대되어 모든 상품이 `[대표 원본, _life.webp]` 기본 2장(`1 / 2`)이 되고, 색상 바리에이션 7종은 기존 `[대표 원본, _life.webp, _color_*.webp, _color_*.webp]` 4장 구조를 그대로 유지합니다(추가가 아니라 기존 2번째 썸네일 교체).
+- **`_detail.webp` 전부 삭제**: 기존 147종 `assets/gallery/{id}_detail.webp`를 모두 삭제해 `assets/gallery/`에는 AI 실사 `_life.webp` 159장 + AI 색상 `_color_*.webp` 14장 = 173장만 남았습니다. `catalog.json`·`data.js`·`js/*.js`의 `_detail.*` 참조는 0건입니다.
 - **백화점 럭셔리 상세도 같은 스와이프 갤러리**: `luxury-sheet` 상단의 단일 `.luxury-hero` 이미지를 `compare`·`mall` 상세와 공유하는 풀폭 1:1 스와이프 갤러리(`1 / N` 카운터·좌우 버튼·도트)로 바꿔 럭셔리 26종도 2번째 슬라이드에서 라이프스타일 컷을 볼 수 있습니다(하우스 태그·리본·라인 태그 유지, 단독판매 배지 숨김).
 - **`meta`**: `updatedAt` → `2026-12-23` · `catalogVersion` → `v22` · `updatedBy` → `handoff-v22`. 서비스 워커 캐시 `is-cache-v22`.
 - **검증**: `tests/test_app.py` **1,096 checks passed / 0 failed**(Playwright 390×844 · 콘솔 error/warning 0) · `tests/test_catalog.py` **84 checks passed / 0 failed** · v22 스크린샷 `76-v22-life-p72.png`(`p72` 냉동 블루베리 · 문구 없는 재생성본) · `77-v22-life-lux-food5.png`(`lux_food5` 제주 한라봉 & 감귤 바스켓) · `78-v22-life-elec13.png`(`elec13` 미니PC) · `79-v22-life-lux1.png`(`lux1` 명품 토트백) · `sw.js` 캐시 `is-cache-v22`.
@@ -245,7 +245,7 @@ python3 -m http.server 8080
 
 
 ### 23. v25 고정 가상 배송지 제거 · 첫 실행 배송지 등록 · 실제 주소 검색/상세주소 · 주변 물류센터 실도로 경로
-- **고정 배송지 제거**: `delivery.js`의 `DESTINATIONS`(서울 양천구 우리 집 등 4곳)와 `app.js`의 `destination: 'yangcheon'` 기본값을 삭제했습니다. 주소는 `localStorage('imaginary-shopping-v1')`의 `shippingAddress = { zonecode, roadAddress, jibunAddress, detailAddress, sido, sigungu, lat, lng, updatedAt }`에만 저장됩니다.
+- **고정 배송지 제거**: `delivery.js`의 `DESTINATIONS`(서울 양천구 우리 집 등 4곳)와 `js/state.js`의 `destination: 'yangcheon'` 기본값을 삭제했습니다. 주소는 `localStorage('imaginary-shopping-v1')`의 `shippingAddress = { zonecode, roadAddress, jibunAddress, detailAddress, sido, sigungu, lat, lng, updatedAt }`에만 저장됩니다.
 - **첫 실행 배송지 등록 모달**: 저장된 배송지가 없으면 앱을 열 때(직업 선택 다음) `배송지 등록` 모달이 자동으로 뜹니다. `나중에`/닫기로 건너뛸 수 있지만 **주문·결제·배송 추적 진입 전에는 `required` 모드로 다시 띄워 막고**, 저장 후 원래 결제/추적 흐름을 자동 재개합니다. 모달에 `입력한 주소는 이 브라우저의 localStorage에만 저장되며 외부 서버 계정에 저장되지 않습니다. 주소 검색·좌표 확인을 할 때만 주소 문자열이 Daum(카카오) 우편번호 서비스와 OpenStreetMap Nominatim에 전달됩니다.` 고지를 표시합니다.
 - **주소 검색 UI**: 1순위 **Daum Postcode Service** 레이어 임베드(`postcode.embed`, `t1.daumcdn.net` → 실패 시 `t1.kakaocdn.net` 폴백) · 스크립트 로드 실패/차단 환경용 **OpenStreetMap Nominatim** 직접 검색(도로명·지번·동명 → 후보 리스트 선택) · **상세주소(동·호수·층)** 입력란 · 선택 주소의 정확한 좌표를 Nominatim으로 확인해 미니 Leaflet 지도 핀으로 미리보기(실패 시 시·군·구/시·도 대표좌표 폴백 + 안내). 검색 결과 없는 환경에서도 직접 입력으로 정상 동작합니다.
 - **전국 물류 허브 데이터셋**: 서울 강남/강서/동북/서북 · 경기 고양/성남/남부(수원)/화성 · 인천 · 곤지암/대전/옥천(광역 메인 허브) · 세종 · 청주 · 천안 · 원주/춘천/강릉 · 부산 사상/동부 · 대구 · 울산 · 구미/포항 · 창원/김해 · 광주 · 전주 · 순천 · 제주 — 총 30곳의 실제 위경도·명칭.
@@ -284,11 +284,23 @@ python3 -m http.server 8080
 - **서비스 워커 즉시 갱신** — `is-cache-v30`, `self.skipWaiting()`·`clients.claim()`·`SKIP_WAITING` 메시지, 앱은 `register(updateViaCache:'none')` + `reg.update()` + `controllerchange` 시 1회 리로드(sessionStorage 무한 리로드 가드).
 - **검증**: `tests/test_app.py` **1,293 checks passed / 0 failed**(Playwright 390×844 · 콘솔/페이지 에러 0 · v29 500원 차감 코드 0 · 광고 건너뛰기 유지) · `tests/test_catalog.py` **96 checks passed / 0 failed** · v30 스크린샷 `107-v30-orders-tracking-btn-dark.png` · `108-v30-wallet-career-top-dark.png` · `109-v30-wallet-career-light.png` · `110-v30-wallet-levelup-checked.png`.
 
+### 27. v31 Phase 1 코드·구조 정비 — 모듈 분리 · 잔재 제거 · WebP
+
+프로토타입을 정식 앱으로 격상하는 첫 단계로, 기능·UI 변경 없이 구조만 정비했습니다.
+
+- **`app.js`(7,094줄) → 역할별 클래식 스크립트 `js/*.js` 20개**: `state` · `pricing` · `detail-image` · `wallet` · `sales` · `reviews` · `shell` · `mall-ui` · `catalog-ui` · `detail-ui` · `pay` · `cart` · `orders` · `address` · `settings-ui` · `boutique-ui` · `delivery-ui` · `ads` · `actions` · `app`. 각 파일 `'use strict'`, `index.html` 로드 순서 = `sw.js` 프리캐시 목록 = `src/modules.json` 단일 출처(3자 일치 테스트). 최대 모듈 893줄. 빌드 스텝 없이 GitHub Pages·`file://` 폴백 로딩 그대로 동작.
+- **`src/` 전환 스캐폴드**: `src/modules.json`(모듈 맵·로드 순서·의존 관계) · `src/main.js`(Vite/Capacitor 진입점 스켈레톤) · `src/README.md`(Phase 2 전환 계획).
+- **구버전 잔재 제거**: `data.js`의 자유 직업 선택 `JOBS`·`JOBS_WITH_PAY`·`calcPayroll` 제거, `js/state.js`의 `jobId`·`jobModal`·`currentJob` 제거, 미사용 함수/상수 11개(`STAGE_SECONDS`·`shippingAddressText`·`deliveryProgress`·`COUPON_SLOT_LABEL`·`productDisplayBest`·`rankBadgeHtml`·`rankingBarHtml`·`scrollPlatformStripToActive`·`mallHomeTitle`·`mallHomeSub`·`mallSpecialStripHtml`) 삭제. `careerState`/`imaginary-shopping-v1` 저장 호환·`delivery-skip` 과거 내역 표시·레거시 `.jpg` 경로 → `.webp` 자동 마이그레이션(`IS.normalizePhotoPath`) 유지.
+- **이미지 WebP 전환(품질 80)**: `assets/products` 159 + `assets/gallery` 173 + `assets/details` 159 = 491장을 WebP로 변환하고 구 JPG 삭제. 이미지 용량 **44.12MB → 23.77MB(53.9%, -20.35MB)**. `catalog.json`·`data.js`·`js/*.js`·`tools/ai_weekly_update.py`·`tools/generate_details.py` 경로 일괄 갱신(깨진 이미지 0). `icons/` PWA 아이콘·폰트·Leaflet PNG는 유지.
+- **서비스 워커**: `is-cache-v31`, 프리캐시 목록에 `js/*.js` 20개 포함(`./app.js` 제거).
+- **검증**: `tests/test_app.py` **1,295 checks passed / 0 failed**(콘솔/페이지 에러 0 · 실패 요청 0 · 이미지 깨짐 0 · WebP 133장 · 모듈 20/20 로드) · `tests/test_catalog.py` **106 checks passed / 0 failed**(모듈/로드 순서 3자 일치·잔재 0·WebP 491장·총 23.77MB·HTTP/file:// 로딩) · v31 스크린샷 `111-v31-main-shop.png` ~ `118-v31-address-find.png` 8장.
+
+
 ## 검증
 
 ```bash
-python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,209 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
-python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 96 checks
+python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,295 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
+python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 · v31 모듈/WebP 106 checks
 python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
 
@@ -303,8 +315,8 @@ python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 �
 - v20 추가 검증: 전 플랫폼 모든 상품 카드의 취소선 원가가 판매가 바로 윗줄·왼쪽 정렬(`.card-price-stack`, gap 1px·line-height 1.15·11px·#9ca3af) · 원가 텍스트 `~` 없음·앞뒤 공백/패딩/border 0·텍스트 폭==요소 폭(줄무늬 잔상 0) · 가로 넘침 0 · 상세 취소선(정가)도 동일 · 가격비교·몰 판매 페이지에서 `결제 금액 요약` 카드·관련 testid 전부 0건(유지 요소: 슬림 결제 바·쿠폰 아코디언·실시간 판매 정보·몰 전용 쿠폰·상세 설명 이미지·리뷰)
 - v21 추가 검증: 풀폭 390×390 1:1 스와이프 갤러리(`scroll-snap-type x mandatory`) · `1/N` 카운터 실시간 갱신 · 좌우 버튼/도트 · 상품당 ≥2장(전 상품 159종 332개 갤러리 URL 720×720 로드) · AI 라이프스타일 12종/색상 7종×2색=14장/디테일 컷 147종 · 색상 스와치 선택→해당 슬라이드 이동·저장·재오픈 복원·장바구니 옵션명 반영 · 가격 블록(취소선 원가→할인% 판매가+최대할인가+우측 🎟️ 쿠폰 받기) · 적립/혜택/배송 표 · 리뷰 요약 카드 · 다른 구성 상품 골라 담기 캐러셀(하트·이동) · 평점 줄 클릭 리뷰 스크롤 · 기존 유지 요소 전부 유지
 - 서비스 워커 `is-cache-v21` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(75장)
-- v22 추가 검증: 전 상품 159종 `gallery` 2번째 슬라이드가 `assets/gallery/{id}_life.jpg`(불일치 0) · `_detail.jpg` 참조 0건 · `assets/gallery/` 173장(`_life.jpg` 159 + `_color_*.jpg` 14) · 전 상품 갤러리 332개 URL 720×720 로드 · p72·elec13·lux_food5·lux1 `2 / 2` 슬라이드 이동(390px 스크롤 · `scene`) · 럭셔리 상세 갤러리에서도 하우스 태그 표시 · SW `is-cache-v22` 갤러리 이미지 173장 캐시
-- v22 추가 검증(요약): 전 상품 159종 `gallery` 2번째 슬라이드가 `assets/gallery/{id}_life.jpg`(불일치 0) · `_detail.jpg` 참조 0건 · `assets/gallery/` 173장 · 전 상품 갤러리 332개 URL 720×720 로드 · p72·elec13·lux_food5·lux1 `2 / 2` 슬라이드 이동 · SW `is-cache-v22` 갤러리 이미지 173장 캐시
+- v22 추가 검증: 전 상품 159종 `gallery` 2번째 슬라이드가 `assets/gallery/{id}_life.webp`(불일치 0) · `_detail.webp` 참조 0건 · `assets/gallery/` 173장(`_life.webp` 159 + `_color_*.webp` 14) · 전 상품 갤러리 332개 URL 720×720 로드 · p72·elec13·lux_food5·lux1 `2 / 2` 슬라이드 이동(390px 스크롤 · `scene`) · 럭셔리 상세 갤러리에서도 하우스 태그 표시 · SW `is-cache-v22` 갤러리 이미지 173장 캐시
+- v22 추가 검증(요약): 전 상품 159종 `gallery` 2번째 슬라이드가 `assets/gallery/{id}_life.webp`(불일치 0) · `_detail.webp` 참조 0건 · `assets/gallery/` 173장 · 전 상품 갤러리 332개 URL 720×720 로드 · p72·elec13·lux_food5·lux1 `2 / 2` 슬라이드 이동 · SW `is-cache-v22` 갤러리 이미지 173장 캐시
 - v23 추가 검증: 상품 25종(일반·전자·단독·무료/유료배송·색상 보유 포함) · 몰 행 63개 · 결제창 63건에서 카드 ↔ 가격비교 몰별 행(판매가·최대할인가·배송비·최종 결제가) ↔ 몰 판매 페이지 상단·하단 결제 바 ↔ 결제창 금액이 1원 단위 일치(불일치 0) · 장바구니 6종 라인 금액 일치 · 쿠폰 발급 후 최대 조합(기본+중복+카드+몰 전용) == 최대할인가 84,000원 · 색상 선택 후 금액 불변 · 배송 추적 1x 주행 진행률 0.6초=0.001(기존 0.02의 0.05배) · 주문 60건 정차 시간 범위·결정적 랜덤 배정 · 정차 중 차량 정지·남은 시간 카운트다운·새로고침 유지·정차 종료 후 자동 출발 · 동적 상세 캔버스 브랜드 엠블럼/무드 밴드 픽셀 확인 · SW `is-cache-v23`(누적 361항목 · 사진 159 · 상세 159)
 - 서비스 워커 `is-cache-v23` · `catalog.json` 분리 로딩(HTTP fetch 200 · file:// 내장 폴백) 확인 · 스크린샷은 테스트 실행 시 `screenshots/`에 재생성(82장)
 - v24 추가 검증: 설정 탭 6번째 탭·테마 3종·다크 전환/저장/새로고침 유지/기기 설정 자동(`prefers-color-scheme`)·주요 화면 다크 텍스트 대비 4.5/3.0 · 앱 정보(v24·is-cache-v24·가상 시뮬레이션 안내)·이용약관·개인정보처리방침·라이선스 아코디언 · 언어 ko→en→ja→es 즉시 전환(새로고침 없음)·`html lang`·통화 단위·하단 탭·상세/장바구니/결제창 라벨 · 기기 언어 자동 감지 mock(`ja-JP`→ja · `en-US`→en · `es-ES`→es · `fr-FR`→ko) · SW `is-cache-v24`(i18n.js 포함)

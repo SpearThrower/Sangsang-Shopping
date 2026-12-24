@@ -357,27 +357,27 @@
     });
   }
 
-  /* ---------- 실사 사진 경로 유틸 (모든 상품 이미지는 assets/products/*.jpg 실사 사진만 사용) ---------- */
-  const DEFAULT_PHOTO = 'assets/products/p1.jpg';
-  const REAL_PHOTO_RE = /^assets\/products\/[a-z0-9_]+\.jpg$/i;
+  /* ---------- 실사 사진 경로 유틸 (모든 상품 이미지는 assets/products/*.webp 실사 사진만 사용) ---------- */
+  const DEFAULT_PHOTO = 'assets/products/p1.webp';
+  const REAL_PHOTO_RE = /^assets\/products\/[a-z0-9_]+\.webp$/i;
   function isRealPhoto(src) {
     return typeof src === 'string' && REAL_PHOTO_RE.test(src);
   }
 
-  /* 실사 사진 경로(assets/products/{stem}.jpg) → 카테고리별 상세 설명 이미지(assets/details/{stem}.jpg) */
+  /* 실사 사진 경로(assets/products/{stem}.webp) → 카테고리별 상세 설명 이미지(assets/details/{stem}.webp) */
   function photoStem(src) {
     if (typeof src !== 'string') return '';
-    const m = src.match(/assets\/(?:products|details)\/([a-z0-9_]+)\.jpe?g(?:[?#].*)?$/i);
+    const m = src.match(/assets\/(?:products|details)\/([a-z0-9_]+)\.(?:jpe?g|webp)(?:[?#].*)?$/i);
     return m ? m[1].toLowerCase() : '';
   }
   function detailImgForPhoto(photo) {
-    /* 파일명은 항상 소문자 stems(assets/details/*.jpg)와 1:1 대응 — 대소문자 차이로 인한 누락 방지 */
+    /* 파일명은 항상 소문자 stems(assets/details/*.webp)와 1:1 대응 — 대소문자 차이로 인한 누락 방지 */
     const stem = photoStem(photo) || 'p1';
-    return `assets/details/${stem}.jpg`;
+    return `assets/details/${stem}.webp`;
   }
 
   /* v13: 상세 이미지 전수 점검 유틸 — 카탈로그(일반·번개전자·광고·백화점) + GEN_ITEMS 템플릿의
-     모든 대표 사진 stem이 assets/details/*.jpg와 1:1로 존재하는지 런타임에 대조합니다. */
+     모든 대표 사진 stem이 assets/details/*.webp와 1:1로 존재하는지 런타임에 대조합니다. */
   let _detailStems = null;
   function knownDetailStems() {
     if (_detailStems) return _detailStems;
@@ -412,7 +412,7 @@
     const stems = knownDetailStems();
     const matchSrc = (src) => {
       const st = photoStem(src);
-      return (st && stems.has(st)) ? `assets/details/${st}.jpg` : '';
+      return (st && stems.has(st)) ? `assets/details/${st}.webp` : '';
     };
     for (const cand of [p.detailImg, p.photo, p.img, p.imgWide]) {
       const hit = matchSrc(cand);
@@ -426,7 +426,7 @@
       }
     }
     const fbStem = DETAIL_FALLBACK_BY_CAT[p.category] || DETAIL_FALLBACK_BY_CAT[p.line] || 'p1';
-    return { src: `assets/details/${fbStem}.jpg`, dynamic: true, matched: 'category-fallback', fallbackStem: fbStem };
+    return { src: `assets/details/${fbStem}.webp`, dynamic: true, matched: 'category-fallback', fallbackStem: fbStem };
   }
 
   /* ---------- v21: 상세 갤러리(스와이프 썸네일) · 색상 바리에이션 ----------
@@ -451,7 +451,7 @@
   }
 
   function hydrateProduct(s) {
-    /* SVG 일러스트 폴백 제거 — photo가 없거나 실사 경로가 아니면 기본 실사 사진(p1.jpg)으로 대체 */
+    /* SVG 일러스트 폴백 제거 — photo가 없거나 실사 경로가 아니면 기본 실사 사진(p1.webp)으로 대체 */
     const photo = isRealPhoto(s.photo) ? s.photo : DEFAULT_PHOTO;
     const offers = buildOffers(s.street, s.anchor ?? 0, s);
     const exclusivePlatform = s.exclusivePlatform || (offers.length === 1 ? offers[0].pid : null);
@@ -510,59 +510,6 @@
       colors: Array.isArray(s.colors) ? s.colors : []
     };
   }
-  /* ---------- 직업 & 세후 월급 계산 (가상 간이 명세서) ---------- */
-  const JOBS = [
-    { id: 'convenience', name: '편의점 알바', emoji: '🏪', desc: '주 5일 6시간 근무 · 알바의 현실 월급', preTax: 2180000, badge: '출근형' },
-    { id: 'newbie', name: '대기업 신입', emoji: '🏢', desc: '대졸 신입 사원 · 세전 380만원', preTax: 3800000, badge: '인기' },
-    { id: 'dev', name: '스타트업 개발자', emoji: '💻', desc: '3년차 풀스택 · 스톡옵션은 없다', preTax: 5200000, badge: '추천' },
-    { id: 'civil', name: '공무원 7급', emoji: '🏛️', desc: '안정적이지만 짠한 월급', preTax: 2650000, badge: '안정' },
-    { id: 'doctor', name: '전문의', emoji: '🩺', desc: '내과 전문의 · 세금이 이렇게 많다고?', preTax: 12800000, badge: '고소득' },
-    { id: 'student', name: '백수(월 용돈)', emoji: '🛋️', desc: '부모님께 받는 월 50만원 · 세금 0원', preTax: 500000, taxFree: true, badge: '꿀휴식' },
-    { id: 'freelancer', name: '프리랜서 디자이너', emoji: '🎨', desc: '매달 들쭉날쭉하지만 평균은 괜찮음', preTax: 4100000, badge: '자유' }
-  ];
-
-  function calcPayroll(gross, taxFree) {
-    if (taxFree) {
-      return { gross, items: [], totalDeduction: 0, net: gross, deductionRate: 0, taxFree: true };
-    }
-    const floor10 = (v) => Math.floor(v / 10) * 10;
-    const pension = floor10(gross * 0.045);
-    const health = floor10(gross * 0.03545);
-    const care = floor10(health * 0.1295);
-    const employment = floor10(gross * 0.009);
-    const annual = gross * 12;
-    let workDed;
-    if (annual <= 5e6) workDed = annual * 0.7;
-    else if (annual <= 15e6) workDed = 3.5e6 + (annual - 5e6) * 0.4;
-    else if (annual <= 45e6) workDed = 7.5e6 + (annual - 15e6) * 0.15;
-    else if (annual <= 100e6) workDed = 12e6 + (annual - 45e6) * 0.05;
-    else workDed = 14.75e6 + (annual - 100e6) * 0.02;
-    const taxable = Math.max(0, annual - workDed - 1500000);
-    const brackets = [
-      [14e6, 0.06, 0], [50e6, 0.15, 1.26e6], [88e6, 0.24, 5.76e6], [150e6, 0.35, 15.44e6],
-      [300e6, 0.38, 19.94e6], [500e6, 0.40, 25.94e6], [1e9, 0.42, 35.94e6], [Infinity, 0.45, 65.94e6]
-    ];
-    let annualTax = 0;
-    for (const [limit, rate, progressive] of brackets) {
-      if (taxable <= limit) { annualTax = Math.max(0, taxable * rate - progressive); break; }
-    }
-    const incomeTax = floor10(annualTax / 12);
-    const localTax = floor10(incomeTax * 0.1);
-    const items = [
-      { key: 'pension', label: '국민연금', rate: '4.5%', amount: pension },
-      { key: 'health', label: '건강보험', rate: '3.545%', amount: health },
-      { key: 'care', label: '장기요양보험', rate: '건강보험료의 12.95%', amount: care },
-      { key: 'employment', label: '고용보험', rate: '0.9%', amount: employment },
-      { key: 'income', label: '근로소득세', rate: '간이세액', amount: incomeTax },
-      { key: 'local', label: '지방소득세', rate: '소득세의 10%', amount: localTax }
-    ].filter((i) => i.amount > 0);
-    const totalDeduction = items.reduce((s, i) => s + i.amount, 0);
-    const net = gross - totalDeduction;
-    return { gross, items, totalDeduction, net, deductionRate: Math.round((totalDeduction / gross) * 1000) / 10, taxFree: false };
-  }
-
-  const JOBS_WITH_PAY = JOBS.map((j) => ({ ...j, payroll: calcPayroll(j.preTax, !!j.taxFree) }));
-
   /* ---------- v30: 가상 출근 커리어 사다리(21단계) · 월급 상승 공식 ----------
      - 직업은 자유 선택이 아니라 출근(출석체크) 레벨업으로만 올라갑니다. 순서 고정.
      - Lv.1 월급 50,000원 → 레벨업 k회차(1회차 Lv.1→2)마다 k × 50,000원 인상:
@@ -629,62 +576,62 @@
      shape는 SVG 일러스트 시절 저장된 기존 생성 상품을 실사 사진으로 마이그레이션할 때의 매칭 키로만 남겨 둔다. */
   const GEN_ITEMS = {
     '테크': [
-      { item: '무선헤드폰', shape: 'headphones', photo: 'assets/products/p1.jpg', min: 79000, max: 159000, tagline: '공간음향 · 40시간 재생', tags: ['무료배송', '신제품'] },
-      { item: '미니 빔프로젝터', shape: 'projector', photo: 'assets/products/p2.jpg', min: 139000, max: 259000, tagline: '100인치 캐스트 · 자동초점', tags: ['무료배송', '신제품'] },
-      { item: '무선 기계식 키보드', shape: 'keyboard', photo: 'assets/products/p3.jpg', min: 69000, max: 139000, tagline: '저소음 스위치 · 무선 3모드', tags: ['무료배송', '신제품'] },
-      { item: '스마트워치', shape: 'watch', photo: 'assets/products/p4.jpg', min: 129000, max: 229000, tagline: '수면코칭 · 7일 배터리', tags: ['무료배송', '신제품'] },
-      { item: '블루투스 스피커', shape: 'speaker', photo: 'assets/products/p26.jpg', min: 39000, max: 99000, tagline: '360도 사운드 · 방수', tags: ['무료배송', '신제품'] },
-      { item: '알루미늄 노트북 거치대', shape: 'laptopstand', photo: 'assets/products/p18.jpg', min: 19900, max: 39900, tagline: '6단 높이조절 · 접이식', tags: ['무료배송', '신제품'] },
-      { item: '미니 보조배터리', shape: 'powerbank', photo: 'assets/products/p19.jpg', min: 14900, max: 34900, tagline: '초고속 30W · 도킹형', tags: ['무료배송', '신제품'] },
-      { item: '무선 마우스', shape: 'mouse', photo: 'assets/products/p20.jpg', min: 12900, max: 29900, tagline: '무소음 클릭 · 듀얼 연결', tags: ['무료배송', '신제품'] },
-      { item: '스마트 체중계', shape: 'scale', photo: 'assets/products/p21.jpg', min: 19900, max: 49900, tagline: '체성분 12종 측정 · 앱 연동', tags: ['무료배송', '신제품'] },
-      { item: 'ANC 이어버드', shape: 'earbuds', photo: 'assets/products/p22.jpg', min: 59000, max: 119000, tagline: '액티브 노이즈캔슬링 · 32시간', tags: ['무료배송', '신제품'] },
-      { item: '데스크 모니터 라이트', shape: 'monitorlight', photo: 'assets/products/p23.jpg', min: 19900, max: 39900, tagline: '무단차 조광 · 3가지 색온도', tags: ['무료배송', '신제품'] },
-      { item: '4K 웹캠', shape: 'webcam', photo: 'assets/products/p24.jpg', min: 39000, max: 79000, tagline: '노이즈 캔슬 마이크 · 자동 초점', tags: ['무료배송', '신제품'] },
-      { item: '5K 액션캠', shape: 'actioncam', photo: 'assets/products/p25.jpg', min: 129000, max: 279000, tagline: '손떨림 보정 · 30m 방수', tags: ['무료배송', '신제품'] }
+      { item: '무선헤드폰', shape: 'headphones', photo: 'assets/products/p1.webp', min: 79000, max: 159000, tagline: '공간음향 · 40시간 재생', tags: ['무료배송', '신제품'] },
+      { item: '미니 빔프로젝터', shape: 'projector', photo: 'assets/products/p2.webp', min: 139000, max: 259000, tagline: '100인치 캐스트 · 자동초점', tags: ['무료배송', '신제품'] },
+      { item: '무선 기계식 키보드', shape: 'keyboard', photo: 'assets/products/p3.webp', min: 69000, max: 139000, tagline: '저소음 스위치 · 무선 3모드', tags: ['무료배송', '신제품'] },
+      { item: '스마트워치', shape: 'watch', photo: 'assets/products/p4.webp', min: 129000, max: 229000, tagline: '수면코칭 · 7일 배터리', tags: ['무료배송', '신제품'] },
+      { item: '블루투스 스피커', shape: 'speaker', photo: 'assets/products/p26.webp', min: 39000, max: 99000, tagline: '360도 사운드 · 방수', tags: ['무료배송', '신제품'] },
+      { item: '알루미늄 노트북 거치대', shape: 'laptopstand', photo: 'assets/products/p18.webp', min: 19900, max: 39900, tagline: '6단 높이조절 · 접이식', tags: ['무료배송', '신제품'] },
+      { item: '미니 보조배터리', shape: 'powerbank', photo: 'assets/products/p19.webp', min: 14900, max: 34900, tagline: '초고속 30W · 도킹형', tags: ['무료배송', '신제품'] },
+      { item: '무선 마우스', shape: 'mouse', photo: 'assets/products/p20.webp', min: 12900, max: 29900, tagline: '무소음 클릭 · 듀얼 연결', tags: ['무료배송', '신제품'] },
+      { item: '스마트 체중계', shape: 'scale', photo: 'assets/products/p21.webp', min: 19900, max: 49900, tagline: '체성분 12종 측정 · 앱 연동', tags: ['무료배송', '신제품'] },
+      { item: 'ANC 이어버드', shape: 'earbuds', photo: 'assets/products/p22.webp', min: 59000, max: 119000, tagline: '액티브 노이즈캔슬링 · 32시간', tags: ['무료배송', '신제품'] },
+      { item: '데스크 모니터 라이트', shape: 'monitorlight', photo: 'assets/products/p23.webp', min: 19900, max: 39900, tagline: '무단차 조광 · 3가지 색온도', tags: ['무료배송', '신제품'] },
+      { item: '4K 웹캠', shape: 'webcam', photo: 'assets/products/p24.webp', min: 39000, max: 79000, tagline: '노이즈 캔슬 마이크 · 자동 초점', tags: ['무료배송', '신제품'] },
+      { item: '5K 액션캠', shape: 'actioncam', photo: 'assets/products/p25.webp', min: 129000, max: 279000, tagline: '손떨림 보정 · 30m 방수', tags: ['무료배송', '신제품'] }
     ],
     '패션': [
-      { item: '오버핏 후드', shape: 'hoodie', photo: 'assets/products/p5.jpg', min: 39000, max: 69000, tagline: '420g 헤비웨이트 · 남녀공용', tags: ['무료배송', '신제품'] },
-      { item: '데님 자켓', shape: 'jacket', photo: 'assets/products/p6.jpg', min: 59000, max: 99000, tagline: '빈티지 워싱 · 오버핏', tags: ['무료배송', '신제품'] },
-      { item: '캔버스 스니커즈', shape: 'sneaker', photo: 'assets/products/p7.jpg', min: 39000, max: 79000, tagline: '쿠션 인솔 · 4계절', tags: ['무료배송', '신제품'] },
-      { item: '미니 크로스백', shape: 'bag', photo: 'assets/products/p8.jpg', min: 29000, max: 59000, tagline: '데일리 나일론 · 3포켓', tags: ['무료배송', '신제품'] },
-      { item: '클래식 트렌치코트', shape: 'trench', photo: 'assets/products/p27.jpg', min: 79000, max: 159000, tagline: '방수 코튼 · 허리 벨트', tags: ['무료배송', '신제품'] },
-      { item: '캐시미어 블렌드 머플러', shape: 'scarf', photo: 'assets/products/p28.jpg', min: 19900, max: 49000, tagline: '극세사 울 70% · 180cm', tags: ['무료배송', '신제품'] },
-      { item: '경량 패딩 점퍼', shape: 'padding', photo: 'assets/products/p29.jpg', min: 59000, max: 129000, tagline: '덕다운 80% · 240g 초경량', tags: ['무료배송', '신제품'] },
-      { item: '천연 레더 벨트', shape: 'belt', photo: 'assets/products/p30.jpg', min: 15900, max: 39900, tagline: '이탈리안 소가죽 · 자동 버클', tags: ['무료배송', '신제품'] },
-      { item: '편광 선글라스', shape: 'sunglasses', photo: 'assets/products/p31.jpg', min: 19900, max: 59900, tagline: 'UV400 · 데일리 라운드', tags: ['무료배송', '신제품'] },
-      { item: '워시드 볼캡', shape: 'cap', photo: 'assets/products/p32.jpg', min: 12900, max: 29900, tagline: '오염 방수 코팅 · 6패널', tags: ['무료배송', '신제품'] },
-      { item: '니트 가디건', shape: 'cardigan', photo: 'assets/products/p33.jpg', min: 29900, max: 79000, tagline: '울 30% · 오버핏 라운드', tags: ['무료배송', '신제품'] },
-      { item: '데일리 백팩', shape: 'backpack', photo: 'assets/products/p34.jpg', min: 29900, max: 69900, tagline: '20L 대용량 · 노트북 수납', tags: ['무료배송', '신제품'] },
-      { item: '조거 팬츠', shape: 'jogger', photo: 'assets/products/p35.jpg', min: 19900, max: 49900, tagline: '4way 신축성 · 밴딩 허리', tags: ['무료배송', '신제품'] }
+      { item: '오버핏 후드', shape: 'hoodie', photo: 'assets/products/p5.webp', min: 39000, max: 69000, tagline: '420g 헤비웨이트 · 남녀공용', tags: ['무료배송', '신제품'] },
+      { item: '데님 자켓', shape: 'jacket', photo: 'assets/products/p6.webp', min: 59000, max: 99000, tagline: '빈티지 워싱 · 오버핏', tags: ['무료배송', '신제품'] },
+      { item: '캔버스 스니커즈', shape: 'sneaker', photo: 'assets/products/p7.webp', min: 39000, max: 79000, tagline: '쿠션 인솔 · 4계절', tags: ['무료배송', '신제품'] },
+      { item: '미니 크로스백', shape: 'bag', photo: 'assets/products/p8.webp', min: 29000, max: 59000, tagline: '데일리 나일론 · 3포켓', tags: ['무료배송', '신제품'] },
+      { item: '클래식 트렌치코트', shape: 'trench', photo: 'assets/products/p27.webp', min: 79000, max: 159000, tagline: '방수 코튼 · 허리 벨트', tags: ['무료배송', '신제품'] },
+      { item: '캐시미어 블렌드 머플러', shape: 'scarf', photo: 'assets/products/p28.webp', min: 19900, max: 49000, tagline: '극세사 울 70% · 180cm', tags: ['무료배송', '신제품'] },
+      { item: '경량 패딩 점퍼', shape: 'padding', photo: 'assets/products/p29.webp', min: 59000, max: 129000, tagline: '덕다운 80% · 240g 초경량', tags: ['무료배송', '신제품'] },
+      { item: '천연 레더 벨트', shape: 'belt', photo: 'assets/products/p30.webp', min: 15900, max: 39900, tagline: '이탈리안 소가죽 · 자동 버클', tags: ['무료배송', '신제품'] },
+      { item: '편광 선글라스', shape: 'sunglasses', photo: 'assets/products/p31.webp', min: 19900, max: 59900, tagline: 'UV400 · 데일리 라운드', tags: ['무료배송', '신제품'] },
+      { item: '워시드 볼캡', shape: 'cap', photo: 'assets/products/p32.webp', min: 12900, max: 29900, tagline: '오염 방수 코팅 · 6패널', tags: ['무료배송', '신제품'] },
+      { item: '니트 가디건', shape: 'cardigan', photo: 'assets/products/p33.webp', min: 29900, max: 79000, tagline: '울 30% · 오버핏 라운드', tags: ['무료배송', '신제품'] },
+      { item: '데일리 백팩', shape: 'backpack', photo: 'assets/products/p34.webp', min: 29900, max: 69900, tagline: '20L 대용량 · 노트북 수납', tags: ['무료배송', '신제품'] },
+      { item: '조거 팬츠', shape: 'jogger', photo: 'assets/products/p35.webp', min: 19900, max: 49900, tagline: '4way 신축성 · 밴딩 허리', tags: ['무료배송', '신제품'] }
     ],
     '식품': [
-      { item: '프로틴칩', shape: 'chips', photo: 'assets/products/p9.jpg', min: 14900, max: 29900, tagline: '박스 세트 · 고단백 스낵', tags: ['무료배송', '신제품'] },
-      { item: '콜드브루 원액', shape: 'bottle', photo: 'assets/products/p10.jpg', min: 14900, max: 29900, tagline: '100% 아라비카 · 무가당', tags: ['무료배송', '신제품'] },
-      { item: '저당 그래놀라', shape: 'granola', photo: 'assets/products/p11.jpg', min: 12900, max: 24900, tagline: '당류 2g · 견과 듬뿍', tags: ['무료배송', '신제품'] },
-      { item: '말차 라떼 믹스', shape: 'matcha', photo: 'assets/products/p12.jpg', min: 11900, max: 22900, tagline: '제주 유기농 말차 · 개별포장', tags: ['무료배송', '신제품'] },
-      { item: '유기농 콤부차', shape: 'kombucha', photo: 'assets/products/p36.jpg', min: 14900, max: 29900, tagline: '제로 슈거 · 120ml 12병', tags: ['무료배송', '신제품'] },
-      { item: '아몬드 브리즈', shape: 'almondmilk', photo: 'assets/products/p37.jpg', min: 11900, max: 24900, tagline: '고소한 아몬드 100% · 무첨가', tags: ['무료배송', '신제품'] },
-      { item: '하루한봉 견과류', shape: 'nuts', photo: 'assets/products/p38.jpg', min: 14900, max: 29900, tagline: '매일 한 봉 · 25g 30포', tags: ['무료배송', '신제품'] },
-      { item: '드립백', shape: 'dripbag', photo: 'assets/products/p39.jpg', min: 11900, max: 24900, tagline: '스페셜티 원두 · 10g 30봉', tags: ['무료배송', '신제품'] },
-      { item: '유청 프로틴 쉐이크', shape: 'protein', photo: 'assets/products/p40.jpg', min: 19900, max: 39900, tagline: '단백질 27g · 초코맛', tags: ['무료배송', '신제품'] },
-      { item: '무설탕 다크초콜릿', shape: 'darkchoco', photo: 'assets/products/p41.jpg', min: 11900, max: 24900, tagline: '카카오 85% · 말토스 제로', tags: ['무료배송', '신제품'] },
-      { item: '탄산수', shape: 'sparkling', photo: 'assets/products/p42.jpg', min: 8900, max: 19900, tagline: '제로 칼로리 · 500ml 20병', tags: ['무료배송', '신제품'] },
-      { item: '흑임자 라떼', shape: 'blacksesame', photo: 'assets/products/p43.jpg', min: 9900, max: 19900, tagline: '국산 흑임자 35% · 무가당', tags: ['무료배송', '신제품'] }
+      { item: '프로틴칩', shape: 'chips', photo: 'assets/products/p9.webp', min: 14900, max: 29900, tagline: '박스 세트 · 고단백 스낵', tags: ['무료배송', '신제품'] },
+      { item: '콜드브루 원액', shape: 'bottle', photo: 'assets/products/p10.webp', min: 14900, max: 29900, tagline: '100% 아라비카 · 무가당', tags: ['무료배송', '신제품'] },
+      { item: '저당 그래놀라', shape: 'granola', photo: 'assets/products/p11.webp', min: 12900, max: 24900, tagline: '당류 2g · 견과 듬뿍', tags: ['무료배송', '신제품'] },
+      { item: '말차 라떼 믹스', shape: 'matcha', photo: 'assets/products/p12.webp', min: 11900, max: 22900, tagline: '제주 유기농 말차 · 개별포장', tags: ['무료배송', '신제품'] },
+      { item: '유기농 콤부차', shape: 'kombucha', photo: 'assets/products/p36.webp', min: 14900, max: 29900, tagline: '제로 슈거 · 120ml 12병', tags: ['무료배송', '신제품'] },
+      { item: '아몬드 브리즈', shape: 'almondmilk', photo: 'assets/products/p37.webp', min: 11900, max: 24900, tagline: '고소한 아몬드 100% · 무첨가', tags: ['무료배송', '신제품'] },
+      { item: '하루한봉 견과류', shape: 'nuts', photo: 'assets/products/p38.webp', min: 14900, max: 29900, tagline: '매일 한 봉 · 25g 30포', tags: ['무료배송', '신제품'] },
+      { item: '드립백', shape: 'dripbag', photo: 'assets/products/p39.webp', min: 11900, max: 24900, tagline: '스페셜티 원두 · 10g 30봉', tags: ['무료배송', '신제품'] },
+      { item: '유청 프로틴 쉐이크', shape: 'protein', photo: 'assets/products/p40.webp', min: 19900, max: 39900, tagline: '단백질 27g · 초코맛', tags: ['무료배송', '신제품'] },
+      { item: '무설탕 다크초콜릿', shape: 'darkchoco', photo: 'assets/products/p41.webp', min: 11900, max: 24900, tagline: '카카오 85% · 말토스 제로', tags: ['무료배송', '신제품'] },
+      { item: '탄산수', shape: 'sparkling', photo: 'assets/products/p42.webp', min: 8900, max: 19900, tagline: '제로 칼로리 · 500ml 20병', tags: ['무료배송', '신제품'] },
+      { item: '흑임자 라떼', shape: 'blacksesame', photo: 'assets/products/p43.webp', min: 9900, max: 19900, tagline: '국산 흑임자 35% · 무가당', tags: ['무료배송', '신제품'] }
     ],
     '리빙': [
-      { item: '에스프레소 머신', shape: 'espresso', photo: 'assets/products/p14.jpg', min: 149000, max: 259000, tagline: '15바 압력 · 밀크프로더', tags: ['무료배송', '신제품'] },
-      { item: '인체공학 의자', shape: 'chair', photo: 'assets/products/p13.jpg', min: 179000, max: 299000, tagline: '허리받침 · 4D 팔걸이', tags: ['무료배송', '신제품'] },
-      { item: '무드등', shape: 'lamp', photo: 'assets/products/p15.jpg', min: 22900, max: 49000, tagline: '3단계 밝기 · 타이머', tags: ['무료배송', '신제품'] },
-      { item: '메모리폼 베개', shape: 'pillow', photo: 'assets/products/p16.jpg', min: 39000, max: 69000, tagline: '체형 맞춤 경추지지', tags: ['무료배송', '신제품'] },
-      { item: '수납 트롤리', shape: 'trolley', photo: 'assets/products/p17.jpg', min: 34900, max: 59000, tagline: '3단 원목 · 바퀴 포함', tags: ['무료배송', '신제품'] },
-      { item: '우드 디퓨저', shape: 'diffuser', photo: 'assets/products/p44.jpg', min: 15900, max: 34900, tagline: '천연 에센셜오일 · 3개월 지속', tags: ['무료배송', '신제품'] },
-      { item: '스탠드 선풍기', shape: 'fan', photo: 'assets/products/p45.jpg', min: 39900, max: 89900, tagline: '무소음 BLDC · 12단 풍량', tags: ['무료배송', '신제품'] },
-      { item: '물걸레 로봇청소기', shape: 'robotvacuum', photo: 'assets/products/p46.jpg', min: 299000, max: 499000, tagline: '자동 물걸레 세척 · 5000Pa', tags: ['무료배송', '신제품'] },
-      { item: '음파 전동 칫솔', shape: 'toothbrush', photo: 'assets/products/p47.jpg', min: 19900, max: 49900, tagline: '분당 4만회 진동 · 무선 충전', tags: ['무료배송', '신제품'] },
-      { item: '머그컵 4종 세트', shape: 'mugset', photo: 'assets/products/p48.jpg', min: 19900, max: 42900, tagline: '국내 도예가 제작 · 350ml', tags: ['무료배송', '신제품'] },
-      { item: '소이 아로마 캔들', shape: 'candle', photo: 'assets/products/p49.jpg', min: 12900, max: 29900, tagline: '천연 소이왁스 · 50시간 연소', tags: ['무료배송', '신제품'] },
-      { item: '무선 핸디청소기', shape: 'handvac', photo: 'assets/products/p50.jpg', min: 49900, max: 109000, tagline: '흡입력 15000Pa · 35분 사용', tags: ['무료배송', '신제품'] }
+      { item: '에스프레소 머신', shape: 'espresso', photo: 'assets/products/p14.webp', min: 149000, max: 259000, tagline: '15바 압력 · 밀크프로더', tags: ['무료배송', '신제품'] },
+      { item: '인체공학 의자', shape: 'chair', photo: 'assets/products/p13.webp', min: 179000, max: 299000, tagline: '허리받침 · 4D 팔걸이', tags: ['무료배송', '신제품'] },
+      { item: '무드등', shape: 'lamp', photo: 'assets/products/p15.webp', min: 22900, max: 49000, tagline: '3단계 밝기 · 타이머', tags: ['무료배송', '신제품'] },
+      { item: '메모리폼 베개', shape: 'pillow', photo: 'assets/products/p16.webp', min: 39000, max: 69000, tagline: '체형 맞춤 경추지지', tags: ['무료배송', '신제품'] },
+      { item: '수납 트롤리', shape: 'trolley', photo: 'assets/products/p17.webp', min: 34900, max: 59000, tagline: '3단 원목 · 바퀴 포함', tags: ['무료배송', '신제품'] },
+      { item: '우드 디퓨저', shape: 'diffuser', photo: 'assets/products/p44.webp', min: 15900, max: 34900, tagline: '천연 에센셜오일 · 3개월 지속', tags: ['무료배송', '신제품'] },
+      { item: '스탠드 선풍기', shape: 'fan', photo: 'assets/products/p45.webp', min: 39900, max: 89900, tagline: '무소음 BLDC · 12단 풍량', tags: ['무료배송', '신제품'] },
+      { item: '물걸레 로봇청소기', shape: 'robotvacuum', photo: 'assets/products/p46.webp', min: 299000, max: 499000, tagline: '자동 물걸레 세척 · 5000Pa', tags: ['무료배송', '신제품'] },
+      { item: '음파 전동 칫솔', shape: 'toothbrush', photo: 'assets/products/p47.webp', min: 19900, max: 49900, tagline: '분당 4만회 진동 · 무선 충전', tags: ['무료배송', '신제품'] },
+      { item: '머그컵 4종 세트', shape: 'mugset', photo: 'assets/products/p48.webp', min: 19900, max: 42900, tagline: '국내 도예가 제작 · 350ml', tags: ['무료배송', '신제품'] },
+      { item: '소이 아로마 캔들', shape: 'candle', photo: 'assets/products/p49.webp', min: 12900, max: 29900, tagline: '천연 소이왁스 · 50시간 연소', tags: ['무료배송', '신제품'] },
+      { item: '무선 핸디청소기', shape: 'handvac', photo: 'assets/products/p50.webp', min: 49900, max: 109000, tagline: '흡입력 15000Pa · 35분 사용', tags: ['무료배송', '신제품'] }
     ]
   };
 
@@ -709,11 +656,17 @@
   }
 
   /* 저장된 생성 상품(photo 없음 또는 data:image/svg…)을 GEN_ITEMS 매칭 → 실사 사진 경로로 자동 마이그레이션 */
+  /* v31: WebP 전환 이전 저장 데이터(구버전 .jpg 경로) 호환 — 같은 stem의 .webp 경로로 정규화 */
+  function normalizePhotoPath(src) {
+    return typeof src === 'string'
+      ? src.replace(/^(assets\/(?:products|gallery|details)\/[a-z0-9_]+)\.jpe?g((?:[?#].*)?)$/i, '$1.webp$2')
+      : src;
+  }
   function resolveProductPhoto(g) {
     if (g) {
-      if (isRealPhoto(g.photo)) return g.photo;
-      if (isRealPhoto(g.img)) return g.img;
-      if (isRealPhoto(g.imgWide)) return g.imgWide;
+      if (isRealPhoto(normalizePhotoPath(g.photo))) return normalizePhotoPath(g.photo);
+      if (isRealPhoto(normalizePhotoPath(g.img))) return normalizePhotoPath(g.img);
+      if (isRealPhoto(normalizePhotoPath(g.imgWide))) return normalizePhotoPath(g.imgWide);
     }
     const tpl = findGenTemplateFor(g);
     if (tpl && isRealPhoto(tpl.photo)) return tpl.photo;
@@ -839,10 +792,10 @@
    "schemaVersion": 1,
    "meta": {
     "weekLabel": "2026년 12월 4주차",
-    "updatedAt": "2026-12-23",
+    "updatedAt": "2026-12-24",
     "note": "기본 99 + 번개전자 30 = 129종 실사 카탈로그",
-    "catalogVersion": "v23",
-    "updatedBy": "handoff-v23",
+    "catalogVersion": "v31",
+    "updatedBy": "handoff-v31",
     "week": null
    },
    "luxuryHouses": {
@@ -1103,7 +1056,7 @@
    "baseSpecs": [
     {
      "id": "p1",
-     "photo": "assets/products/p1.jpg",
+     "photo": "assets/products/p1.webp",
      "brand": "아우라랩스",
      "name": "아우라랩스 무선헤드폰",
      "category": "테크",
@@ -1129,35 +1082,35 @@
       "12st"
      ],
      "gallery": [
-      "assets/products/p1.jpg",
-      "assets/gallery/p1_life.jpg",
-      "assets/gallery/p1_color_black.jpg",
-      "assets/gallery/p1_color_silver.jpg"
+      "assets/products/p1.webp",
+      "assets/gallery/p1_life.webp",
+      "assets/gallery/p1_color_black.webp",
+      "assets/gallery/p1_color_silver.webp"
      ],
      "colors": [
       {
        "name": "네이비",
        "slug": "navy",
-       "img": "assets/products/p1.jpg",
+       "img": "assets/products/p1.webp",
        "swatch": "#2f3f5c"
       },
       {
        "name": "블랙",
        "slug": "black",
-       "img": "assets/gallery/p1_color_black.jpg",
+       "img": "assets/gallery/p1_color_black.webp",
        "swatch": "#1b1b1d"
       },
       {
        "name": "실버",
        "slug": "silver",
-       "img": "assets/gallery/p1_color_silver.jpg",
+       "img": "assets/gallery/p1_color_silver.webp",
        "swatch": "#b9bdc4"
       }
      ]
     },
     {
      "id": "p2",
-     "photo": "assets/products/p2.jpg",
+     "photo": "assets/products/p2.webp",
      "brand": "펄스메이커",
      "name": "펄스메이커 미니 빔프로젝터",
      "category": "테크",
@@ -1178,14 +1131,14 @@
      "reviews": 842,
      "anchor": 1,
      "gallery": [
-      "assets/products/p2.jpg",
-      "assets/gallery/p2_life.jpg"
+      "assets/products/p2.webp",
+      "assets/gallery/p2_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p3",
-     "photo": "assets/products/p3.jpg",
+     "photo": "assets/products/p3.webp",
      "brand": "키위랩스",
      "name": "키위랩스 무선 기계식 키보드",
      "category": "테크",
@@ -1211,14 +1164,14 @@
       "alibana"
      ],
      "gallery": [
-      "assets/products/p3.jpg",
-      "assets/gallery/p3_life.jpg"
+      "assets/products/p3.webp",
+      "assets/gallery/p3_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p4",
-     "photo": "assets/products/p4.jpg",
+     "photo": "assets/products/p4.webp",
      "brand": "클라우드핏",
      "name": "클라우드핏 스마트워치",
      "category": "테크",
@@ -1239,14 +1192,14 @@
      "reviews": 963,
      "anchor": 3,
      "gallery": [
-      "assets/products/p4.jpg",
-      "assets/gallery/p4_life.jpg"
+      "assets/products/p4.webp",
+      "assets/gallery/p4_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p5",
-     "photo": "assets/products/p5.jpg",
+     "photo": "assets/products/p5.webp",
      "brand": "옷신사",
      "name": "옷신사 프리미엄 헤비 후드",
      "category": "패션",
@@ -1272,35 +1225,35 @@
       "nava"
      ],
      "gallery": [
-      "assets/products/p5.jpg",
-      "assets/gallery/p5_life.jpg",
-      "assets/gallery/p5_color_black.jpg",
-      "assets/gallery/p5_color_cream.jpg"
+      "assets/products/p5.webp",
+      "assets/gallery/p5_life.webp",
+      "assets/gallery/p5_color_black.webp",
+      "assets/gallery/p5_color_cream.webp"
      ],
      "colors": [
       {
        "name": "세이지 그린",
        "slug": "sage",
-       "img": "assets/products/p5.jpg",
+       "img": "assets/products/p5.webp",
        "swatch": "#8d9b84"
       },
       {
        "name": "블랙",
        "slug": "black",
-       "img": "assets/gallery/p5_color_black.jpg",
+       "img": "assets/gallery/p5_color_black.webp",
        "swatch": "#222224"
       },
       {
        "name": "크림",
        "slug": "cream",
-       "img": "assets/gallery/p5_color_cream.jpg",
+       "img": "assets/gallery/p5_color_cream.webp",
        "swatch": "#e9e2d1"
       }
      ]
     },
     {
      "id": "p6",
-     "photo": "assets/products/p6.jpg",
+     "photo": "assets/products/p6.webp",
      "brand": "옷신사",
      "name": "옷신사 셀비지 데님 트러커 자켓",
      "category": "패션",
@@ -1326,35 +1279,35 @@
       "nava"
      ],
      "gallery": [
-      "assets/products/p6.jpg",
-      "assets/gallery/p6_life.jpg",
-      "assets/gallery/p6_color_black.jpg",
-      "assets/gallery/p6_color_ecru.jpg"
+      "assets/products/p6.webp",
+      "assets/gallery/p6_life.webp",
+      "assets/gallery/p6_color_black.webp",
+      "assets/gallery/p6_color_ecru.webp"
      ],
      "colors": [
       {
        "name": "워시드 블루",
        "slug": "blue",
-       "img": "assets/products/p6.jpg",
+       "img": "assets/products/p6.webp",
        "swatch": "#6f8fb0"
       },
       {
        "name": "워시드 블랙",
        "slug": "black",
-       "img": "assets/gallery/p6_color_black.jpg",
+       "img": "assets/gallery/p6_color_black.webp",
        "swatch": "#3c3d40"
       },
       {
        "name": "에크루",
        "slug": "ecru",
-       "img": "assets/gallery/p6_color_ecru.jpg",
+       "img": "assets/gallery/p6_color_ecru.webp",
        "swatch": "#e4dccb"
       }
      ]
     },
     {
      "id": "p7",
-     "photo": "assets/products/p7.jpg",
+     "photo": "assets/products/p7.webp",
      "brand": "솔라클럽",
      "name": "솔라클럽 캔버스 스니커즈",
      "category": "패션",
@@ -1375,14 +1328,14 @@
      "reviews": 1888,
      "anchor": 1,
      "gallery": [
-      "assets/products/p7.jpg",
-      "assets/gallery/p7_life.jpg"
+      "assets/products/p7.webp",
+      "assets/gallery/p7_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p8",
-     "photo": "assets/products/p8.jpg",
+     "photo": "assets/products/p8.webp",
      "brand": "노매드백",
      "name": "노매드백 미니 크로스백",
      "category": "패션",
@@ -1403,14 +1356,14 @@
      "reviews": 512,
      "anchor": 2,
      "gallery": [
-      "assets/products/p8.jpg",
-      "assets/gallery/p8_life.jpg"
+      "assets/products/p8.webp",
+      "assets/gallery/p8_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p9",
-     "photo": "assets/products/p9.jpg",
+     "photo": "assets/products/p9.webp",
      "brand": "바삭팩토리",
      "name": "바삭팩토리 프로틴칩",
      "category": "식품",
@@ -1436,14 +1389,14 @@
       "12st"
      ],
      "gallery": [
-      "assets/products/p9.jpg",
-      "assets/gallery/p9_life.jpg"
+      "assets/products/p9.webp",
+      "assets/gallery/p9_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p10",
-     "photo": "assets/products/p10.jpg",
+     "photo": "assets/products/p10.webp",
      "brand": "그린빈",
      "name": "그린빈 콜드브루 원액 12병",
      "category": "식품",
@@ -1464,14 +1417,14 @@
      "reviews": 1530,
      "anchor": 4,
      "gallery": [
-      "assets/products/p10.jpg",
-      "assets/gallery/p10_life.jpg"
+      "assets/products/p10.webp",
+      "assets/gallery/p10_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p11",
-     "photo": "assets/products/p11.jpg",
+     "photo": "assets/products/p11.webp",
      "brand": "제로바이트",
      "name": "제로바이트 저당 그래놀라 6팩",
      "category": "식품",
@@ -1492,14 +1445,14 @@
      "reviews": 680,
      "anchor": 0,
      "gallery": [
-      "assets/products/p11.jpg",
-      "assets/gallery/p11_life.jpg"
+      "assets/products/p11.webp",
+      "assets/gallery/p11_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p12",
-     "photo": "assets/products/p12.jpg",
+     "photo": "assets/products/p12.webp",
      "brand": "말차하우스",
      "name": "말차하우스 제주 말차 라떼 20포",
      "category": "식품",
@@ -1520,14 +1473,14 @@
      "reviews": 1109,
      "anchor": 1,
      "gallery": [
-      "assets/products/p12.jpg",
-      "assets/gallery/p12_life.jpg"
+      "assets/products/p12.webp",
+      "assets/gallery/p12_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p13",
-     "photo": "assets/products/p13.jpg",
+     "photo": "assets/products/p13.webp",
      "brand": "모던웍스",
      "name": "모던웍스 인체공학 의자",
      "category": "리빙",
@@ -1548,14 +1501,14 @@
      "reviews": 2875,
      "anchor": 2,
      "gallery": [
-      "assets/products/p13.jpg",
-      "assets/gallery/p13_life.jpg"
+      "assets/products/p13.webp",
+      "assets/gallery/p13_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p14",
-     "photo": "assets/products/p14.jpg",
+     "photo": "assets/products/p14.webp",
      "brand": "노르딕홈",
      "name": "노르딕홈 에스프레소 머신",
      "category": "리빙",
@@ -1576,14 +1529,14 @@
      "reviews": 1320,
      "anchor": 3,
      "gallery": [
-      "assets/products/p14.jpg",
-      "assets/gallery/p14_life.jpg"
+      "assets/products/p14.webp",
+      "assets/gallery/p14_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p15",
-     "photo": "assets/products/p15.jpg",
+     "photo": "assets/products/p15.webp",
      "brand": "루미에어",
      "name": "루미에어 온열 무드등",
      "category": "리빙",
@@ -1604,14 +1557,14 @@
      "reviews": 394,
      "anchor": 4,
      "gallery": [
-      "assets/products/p15.jpg",
-      "assets/gallery/p15_life.jpg"
+      "assets/products/p15.webp",
+      "assets/gallery/p15_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p16",
-     "photo": "assets/products/p16.jpg",
+     "photo": "assets/products/p16.webp",
      "brand": "코지룸",
      "name": "코지룸 호텔급 메모리폼 베개",
      "category": "리빙",
@@ -1632,14 +1585,14 @@
      "reviews": 990,
      "anchor": 0,
      "gallery": [
-      "assets/products/p16.jpg",
-      "assets/gallery/p16_life.jpg"
+      "assets/products/p16.webp",
+      "assets/gallery/p16_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p17",
-     "photo": "assets/products/p17.jpg",
+     "photo": "assets/products/p17.webp",
      "brand": "브릭스튜디오",
      "name": "브릭스튜디오 원목 수납 트롤리",
      "category": "리빙",
@@ -1660,14 +1613,14 @@
      "reviews": 452,
      "anchor": 1,
      "gallery": [
-      "assets/products/p17.jpg",
-      "assets/gallery/p17_life.jpg"
+      "assets/products/p17.webp",
+      "assets/gallery/p17_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p18",
-     "photo": "assets/products/p18.jpg",
+     "photo": "assets/products/p18.webp",
      "brand": "모노스택",
      "name": "모노스택 알루미늄 노트북 거치대",
      "category": "테크",
@@ -1688,14 +1641,14 @@
      "reviews": 842,
      "anchor": 0,
      "gallery": [
-      "assets/products/p18.jpg",
-      "assets/gallery/p18_life.jpg"
+      "assets/products/p18.webp",
+      "assets/gallery/p18_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p19",
-     "photo": "assets/products/p19.jpg",
+     "photo": "assets/products/p19.webp",
      "brand": "볼트버드",
      "name": "볼트버드 미니 보조배터리 10000mAh",
      "category": "테크",
@@ -1716,14 +1669,14 @@
      "reviews": 1533,
      "anchor": 1,
      "gallery": [
-      "assets/products/p19.jpg",
-      "assets/gallery/p19_life.jpg"
+      "assets/products/p19.webp",
+      "assets/gallery/p19_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p20",
-     "photo": "assets/products/p20.jpg",
+     "photo": "assets/products/p20.webp",
      "brand": "글린트랩",
      "name": "글린트랩 무선 마우스",
      "category": "테크",
@@ -1744,14 +1697,14 @@
      "reviews": 487,
      "anchor": 2,
      "gallery": [
-      "assets/products/p20.jpg",
-      "assets/gallery/p20_life.jpg"
+      "assets/products/p20.webp",
+      "assets/gallery/p20_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p21",
-     "photo": "assets/products/p21.jpg",
+     "photo": "assets/products/p21.webp",
      "brand": "픽셀포지",
      "name": "픽셀포지 스마트 체중계",
      "category": "테크",
@@ -1772,14 +1725,14 @@
      "reviews": 690,
      "anchor": 3,
      "gallery": [
-      "assets/products/p21.jpg",
-      "assets/gallery/p21_life.jpg"
+      "assets/products/p21.webp",
+      "assets/gallery/p21_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p22",
-     "photo": "assets/products/p22.jpg",
+     "photo": "assets/products/p22.webp",
      "brand": "에코펄스",
      "name": "에코펄스 ANC 이어버드",
      "category": "테크",
@@ -1800,14 +1753,14 @@
      "reviews": 2045,
      "anchor": 4,
      "gallery": [
-      "assets/products/p22.jpg",
-      "assets/gallery/p22_life.jpg"
+      "assets/products/p22.webp",
+      "assets/gallery/p22_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p23",
-     "photo": "assets/products/p23.jpg",
+     "photo": "assets/products/p23.webp",
      "brand": "슬림덕",
      "name": "슬림덕 데스크 모니터 라이트",
      "category": "테크",
@@ -1828,14 +1781,14 @@
      "reviews": 735,
      "anchor": 0,
      "gallery": [
-      "assets/products/p23.jpg",
-      "assets/gallery/p23_life.jpg"
+      "assets/products/p23.webp",
+      "assets/gallery/p23_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p24",
-     "photo": "assets/products/p24.jpg",
+     "photo": "assets/products/p24.webp",
      "brand": "하이프레임",
      "name": "하이프레임 4K 웹캠",
      "category": "테크",
@@ -1856,14 +1809,14 @@
      "reviews": 318,
      "anchor": 1,
      "gallery": [
-      "assets/products/p24.jpg",
-      "assets/gallery/p24_life.jpg"
+      "assets/products/p24.webp",
+      "assets/gallery/p24_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p25",
-     "photo": "assets/products/p25.jpg",
+     "photo": "assets/products/p25.webp",
      "brand": "액션볼트",
      "name": "액션볼트 5K 액션캠",
      "category": "테크",
@@ -1884,14 +1837,14 @@
      "reviews": 954,
      "anchor": 2,
      "gallery": [
-      "assets/products/p25.jpg",
-      "assets/gallery/p25_life.jpg"
+      "assets/products/p25.webp",
+      "assets/gallery/p25_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p26",
-     "photo": "assets/products/p26.jpg",
+     "photo": "assets/products/p26.webp",
      "brand": "위글샷",
      "name": "위글샷 미니 블루투스 스피커",
      "category": "테크",
@@ -1912,14 +1865,14 @@
      "reviews": 1120,
      "anchor": 3,
      "gallery": [
-      "assets/products/p26.jpg",
-      "assets/gallery/p26_life.jpg"
+      "assets/products/p26.webp",
+      "assets/gallery/p26_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p27",
-     "photo": "assets/products/p27.jpg",
+     "photo": "assets/products/p27.webp",
      "brand": "옷신사",
      "name": "옷신사 클래식 캐시미어 트렌치코트",
      "category": "패션",
@@ -1945,14 +1898,14 @@
       "12st"
      ],
      "gallery": [
-      "assets/products/p27.jpg",
-      "assets/gallery/p27_life.jpg"
+      "assets/products/p27.webp",
+      "assets/gallery/p27_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p28",
-     "photo": "assets/products/p28.jpg",
+     "photo": "assets/products/p28.webp",
      "brand": "울버드",
      "name": "울버드 캐시미어 블렌드 머플러",
      "category": "패션",
@@ -1973,14 +1926,14 @@
      "reviews": 612,
      "anchor": 0,
      "gallery": [
-      "assets/products/p28.jpg",
-      "assets/gallery/p28_life.jpg"
+      "assets/products/p28.webp",
+      "assets/gallery/p28_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p29",
-     "photo": "assets/products/p29.jpg",
+     "photo": "assets/products/p29.webp",
      "brand": "옷신사",
      "name": "옷신사 프리미엄 구스다운 패딩",
      "category": "패션",
@@ -2002,14 +1955,14 @@
      "anchor": 1,
      "exclusivePlatform": "otsinsa",
      "gallery": [
-      "assets/products/p29.jpg",
-      "assets/gallery/p29_life.jpg"
+      "assets/products/p29.webp",
+      "assets/gallery/p29_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p30",
-     "photo": "assets/products/p30.jpg",
+     "photo": "assets/products/p30.webp",
      "brand": "스트랩원",
      "name": "스트랩원 천연 레더 벨트",
      "category": "패션",
@@ -2030,14 +1983,14 @@
      "reviews": 288,
      "anchor": 2,
      "gallery": [
-      "assets/products/p30.jpg",
-      "assets/gallery/p30_life.jpg"
+      "assets/products/p30.webp",
+      "assets/gallery/p30_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p31",
-     "photo": "assets/products/p31.jpg",
+     "photo": "assets/products/p31.webp",
      "brand": "선셋로드",
      "name": "선셋로드 편광 선글라스",
      "category": "패션",
@@ -2058,14 +2011,14 @@
      "reviews": 934,
      "anchor": 3,
      "gallery": [
-      "assets/products/p31.jpg",
-      "assets/gallery/p31_life.jpg"
+      "assets/products/p31.webp",
+      "assets/gallery/p31_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p32",
-     "photo": "assets/products/p32.jpg",
+     "photo": "assets/products/p32.webp",
      "brand": "캡스톤",
      "name": "캡스톤 워시드 볼캡",
      "category": "패션",
@@ -2086,14 +2039,14 @@
      "reviews": 356,
      "anchor": 4,
      "gallery": [
-      "assets/products/p32.jpg",
-      "assets/gallery/p32_life.jpg"
+      "assets/products/p32.webp",
+      "assets/gallery/p32_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p33",
-     "photo": "assets/products/p33.jpg",
+     "photo": "assets/products/p33.webp",
      "brand": "옷신사",
      "name": "옷신사 캐시미어 블렌드 가디건",
      "category": "패션",
@@ -2115,14 +2068,14 @@
      "anchor": 0,
      "exclusivePlatform": "otsinsa",
      "gallery": [
-      "assets/products/p33.jpg",
-      "assets/gallery/p33_life.jpg"
+      "assets/products/p33.webp",
+      "assets/gallery/p33_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p34",
-     "photo": "assets/products/p34.jpg",
+     "photo": "assets/products/p34.webp",
      "brand": "트레일팩",
      "name": "트레일팩 데일리 백팩",
      "category": "패션",
@@ -2143,35 +2096,35 @@
      "reviews": 1467,
      "anchor": 1,
      "gallery": [
-      "assets/products/p34.jpg",
-      "assets/gallery/p34_life.jpg",
-      "assets/gallery/p34_color_black.jpg",
-      "assets/gallery/p34_color_grey.jpg"
+      "assets/products/p34.webp",
+      "assets/gallery/p34_life.webp",
+      "assets/gallery/p34_color_black.webp",
+      "assets/gallery/p34_color_grey.webp"
      ],
      "colors": [
       {
        "name": "틸",
        "slug": "teal",
-       "img": "assets/products/p34.jpg",
+       "img": "assets/products/p34.webp",
        "swatch": "#2f6f7e"
       },
       {
        "name": "블랙",
        "slug": "black",
-       "img": "assets/gallery/p34_color_black.jpg",
+       "img": "assets/gallery/p34_color_black.webp",
        "swatch": "#1e1e20"
       },
       {
        "name": "그레이",
        "slug": "grey",
-       "img": "assets/gallery/p34_color_grey.jpg",
+       "img": "assets/gallery/p34_color_grey.webp",
        "swatch": "#a5a7ab"
       }
      ]
     },
     {
      "id": "p35",
-     "photo": "assets/products/p35.jpg",
+     "photo": "assets/products/p35.webp",
      "brand": "옷신사",
      "name": "옷신사 테일러드 울 트라우저",
      "category": "패션",
@@ -2193,14 +2146,14 @@
      "anchor": 2,
      "exclusivePlatform": "otsinsa",
      "gallery": [
-      "assets/products/p35.jpg",
-      "assets/gallery/p35_life.jpg"
+      "assets/products/p35.webp",
+      "assets/gallery/p35_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p36",
-     "photo": "assets/products/p36.jpg",
+     "photo": "assets/products/p36.webp",
      "brand": "버블팜",
      "name": "버블팜 유기농 콤부차 12병",
      "category": "식품",
@@ -2221,14 +2174,14 @@
      "reviews": 1012,
      "anchor": 3,
      "gallery": [
-      "assets/products/p36.jpg",
-      "assets/gallery/p36_life.jpg"
+      "assets/products/p36.webp",
+      "assets/gallery/p36_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p37",
-     "photo": "assets/products/p37.jpg",
+     "photo": "assets/products/p37.webp",
      "brand": "아몬드웨이",
      "name": "아몬드웨이 아몬드 브리즈 16팩",
      "category": "식품",
@@ -2249,14 +2202,14 @@
      "reviews": 1340,
      "anchor": 4,
      "gallery": [
-      "assets/products/p37.jpg",
-      "assets/gallery/p37_life.jpg"
+      "assets/products/p37.webp",
+      "assets/gallery/p37_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p38",
-     "photo": "assets/products/p38.jpg",
+     "photo": "assets/products/p38.webp",
      "brand": "너트데이",
      "name": "너트데이 하루한봉 견과류 30봉",
      "category": "식품",
@@ -2277,14 +2230,14 @@
      "reviews": 845,
      "anchor": 0,
      "gallery": [
-      "assets/products/p38.jpg",
-      "assets/gallery/p38_life.jpg"
+      "assets/products/p38.webp",
+      "assets/gallery/p38_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p39",
-     "photo": "assets/products/p39.jpg",
+     "photo": "assets/products/p39.webp",
      "brand": "드립하우스",
      "name": "드립하우스 드립백 30개입",
      "category": "식품",
@@ -2305,14 +2258,14 @@
      "reviews": 2210,
      "anchor": 1,
      "gallery": [
-      "assets/products/p39.jpg",
-      "assets/gallery/p39_life.jpg"
+      "assets/products/p39.webp",
+      "assets/gallery/p39_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p40",
-     "photo": "assets/products/p40.jpg",
+     "photo": "assets/products/p40.webp",
      "brand": "빌드업",
      "name": "빌드업 유청 프로틴 쉐이크 20팩",
      "category": "식품",
@@ -2333,14 +2286,14 @@
      "reviews": 654,
      "anchor": 2,
      "gallery": [
-      "assets/products/p40.jpg",
-      "assets/gallery/p40_life.jpg"
+      "assets/products/p40.webp",
+      "assets/gallery/p40_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p41",
-     "photo": "assets/products/p41.jpg",
+     "photo": "assets/products/p41.webp",
      "brand": "카카오페어",
      "name": "카카오페어 무설탕 다크초콜릿 12개",
      "category": "식품",
@@ -2361,14 +2314,14 @@
      "reviews": 902,
      "anchor": 3,
      "gallery": [
-      "assets/products/p41.jpg",
-      "assets/gallery/p41_life.jpg"
+      "assets/products/p41.webp",
+      "assets/gallery/p41_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p42",
-     "photo": "assets/products/p42.jpg",
+     "photo": "assets/products/p42.webp",
      "brand": "스파크린",
      "name": "스파크린 탄산수 20병",
      "category": "식품",
@@ -2389,14 +2342,14 @@
      "reviews": 445,
      "anchor": 4,
      "gallery": [
-      "assets/products/p42.jpg",
-      "assets/gallery/p42_life.jpg"
+      "assets/products/p42.webp",
+      "assets/gallery/p42_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p43",
-     "photo": "assets/products/p43.jpg",
+     "photo": "assets/products/p43.webp",
      "brand": "흑임자당",
      "name": "흑임자당 흑임자 라떼 20포",
      "category": "식품",
@@ -2417,14 +2370,14 @@
      "reviews": 377,
      "anchor": 0,
      "gallery": [
-      "assets/products/p43.jpg",
-      "assets/gallery/p43_life.jpg"
+      "assets/products/p43.webp",
+      "assets/gallery/p43_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p44",
-     "photo": "assets/products/p44.jpg",
+     "photo": "assets/products/p44.webp",
      "brand": "시더무드",
      "name": "시더무드 우드 디퓨저 200ml",
      "category": "리빙",
@@ -2445,14 +2398,14 @@
      "reviews": 598,
      "anchor": 1,
      "gallery": [
-      "assets/products/p44.jpg",
-      "assets/gallery/p44_life.jpg"
+      "assets/products/p44.webp",
+      "assets/gallery/p44_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p45",
-     "photo": "assets/products/p45.jpg",
+     "photo": "assets/products/p45.webp",
      "brand": "브리즈웍",
      "name": "브리즈웍 스탠드 선풍기",
      "category": "리빙",
@@ -2473,14 +2426,14 @@
      "reviews": 1712,
      "anchor": 2,
      "gallery": [
-      "assets/products/p45.jpg",
-      "assets/gallery/p45_life.jpg"
+      "assets/products/p45.webp",
+      "assets/gallery/p45_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p46",
-     "photo": "assets/products/p46.jpg",
+     "photo": "assets/products/p46.webp",
      "brand": "클린봇",
      "name": "클린봇 물걸레 로봇청소기",
      "category": "리빙",
@@ -2501,14 +2454,14 @@
      "reviews": 2211,
      "anchor": 3,
      "gallery": [
-      "assets/products/p46.jpg",
-      "assets/gallery/p46_life.jpg"
+      "assets/products/p46.webp",
+      "assets/gallery/p46_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p47",
-     "photo": "assets/products/p47.jpg",
+     "photo": "assets/products/p47.webp",
      "brand": "바른이",
      "name": "바른이 음파 전동 칫솔",
      "category": "리빙",
@@ -2529,14 +2482,14 @@
      "reviews": 512,
      "anchor": 4,
      "gallery": [
-      "assets/products/p47.jpg",
-      "assets/gallery/p47_life.jpg"
+      "assets/products/p47.webp",
+      "assets/gallery/p47_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p48",
-     "photo": "assets/products/p48.jpg",
+     "photo": "assets/products/p48.webp",
      "brand": "도자기공방",
      "name": "도자기공방 머그컵 4종 세트",
      "category": "리빙",
@@ -2557,14 +2510,14 @@
      "reviews": 733,
      "anchor": 0,
      "gallery": [
-      "assets/products/p48.jpg",
-      "assets/gallery/p48_life.jpg"
+      "assets/products/p48.webp",
+      "assets/gallery/p48_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p49",
-     "photo": "assets/products/p49.jpg",
+     "photo": "assets/products/p49.webp",
      "brand": "아로마틱",
      "name": "아로마틱 소이 아로마 캔들",
      "category": "리빙",
@@ -2585,14 +2538,14 @@
      "reviews": 689,
      "anchor": 1,
      "gallery": [
-      "assets/products/p49.jpg",
-      "assets/gallery/p49_life.jpg"
+      "assets/products/p49.webp",
+      "assets/gallery/p49_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p50",
-     "photo": "assets/products/p50.jpg",
+     "photo": "assets/products/p50.webp",
      "brand": "클리어웨이",
      "name": "클리어웨이 무선 핸디청소기",
      "category": "리빙",
@@ -2613,14 +2566,14 @@
      "reviews": 401,
      "anchor": 2,
      "gallery": [
-      "assets/products/p50.jpg",
-      "assets/gallery/p50_life.jpg"
+      "assets/products/p50.webp",
+      "assets/gallery/p50_life.webp"
      ],
      "colors": []
     },
     {
      "id": "ots1",
-     "photo": "assets/products/ots1.jpg",
+     "photo": "assets/products/ots1.webp",
      "brand": "옷신사",
      "name": "옷신사 더블브레스트 캐시미어 코트",
      "category": "패션",
@@ -2641,14 +2594,14 @@
      "reviews": 412,
      "exclusivePlatform": "otsinsa",
      "gallery": [
-      "assets/products/ots1.jpg",
-      "assets/gallery/ots1_life.jpg"
+      "assets/products/ots1.webp",
+      "assets/gallery/ots1_life.webp"
      ],
      "colors": []
     },
     {
      "id": "ots2",
-     "photo": "assets/products/ots2.jpg",
+     "photo": "assets/products/ots2.webp",
      "brand": "옷신사",
      "name": "옷신사 이탈리안 울 블레이저",
      "category": "패션",
@@ -2669,14 +2622,14 @@
      "reviews": 608,
      "exclusivePlatform": "otsinsa",
      "gallery": [
-      "assets/products/ots2.jpg",
-      "assets/gallery/ots2_life.jpg"
+      "assets/products/ots2.webp",
+      "assets/gallery/ots2_life.webp"
      ],
      "colors": []
     },
     {
      "id": "ots3",
-     "photo": "assets/products/ots3.jpg",
+     "photo": "assets/products/ots3.webp",
      "brand": "옷신사",
      "name": "옷신사 몽골 캐시미어 터틀넥 니트",
      "category": "패션",
@@ -2697,14 +2650,14 @@
      "reviews": 934,
      "exclusivePlatform": "otsinsa",
      "gallery": [
-      "assets/products/ots3.jpg",
-      "assets/gallery/ots3_life.jpg"
+      "assets/products/ots3.webp",
+      "assets/gallery/ots3_life.webp"
      ],
      "colors": []
     },
     {
      "id": "ots4",
-     "photo": "assets/products/ots4.jpg",
+     "photo": "assets/products/ots4.webp",
      "brand": "옷신사",
      "name": "옷신사 테일러드 울 수트 세트",
      "category": "패션",
@@ -2725,14 +2678,14 @@
      "reviews": 287,
      "exclusivePlatform": "otsinsa",
      "gallery": [
-      "assets/products/ots4.jpg",
-      "assets/gallery/ots4_life.jpg"
+      "assets/products/ots4.webp",
+      "assets/gallery/ots4_life.webp"
      ],
      "colors": []
     },
     {
      "id": "ots5",
-     "photo": "assets/products/ots5.jpg",
+     "photo": "assets/products/ots5.webp",
      "brand": "옷신사",
      "name": "옷신사 실크 샤틴 미디 드레스",
      "category": "패션",
@@ -2753,14 +2706,14 @@
      "reviews": 356,
      "exclusivePlatform": "otsinsa",
      "gallery": [
-      "assets/products/ots5.jpg",
-      "assets/gallery/ots5_life.jpg"
+      "assets/products/ots5.webp",
+      "assets/gallery/ots5_life.webp"
      ],
      "colors": []
     },
     {
      "id": "ots6",
-     "photo": "assets/products/ots6.jpg",
+     "photo": "assets/products/ots6.webp",
      "brand": "옷신사",
      "name": "옷신사 프리미엄 램스킨 레더 자켓",
      "category": "패션",
@@ -2781,14 +2734,14 @@
      "reviews": 219,
      "exclusivePlatform": "otsinsa",
      "gallery": [
-      "assets/products/ots6.jpg",
-      "assets/gallery/ots6_life.jpg"
+      "assets/products/ots6.webp",
+      "assets/gallery/ots6_life.webp"
      ],
      "colors": []
     },
     {
      "id": "ots7",
-     "photo": "assets/products/ots7.jpg",
+     "photo": "assets/products/ots7.webp",
      "brand": "옷신사",
      "name": "옷신사 플리츠 울 미디 스커트",
      "category": "패션",
@@ -2809,14 +2762,14 @@
      "reviews": 455,
      "exclusivePlatform": "otsinsa",
      "gallery": [
-      "assets/products/ots7.jpg",
-      "assets/gallery/ots7_life.jpg"
+      "assets/products/ots7.webp",
+      "assets/gallery/ots7_life.webp"
      ],
      "colors": []
     },
     {
      "id": "ots8",
-     "photo": "assets/products/ots8.jpg",
+     "photo": "assets/products/ots8.webp",
      "brand": "옷신사",
      "name": "옷신사 하이웨이스트 와이드 슬랙스",
      "category": "패션",
@@ -2837,14 +2790,14 @@
      "reviews": 733,
      "exclusivePlatform": "otsinsa",
      "gallery": [
-      "assets/products/ots8.jpg",
-      "assets/gallery/ots8_life.jpg"
+      "assets/products/ots8.webp",
+      "assets/gallery/ots8_life.webp"
      ],
      "colors": []
     },
     {
      "id": "ots9",
-     "photo": "assets/products/ots9.jpg",
+     "photo": "assets/products/ots9.webp",
      "brand": "옷신사",
      "name": "옷신사 벨기에 캐시미어 롱 코트",
      "category": "패션",
@@ -2865,14 +2818,14 @@
      "reviews": 198,
      "exclusivePlatform": "otsinsa",
      "gallery": [
-      "assets/products/ots9.jpg",
-      "assets/gallery/ots9_life.jpg"
+      "assets/products/ots9.webp",
+      "assets/gallery/ots9_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p51",
-     "photo": "assets/products/p51.jpg",
+     "photo": "assets/products/p51.webp",
      "brand": "나노포지",
      "name": "나노포지 휴대용 문서 스캐너",
      "category": "테크",
@@ -2893,14 +2846,14 @@
      "reviews": 318,
      "anchor": 0,
      "gallery": [
-      "assets/products/p51.jpg",
-      "assets/gallery/p51_life.jpg"
+      "assets/products/p51.webp",
+      "assets/gallery/p51_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p52",
-     "photo": "assets/products/p52.jpg",
+     "photo": "assets/products/p52.webp",
      "brand": "코드프리",
      "name": "코드프리 3in1 무선 충전 스탠드",
      "category": "테크",
@@ -2921,14 +2874,14 @@
      "reviews": 742,
      "anchor": 1,
      "gallery": [
-      "assets/products/p52.jpg",
-      "assets/gallery/p52_life.jpg"
+      "assets/products/p52.webp",
+      "assets/gallery/p52_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p53",
-     "photo": "assets/products/p53.jpg",
+     "photo": "assets/products/p53.webp",
      "brand": "링크포드",
      "name": "링크포드 8in1 USB-C 멀티허브",
      "category": "테크",
@@ -2950,14 +2903,14 @@
      "anchor": 2,
      "exclusivePlatform": "coupbang",
      "gallery": [
-      "assets/products/p53.jpg",
-      "assets/gallery/p53_life.jpg"
+      "assets/products/p53.webp",
+      "assets/gallery/p53_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p54",
-     "photo": "assets/products/p54.jpg",
+     "photo": "assets/products/p54.webp",
      "brand": "포켓피디",
      "name": "포켓피디 클립형 무선 마이크",
      "category": "테크",
@@ -2978,35 +2931,35 @@
      "reviews": 289,
      "anchor": 3,
      "gallery": [
-      "assets/products/p54.jpg",
-      "assets/gallery/p54_life.jpg",
-      "assets/gallery/p54_color_white.jpg",
-      "assets/gallery/p54_color_silver.jpg"
+      "assets/products/p54.webp",
+      "assets/gallery/p54_life.webp",
+      "assets/gallery/p54_color_white.webp",
+      "assets/gallery/p54_color_silver.webp"
      ],
      "colors": [
       {
        "name": "블랙",
        "slug": "black",
-       "img": "assets/products/p54.jpg",
+       "img": "assets/products/p54.webp",
        "swatch": "#1b1b1d"
       },
       {
        "name": "화이트",
        "slug": "white",
-       "img": "assets/gallery/p54_color_white.jpg",
+       "img": "assets/gallery/p54_color_white.webp",
        "swatch": "#eef0ee"
       },
       {
        "name": "실버",
        "slug": "silver",
-       "img": "assets/gallery/p54_color_silver.jpg",
+       "img": "assets/gallery/p54_color_silver.webp",
        "swatch": "#a2a7ac"
       }
      ]
     },
     {
      "id": "p55",
-     "photo": "assets/products/p55.jpg",
+     "photo": "assets/products/p55.webp",
      "brand": "하늘누리",
      "name": "하늘누리 미니 카메라 드론",
      "category": "테크",
@@ -3027,14 +2980,14 @@
      "reviews": 532,
      "anchor": 4,
      "gallery": [
-      "assets/products/p55.jpg",
-      "assets/gallery/p55_life.jpg"
+      "assets/products/p55.webp",
+      "assets/gallery/p55_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p56",
-     "photo": "assets/products/p56.jpg",
+     "photo": "assets/products/p56.webp",
      "brand": "클릭웍",
      "name": "클릭웍 프레젠테이션 리모컨",
      "category": "테크",
@@ -3055,14 +3008,14 @@
      "reviews": 411,
      "anchor": 0,
      "gallery": [
-      "assets/products/p56.jpg",
-      "assets/gallery/p56_life.jpg"
+      "assets/products/p56.webp",
+      "assets/gallery/p56_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p57",
-     "photo": "assets/products/p57.jpg",
+     "photo": "assets/products/p57.webp",
      "brand": "사운드립",
      "name": "사운드립 넥밴드 스피커",
      "category": "테크",
@@ -3083,14 +3036,14 @@
      "reviews": 367,
      "anchor": 1,
      "gallery": [
-      "assets/products/p57.jpg",
-      "assets/gallery/p57_life.jpg"
+      "assets/products/p57.webp",
+      "assets/gallery/p57_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p58",
-     "photo": "assets/products/p58.jpg",
+     "photo": "assets/products/p58.webp",
      "brand": "트래킷",
      "name": "트래킷 스마트 태그 4팩",
      "category": "테크",
@@ -3111,14 +3064,14 @@
      "reviews": 845,
      "anchor": 2,
      "gallery": [
-      "assets/products/p58.jpg",
-      "assets/gallery/p58_life.jpg"
+      "assets/products/p58.webp",
+      "assets/gallery/p58_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p59",
-     "photo": "assets/products/p59.jpg",
+     "photo": "assets/products/p59.webp",
      "brand": "플로우키",
      "name": "플로우키 스마트 플러그 4구",
      "category": "테크",
@@ -3139,14 +3092,14 @@
      "reviews": 512,
      "anchor": 3,
      "gallery": [
-      "assets/products/p59.jpg",
-      "assets/gallery/p59_life.jpg"
+      "assets/products/p59.webp",
+      "assets/gallery/p59_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p60",
-     "photo": "assets/products/p60.jpg",
+     "photo": "assets/products/p60.webp",
      "brand": "잉크웨이",
      "name": "잉크웨이 정전식 스타일러스 펜",
      "category": "테크",
@@ -3167,14 +3120,14 @@
      "reviews": 298,
      "anchor": 4,
      "gallery": [
-      "assets/products/p60.jpg",
-      "assets/gallery/p60_life.jpg"
+      "assets/products/p60.webp",
+      "assets/gallery/p60_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p61",
-     "photo": "assets/products/p61.jpg",
+     "photo": "assets/products/p61.webp",
      "brand": "데일리로프",
      "name": "데일리로프 캔버스 숄더백",
      "category": "패션",
@@ -3195,14 +3148,14 @@
      "reviews": 934,
      "anchor": 0,
      "gallery": [
-      "assets/products/p61.jpg",
-      "assets/gallery/p61_life.jpg"
+      "assets/products/p61.webp",
+      "assets/gallery/p61_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p62",
-     "photo": "assets/products/p62.jpg",
+     "photo": "assets/products/p62.webp",
      "brand": "스텝클라우드",
      "name": "스텝클라우드 경량 트레킹 샌들",
      "category": "패션",
@@ -3223,14 +3176,14 @@
      "reviews": 412,
      "anchor": 1,
      "gallery": [
-      "assets/products/p62.jpg",
-      "assets/gallery/p62_life.jpg"
+      "assets/products/p62.webp",
+      "assets/gallery/p62_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p63",
-     "photo": "assets/products/p63.jpg",
+     "photo": "assets/products/p63.webp",
      "brand": "무드프레임",
      "name": "무드프레임 블루라이트 안경",
      "category": "패션",
@@ -3251,14 +3204,14 @@
      "reviews": 720,
      "anchor": 2,
      "gallery": [
-      "assets/products/p63.jpg",
-      "assets/gallery/p63_life.jpg"
+      "assets/products/p63.webp",
+      "assets/gallery/p63_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p64",
-     "photo": "assets/products/p64.jpg",
+     "photo": "assets/products/p64.webp",
      "brand": "타임핏",
      "name": "타임핏 클래식 메탈 손목시계",
      "category": "패션",
@@ -3279,14 +3232,14 @@
      "reviews": 356,
      "anchor": 3,
      "gallery": [
-      "assets/products/p64.jpg",
-      "assets/gallery/p64_life.jpg"
+      "assets/products/p64.webp",
+      "assets/gallery/p64_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p65",
-     "photo": "assets/products/p65.jpg",
+     "photo": "assets/products/p65.webp",
      "brand": "코튼탭",
      "name": "코튼탭 골지 니트 비니",
      "category": "패션",
@@ -3307,14 +3260,14 @@
      "reviews": 287,
      "anchor": 4,
      "gallery": [
-      "assets/products/p65.jpg",
-      "assets/gallery/p65_life.jpg"
+      "assets/products/p65.webp",
+      "assets/gallery/p65_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p66",
-     "photo": "assets/products/p66.jpg",
+     "photo": "assets/products/p66.webp",
      "brand": "링크레더",
      "name": "링크레더 슬림 카드지갑",
      "category": "패션",
@@ -3335,14 +3288,14 @@
      "reviews": 645,
      "anchor": 0,
      "gallery": [
-      "assets/products/p66.jpg",
-      "assets/gallery/p66_life.jpg"
+      "assets/products/p66.webp",
+      "assets/gallery/p66_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p67",
-     "photo": "assets/products/p67.jpg",
+     "photo": "assets/products/p67.webp",
      "brand": "주얼모먼트",
      "name": "주얼모먼트 스털링 실버 체인 목걸이",
      "category": "패션",
@@ -3363,14 +3316,14 @@
      "reviews": 233,
      "anchor": 1,
      "gallery": [
-      "assets/products/p67.jpg",
-      "assets/gallery/p67_life.jpg"
+      "assets/products/p67.webp",
+      "assets/gallery/p67_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p68",
-     "photo": "assets/products/p68.jpg",
+     "photo": "assets/products/p68.webp",
      "brand": "레슬리브",
      "name": "레슬리브 터치패드 방한 장갑",
      "category": "패션",
@@ -3391,14 +3344,14 @@
      "reviews": 199,
      "anchor": 2,
      "gallery": [
-      "assets/products/p68.jpg",
-      "assets/gallery/p68_life.jpg"
+      "assets/products/p68.webp",
+      "assets/gallery/p68_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p69",
-     "photo": "assets/products/p69.jpg",
+     "photo": "assets/products/p69.webp",
      "brand": "워머웍스",
      "name": "워머웍스 캐시미어 양말 5종 세트",
      "category": "패션",
@@ -3419,14 +3372,14 @@
      "reviews": 512,
      "anchor": 3,
      "gallery": [
-      "assets/products/p69.jpg",
-      "assets/gallery/p69_life.jpg"
+      "assets/products/p69.webp",
+      "assets/gallery/p69_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p70",
-     "photo": "assets/products/p70.jpg",
+     "photo": "assets/products/p70.webp",
      "brand": "오드트렁크",
      "name": "오드트렁크 하드 캐리어 20인치",
      "category": "패션",
@@ -3448,14 +3401,14 @@
      "anchor": 4,
      "exclusivePlatform": "alibana",
      "gallery": [
-      "assets/products/p70.jpg",
-      "assets/gallery/p70_life.jpg"
+      "assets/products/p70.webp",
+      "assets/gallery/p70_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p71",
-     "photo": "assets/products/p71.jpg",
+     "photo": "assets/products/p71.webp",
      "brand": "바다결",
      "name": "바다결 완도 돌미역 200g",
      "category": "식품",
@@ -3476,14 +3429,14 @@
      "reviews": 1240,
      "anchor": 0,
      "gallery": [
-      "assets/products/p71.jpg",
-      "assets/gallery/p71_life.jpg"
+      "assets/products/p71.webp",
+      "assets/gallery/p71_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p72",
-     "photo": "assets/products/p72.jpg",
+     "photo": "assets/products/p72.webp",
      "brand": "헤이베리",
      "name": "헤이베리 냉동 블루베리 1kg",
      "category": "식품",
@@ -3504,14 +3457,14 @@
      "reviews": 876,
      "anchor": 1,
      "gallery": [
-      "assets/products/p72.jpg",
-      "assets/gallery/p72_life.jpg"
+      "assets/products/p72.webp",
+      "assets/gallery/p72_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p73",
-     "photo": "assets/products/p73.jpg",
+     "photo": "assets/products/p73.webp",
      "brand": "올리브픽",
      "name": "올리브픽 그린 올리브 절임 500g",
      "category": "식품",
@@ -3532,14 +3485,14 @@
      "reviews": 432,
      "anchor": 2,
      "gallery": [
-      "assets/products/p73.jpg",
-      "assets/gallery/p73_life.jpg"
+      "assets/products/p73.webp",
+      "assets/gallery/p73_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p74",
-     "photo": "assets/products/p74.jpg",
+     "photo": "assets/products/p74.webp",
      "brand": "소바로",
      "name": "소바로 메밀 소바 건면 10인분",
      "category": "식품",
@@ -3560,14 +3513,14 @@
      "reviews": 518,
      "anchor": 3,
      "gallery": [
-      "assets/products/p74.jpg",
-      "assets/gallery/p74_life.jpg"
+      "assets/products/p74.webp",
+      "assets/gallery/p74_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p75",
-     "photo": "assets/products/p75.jpg",
+     "photo": "assets/products/p75.webp",
      "brand": "하루유",
      "name": "하루유 검은콩 두유 24팩",
      "category": "식품",
@@ -3588,14 +3541,14 @@
      "reviews": 1420,
      "anchor": 4,
      "gallery": [
-      "assets/products/p75.jpg",
-      "assets/gallery/p75_life.jpg"
+      "assets/products/p75.webp",
+      "assets/gallery/p75_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p76",
-     "photo": "assets/products/p76.jpg",
+     "photo": "assets/products/p76.webp",
      "brand": "스푼밀",
      "name": "스푼밀 현미 누룽지 20봉",
      "category": "식품",
@@ -3616,14 +3569,14 @@
      "reviews": 689,
      "anchor": 0,
      "gallery": [
-      "assets/products/p76.jpg",
-      "assets/gallery/p76_life.jpg"
+      "assets/products/p76.webp",
+      "assets/gallery/p76_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p77",
-     "photo": "assets/products/p77.jpg",
+     "photo": "assets/products/p77.webp",
      "brand": "장독대",
      "name": "장독대 3년 숙성 재래식 된장 1kg",
      "category": "식품",
@@ -3644,14 +3597,14 @@
      "reviews": 503,
      "anchor": 1,
      "gallery": [
-      "assets/products/p77.jpg",
-      "assets/gallery/p77_life.jpg"
+      "assets/products/p77.webp",
+      "assets/gallery/p77_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p78",
-     "photo": "assets/products/p78.jpg",
+     "photo": "assets/products/p78.webp",
      "brand": "크래커하우스",
      "name": "크래커하우스 통곡물 크래커 12봉",
      "category": "식품",
@@ -3673,14 +3626,14 @@
      "anchor": 2,
      "exclusivePlatform": "12st",
      "gallery": [
-      "assets/products/p78.jpg",
-      "assets/gallery/p78_life.jpg"
+      "assets/products/p78.webp",
+      "assets/gallery/p78_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p79",
-     "photo": "assets/products/p79.jpg",
+     "photo": "assets/products/p79.webp",
      "brand": "초록잎",
      "name": "초록잎 유기농 보이차 30티백",
      "category": "식품",
@@ -3701,14 +3654,14 @@
      "reviews": 267,
      "anchor": 3,
      "gallery": [
-      "assets/products/p79.jpg",
-      "assets/gallery/p79_life.jpg"
+      "assets/products/p79.webp",
+      "assets/gallery/p79_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p80",
-     "photo": "assets/products/p80.jpg",
+     "photo": "assets/products/p80.webp",
      "brand": "단백한끼",
      "name": "단백한끼 닭가슴살 스테이크 10팩",
      "category": "식품",
@@ -3729,14 +3682,14 @@
      "reviews": 1130,
      "anchor": 4,
      "gallery": [
-      "assets/products/p80.jpg",
-      "assets/gallery/p80_life.jpg"
+      "assets/products/p80.webp",
+      "assets/gallery/p80_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p81",
-     "photo": "assets/products/p81.jpg",
+     "photo": "assets/products/p81.webp",
      "brand": "솜구름",
      "name": "솜구름 극세사 담요 150×200",
      "category": "리빙",
@@ -3757,14 +3710,14 @@
      "reviews": 1523,
      "anchor": 0,
      "gallery": [
-      "assets/products/p81.jpg",
-      "assets/gallery/p81_life.jpg"
+      "assets/products/p81.webp",
+      "assets/gallery/p81_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p82",
-     "photo": "assets/products/p82.jpg",
+     "photo": "assets/products/p82.webp",
      "brand": "키친메이트",
      "name": "키친메이트 논스틱 프라이팬 28cm",
      "category": "리빙",
@@ -3785,14 +3738,14 @@
      "reviews": 861,
      "anchor": 1,
      "gallery": [
-      "assets/products/p82.jpg",
-      "assets/gallery/p82_life.jpg"
+      "assets/products/p82.webp",
+      "assets/gallery/p82_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p83",
-     "photo": "assets/products/p83.jpg",
+     "photo": "assets/products/p83.webp",
      "brand": "모던플로",
      "name": "모던플로 샤워기 필터 헤드",
      "category": "리빙",
@@ -3813,14 +3766,14 @@
      "reviews": 467,
      "anchor": 2,
      "gallery": [
-      "assets/products/p83.jpg",
-      "assets/gallery/p83_life.jpg"
+      "assets/products/p83.webp",
+      "assets/gallery/p83_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p84",
-     "photo": "assets/products/p84.jpg",
+     "photo": "assets/products/p84.webp",
      "brand": "행잉가든",
      "name": "행잉가든 자동 급수 화분",
      "category": "리빙",
@@ -3841,14 +3794,14 @@
      "reviews": 312,
      "anchor": 3,
      "gallery": [
-      "assets/products/p84.jpg",
-      "assets/gallery/p84_life.jpg"
+      "assets/products/p84.webp",
+      "assets/gallery/p84_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p85",
-     "photo": "assets/products/p85.jpg",
+     "photo": "assets/products/p85.webp",
      "brand": "슬림정리",
      "name": "슬림정리 진공 압축 팩 10매",
      "category": "리빙",
@@ -3870,14 +3823,14 @@
      "anchor": 4,
      "exclusivePlatform": "nava",
      "gallery": [
-      "assets/products/p85.jpg",
-      "assets/gallery/p85_life.jpg"
+      "assets/products/p85.webp",
+      "assets/gallery/p85_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p86",
-     "photo": "assets/products/p86.jpg",
+     "photo": "assets/products/p86.webp",
      "brand": "폭신공방",
      "name": "폭신공방 호텔 수건 10장 세트",
      "category": "리빙",
@@ -3898,14 +3851,14 @@
      "reviews": 1782,
      "anchor": 0,
      "gallery": [
-      "assets/products/p86.jpg",
-      "assets/gallery/p86_life.jpg"
+      "assets/products/p86.webp",
+      "assets/gallery/p86_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p87",
-     "photo": "assets/products/p87.jpg",
+     "photo": "assets/products/p87.webp",
      "brand": "정갈수저",
      "name": "정갈수저 스테인리스 수저 세트 4벌",
      "category": "리빙",
@@ -3926,14 +3879,14 @@
      "reviews": 422,
      "anchor": 1,
      "gallery": [
-      "assets/products/p87.jpg",
-      "assets/gallery/p87_life.jpg"
+      "assets/products/p87.webp",
+      "assets/gallery/p87_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p88",
-     "photo": "assets/products/p88.jpg",
+     "photo": "assets/products/p88.webp",
      "brand": "우디행거",
      "name": "우디행거 원목 옷걸이 20개 세트",
      "category": "리빙",
@@ -3954,14 +3907,14 @@
      "reviews": 356,
      "anchor": 2,
      "gallery": [
-      "assets/products/p88.jpg",
-      "assets/gallery/p88_life.jpg"
+      "assets/products/p88.webp",
+      "assets/gallery/p88_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p89",
-     "photo": "assets/products/p89.jpg",
+     "photo": "assets/products/p89.webp",
      "brand": "바람결",
      "name": "바람결 접이식 빨래 건조대",
      "category": "리빙",
@@ -3982,14 +3935,14 @@
      "reviews": 831,
      "anchor": 3,
      "gallery": [
-      "assets/products/p89.jpg",
-      "assets/gallery/p89_life.jpg"
+      "assets/products/p89.webp",
+      "assets/gallery/p89_life.webp"
      ],
      "colors": []
     },
     {
      "id": "p90",
-     "photo": "assets/products/p90.jpg",
+     "photo": "assets/products/p90.webp",
      "brand": "숯마루",
      "name": "숯마루 냄새제거 참숯 패키지",
      "category": "리빙",
@@ -4010,8 +3963,8 @@
      "reviews": 271,
      "anchor": 4,
      "gallery": [
-      "assets/products/p90.jpg",
-      "assets/gallery/p90_life.jpg"
+      "assets/products/p90.webp",
+      "assets/gallery/p90_life.webp"
      ],
      "colors": []
     }
@@ -4019,7 +3972,7 @@
    "elecSpecs": [
     {
      "id": "elec1",
-     "photo": "assets/products/elec1.jpg",
+     "photo": "assets/products/elec1.webp",
      "brand": "볼트코어",
      "name": "볼트코어 오리진 데스크탑 PC",
      "category": "가전",
@@ -4043,14 +3996,14 @@
       "nava"
      ],
      "gallery": [
-      "assets/products/elec1.jpg",
-      "assets/gallery/elec1_life.jpg"
+      "assets/products/elec1.webp",
+      "assets/gallery/elec1_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec2",
-     "photo": "assets/products/elec2.jpg",
+     "photo": "assets/products/elec2.webp",
      "brand": "네온포지",
      "name": "네온포지 게이밍 마스터 PC",
      "category": "가전",
@@ -4071,14 +4024,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec2.jpg",
-      "assets/gallery/elec2_life.jpg"
+      "assets/products/elec2.webp",
+      "assets/gallery/elec2_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec3",
-     "photo": "assets/products/elec3.jpg",
+     "photo": "assets/products/elec3.webp",
      "brand": "에어북",
      "name": "에어북 프로 16 노트북",
      "category": "가전",
@@ -4102,14 +4055,14 @@
       "alibana"
      ],
      "gallery": [
-      "assets/products/elec3.jpg",
-      "assets/gallery/elec3_life.jpg"
+      "assets/products/elec3.webp",
+      "assets/gallery/elec3_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec4",
-     "photo": "assets/products/elec4.jpg",
+     "photo": "assets/products/elec4.webp",
      "brand": "프로스트킹",
      "name": "프로스트킹 870L 양문형 냉장고",
      "category": "가전",
@@ -4133,14 +4086,14 @@
       "12st"
      ],
      "gallery": [
-      "assets/products/elec4.jpg",
-      "assets/gallery/elec4_life.jpg"
+      "assets/products/elec4.webp",
+      "assets/gallery/elec4_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec5",
-     "photo": "assets/products/elec5.jpg",
+     "photo": "assets/products/elec5.webp",
      "brand": "루멘시네",
      "name": "루멘시네 65인치 4K OLED TV",
      "category": "가전",
@@ -4161,14 +4114,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec5.jpg",
-      "assets/gallery/elec5_life.jpg"
+      "assets/products/elec5.webp",
+      "assets/gallery/elec5_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec6",
-     "photo": "assets/products/elec6.jpg",
+     "photo": "assets/products/elec6.webp",
      "brand": "클린오토",
      "name": "클린오토 X9 물걸레 로봇청소기",
      "category": "가전",
@@ -4192,35 +4145,35 @@
       "nava"
      ],
      "gallery": [
-      "assets/products/elec6.jpg",
-      "assets/gallery/elec6_life.jpg",
-      "assets/gallery/elec6_color_white.jpg",
-      "assets/gallery/elec6_color_silver.jpg"
+      "assets/products/elec6.webp",
+      "assets/gallery/elec6_life.webp",
+      "assets/gallery/elec6_color_white.webp",
+      "assets/gallery/elec6_color_silver.webp"
      ],
      "colors": [
       {
        "name": "블랙",
        "slug": "black",
-       "img": "assets/products/elec6.jpg",
+       "img": "assets/products/elec6.webp",
        "swatch": "#1b1b1d"
       },
       {
        "name": "화이트",
        "slug": "white",
-       "img": "assets/gallery/elec6_color_white.jpg",
+       "img": "assets/gallery/elec6_color_white.webp",
        "swatch": "#f1f1ef"
       },
       {
        "name": "실버",
        "slug": "silver",
-       "img": "assets/gallery/elec6_color_silver.jpg",
+       "img": "assets/gallery/elec6_color_silver.webp",
        "swatch": "#b6bac0"
       }
      ]
     },
     {
      "id": "elec7",
-     "photo": "assets/products/elec7.jpg",
+     "photo": "assets/products/elec7.webp",
      "brand": "워시플로우",
      "name": "워시플로우 세탁건조기 25kg",
      "category": "가전",
@@ -4241,14 +4194,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec7.jpg",
-      "assets/gallery/elec7_life.jpg"
+      "assets/products/elec7.webp",
+      "assets/gallery/elec7_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec8",
-     "photo": "assets/products/elec8.jpg",
+     "photo": "assets/products/elec8.webp",
      "brand": "아이스웨이",
      "name": "아이스웨이 4Way 시스템 에어컨",
      "category": "가전",
@@ -4269,14 +4222,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec8.jpg",
-      "assets/gallery/elec8_life.jpg"
+      "assets/products/elec8.webp",
+      "assets/gallery/elec8_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec9",
-     "photo": "assets/products/elec9.jpg",
+     "photo": "assets/products/elec9.webp",
      "brand": "퓨어바람",
      "name": "퓨어바람 공기청정기 80㎡",
      "category": "가전",
@@ -4300,14 +4253,14 @@
       "12st"
      ],
      "gallery": [
-      "assets/products/elec9.jpg",
-      "assets/gallery/elec9_life.jpg"
+      "assets/products/elec9.webp",
+      "assets/gallery/elec9_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec10",
-     "photo": "assets/products/elec10.jpg",
+     "photo": "assets/products/elec10.webp",
      "brand": "픽셀볼트",
      "name": "픽셀볼트 32인치 4K 게이밍 모니터",
      "category": "가전",
@@ -4328,14 +4281,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec10.jpg",
-      "assets/gallery/elec10_life.jpg"
+      "assets/products/elec10.webp",
+      "assets/gallery/elec10_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec11",
-     "photo": "assets/products/elec11.jpg",
+     "photo": "assets/products/elec11.webp",
      "brand": "웨이브사운드",
      "name": "웨이브사운드 7.1.4 사운드바",
      "category": "가전",
@@ -4359,14 +4312,14 @@
       "alibana"
      ],
      "gallery": [
-      "assets/products/elec11.jpg",
-      "assets/gallery/elec11_life.jpg"
+      "assets/products/elec11.webp",
+      "assets/gallery/elec11_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec12",
-     "photo": "assets/products/elec12.jpg",
+     "photo": "assets/products/elec12.webp",
      "brand": "슬림패드",
      "name": "슬림패드 프로 13 태블릿",
      "category": "가전",
@@ -4390,35 +4343,35 @@
       "alibana"
      ],
      "gallery": [
-      "assets/products/elec12.jpg",
-      "assets/gallery/elec12_life.jpg",
-      "assets/gallery/elec12_color_spacegray.jpg",
-      "assets/gallery/elec12_color_rosegold.jpg"
+      "assets/products/elec12.webp",
+      "assets/gallery/elec12_life.webp",
+      "assets/gallery/elec12_color_spacegray.webp",
+      "assets/gallery/elec12_color_rosegold.webp"
      ],
      "colors": [
       {
        "name": "실버",
        "slug": "silver",
-       "img": "assets/products/elec12.jpg",
+       "img": "assets/products/elec12.webp",
        "swatch": "#c9ccd2"
       },
       {
        "name": "스페이스 그레이",
        "slug": "spacegray",
-       "img": "assets/gallery/elec12_color_spacegray.jpg",
+       "img": "assets/gallery/elec12_color_spacegray.webp",
        "swatch": "#4b4d52"
       },
       {
        "name": "로즈 골드",
        "slug": "rosegold",
-       "img": "assets/gallery/elec12_color_rosegold.jpg",
+       "img": "assets/gallery/elec12_color_rosegold.webp",
        "swatch": "#e6b3b8"
       }
      ]
     },
     {
      "id": "elec13",
-     "photo": "assets/products/elec13.jpg",
+     "photo": "assets/products/elec13.webp",
      "brand": "큐브미니",
      "name": "큐브미니 미니PC 12세대",
      "category": "가전",
@@ -4442,14 +4395,14 @@
       "coupbang"
      ],
      "gallery": [
-      "assets/products/elec13.jpg",
-      "assets/gallery/elec13_life.jpg"
+      "assets/products/elec13.webp",
+      "assets/gallery/elec13_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec14",
-     "photo": "assets/products/elec14.jpg",
+     "photo": "assets/products/elec14.webp",
      "brand": "데이터하이브",
      "name": "데이터하이브 4베이 NAS",
      "category": "가전",
@@ -4470,14 +4423,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec14.jpg",
-      "assets/gallery/elec14_life.jpg"
+      "assets/products/elec14.webp",
+      "assets/gallery/elec14_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec15",
-     "photo": "assets/products/elec15.jpg",
+     "photo": "assets/products/elec15.webp",
      "brand": "클린플레이트",
      "name": "클린플레이트 식기세척기 14인용",
      "category": "가전",
@@ -4501,14 +4454,14 @@
       "12st"
      ],
      "gallery": [
-      "assets/products/elec15.jpg",
-      "assets/gallery/elec15_life.jpg"
+      "assets/products/elec15.webp",
+      "assets/gallery/elec15_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec16",
-     "photo": "assets/products/elec16.jpg",
+     "photo": "assets/products/elec16.webp",
      "brand": "셰프존",
      "name": "셰프존 3구 인덕션",
      "category": "가전",
@@ -4529,14 +4482,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec16.jpg",
-      "assets/gallery/elec16_life.jpg"
+      "assets/products/elec16.webp",
+      "assets/gallery/elec16_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec17",
-     "photo": "assets/products/elec17.jpg",
+     "photo": "assets/products/elec17.webp",
      "brand": "바리스타랩",
      "name": "바리스타랩 에스프레소 머신",
      "category": "가전",
@@ -4560,14 +4513,14 @@
       "alibana"
      ],
      "gallery": [
-      "assets/products/elec17.jpg",
-      "assets/gallery/elec17_life.jpg"
+      "assets/products/elec17.webp",
+      "assets/gallery/elec17_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec18",
-     "photo": "assets/products/elec18.jpg",
+     "photo": "assets/products/elec18.webp",
      "brand": "시네빔",
      "name": "시네빔 4K 레이저 빔프로젝터",
      "category": "가전",
@@ -4588,14 +4541,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec18.jpg",
-      "assets/gallery/elec18_life.jpg"
+      "assets/products/elec18.webp",
+      "assets/gallery/elec18_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec19",
-     "photo": "assets/products/elec19.jpg",
+     "photo": "assets/products/elec19.webp",
      "brand": "스톰핏",
      "name": "스톰핏 무선 핸디스틱청소기",
      "category": "가전",
@@ -4616,14 +4569,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec19.jpg",
-      "assets/gallery/elec19_life.jpg"
+      "assets/products/elec19.webp",
+      "assets/gallery/elec19_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec20",
-     "photo": "assets/products/elec20.jpg",
+     "photo": "assets/products/elec20.webp",
      "brand": "가디언락",
      "name": "가디언락 스마트 도어락",
      "category": "가전",
@@ -4644,14 +4597,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec20.jpg",
-      "assets/gallery/elec20_life.jpg"
+      "assets/products/elec20.webp",
+      "assets/gallery/elec20_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec21",
-     "photo": "assets/products/elec21.jpg",
+     "photo": "assets/products/elec21.webp",
      "brand": "오븐큐브",
      "name": "오븐큐브 에어프라이어 오븐 25L",
      "category": "가전",
@@ -4672,14 +4625,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec21.jpg",
-      "assets/gallery/elec21_life.jpg"
+      "assets/products/elec21.webp",
+      "assets/gallery/elec21_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec22",
-     "photo": "assets/products/elec22.jpg",
+     "photo": "assets/products/elec22.webp",
      "brand": "블렌드맥스",
      "name": "블렌드맥스 초고속 진공 블렌더",
      "category": "가전",
@@ -4704,14 +4657,14 @@
      ],
      "anchor": 1,
      "gallery": [
-      "assets/products/elec22.jpg",
-      "assets/gallery/elec22_life.jpg"
+      "assets/products/elec22.webp",
+      "assets/gallery/elec22_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec23",
-     "photo": "assets/products/elec23.jpg",
+     "photo": "assets/products/elec23.webp",
      "brand": "스팀보일",
      "name": "스팀보일 듀얼 스팀 핸디다리미",
      "category": "가전",
@@ -4736,14 +4689,14 @@
      ],
      "anchor": 2,
      "gallery": [
-      "assets/products/elec23.jpg",
-      "assets/gallery/elec23_life.jpg"
+      "assets/products/elec23.webp",
+      "assets/gallery/elec23_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec24",
-     "photo": "assets/products/elec24.jpg",
+     "photo": "assets/products/elec24.webp",
      "brand": "순환바람",
      "name": "순환바람 BLDC 공기순환 서큘레이터",
      "category": "가전",
@@ -4768,14 +4721,14 @@
      ],
      "anchor": 3,
      "gallery": [
-      "assets/products/elec24.jpg",
-      "assets/gallery/elec24_life.jpg"
+      "assets/products/elec24.webp",
+      "assets/gallery/elec24_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec25",
-     "photo": "assets/products/elec25.jpg",
+     "photo": "assets/products/elec25.webp",
      "brand": "퓨어워시",
      "name": "퓨어워시 스마트 비데 리모컨형",
      "category": "가전",
@@ -4796,14 +4749,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec25.jpg",
-      "assets/gallery/elec25_life.jpg"
+      "assets/products/elec25.webp",
+      "assets/gallery/elec25_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec26",
-     "photo": "assets/products/elec26.jpg",
+     "photo": "assets/products/elec26.webp",
      "brand": "웜슬립",
      "name": "웜슬립 탄소열 전기매트",
      "category": "가전",
@@ -4828,14 +4781,14 @@
      ],
      "anchor": 4,
      "gallery": [
-      "assets/products/elec26.jpg",
-      "assets/gallery/elec26_life.jpg"
+      "assets/products/elec26.webp",
+      "assets/gallery/elec26_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec27",
-     "photo": "assets/products/elec27.jpg",
+     "photo": "assets/products/elec27.webp",
      "brand": "에어드라이",
      "name": "에어드라이 20L 인버터 제습기",
      "category": "가전",
@@ -4856,14 +4809,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec27.jpg",
-      "assets/gallery/elec27_life.jpg"
+      "assets/products/elec27.webp",
+      "assets/gallery/elec27_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec28",
-     "photo": "assets/products/elec28.jpg",
+     "photo": "assets/products/elec28.webp",
      "brand": "홈가드",
      "name": "홈가드 2K 실내 홈캠",
      "category": "가전",
@@ -4888,14 +4841,14 @@
      ],
      "anchor": 1,
      "gallery": [
-      "assets/products/elec28.jpg",
-      "assets/gallery/elec28_life.jpg"
+      "assets/products/elec28.webp",
+      "assets/gallery/elec28_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec29",
-     "photo": "assets/products/elec29.jpg",
+     "photo": "assets/products/elec29.webp",
      "brand": "온수온",
      "name": "온수온 1.7L 무선 전기포트",
      "category": "가전",
@@ -4916,14 +4869,14 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec29.jpg",
-      "assets/gallery/elec29_life.jpg"
+      "assets/products/elec29.webp",
+      "assets/gallery/elec29_life.webp"
      ],
      "colors": []
     },
     {
      "id": "elec30",
-     "photo": "assets/products/elec30.jpg",
+     "photo": "assets/products/elec30.webp",
      "brand": "클린싱크",
      "name": "클린싱크 음식물처리기 4L",
      "category": "가전",
@@ -4944,8 +4897,8 @@
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
-      "assets/products/elec30.jpg",
-      "assets/gallery/elec30_life.jpg"
+      "assets/products/elec30.webp",
+      "assets/gallery/elec30_life.webp"
      ],
      "colors": []
     }
@@ -4953,7 +4906,7 @@
    "adSpecs": [
     {
      "id": "ad1",
-     "photo": "assets/products/ad1.jpg",
+     "photo": "assets/products/ad1.webp",
      "brand": "스파클바이트",
      "name": "스파클바이트 제로탄산 24캔",
      "category": "식품",
@@ -4976,14 +4929,14 @@
      "sponsor": "coupbang",
      "isAd": true,
      "gallery": [
-      "assets/products/ad1.jpg",
-      "assets/gallery/ad1_life.jpg"
+      "assets/products/ad1.webp",
+      "assets/gallery/ad1_life.webp"
      ],
      "colors": []
     },
     {
      "id": "ad2",
-     "photo": "assets/products/ad2.jpg",
+     "photo": "assets/products/ad2.webp",
      "brand": "루미에어",
      "name": "루미에어 미니 가습기",
      "category": "리빙",
@@ -5006,14 +4959,14 @@
      "sponsor": "nava",
      "isAd": true,
      "gallery": [
-      "assets/products/ad2.jpg",
-      "assets/gallery/ad2_life.jpg"
+      "assets/products/ad2.webp",
+      "assets/gallery/ad2_life.webp"
      ],
      "colors": []
     },
     {
      "id": "ad3",
-     "photo": "assets/products/ad3.jpg",
+     "photo": "assets/products/ad3.webp",
      "brand": "스트라이드웨어",
      "name": "스트라이드웨어 데일리 러닝화",
      "category": "패션",
@@ -5036,14 +4989,14 @@
      "sponsor": "12st",
      "isAd": true,
      "gallery": [
-      "assets/products/ad3.jpg",
-      "assets/gallery/ad3_life.jpg"
+      "assets/products/ad3.webp",
+      "assets/gallery/ad3_life.webp"
      ],
      "colors": []
     },
     {
      "id": "ad4",
-     "photo": "assets/products/ad4.jpg",
+     "photo": "assets/products/ad4.webp",
      "brand": "포켓브루",
      "name": "포켓브루 캡슐커피 30개입",
      "category": "식품",
@@ -5066,8 +5019,8 @@
      "sponsor": "alibana",
      "isAd": true,
      "gallery": [
-      "assets/products/ad4.jpg",
-      "assets/gallery/ad4_life.jpg"
+      "assets/products/ad4.webp",
+      "assets/gallery/ad4_life.webp"
      ],
      "colors": []
     }
@@ -5075,7 +5028,7 @@
    "luxurySpecs": [
     {
      "id": "lux1",
-     "photo": "assets/products/lux1.jpg",
+     "photo": "assets/products/lux1.webp",
      "house": "belluton",
      "brand": "벨루통",
      "name": "벨루통 모노그램 악어가죽 토트백",
@@ -5091,14 +5044,14 @@
      "rating": 4.9,
      "reviews": 128,
      "gallery": [
-      "assets/products/lux1.jpg",
-      "assets/gallery/lux1_life.jpg"
+      "assets/products/lux1.webp",
+      "assets/gallery/lux1_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux7",
-     "photo": "assets/products/lux7.jpg",
+     "photo": "assets/products/lux7.webp",
      "house": "belluton",
      "brand": "벨루통",
      "name": "벨루통 오뜨꾸뛰르 모노그램 트렌치 코트",
@@ -5114,14 +5067,14 @@
      "rating": 4.9,
      "reviews": 84,
      "gallery": [
-      "assets/products/lux7.jpg",
-      "assets/gallery/lux7_life.jpg"
+      "assets/products/lux7.webp",
+      "assets/gallery/lux7_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux8",
-     "photo": "assets/products/lux8.jpg",
+     "photo": "assets/products/lux8.webp",
      "house": "belluton",
      "brand": "벨루통",
      "name": "벨루통 모노그램 하드 트렁크 55",
@@ -5137,14 +5090,14 @@
      "rating": 4.9,
      "reviews": 67,
      "gallery": [
-      "assets/products/lux8.jpg",
-      "assets/gallery/lux8_life.jpg"
+      "assets/products/lux8.webp",
+      "assets/gallery/lux8_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux3",
-     "photo": "assets/products/lux3.jpg",
+     "photo": "assets/products/lux3.webp",
      "house": "belluton",
      "brand": "벨루통",
      "name": "벨루통 모노그램 레더 벨트",
@@ -5160,14 +5113,14 @@
      "rating": 4.8,
      "reviews": 412,
      "gallery": [
-      "assets/products/lux3.jpg",
-      "assets/gallery/lux3_life.jpg"
+      "assets/products/lux3.webp",
+      "assets/gallery/lux3_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux9",
-     "photo": "assets/products/lux9.jpg",
+     "photo": "assets/products/lux9.webp",
      "house": "chanelia",
      "brand": "샤넬리아",
      "name": "샤넬리아 오뜨꾸뛰르 트위드 자켓",
@@ -5183,14 +5136,14 @@
      "rating": 4.9,
      "reviews": 102,
      "gallery": [
-      "assets/products/lux9.jpg",
-      "assets/gallery/lux9_life.jpg"
+      "assets/products/lux9.webp",
+      "assets/gallery/lux9_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux4",
-     "photo": "assets/products/lux4.jpg",
+     "photo": "assets/products/lux4.webp",
      "house": "chanelia",
      "brand": "샤넬리아",
      "name": "샤넬리아 이탈리아 캐시미어 롱코트",
@@ -5206,14 +5159,14 @@
      "rating": 4.8,
      "reviews": 214,
      "gallery": [
-      "assets/products/lux4.jpg",
-      "assets/gallery/lux4_life.jpg"
+      "assets/products/lux4.webp",
+      "assets/gallery/lux4_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux10",
-     "photo": "assets/products/lux10.jpg",
+     "photo": "assets/products/lux10.webp",
      "house": "chanelia",
      "brand": "샤넬리아",
      "name": "샤넬리아 실크 미디 드레스",
@@ -5229,14 +5182,14 @@
      "rating": 4.8,
      "reviews": 76,
      "gallery": [
-      "assets/products/lux10.jpg",
-      "assets/gallery/lux10_life.jpg"
+      "assets/products/lux10.webp",
+      "assets/gallery/lux10_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux15",
-     "photo": "assets/products/lux15.jpg",
+     "photo": "assets/products/lux15.webp",
      "house": "chanelia",
      "brand": "샤넬리아",
      "name": "샤넬리아 니치 오드퍼퓸 100ml",
@@ -5252,14 +5205,14 @@
      "rating": 4.8,
      "reviews": 154,
      "gallery": [
-      "assets/products/lux15.jpg",
-      "assets/gallery/lux15_life.jpg"
+      "assets/products/lux15.webp",
+      "assets/gallery/lux15_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux6",
-     "photo": "assets/products/lux6.jpg",
+     "photo": "assets/products/lux6.webp",
      "house": "chanelia",
      "brand": "샤넬리아",
      "name": "샤넬리아 18K 퀼팅 다이아 브레이슬릿",
@@ -5275,14 +5228,14 @@
      "rating": 4.9,
      "reviews": 161,
      "gallery": [
-      "assets/products/lux6.jpg",
-      "assets/gallery/lux6_life.jpg"
+      "assets/products/lux6.webp",
+      "assets/gallery/lux6_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux11",
-     "photo": "assets/products/lux11.jpg",
+     "photo": "assets/products/lux11.webp",
      "house": "guccio",
      "brand": "구치오",
      "name": "구치오 이탈리안 캐시미어 수트",
@@ -5298,14 +5251,14 @@
      "rating": 4.9,
      "reviews": 91,
      "gallery": [
-      "assets/products/lux11.jpg",
-      "assets/gallery/lux11_life.jpg"
+      "assets/products/lux11.webp",
+      "assets/gallery/lux11_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux12",
-     "photo": "assets/products/lux12.jpg",
+     "photo": "assets/products/lux12.webp",
      "house": "guccio",
      "brand": "구치오",
      "name": "구치오 실크 벨벳 블레이저",
@@ -5321,14 +5274,14 @@
      "rating": 4.8,
      "reviews": 58,
      "gallery": [
-      "assets/products/lux12.jpg",
-      "assets/gallery/lux12_life.jpg"
+      "assets/products/lux12.webp",
+      "assets/gallery/lux12_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux16",
-     "photo": "assets/products/lux16.jpg",
+     "photo": "assets/products/lux16.webp",
      "house": "guccio",
      "brand": "구치오",
      "name": "구치오 이탈리안 실크 드레스",
@@ -5344,14 +5297,14 @@
      "rating": 4.8,
      "reviews": 72,
      "gallery": [
-      "assets/products/lux16.jpg",
-      "assets/gallery/lux16_life.jpg"
+      "assets/products/lux16.webp",
+      "assets/gallery/lux16_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux17",
-     "photo": "assets/products/lux17.jpg",
+     "photo": "assets/products/lux17.webp",
      "house": "guccio",
      "brand": "구치오",
      "name": "구치오 홀스빗 레더 로퍼",
@@ -5367,14 +5320,14 @@
      "rating": 4.8,
      "reviews": 113,
      "gallery": [
-      "assets/products/lux17.jpg",
-      "assets/gallery/lux17_life.jpg"
+      "assets/products/lux17.webp",
+      "assets/gallery/lux17_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux13",
-     "photo": "assets/products/lux13.jpg",
+     "photo": "assets/products/lux13.webp",
      "house": "hermiss",
      "brand": "에르미스",
      "name": "에르미스 오뜨꾸뛰르 케이프 코트",
@@ -5390,14 +5343,14 @@
      "rating": 4.9,
      "reviews": 43,
      "gallery": [
-      "assets/products/lux13.jpg",
-      "assets/gallery/lux13_life.jpg"
+      "assets/products/lux13.webp",
+      "assets/gallery/lux13_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux14",
-     "photo": "assets/products/lux14.jpg",
+     "photo": "assets/products/lux14.webp",
      "house": "hermiss",
      "brand": "에르미스",
      "name": "에르미스 실크 시프트 드레스",
@@ -5413,14 +5366,14 @@
      "rating": 4.8,
      "reviews": 64,
      "gallery": [
-      "assets/products/lux14.jpg",
-      "assets/gallery/lux14_life.jpg"
+      "assets/products/lux14.webp",
+      "assets/gallery/lux14_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux18",
-     "photo": "assets/products/lux18.jpg",
+     "photo": "assets/products/lux18.webp",
      "house": "hermiss",
      "brand": "에르미스",
      "name": "에르미스 H 레더 토트백",
@@ -5436,14 +5389,14 @@
      "rating": 4.9,
      "reviews": 87,
      "gallery": [
-      "assets/products/lux18.jpg",
-      "assets/gallery/lux18_life.jpg"
+      "assets/products/lux18.webp",
+      "assets/gallery/lux18_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux2",
-     "photo": "assets/products/lux2.jpg",
+     "photo": "assets/products/lux2.webp",
      "house": "hermiss",
      "brand": "에르미스",
      "name": "에르미스 투르비용 기계식 워치",
@@ -5459,14 +5412,14 @@
      "rating": 4.9,
      "reviews": 96,
      "gallery": [
-      "assets/products/lux2.jpg",
-      "assets/gallery/lux2_life.jpg"
+      "assets/products/lux2.webp",
+      "assets/gallery/lux2_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux19",
-     "photo": "assets/products/lux19.jpg",
+     "photo": "assets/products/lux19.webp",
      "house": "hermiss",
      "brand": "에르미스",
      "name": "에르미스 오렌지 에르블랑 오드퍼퓸 100ml",
@@ -5482,14 +5435,14 @@
      "rating": 4.8,
      "reviews": 136,
      "gallery": [
-      "assets/products/lux19.jpg",
-      "assets/gallery/lux19_life.jpg"
+      "assets/products/lux19.webp",
+      "assets/gallery/lux19_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux5",
-     "photo": "assets/products/lux5.jpg",
+     "photo": "assets/products/lux5.webp",
      "house": "bangolson",
      "brand": "방앤올슨",
      "name": "방앤올슨 빈티지 진공관 오디오 세트",
@@ -5505,14 +5458,14 @@
      "rating": 4.9,
      "reviews": 73,
      "gallery": [
-      "assets/products/lux5.jpg",
-      "assets/gallery/lux5_life.jpg"
+      "assets/products/lux5.webp",
+      "assets/gallery/lux5_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux_food6",
-     "photo": "assets/products/lux_food6.jpg",
+     "photo": "assets/products/lux_food6.webp",
      "house": "sandomenico",
      "brand": "산도메니코",
      "name": "산도메니코 시칠리아 엑스트라 버진 올리브오일 500ml",
@@ -5528,14 +5481,14 @@
      "rating": 4.9,
      "reviews": 214,
      "gallery": [
-      "assets/products/lux_food6.jpg",
-      "assets/gallery/lux_food6_life.jpg"
+      "assets/products/lux_food6.webp",
+      "assets/gallery/lux_food6_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux_food7",
-     "photo": "assets/products/lux_food7.jpg",
+     "photo": "assets/products/lux_food7.webp",
      "house": "sandomenico",
      "brand": "산도메니코",
      "name": "산도메니코 화이트 트러플 오일 기프트 세트",
@@ -5551,14 +5504,14 @@
      "rating": 4.9,
      "reviews": 168,
      "gallery": [
-      "assets/products/lux_food7.jpg",
-      "assets/gallery/lux_food7_life.jpg"
+      "assets/products/lux_food7.webp",
+      "assets/gallery/lux_food7_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux_food1",
-     "photo": "assets/products/lux_food1.jpg",
+     "photo": "assets/products/lux_food1.webp",
      "house": "miyazakiprime",
      "brand": "미야자키 프라임",
      "name": "A5 미야자키 와규 마블링 로스 세트 1.2kg",
@@ -5574,14 +5527,14 @@
      "rating": 4.9,
      "reviews": 388,
      "gallery": [
-      "assets/products/lux_food1.jpg",
-      "assets/gallery/lux_food1_life.jpg"
+      "assets/products/lux_food1.webp",
+      "assets/gallery/lux_food1_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux_food2",
-     "photo": "assets/products/lux_food2.jpg",
+     "photo": "assets/products/lux_food2.webp",
      "house": "tamraorchard",
      "brand": "탐라과원",
      "name": "제주 서귀포 프리미엄 애플망고 VIP 기프트 6과",
@@ -5597,14 +5550,14 @@
      "rating": 4.8,
      "reviews": 522,
      "gallery": [
-      "assets/products/lux_food2.jpg",
-      "assets/gallery/lux_food2_life.jpg"
+      "assets/products/lux_food2.webp",
+      "assets/gallery/lux_food2_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux_food5",
-     "photo": "assets/products/lux_food5.jpg",
+     "photo": "assets/products/lux_food5.webp",
      "house": "tamraorchard",
      "brand": "탐라과원",
      "name": "탐라과원 제주 한라봉 & 감귤 VIP 바스켓",
@@ -5620,14 +5573,14 @@
      "rating": 4.8,
      "reviews": 301,
      "gallery": [
-      "assets/products/lux_food5.jpg",
-      "assets/gallery/lux_food5_life.jpg"
+      "assets/products/lux_food5.webp",
+      "assets/gallery/lux_food5_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux_food3",
-     "photo": "assets/products/lux_food3.jpg",
+     "photo": "assets/products/lux_food3.webp",
      "house": "laduel",
      "brand": "라뒤엘",
      "name": "라뒤엘 블랙 트러플 가나슈 케이크",
@@ -5643,14 +5596,14 @@
      "rating": 4.9,
      "reviews": 645,
      "gallery": [
-      "assets/products/lux_food3.jpg",
-      "assets/gallery/lux_food3_life.jpg"
+      "assets/products/lux_food3.webp",
+      "assets/gallery/lux_food3_life.webp"
      ],
      "colors": []
     },
     {
      "id": "lux_food4",
-     "photo": "assets/products/lux_food4.jpg",
+     "photo": "assets/products/lux_food4.webp",
      "house": "caspia",
      "brand": "카스피아",
      "name": "카스피아 임페리얼 오세트라 캐비어 & 블리니 기프트",
@@ -5666,8 +5619,8 @@
      "rating": 4.8,
      "reviews": 119,
      "gallery": [
-      "assets/products/lux_food4.jpg",
-      "assets/gallery/lux_food4_life.jpg"
+      "assets/products/lux_food4.webp",
+      "assets/gallery/lux_food4_life.webp"
      ],
      "colors": []
     }
@@ -5696,10 +5649,9 @@
     get LUXURY_PRODUCTS() { return LUXURY_PRODUCTS; },
     get LUXURY_SPECS() { return LUXURY_SPECS; },
     VIP_TIERS,
-    JOBS: JOBS_WITH_PAY, calcPayroll,
     CAREER_LADDER, CAREER_POINTS_PER_LEVEL, CAREER_BASE_SALARY, CAREER_MAX_LEVEL,
     careerSalaryForLevel, careerRaiseForLevel, careerDailyWageForLevel,
-    GEN_ITEMS, GEN_BRANDS_BY_CAT, DEFAULT_PHOTO, isRealPhoto, resolveProductPhoto, detailImgForPhoto,
+    GEN_ITEMS, GEN_BRANDS_BY_CAT, DEFAULT_PHOTO, isRealPhoto, resolveProductPhoto, normalizePhotoPath, detailImgForPhoto,
     photoStem, knownDetailStems, hasDetailAsset, resolveDetailInfo, DETAIL_FALLBACK_BY_CAT,
     galleryFallbackFor,
     generateImaginaryProduct,

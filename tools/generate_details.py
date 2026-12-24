@@ -4,9 +4,9 @@
 
 상품 데이터는 catalog.json에서 읽습니다(기본값: 저장소 루트 catalog.json, --catalog 로 지정 가능).
 
-각 상품의 실제 대표 사진(assets/products/{stem}.jpg)을 히어로·확대 크롭·비교 컷에 그대로 활용해
+각 상품의 실제 대표 사진(assets/products/{stem}.webp)을 히어로·확대 크롭·비교 컷에 그대로 활용해
 제품 일관성을 유지하고, 카테고리마다 다른 4가지 상세페이지 템플릿(패션 에디토리얼 · 뷰티/리빙 ·
-가전/테크 · 식품/고메)을 HTML/CSS로 조판한 뒤 Playwright(Chromium)로 700px 폭 JPEG를 렌더링합니다.
+가전/테크 · 식품/고메)을 HTML/CSS로 조판한 뒤 Playwright(Chromium)로 700px 폭 WebP(v31)를 렌더링합니다.
 
 사용 예:
   python3 tools/generate_details.py --all
@@ -398,8 +398,8 @@ def main():
             png_tmp = os.path.join(TMP, f"{p['id']}.shot.jpg")
             page.screenshot(path=png_tmp, full_page=True, type='jpeg', quality=95)
             im = Image.open(png_tmp).convert('RGB')
-            out_path = os.path.join(args.out, f"{p['id']}.jpg")
-            im.save(out_path, 'JPEG', quality=args.quality, optimize=True, progressive=True)
+            out_path = os.path.join(args.out, f"{p['id']}.webp")
+            im.save(out_path, 'WEBP', quality=args.quality, method=6)
             sz = os.path.getsize(out_path)
             report.append(dict(id=p['id'], family=d['family'], w=im.width, h=im.height, bytes=sz))
             print(f"[{i:3d}/{len(jobs)}] {p['id']:9s} {d['family']:11s} {im.width}x{im.height}  {sz/1024:6.1f}KB", flush=True)

@@ -1,4 +1,5 @@
 /* 상상 쇼핑 — 오프라인 앱 셸 캐시 서비스 워커 */
+/* v31: Phase 1 코드·구조 정비 — 거대 app.js(7,094줄)를 역할별 클래식 스크립트 js/*.js 20개로 분리(프리캐시 목록·index.html 로드 순서 일치) · 구 자유 직업 선택(JOBS)·미사용 코드 정리 · 전 상품/갤러리/상세 이미지 WebP 전환(품질 80) · 캐시 is-cache-v31 */
 /* v30: 지갑 탭 대개편 — 가상 출근(출석체크) · 커리어 21단계 레벨업(출석 30점당 승진·승진 시 새 직업 월급 즉시 지급·월급은 한 달 1회·광고 야근은 출석 점수 +5점만) · 자유 직업 선택 UI 제거 · 주문내역 배송 추적 버튼 '실시간 배송 추적' 가독성(다크 모드 대비) 수정 · SW 자동 즉시 갱신(controllerchange 리로드 가드) */
 /* v29: 배송 '다음 구간' 보상형 광고 시청 전환 — 버튼 '🎬 다음 구간 (광고) →' · 클릭 시 보상형 광고 모달(5초) 오픈(즉시 이동 없음) · 광고 중단/닫기 시 구간 유지 · 시청 완료 시 상상페이 차감 없이 다음 구간 이동(기존 500원 유료 차감·잔액 부족 차단 제거) */
 /* v28: 배송지 단일 통합 주소 검색(외부 우편번호 위젯 iframe/스크립트 제거 · 앱 테마 검색창+결과 리스트 · Nominatim 정제/재시도+로컬 폴백) · 배송 '다음 구간' 유료화(상상페이 500원 차감·잔액 부족 차단) · 차량 이동 속도 0.5배 추가 감속(MOVE_BASE_MS 1,200,000) */
@@ -20,7 +21,7 @@
 /* v12: 전 상품 카테고리별 상세 설명 이미지(assets/details/*.jpg 109종) 추가 — 앱 셸과 상품 사진·상세 이미지 모두 캐시 우선 → 첫 요청 시 런타임 캐시 */
 /* v11: 수동 쿠폰 조합(기본 1 + 중복 1 + 카드 1) · 최대 할인 한도(maxDiscount) · 장바구니 쿠폰 선택기 */
 /* v10: 합법 광고 4종(AdSense·AdMob 체험) — 인피드/검색 스폰서, 하단 Adaptive 배너, 보상형 3곳, 전면 광고 180초 쿨타임 */
-const CACHE_NAME = 'is-cache-v30';
+const CACHE_NAME = 'is-cache-v31';
 const CATALOG_URL = './catalog.json';
 const ASSETS = [
   './',
@@ -31,7 +32,26 @@ const ASSETS = [
   './delivery.js',
   './delivery-data.js',
   './i18n.js',
-  './app.js',
+  './js/state.js',
+  './js/pricing.js',
+  './js/detail-image.js',
+  './js/wallet.js',
+  './js/sales.js',
+  './js/reviews.js',
+  './js/shell.js',
+  './js/mall-ui.js',
+  './js/catalog-ui.js',
+  './js/detail-ui.js',
+  './js/pay.js',
+  './js/cart.js',
+  './js/orders.js',
+  './js/address.js',
+  './js/settings-ui.js',
+  './js/boutique-ui.js',
+  './js/delivery-ui.js',
+  './js/ads.js',
+  './js/actions.js',
+  './js/app.js',
   './manifest.json',
   './icons/icon.svg',
   './assets/fonts/PretendardVariable.woff2',
@@ -92,7 +112,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* 앱 셸 · 상품 사진(assets/products/*.jpg) · 상세 설명 이미지(assets/details/*.jpg) 모두 캐시 우선 → 첫 요청 시 런타임 캐시에 저장 */
+  /* 앱 셸 · 상품 사진(assets/products/*.webp) · 갤러리(assets/gallery/*.webp) · 상세 설명 이미지(assets/details/*.webp) 모두 캐시 우선 → 첫 요청 시 런타임 캐시에 저장 */
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;

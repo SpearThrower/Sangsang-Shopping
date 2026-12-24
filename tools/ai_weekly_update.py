@@ -9,9 +9,9 @@
      - 전자기기(테크·가전, 번개전자 포함): 70% 유지 · 20% 기존 브랜드의 차세대 업그레이드 · 10% 신규 교체
      - 단독판매 비율 유지: 일반 10% · 번개전자 50% · 옷신사 80%
   ③ 이미지 API(gpt-image-1 또는 Gemini 이미지/Imagen)
-     - 신규 상품: 스튜디오 실사 제품 사진 → 720×720 JPEG (assets/products/)
+     - 신규 상품: 스튜디오 실사 제품 사진 → 720×720 WebP (assets/products/)
      - 전자기기 업그레이드: 기존 제품 사진을 입력으로 넘기는 image-to-image(edit) → 같은 경로에 후속 모델 사진
-  ④ tools/generate_details.py(Playwright HTML→JPEG)로 신규·업그레이드 상품 상세 설명 이미지 생성 (assets/details/)
+  ④ tools/generate_details.py(Playwright HTML→WebP)로 신규·업그레이드 상품 상세 설명 이미지 생성 (assets/details/)
   ⑤ catalog.json 갱신 + data.js 내장 폴백 동기화 + sw.js 캐시 버전 범프 + 단종 이미지 정리
   ⑥ python3 tests/test_app.py 자동 검증 → 통과했을 때만 git commit & git push
 
@@ -51,7 +51,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OPEN_MARKETS = ['coupbang', 'nava', '12st', 'alibana']
 NON_ELEC_CATS = ['패션', '식품', '리빙']
 ELEC_CATS = ['테크', '가전']
-PHOTO_RE = re.compile(r'^assets/products/([a-z0-9_]+)\.jpg$', re.I)
+PHOTO_RE = re.compile(r'^assets/products/([a-z0-9_]+)\.webp$', re.I)
 CACHE_RE = re.compile(r"const CACHE_NAME = 'is-cache-v(\d+)';")
 
 
@@ -495,7 +495,7 @@ def normalize_and_apply(catalog: dict, raw: dict, plan: dict, today: _dt.date, p
         palette = item.get('palette') if isinstance(item.get('palette'), list) and item.get('palette') else (old.get('palette') or ['#64748b', '#cbd5e1'])
         tags = item.get('tags') if isinstance(item.get('tags'), list) and item.get('tags') else ['무료배송', '신상']
         spec = {
-            'id': pid, 'photo': f'assets/products/{pid}.jpg', 'brand': brand, 'name': name,
+            'id': pid, 'photo': f'assets/products/{pid}.webp', 'brand': brand, 'name': name,
             'category': cat, 'msrp': r100(msrp), 'street': r100(street), 'shape': shape, 'palette': [str(c) for c in palette[:2]],
             'tagline': str(item.get('tagline') or f'{name} · 주간 신상품'),
             'tags': [str(t) for t in tags], 'badge': str(item.get('badge') or '신상'),
@@ -593,7 +593,7 @@ def normalize_and_apply(catalog: dict, raw: dict, plan: dict, today: _dt.date, p
         h = _hash_int(eid)
         shared = [OPEN_MARKETS[(h + k) % 4] for k in range(2)]
         spec = {
-            'id': eid, 'photo': f'assets/products/{eid}.jpg', 'brand': brand, 'name': name, 'category': '가전',
+            'id': eid, 'photo': f'assets/products/{eid}.webp', 'brand': brand, 'name': name, 'category': '가전',
             'msrp': r100(msrp), 'street': r100(street),
             'tagline': str(item.get('tagline') or f'{name} · 가전 신상품'),
             'specs': [str(s).strip() for s in specs][:4],
@@ -663,8 +663,8 @@ def validate_catalog(catalog: dict) -> list:
     for key, arr in (('baseSpecs', base), ('elecSpecs', elec)):
         for p in arr:
             pid = p.get('id', '?')
-            if not PHOTO_RE.match(p.get('photo') or '') or p['photo'] != f"assets/products/{pid}.jpg":
-                problems.append(f'{pid}: photo 경로가 assets/products/{{id}}.jpg 형식이 아님')
+            if not PHOTO_RE.match(p.get('photo') or '') or p['photo'] != f"assets/products/{pid}.webp":
+                problems.append(f'{pid}: photo 경로가 assets/products/{{id}}.webp 형식이 아님')
             if not p.get('brand') or not p.get('name') or not str(p.get('name', '')).startswith(p.get('brand', '') + ' '):
                 problems.append(f'{pid}: name이 "{p.get("brand")} ..." 형태가 아님')
             if not (isinstance(p.get('msrp'), int) and isinstance(p.get('street'), int) and 0 < p['street'] < p['msrp']):
@@ -927,12 +927,12 @@ def mock_image(prompt: str, ref_bytes: bytes | None, seed: str, base_photo: byte
         except Exception:
             pass
     buf = io.BytesIO()
-    im.save(buf, 'JPEG', quality=90)
+    im.save(buf, 'WEBP', quality=90, method=6)
     return buf.getvalue()
 
 
-def save_720_jpeg(data: bytes, out_path: str, quality: int = 82) -> tuple:
-    """어떤 비율의 이미지든 중앙 크롭 후 720×720 JPEG로 저장한다."""
+def save_720_webp(data: bytes, out_path: str, quality: int = 82) -> tuple:
+    """어떤 비율의 이미지든 중앙 크롭 후 720×720 WebP로 저장한다(v31)."""
     from PIL import Image
     im = Image.open(io.BytesIO(data)).convert('RGB')
     w, h = im.size
@@ -940,12 +940,12 @@ def save_720_jpeg(data: bytes, out_path: str, quality: int = 82) -> tuple:
     left, top = (w - side) // 2, (h - side) // 2
     im = im.crop((left, top, left + side, top + side)).resize((720, 720), Image.LANCZOS)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    im.save(out_path, 'JPEG', quality=quality, optimize=True, progressive=True)
+    im.save(out_path, 'WEBP', quality=quality, method=6)
     return im.size
 
 
 def generate_all_images(provider: str, applied: dict, before: dict, out_products_dir: str, dry_run: bool, seed: str = '') -> list:
-    """신규 상품(신규 브랜드) · 신규 가전 · 전자기기 업그레이드(기존 사진 입력) 이미지를 생성해 720×720 JPEG로 저장."""
+    """신규 상품(신규 브랜드) · 신규 가전 · 전자기기 업그레이드(기존 사진 입력) 이미지를 생성해 720×720 WebP로 저장."""
     from PIL import Image
     api_key = os.environ.get('OPENAI_API_KEY' if provider == 'openai' else 'GEMINI_API_KEY', '')
     openai_img_model = os.environ.get('OPENAI_IMAGE_MODEL', 'gpt-image-1')
@@ -966,7 +966,7 @@ def generate_all_images(provider: str, applied: dict, before: dict, out_products
         """목 이미지용 소스로 쓸 기존 실사 사진(카테고리 대표 상품)."""
         cand = pid or {'패션': 'p5', '식품': 'p9', '리빙': 'p13', '가전': 'elec21', '테크': 'p1'}.get(cat, 'p1')
         for pid2 in (cand, 'p1'):
-            fp = os.path.join(root, 'assets', 'products', f'{pid2}.jpg')
+            fp = os.path.join(root, 'assets', 'products', f'{pid2}.webp')
             if os.path.isfile(fp):
                 with open(fp, 'rb') as fh:
                     return fh.read()
@@ -978,8 +978,8 @@ def generate_all_images(provider: str, applied: dict, before: dict, out_products
         prompt = entry['imagePrompt'] or image_prompt_new(spec)
         src = base_bytes_for(spec['category'], entry.get('replaces', ''))
         raw = real_or_mock(prompt, None, src, spec['id'], brand=spec)
-        out_path = os.path.join(out_products_dir, f"{spec['id']}.jpg")
-        size = save_720_jpeg(raw, out_path)
+        out_path = os.path.join(out_products_dir, f"{spec['id']}.webp")
+        size = save_720_webp(raw, out_path)
         results.append({'id': spec['id'], 'kind': 'new', **({'prompt': prompt} if dry_run else {}), 'size': size, 'path': out_path})
 
     # 신규 가전
@@ -988,15 +988,15 @@ def generate_all_images(provider: str, applied: dict, before: dict, out_products
         prompt = entry['imagePrompt'] or image_prompt_new(spec)
         src = base_bytes_for('가전', 'elec21')
         raw = real_or_mock(prompt, None, src, spec['id'], brand=spec)
-        out_path = os.path.join(out_products_dir, f"{spec['id']}.jpg")
-        size = save_720_jpeg(raw, out_path)
+        out_path = os.path.join(out_products_dir, f"{spec['id']}.webp")
+        size = save_720_webp(raw, out_path)
         results.append({'id': spec['id'], 'kind': 'new-elec', **({'prompt': prompt} if dry_run else {}), 'size': size, 'path': out_path})
 
     # 전자기기 업그레이드 (image-to-image: 기존 제품 사진을 입력으로)
     for up in applied['upgrades']:
         pid = up['id']
         old = old_by_id[pid]
-        old_photo = os.path.join(root, 'assets', 'products', f'{pid}.jpg')
+        old_photo = os.path.join(root, 'assets', 'products', f'{pid}.webp')
         ref_bytes = None
         if os.path.isfile(old_photo):
             with open(old_photo, 'rb') as fh:
@@ -1005,8 +1005,8 @@ def generate_all_images(provider: str, applied: dict, before: dict, out_products
             raise RuleError(f'업그레이드 원본 사진이 없습니다: {old_photo}')
         prompt = up['imagePrompt'] or image_prompt_upgrade(up['patch'], old)
         raw = real_or_mock(prompt, ref_bytes, ref_bytes, pid, brand=old)
-        out_path = os.path.join(out_products_dir, f'{pid}.jpg')
-        size = save_720_jpeg(raw, out_path)
+        out_path = os.path.join(out_products_dir, f'{pid}.webp')
+        size = save_720_webp(raw, out_path)
         results.append({'id': pid, 'kind': 'upgrade', **({'prompt': prompt} if dry_run else {}), 'size': size, 'path': out_path})
     return results
 
@@ -1073,7 +1073,7 @@ def referenced_image_stems(catalog: dict, data_js_text: str) -> set:
             if m:
                 stems.add(m.group(1).lower())
     # data.js 의 GEN_ITEMS 템플릿 · 상세 폴백 · 기타 참조 사진도 모두 보호
-    for m in re.finditer(r'assets/products/([a-z0-9_]+)\.jpg', data_js_text, re.I):
+    for m in re.finditer(r'assets/products/([a-z0-9_]+)\.webp', data_js_text, re.I):
         stems.add(m.group(1).lower())
     return stems
 
@@ -1089,10 +1089,11 @@ def clean_unused_images(root: str, catalog: dict, retired_ids: list) -> list:
         if stem in refs:
             continue
         for sub in ('products', 'details'):
-            fp = os.path.join(root, 'assets', sub, f'{stem}.jpg')
-            if os.path.isfile(fp):
-                os.remove(fp)
-                deleted.append(os.path.relpath(fp, root))
+            for ext in ('webp', 'jpg'):  # v31: WebP 기준 정리 + 구버전 JPG 잔여물도 함께 정리
+                fp = os.path.join(root, 'assets', sub, f'{stem}.{ext}')
+                if os.path.isfile(fp):
+                    os.remove(fp)
+                    deleted.append(os.path.relpath(fp, root))
     return deleted
 
 
@@ -1212,7 +1213,7 @@ def run_pipeline(args) -> int:
         with Image.open(r['path']) as im:
             if im.size != (720, 720):
                 raise RuleError(f"이미지 크기가 720×720이 아닙니다: {r['path']} {im.size}")
-    print(f"[image] {len(img_results)}장 720×720 JPEG 저장 완료 → {products_dir}", flush=True)
+    print(f"[image] {len(img_results)}장 720×720 WebP 저장 완료 → {products_dir}", flush=True)
 
     # 카탈로그 파일 기록 (dry-run은 임시 폴더)
     out_catalog_path = os.path.join(work, 'catalog.json') if dry else catalog_path
@@ -1228,7 +1229,7 @@ def run_pipeline(args) -> int:
     checked = detail_ids[:sample] if (sample and sample > 0) else detail_ids
     missing_details = []
     for pid in checked:
-        fp = os.path.join(details_dir, f'{pid}.jpg')
+        fp = os.path.join(details_dir, f'{pid}.webp')
         if not os.path.isfile(fp):
             missing_details.append(pid)
             continue

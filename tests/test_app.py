@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v30 — Playwright(390×844) 전체 검증 + 스크린샷 110장.
+"""상상 쇼핑 모바일 웹앱(PWA) v31 — Playwright(390×844) 전체 검증 + 스크린샷 110장.
+
+v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v31.
+소스 문자열 검증은 src/modules.json loadOrder 모듈을 합쳐서 검사합니다.
 
 검증 범위
   1) 직업 선택 온보딩(7종) · 세후 월급 · 하단 내비게이션 6탭(쇼핑/🏛️ 백화점/🛒 장바구니/주문내역/월급·지갑/설정 · v26 지갑 탭이 오른쪽에서 두 번째)
@@ -51,7 +54,7 @@ v11 추가 검증 (수동 쿠폰 조합 · 최대 할인 한도 · 장바구니 
  30) 장바구니 ↔ 이벤트 페이지 왕복(돌아가기 바) 발급 현황 100% 동기화 · 수량 변경 시 쿠폰 재계산 · 서비스 워커 is-cache-v12
 
 v12 추가 검증 (전 상품 카테고리별 상세 설명 이미지 · 109종)
- 31) 일반 79 + 광고 4 + 백화점 26 = 109종 전 상품에 detailImg(assets/details/{stem}.jpg) 연결 · 700px 폭 세로형 JPEG 109장 존재·용량 관리
+ 31) 일반 79 + 광고 4 + 백화점 26 = 109종 전 상품에 detailImg(assets/details/{stem}.webp) 연결 · 700px 폭 세로형 JPEG 109장 존재·용량 관리
  32) GEN_ITEMS 실시간 생성 템플릿 50종 photo → detailImg 매칭 · 생성 상품 상세 모달에서 매칭 상세 이미지 로드
  33) 상세 모달 구매·쿠폰 영역(mall-panel) 아래 '상품 상세 설명' 섹션 · 모달 폭에 여백 없이 꽉 차게 표시(naturalWidth=700 · 가로 넘침 0)
  34) 카테고리별 로드 확인: 옷신사 패션(ots1) · 리빙·케어(p44) · 번개전자(elec2) · 테크(p1) · 식품(p9) · 광고(ad1) · 백화점 패션(lux9) · 고메(lux_food1) · 향수(lux15) · 방앤올슨(lux5)
@@ -110,8 +113,8 @@ v21 추가 검증 (네이버+ 스토어 스타일 상세 · 풀폭 스와이프 
      → 🚚 무료배송/도착 예정 → 적립·혜택·배송 2열 표 → '4점 이상 리뷰가 OO%예요' 가로 스크롤 리뷰 요약 카드 → 다른 구성 상품 골라 담기 가로 캐러셀(8개 · 하트/담기 · 탭 시 이동)
  68) 기존 실시간 판매 정보·몰별 가격비교·상세 설명·리뷰 전체·하단 초슬림 결제 바 유지(결제 금액 요약 카드 없음) · 서비스 워커 is-cache-v21 · v21 스크린샷 72~75
 
-v22 추가 검증 (전 상품 159종 AI 실사 라이프스타일 컷 전수 교체 · _detail.jpg 삭제)
- 69) 전 상품 159종 gallery 2번째 슬라이드가 assets/gallery/{id}_life.jpg · _detail.jpg 참조 0건 · assets/gallery/ = _life.jpg 159 + _color_*.jpg 14 = 173장
+v22 추가 검증 (전 상품 159종 AI 실사 라이프스타일 컷 전수 교체 · _detail.webp 삭제)
+ 69) 전 상품 159종 gallery 2번째 슬라이드가 assets/gallery/{id}_life.webp · _detail.webp 참조 0건 · assets/gallery/ = _life.webp 159 + _color_*.webp 14 = 173장
      · 백화점 럭셔리 상세도 풀폭 스와이프 갤러리(2 / N) · 서비스 워커 is-cache-v22 · v22 스크린샷 76~79
 
 v23 추가 검증 (가격 단일 진실 공급원 · 배송 추적 0.05배 속도 · 단계별 정차 대기)
@@ -184,7 +187,7 @@ v30 추가 검증 (가상 출근·커리어 21단계 레벨업 지갑 · 월급 
  92) 출석 30점 자동 승진 + 초과분 이월 · 승진 시 새 직업 월급 즉시 1회 지급('승진 월급 · {새 직업명}') · 월급은 한 달 1회(lastMonthlyPayMonth YYYY-MM) · 다음 달 재수령
  93) 광고 야근(kind=work-overtime) 5초 완주 → 출석 점수 +5점만(돈 0원) · 중도 닫기 지급 없음 · 승진 시 승진 월급만 정상 지급
  94) 주문내역 '실시간 배송 추적' 버튼(제목+국내/해외·OSRM·배속+열기 →) 라이트/다크 대비 4.5:1 이상 · 해외 직배송 배너 포함
- 95) 서비스 워커 is-cache-v30 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
+ 95) 서비스 워커 is-cache-v31 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
 
 참고: 실행 시간이 긴 회귀는 env로 나눠 실행할 수 있습니다.
   IS_TEST_SPLIT_PART=1 IS_TEST_SPLIT_STATE=tests/_split_state.json python3 tests/test_app.py
@@ -553,7 +556,7 @@ def main():
                              ids: elec.map(p => p.id),
                              allCategory: light.every(p => p.category === '가전'),
                              sharedOthersOk: lightShared.every(p => p.offers.length >= 2 && p.offers.some(o => o.pid === 'lightning') && p.offers.filter(o => o.pid !== 'lightning').every(o => allowedOther.includes(o.pid))),
-                             photoOk: elec.every(p => p.photo === `assets/products/${p.id}.jpg`),
+                             photoOk: elec.every(p => p.photo === `assets/products/${p.id}.webp`),
                              baseLeak: base.filter(p => p.offers.some(o => o.pid === 'lightning')).length },
                     deptLeak: all.filter(p => p.offers.some(o => o.pid === 'dept')).length,
                     luxury: { count: lux.length, allDept: lux.every(x => x.offers.length === 1 && x.offers[0].pid === 'dept' && x.exclusivePlatform === 'dept'),
@@ -604,7 +607,7 @@ def main():
                   '산도메니코·방앤올슨 취급 카테고리 라벨 확인')
             check(len(dr['sandomenico']) == 2 and any('시칠리아 엑스트라 버진 올리브오일' in x[0] and x[1] == '이탈리안 올리브오일' for x in dr['sandomenico'])
                   and any('화이트 트러플 오일 기프트' in x[0] and x[1] == '화이트 트러플 오일' for x in dr['sandomenico'])
-                  and all(x[2].startswith('assets/products/') and x[2].endswith('.jpg') for x in dr['sandomenico']),
+                  and all(x[2].startswith('assets/products/') and x[2].endswith('.webp') for x in dr['sandomenico']),
                   f"산도메니코: 이탈리안 올리브오일 + 화이트 트러플 오일 기프트 2종(신규 실사 사진): {dr['sandomenico']}")
             check(['미야자키 프라임','MIYAZAKI PRIME'] in dr['gourmetNames'] and ['탐라과원','TAMRA ORCHARD'] in dr['gourmetNames']
                   and ['라뒤엘','LADUEL'] in dr['gourmetNames'] and ['카스피아','CASPIA'] in dr['gourmetNames'] and ['산도메니코','SAN DOMENICO'] in dr['gourmetNames'],
@@ -796,11 +799,11 @@ def main():
             expected_img_ids = [f'p{i}' for i in range(1, 51)] + [f'p{i}' for i in range(51, 51)]  # placeholder
             ids = sorted(s['id'] for s in img_stats if not s['id'].startswith('ad'))
             check(len(ids) == 129 and all(i.startswith('p') or i.startswith('ots') or i.startswith('elec') for i in ids), '피드 상품 ID 구성(p·ots·elec) 확인')
-            check(all(s['src'] == f'assets/products/{s["id"]}.jpg' for s in img_stats), '모든 카드 이미지가 assets/products/{id}.jpg 실사 경로')
+            check(all(s['src'] == f'assets/products/{s["id"]}.webp' for s in img_stats), '모든 카드 이미지가 assets/products/{id}.webp 실사 경로')
             check(all(s['fit'] == 'cover' for s in img_stats), '카드 썸네일 object-fit: cover')
             all_img_srcs = page.evaluate("Array.from(document.querySelectorAll('img')).map(i => i.getAttribute('src') || '')")
-            bad_imgs = sum(1 for s in all_img_srcs if not (s.startswith('assets/products/') and s.endswith('.jpg')))
-            check(bad_imgs == 0 and len(all_img_srcs) == 133, f'모든 <img> {len(all_img_srcs)}개가 로컬 실사 .jpg (비정상 {bad_imgs})')
+            bad_imgs = sum(1 for s in all_img_srcs if not (s.startswith('assets/products/') and s.endswith('.webp')))
+            check(bad_imgs == 0 and len(all_img_srcs) == 133, f'모든 <img> {len(all_img_srcs)}개가 로컬 실사 .webp (비정상 {bad_imgs})')
 
             # 스크린샷: 피드(AD 포함) + 카탈로그
             wait_toasts_clear(page)
@@ -1067,7 +1070,7 @@ def main():
             page.wait_for_timeout(300)
             page.wait_for_function("() => { const i = document.querySelector('[data-testid=\"product-card\"][data-id^=\"gen-\"] .card-media img'); return i && i.complete && i.naturalWidth > 0; }", timeout=8000)
             gen_img = page.evaluate("() => { const i = document.querySelector('[data-testid=\"product-card\"][data-id^=\"gen-\"] .card-media img'); return {src: i.getAttribute('src'), nw: i.naturalWidth}; }")
-            check(gen_img['src'].startswith('assets/products/') and gen_img['src'].endswith('.jpg') and gen_img['nw'] > 0, f'생성 상품 실사 .jpg 이미지 로드: {gen_img}')
+            check(gen_img['src'].startswith('assets/products/') and gen_img['src'].endswith('.webp') and gen_img['nw'] > 0, f'생성 상품 실사 .webp 이미지 로드: {gen_img}')
             saved_gen = read_saved(page)
             check(len(saved_gen['generated']) == 1 and saved_gen['generated'][0]['name'] == generated_title, '생성 상품 localStorage 저장')
             check(1 <= len(saved_gen['generated'][0]['offers']) <= 4, f'생성 상품도 1~4개 몰 오퍼 생성 ({len(saved_gen["generated"][0]["offers"])}개)')
@@ -1774,7 +1777,10 @@ def main():
             check(page.inner_text('[data-testid="disclaimer"]') == '본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.',
                   'v17: 가상 시뮬레이션 고지 문구는 월급·지갑 탭 하단에 1회 표시')
             meta_txt = page.inner_text('[data-testid="catalog-meta"]')
-            check('2026년 12월 4주차 카탈로그' in meta_txt and '129종 실사 카탈로그' in meta_txt and '2026-12-23 업데이트' in meta_txt, f'v17: 카탈로그 메타는 월급·지갑 탭 정보란에 표시: {meta_txt!r}')
+            # v31: 하드코딩 날짜 대신 페이지의 카탈로그 메타(updatedAt/weekLabel/note)와 동적 대조
+            catalog_meta = page.evaluate("() => ({ weekLabel: IS.CATALOG_META.weekLabel, updatedAt: IS.CATALOG_META.updatedAt, note: IS.CATALOG_META.note })")
+            check(f"{catalog_meta['weekLabel']} 카탈로그" in meta_txt and catalog_meta['note'] in meta_txt and f"{catalog_meta['updatedAt']} 업데이트" in meta_txt,
+                  f'v17: 카탈로그 메타는 월급·지갑 탭 정보란에 표시: {meta_txt!r}')
             meta_overflow = page.evaluate("() => { const w = document.querySelector('[data-testid=\"catalog-meta\"] .catalog-week'); const n = document.querySelector('[data-testid=\"catalog-meta\"] .catalog-note'); return Math.max(w.scrollWidth - w.clientWidth, n.scrollWidth - n.clientWidth); }")
             check(meta_overflow <= 1, f'카탈로그 문구 잘림 없음 (overflow={meta_overflow}px)')
             check(page.locator('[data-testid="receive-salary-btn"]').inner_text().startswith('💸 이번 달 월급 받기'), 'v30: 월급은 한 달에 한 번 — 이번 달 월급 받기 버튼')
@@ -2563,7 +2569,7 @@ def main():
             page.wait_for_timeout(360)
 
             # ------------------------------------------------------------
-            print('\n[14b] v12: 전 상품 카테고리별 상세 설명 이미지(assets/details/*.jpg) · 상세 모달 첨부 · 생성 상품 연결')
+            print('\n[14b] v12: 전 상품 카테고리별 상세 설명 이미지(assets/details/*.webp) · 상세 모달 첨부 · 생성 상품 연결')
             desc_info = page.evaluate("""() => {
                 const all = [...IS.BASE_PRODUCTS, ...IS.ELEC_PRODUCTS, ...IS.AD_UNITS, ...IS.LUXURY_PRODUCTS];
                 const genPhotos = IS.GEN_ITEMS ? Object.values(IS.GEN_ITEMS).flat().map(t => t.photo) : [];
@@ -2574,8 +2580,8 @@ def main():
                 };
             }""")
             check(desc_info['total'] == 159, f"전 상품 159종(일반 129 + 광고 4 + 백화점 26) 데이터 확인: {desc_info['total']}")
-            bad_detail = [x for x in desc_info['items'] if x['detailImg'] != f"assets/details/{os.path.splitext(os.path.basename(x['photo']))[0]}.jpg"]
-            check(len(bad_detail) == 0, f"모든 상품 detailImg가 assets/details/{{stem}}.jpg 규칙과 일치 (불일치 {len(bad_detail)})")
+            bad_detail = [x for x in desc_info['items'] if x['detailImg'] != f"assets/details/{os.path.splitext(os.path.basename(x['photo']))[0]}.webp"]
+            check(len(bad_detail) == 0, f"모든 상품 detailImg가 assets/details/{{stem}}.webp 규칙과 일치 (불일치 {len(bad_detail)})")
             missing_detail = [x['id'] for x in desc_info['items'] if not os.path.isfile(os.path.join(ROOT, x['detailImg']))]
             check(len(missing_detail) == 0, f"assets/details/ 이미지 파일 159장 존재 (누락 {missing_detail[:5]})")
             from PIL import Image as _PILImage
@@ -2619,7 +2625,7 @@ def main():
                 }""")
 
             def check_desc(product_id, shot_name=None, luxury=False, exp_src=None):
-                exp = exp_src or f'assets/details/{product_id}.jpg'
+                exp = exp_src or f'assets/details/{product_id}.webp'
                 # v13: 가격비교 뷰에서 열린 상품은 몰 행을 눌러 판매 페이지로 들어간 뒤 상세 설명 이미지를 확인
                 if not luxury and page.locator('#detail-layer.active [data-testid="detail-sheet"][data-view="compare"]').count() > 0:
                     page.locator('#detail-layer.active [data-testid="offer-row"]').first.click()
@@ -2687,11 +2693,11 @@ def main():
             saved_gen = read_saved(page).get('generated') or []
             check(len(saved_gen) >= 1, f"저장된 실시간 생성 상품 {len(saved_gen)}종 확인")
             gen_item = saved_gen[0]
-            gen_stem = os.path.splitext(os.path.basename(gen_item.get('photo') or gen_item.get('imgWide') or 'p1.jpg'))[0]
+            gen_stem = os.path.splitext(os.path.basename(gen_item.get('photo') or gen_item.get('imgWide') or 'p1.webp'))[0]
             page.locator('[data-testid="nav-shop"]').click(); page.wait_for_timeout(320)
             open_platform(page, 'all')
             open_product_detail(page, gen_item['id'])
-            check_desc(gen_item['id'], exp_src=f'assets/details/{gen_stem}.jpg')
+            check_desc(gen_item['id'], exp_src=f'assets/details/{gen_stem}.webp')
             close_detail(page)
 
             # ------------------------------------------------------------
@@ -2737,7 +2743,7 @@ def main():
                   '판매 페이지에 쿠빵 리뷰·별점·작성 폼 표시')
             page.wait_for_function("() => { const i = document.querySelector('#detail-layer.active [data-testid=\"detail-desc-img\"]'); return i && i.complete && i.naturalWidth > 0; }", timeout=8000)
             desc_state = page.evaluate("""() => { const i = document.querySelector('#detail-layer.active [data-testid="detail-desc-img"]'); const sec = i.closest('[data-testid="detail-desc"]'); return {nw: i.naturalWidth, nh: i.naturalHeight, src: i.getAttribute('src'), pid: sec.dataset.productId}; }""")
-            check(desc_state['nw'] == 700 and desc_state['nh'] >= 1500 and desc_state['src'] == 'assets/details/p1.jpg' and desc_state['pid'] == 'p1',
+            check(desc_state['nw'] == 700 and desc_state['nh'] >= 1500 and desc_state['src'] == 'assets/details/p1.webp' and desc_state['pid'] == 'p1',
                   f"판매 페이지 상품 설명 이미지 정상 로드: {desc_state}")
             # (4) 몰 전용 추가 쿠폰(5% · 최대 5,000원) 다운로드 → 즉시 적용 할인
             mec_info = page.evaluate("""() => { const m = document.querySelector('[data-testid="mall-coupon-item"]'); const b = m.querySelector('[data-testid="mall-coupon-claim-btn"]'); return {type: m.dataset.couponType, value: m.dataset.couponValue, amount: m.dataset.amount, claimed: m.dataset.claimed, applied: m.dataset.applied, btn: b.innerText.trim(), id: m.dataset.couponId}; }""")
@@ -2824,7 +2830,7 @@ def main():
                 return { items, genTpl, totalCatalog: all.length, genSample: { id: gen.id, detailImg: gen.detailImg || '', photo: gen.photo } };
             }""")
             check(detail_all['totalCatalog'] == 159, f"카탈로그 전 상품 159종(일반 129 + 광고 4 + 백화점 26) 확인: {detail_all['totalCatalog']}")
-            bad_src = [x for x in detail_all['items'] if not re.match(r'^assets/details/[a-z0-9_]+\.jpg$', x['src']) or x['dynamic']]
+            bad_src = [x for x in detail_all['items'] if not re.match(r'^assets/details/[a-z0-9_]+\.webp$', x['src']) or x['dynamic']]
             check(len(detail_all['items']) >= 161 and len(bad_src) == 0, f"일반·광고·백화점·실시간 생성·저장 생성 전부 detailImg 확정(동적 폴백 0): {len(detail_all['items'])}종")
             uniq_srcs = sorted(set(x['src'] for x in detail_all['items']))
             missing_files = [s for s in uniq_srcs if not os.path.isfile(os.path.join(ROOT, s))]
@@ -2855,7 +2861,7 @@ def main():
                 const bidAgain = IS.brandIdentityOf ? IS.brandIdentityOf(probe) : null;
                 return { info, dynamic: !!info.dynamic, prefix: url.slice(0, 23), len: url.length, bid, bid1, deterministic: JSON.stringify(bid) === JSON.stringify(bidAgain) };
             }""")
-            check(dyn['dynamic'] is True and dyn['info']['src'] == 'assets/details/p44.jpg' and dyn['prefix'].startswith('data:image/jpeg') and dyn['len'] > 15000,
+            check(dyn['dynamic'] is True and dyn['info']['src'] == 'assets/details/p44.webp' and dyn['prefix'].startswith('data:image/jpeg') and dyn['len'] > 15000,
                   f"매칭 불가한 임의 동적 상품: 카테고리 폴백(p44) + 캔버스 상세 이미지 즉시 생성({dyn['prefix']}…, {dyn['len']}자)")
             bid = dyn.get('bid') or {}
             bid1 = dyn.get('bid1') or {}
@@ -2889,7 +2895,7 @@ def main():
             # 레거시 localStorage customProducts 키도 generated로 마이그레이션 + detailImg 확정
             page.evaluate("""() => {
                 const s = JSON.parse(localStorage.getItem('imaginary-shopping-v1'));
-                s.customProducts = [{ id: 'custom-legacy-1', brand: '레거시브랜드', name: '레거시브랜드 데일리 파우치', category: '패션', msrp: 49000, street: 32900, tagline: '가벼운 데일리 · 방수', tags: ['무료배송'], rating: 4.5, reviews: 30, anchor: 0, photo: 'assets/products/p8.jpg' }];
+                s.customProducts = [{ id: 'custom-legacy-1', brand: '레거시브랜드', name: '레거시브랜드 데일리 파우치', category: '패션', msrp: 49000, street: 32900, tagline: '가벼운 데일리 · 방수', tags: ['무료배송'], rating: 4.5, reviews: 30, anchor: 0, photo: 'assets/products/p8.webp' }];
                 localStorage.setItem('imaginary-shopping-v1', JSON.stringify(s));
             }""")
             page.reload(wait_until='load')
@@ -2901,7 +2907,7 @@ def main():
                 const info = g ? IS.resolveDetailInfo(g) : null;
                 return { found: !!g, photo: g && g.photo, detailImg: g && g.detailImg, src: info && info.src, dynamic: info && info.dynamic, legacyKeyRemoved: !('customProducts' in s) };
             }""")
-            check(custom_check['found'] and custom_check['src'] == 'assets/details/p8.jpg' and custom_check['legacyKeyRemoved'], f"레거시 customProducts → generated 마이그레이션·detailImg 확정: {custom_check}")
+            check(custom_check['found'] and custom_check['src'] == 'assets/details/p8.webp' and custom_check['legacyKeyRemoved'], f"레거시 customProducts → generated 마이그레이션·detailImg 확정: {custom_check}")
 
             # ------------------------------------------------------------
             print('\n[14d] v14: 기존 5개 카테고리 균등 +50종 신상품 · 신규 브랜드 · AI 실사 50장 · 상세 이미지 50장')
@@ -2931,8 +2937,8 @@ def main():
                     newBrandOldCollision: newBrands.filter(b => oldBrands.has(b)),
                     newBrandReuse: newBrands.filter(b => brandCountsAll[b] !== 1),
                     newBrandMultiCat: newBrands.filter(b => brandCats[b] && brandCats[b].size > 1),
-                    photoBad: newProducts.filter(p => p.photo !== `assets/products/${p.id}.jpg`).map(p => p.id),
-                    detailBad: newProducts.filter(p => p.detailImg !== `assets/details/${p.id}.jpg`).map(p => p.id),
+                    photoBad: newProducts.filter(p => p.photo !== `assets/products/${p.id}.webp`).map(p => p.id),
+                    detailBad: newProducts.filter(p => p.detailImg !== `assets/details/${p.id}.webp`).map(p => p.id),
                     newGeneralExcl: newProducts.filter(p => p.offers.length === 1 && p.exclusivePlatform !== 'lightning').map(p => [p.id, p.exclusivePlatform]),
                     newGeneralCount: newProducts.filter(p => p.category !== '가전').length,
                     newElecExcl: newProducts.filter(p => p.category === '가전' && p.exclusivePlatform === 'lightning').map(p => p.id),
@@ -2953,12 +2959,12 @@ def main():
             check(len(v14['newElecExcl']) == 5 and len(v14['newElecShared']) == 5 and v14['newElecSharedOk'],
                   f"번개전자 신상품 10종 중 5종 단독·5종 공유(공유 상품은 번개전자 포함 2~4몰) → 기존 포함 30종 중 15종(50%) 단독: excl={v14['newElecExcl']}")
             check(len(v14['photoBad']) == 0 and len(v14['detailBad']) == 0,
-                  f"신상품 50종 대표 사진(assets/products/{{id}}.jpg) · detailImg(assets/details/{{id}}.jpg) 100% 규칙 일치 (사진 불일치 {len(v14['photoBad'])} · 상세 불일치 {len(v14['detailBad'])})")
+                  f"신상품 50종 대표 사진(assets/products/{{id}}.webp) · detailImg(assets/details/{{id}}.webp) 100% 규칙 일치 (사진 불일치 {len(v14['photoBad'])} · 상세 불일치 {len(v14['detailBad'])})")
             from PIL import Image as _PILI
-            new_photo_bad = [pid for pid in v14['ids'] if not os.path.isfile(os.path.join(ROOT, 'assets', 'products', f'{pid}.jpg'))]
+            new_photo_bad = [pid for pid in v14['ids'] if not os.path.isfile(os.path.join(ROOT, 'assets', 'products', f'{pid}.webp'))]
             new_detail_bad = []
             for pid in v14['ids']:
-                fp = os.path.join(ROOT, 'assets', 'details', f'{pid}.jpg')
+                fp = os.path.join(ROOT, 'assets', 'details', f'{pid}.webp')
                 if not os.path.isfile(fp):
                     new_detail_bad.append((pid, 'missing'))
                     continue
@@ -2975,13 +2981,13 @@ def main():
                     const ip = new Image();
                     ip.onload = () => { if (!(ip.naturalWidth === 720 && ip.naturalHeight === 720)) badP.push([id, ip.naturalWidth, ip.naturalHeight]); res(); };
                     ip.onerror = () => { badP.push([id, 'error']); res(); };
-                    ip.src = `assets/products/${id}.jpg`;
+                    ip.src = `assets/products/${id}.webp`;
                 })));
                 await Promise.all(ids.map((id) => new Promise((res) => {
                     const id2 = new Image();
                     id2.onload = () => { if (!(id2.naturalWidth === 700 && id2.naturalHeight >= 1500)) badD.push([id, id2.naturalWidth, id2.naturalHeight]); res(); };
                     id2.onerror = () => { badD.push([id, 'error']); res(); };
-                    id2.src = `assets/details/${id}.jpg`;
+                    id2.src = `assets/details/${id}.webp`;
                 })));
                 return { photoOk: ids.length - badP.length, detailOk: ids.length - badD.length, badP, badD };
             }""")
@@ -3073,9 +3079,9 @@ def main():
                         const c = await caches.open(k);
                         const reqs = await c.keys();
                         out.total = Math.max(out.total, reqs.length);
-                        out.photoCount = Math.max(out.photoCount, reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length);
-                        out.detailCount = Math.max(out.detailCount, reqs.filter(r => r.url.includes('/assets/details/') && r.url.endsWith('.jpg')).length);
-                        out.galleryCount = Math.max(out.galleryCount, reqs.filter(r => r.url.includes('/assets/gallery/') && r.url.endsWith('.jpg')).length);
+                        out.photoCount = Math.max(out.photoCount, reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.webp')).length);
+                        out.detailCount = Math.max(out.detailCount, reqs.filter(r => r.url.includes('/assets/details/') && r.url.endsWith('.webp')).length);
+                        out.galleryCount = Math.max(out.galleryCount, reqs.filter(r => r.url.includes('/assets/gallery/') && r.url.endsWith('.webp')).length);
                         out.hasElec = Math.max(out.hasElec, reqs.filter(r => r.url.includes('/assets/products/elec')).length);
                         out.hasLux = Math.max(out.hasLux, reqs.filter(r => r.url.includes('/assets/products/lux')).length);
                         out.hasOts = Math.max(out.hasOts, reqs.filter(r => r.url.includes('/assets/products/ots')).length);
@@ -3979,9 +3985,9 @@ def main():
                   f"v21: 풀폭 1:1 대형 갤러리(좌우 여백 0 · 390×390): gallery={v21_top['gRect']} slide={v21_top['sRect']}")
             check('mandatory' in v21_top['scrollSnap'] and v21_top['overflowX'] == 'auto',
                   f"v21: 가로 스와이프 스크롤 스냅(scroll-snap-type x mandatory · overflow-x auto): {v21_top['scrollSnap']} / {v21_top['overflowX']}")
-            check(v21_top['kinds'] == ['original', 'scene', 'color', 'color'] and v21_top['imgs'][0]['src'] == 'assets/products/p1.jpg'
-                  and v21_top['imgs'][1]['src'] == 'assets/gallery/p1_life.jpg' and v21_top['imgs'][2]['src'] == 'assets/gallery/p1_color_black.jpg'
-                  and v21_top['imgs'][3]['src'] == 'assets/gallery/p1_color_silver.jpg' and v21_top['imgs'][0]['nw'] == 720,
+            check(v21_top['kinds'] == ['original', 'scene', 'color', 'color'] and v21_top['imgs'][0]['src'] == 'assets/products/p1.webp'
+                  and v21_top['imgs'][1]['src'] == 'assets/gallery/p1_life.webp' and v21_top['imgs'][2]['src'] == 'assets/gallery/p1_color_black.webp'
+                  and v21_top['imgs'][3]['src'] == 'assets/gallery/p1_color_silver.webp' and v21_top['imgs'][0]['nw'] == 720,
                   f"v21: 갤러리 순서 [대표 원본 → 라이프스타일 → 색상 블랙 → 색상 실버]: {[x['src'] for x in v21_top['imgs']]}")
             check([x['text'] for x in v21_top['swatches']] == ['네이비', '블랙', '실버'] and v21_top['swatches'][0]['sel'] and v21_top['selected'] == '네이비'
                   and v21_top['swatches'][0]['pressed'] == 'true',
@@ -4152,7 +4158,7 @@ def main():
             close_detail(page)
             page.wait_for_timeout(260)
 
-            # v22: 모든 상품 2번째 슬라이드는 AI 실사 라이프스타일 컷(대표 원본 + _life.jpg 2장, 1 / 2)
+            # v22: 모든 상품 2번째 슬라이드는 AI 실사 라이프스타일 컷(대표 원본 + _life.webp 2장, 1 / 2)
             open_product_detail(page, 'p2')
             page.wait_for_function("() => { const s = document.querySelectorAll('#detail-layer.active [data-testid=\\\"gallery-slide\\\"]'); return s.length === 2 && Array.from(s).every(f => { const i = f.querySelector('img'); return i && i.complete && i.naturalWidth > 0; }); }", timeout=8000)
             v21_p2 = page.evaluate("""() => {
@@ -4164,9 +4170,9 @@ def main():
                         nw: slides.map(s => s.querySelector('img').naturalWidth),
                         swatches: root.querySelectorAll('[data-testid="color-swatches"]').length};
             }""")
-            check(v21_p2['counter'] == '1 / 2' and v21_p2['srcs'] == ['assets/products/p2.jpg', 'assets/gallery/p2_life.jpg']
+            check(v21_p2['counter'] == '1 / 2' and v21_p2['srcs'] == ['assets/products/p2.webp', 'assets/gallery/p2_life.webp']
                   and v21_p2['kinds'] == ['original', 'scene'] and v21_p2['nw'] == [720, 720] and v21_p2['swatches'] == 0,
-                  f"v22: 일반 상품(p2) — 대표 원본 + AI 실사 라이프스타일 컷(_life.jpg) 2장(1 / 2) · 색상 스와치 없음: {v21_p2}")
+                  f"v22: 일반 상품(p2) — 대표 원본 + AI 실사 라이프스타일 컷(_life.webp) 2장(1 / 2) · 색상 스와치 없음: {v21_p2}")
             close_detail(page)
             page.wait_for_timeout(240)
 
@@ -4199,9 +4205,9 @@ def main():
                     if (!Array.isArray(p.gallery) || p.gallery.length < 2) bad.push([p.id, 'len']);
                     else {
                         for (const u of p.gallery) urls.add(u);
-                        if (p.gallery.some(u => u.includes('_life.jpg'))) lifeN++;
-                        if (p.gallery.some(u => u.includes('_detail.jpg'))) detailN++;
-                        if (p.gallery[1] !== `assets/gallery/${p.id}_life.jpg`) lifeSecondBad++;
+                        if (p.gallery.some(u => u.includes('_life.webp'))) lifeN++;
+                        if (p.gallery.some(u => u.includes('_detail.webp'))) detailN++;
+                        if (p.gallery[1] !== `assets/gallery/${p.id}_life.webp`) lifeSecondBad++;
                     }
                     const cols = Array.isArray(p.colors) ? p.colors : [];
                     if (cols.length) { colorProd++; colorN += cols.filter(c => c.img !== p.photo).length; }
@@ -4216,12 +4222,12 @@ def main():
             check(gal_all['total'] == 159 and len(gal_all['bad']) == 0 and len(gal_all['missing']) == 0 and gal_all['urls'] == 332,
                   f"v22: 전 상품 159종 gallery(≥2)·colors 연결 · 갤러리 이미지 {gal_all['urls']}개 전부 720×720 로드 (문제 {gal_all['bad'][:3]} · 누락 {gal_all['missing'][:3]})")
             check(gal_all['lifeN'] == 159 and gal_all['lifeSecondBad'] == 0 and gal_all['detailN'] == 0 and gal_all['colorProd'] == 7 and gal_all['colorN'] == 14,
-                  f"v22: 전 상품 159종 AI 실사 라이프스타일 컷(_life.jpg) 2번째 슬라이드 · _detail.jpg 0건 · 색상 7종×2색=14장 = life {gal_all['lifeN']} / secondBad {gal_all['lifeSecondBad']} / detail {gal_all['detailN']} / color {gal_all['colorProd']}·{gal_all['colorN']}")
+                  f"v22: 전 상품 159종 AI 실사 라이프스타일 컷(_life.webp) 2번째 슬라이드 · _detail.webp 0건 · 색상 7종×2색=14장 = life {gal_all['lifeN']} / secondBad {gal_all['lifeSecondBad']} / detail {gal_all['detailN']} / color {gal_all['colorProd']}·{gal_all['colorN']}")
             check(gal_all['genGallery'] >= 2 and gal_all['genColors'] == 0,
                   f"v22: 실시간 생성 상품도 gallery(≥2장) 상속: {gal_all['genGallery']}장")
 
             # ------------------------------------------------------------
-            print('\n[16c] v22: 전 상품 159종 AI 실사 라이프스타일 컷(_life.jpg) 전수 교체 — 2번째 슬라이드 2 / N · 스크린샷 76~79')
+            print('\n[16c] v22: 전 상품 159종 AI 실사 라이프스타일 컷(_life.webp) 전수 교체 — 2번째 슬라이드 2 / N · 스크린샷 76~79')
             def v22_life_slide2(pid, shot_name, luxury=False):
                 if luxury:
                     open_luxury_detail(page, pid)
@@ -4251,7 +4257,7 @@ def main():
                 page.screenshot(path=shot)
                 shots_to_verify.append(shot)
                 check(info['counter'] == '2 / 2' and info['index'] == '1' and info['count'] == '2' and round(info['scrollLeft']) == 390
-                      and info['src'] == f'assets/gallery/{pid}_life.jpg' and info['kind'] == 'scene'
+                      and info['src'] == f'assets/gallery/{pid}_life.webp' and info['kind'] == 'scene'
                       and info['nw'] == 720 and info['nh'] == 720 and '라이프스타일 컷' in info['alt']
                       and (not luxury or bool(info['luxuryTag'])),
                       f"v22: {pid} 2번째 슬라이드 AI 실사 라이프스타일 컷({shot_name}) · 2 / 2 · 390px 스크롤 · 720×720: {info}")
@@ -4785,9 +4791,9 @@ def main():
 
             info = v24_page.inner_text('[data-testid="settings-app-info"]')
             notice = v24_page.inner_text('[data-testid="settings-about-notice"]')
-            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v30' in info and 'is-cache-v30' in info
+            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v31' in info and 'is-cache-v31' in info
                   and '100% 가상' in info and '가상 플랫폼' in info and 'localStorage' in info,
-                  f'v24/v30: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v30·캐시 is-cache-v30·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
+                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v31·캐시 is-cache-v31·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
             check('실제 금전 결제' in notice and '가상' in notice and '배송' in notice and '상상페이' in notice, 'v24: 앱 정보 — 실제 금전 결제·배송 없음 가상 시뮬레이션 안내(가상 플랫폼·결제·배송)')
             v24_page.click('[data-testid="settings-toggle-terms"]'); v24_page.wait_for_timeout(260)
             terms = v24_page.inner_text('[data-testid="settings-terms-body"]')
@@ -5036,7 +5042,7 @@ def main():
                   f'v25/v29: 배송지 등록 모달 제목·프라이버시 고지(localStorage만 저장·주소 찾기 Daum 우편번호·좌표 확인 Nominatim): {v25_title!r}')
             v25_meta = v25_page.evaluate("""async () => {
                 const dv = await (await fetch('delivery.js')).text();
-                const ap = await (await fetch('app.js')).text();
+                const ap = (await Promise.all((await (await fetch('src/modules.json')).json()).loadOrder.map((f) => fetch(f).then((r) => r.text())))).join(String.fromCharCode(10));
                 const D = window.DELIVERY;
                 return {hasDests: Object.prototype.hasOwnProperty.call(D, 'DESTINATIONS'), hubCount: D.REGIONAL_HUBS.length,
                         mainHubs: D.MAIN_HUBS.map(h => h.name), oldHome: dv.includes('서울 양천구 우리 집') || ap.includes('우리 집'),
@@ -5540,8 +5546,8 @@ def main():
             v27_page.on('console', lambda m: v27_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
             v27_page.goto(base_url, wait_until='load')
             wait_app_ready(v27_page)
-            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v30' && IS_I18N.CACHE_VERSION === 'is-cache-v30'"),
-                  f"v30: i18n.js APP_VERSION·CACHE_VERSION 동기화: {v27_page.evaluate('() => [IS_I18N.APP_VERSION, IS_I18N.CACHE_VERSION]')}")
+            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v31' && IS_I18N.CACHE_VERSION === 'is-cache-v31'"),
+                  f"v31: i18n.js APP_VERSION·CACHE_VERSION 동기화: {v27_page.evaluate('() => [IS_I18N.APP_VERSION, IS_I18N.CACHE_VERSION]')}")
 
             # 4개국어(ko/en/ja/es) 번개전자 문구 — 키 존재·번역·보간 확인
             v27_i18n = v27_page.evaluate("""() => {
@@ -5802,11 +5808,11 @@ def main():
                   f"v27: elec6 도트 2번 클릭 → 갤러리 2번째(라이프스타일 컷) 전환 · 색상명 유지: {s1}")
             elec6_card.locator('[data-testid="lc-dot"]').nth(2).click(); v27_page.wait_for_timeout(200)
             s2 = elec6_card.evaluate("""c => ({src: c.querySelector('.lc-img').getAttribute('src'), slide: c.dataset.slide, color: c.querySelector('.lc-color-name').innerText, pressed: c.querySelector('[data-testid="lc-swatch"][data-slug="white"]').getAttribute('aria-pressed'), sel: c.querySelector('[data-testid="lc-swatch"].selected').getAttribute('data-slug')})""")
-            check(s2['src'] == 'assets/gallery/elec6_color_white.jpg' and s2['slide'] == '2' and s2['color'] == '화이트' and s2['pressed'] == 'true' and s2['sel'] == 'white',
+            check(s2['src'] == 'assets/gallery/elec6_color_white.webp' and s2['slide'] == '2' and s2['color'] == '화이트' and s2['pressed'] == 'true' and s2['sel'] == 'white',
                   f"v27: elec6 도트 3번(화이트 색상 컷) → 색상명 '화이트'·스와치 white 선택 동기화: {s2}")
             elec6_card.locator('[data-testid="lc-swatch"][data-slug="silver"]').click(); v27_page.wait_for_timeout(200)
             s3 = elec6_card.evaluate("""c => ({src: c.querySelector('.lc-img').getAttribute('src'), slide: c.dataset.slide, color: c.querySelector('.lc-color-name').innerText, sel: c.querySelector('[data-testid="lc-swatch"].selected').getAttribute('data-slug'), stored: (JSON.parse(localStorage.getItem('imaginary-shopping-v1') || '{}').colorPick || {}).elec6})""")
-            check(s3['src'] == 'assets/gallery/elec6_color_silver.jpg' and s3['slide'] == '3' and s3['color'] == '실버' and s3['sel'] == 'silver' and s3['stored'] == 'silver',
+            check(s3['src'] == 'assets/gallery/elec6_color_silver.webp' and s3['slide'] == '3' and s3['color'] == '실버' and s3['sel'] == 'silver' and s3['stored'] == 'silver',
                   f"v27: elec6 색상 스와치 [실버] 클릭 → 실버 사진 전환·색상명 '실버'·선택 저장(colorPick): {s3}")
             sbox = elec6_card.locator('.lc-gallery').bounding_box()
             v27_page.mouse.move(sbox['x'] + sbox['width'] * 0.72, sbox['y'] + sbox['height'] * 0.5)
@@ -6013,7 +6019,7 @@ def main():
 
         # 1) 소스: Daum 스크립트 지연 로드 · 다크 theme 옵션 · 중복 토큰 제거 · 기존 검색 UI 제거 · sw is-cache-v29
         v29_src = v29_page.evaluate("""async () => {
-            const ap = await (await fetch('app.js')).text();
+            const ap = (await Promise.all((await (await fetch('src/modules.json')).json()).loadOrder.map((f) => fetch(f).then((r) => r.text())))).join(String.fromCharCode(10));
             const ih = await (await fetch('i18n.js')).text();
             const sw = await (await fetch('sw.js')).text();
             return {hasDaumUrl: /t1\\.daumcdn\\.net\\/mapjsapi\\/bundle\\/postcode\\/prod\\/postcode\\.v2\\.js/.test(ap),
@@ -6021,12 +6027,12 @@ def main():
                     hasTheme: /bgColor: '#141b29'/.test(ap) && /searchBgColor: '#0b0e14'/.test(ap) && /contentBgColor: '#141b29'/.test(ap) && /pageBgColor: '#0b0e14'/.test(ap) && /postcodeTextColor: '#ff6b81'/.test(ap) && /emphTextColor: '#38bdf8'/.test(ap) && /outlineColor: '#283244'/.test(ap),
                     oldSearch: /searchAddressUnified|address-search-input|address-quick-chip|ADDRESS_QUICK_QUERIES/.test(ap) || /address\\.searchPlaceholder/.test(ih),
                     dedupe: /dedupeAddressTokens/.test(ap),
-                    hasCache: /const CACHE_NAME = 'is-cache-v30'/.test(sw),
-                    appVersion: /const APP_VERSION = 'v30'/.test(ih) && /const CACHE_VERSION = 'is-cache-v30'/.test(ih)};
+                    hasCache: /const CACHE_NAME = 'is-cache-v31'/.test(sw),
+                    appVersion: /const APP_VERSION = 'v31'/.test(ih) && /const CACHE_VERSION = 'is-cache-v31'/.test(ih)};
         }""")
         check(v29_src['hasDaumUrl'] and v29_src['onDemand'] and v29_src['hasTheme'] and not v29_src['oldSearch']
               and v29_src['dedupe'] and v29_src['hasCache'] and v29_src['appVersion'],
-              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v30/i18n v30: {v29_src}")
+              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v31/i18n v30: {v29_src}")
 
         # 2) 주소 중복 토큰 제거 헬퍼 — '서울특별시 종로구 종로구' → '서울특별시 종로구'
         v29_dedupe = v29_page.evaluate("""() => {
@@ -6397,16 +6403,16 @@ def main():
 
         # 1) 소스 검증 — SW v30·즉시 갱신·자유 직업 선택/구버전 광고 월급 제거
         v30_src = v30_page.evaluate("""async () => {
-            const ap = await (await fetch('app.js')).text();
+            const ap = (await Promise.all((await (await fetch('src/modules.json')).json()).loadOrder.map((f) => fetch(f).then((r) => r.text())))).join(String.fromCharCode(10));
             const ih = await (await fetch('i18n.js')).text();
             const sw = await (await fetch('sw.js')).text();
             return {
-                cacheV30: /const CACHE_NAME = 'is-cache-v30'/.test(sw),
+                cacheV30: /const CACHE_NAME = 'is-cache-v31'/.test(sw),
                 skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw),
                 claim: /self\\.clients\\.claim\\(\\)/.test(sw),
                 skipMsg: /SKIP_WAITING/.test(sw),
                 appUpdate: /reg\\.update\\(\\)/.test(ap) && /controllerchange/.test(ap) && /is-sw-reload-guard/.test(ap) && /updateViaCache/.test(ap),
-                appV30: /const APP_VERSION = 'v30'/.test(ih) && /const CACHE_VERSION = 'is-cache-v30'/.test(ih),
+                appV30: /const APP_VERSION = 'v31'/.test(ih) && /const CACHE_VERSION = 'is-cache-v31'/.test(ih),
                 hasCareerKey: /CAREER_STORAGE_KEY = 'careerState'/.test(ap),
                 noLegacyAdSalary: !/openRewardForWalletBonus|reward-wallet-bonus|wallet-bonus|야근 보너스/.test(ap),
                 noJobSelect: !/renderJobModal|confirm-job|open-jobs|job-layer|job-option/.test(ap),
@@ -6417,9 +6423,9 @@ def main():
             };
         }""")
         check(v30_src['cacheV30'] and v30_src['skipWaiting'] and v30_src['claim'] and v30_src['skipMsg'],
-              f"v30: sw.js is-cache-v30 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
-        check(v30_src['appUpdate'], 'v30: app.js 서비스 워커 자동 즉시 갱신 — register(updateViaCache:none) + reg.update() + controllerchange 1회 리로드 + sessionStorage 무한 리로드 가드')
-        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v30: i18n APP_VERSION v30 / CACHE_VERSION is-cache-v30 · 커리어 별도 키 careerState')
+              f"v31: sw.js is-cache-v31 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
+        check(v30_src['appUpdate'], 'v31: js/app.js 서비스 워커 자동 즉시 갱신 — register(updateViaCache:none) + reg.update() + controllerchange 1회 리로드 + sessionStorage 무한 리로드 가드')
+        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v31 / CACHE_VERSION is-cache-v31 · 커리어 별도 키 careerState')
         check(v30_src['noLegacyAdSalary'] and v30_src['noJobSelect'], 'v30: 구버전 광고 월급(야근 보너스 +500,000원) 완전 제거 · 자유 직업 선택(직업 모달·open-jobs·job-layer) 코드 제거')
         check(v30_src['noPaidSkip'] and v30_src['skipLegAd'] and v30_src['skipI18n'] and v30_src['skipI18nKoAd'],
               f"v30: 배송 추적 500원 차감 코드 0건 · 보상형 광고 건너뛰기(kind=skip-leg · 4개국어 '🎬 다음 구간 (광고) →' 문구) 유지: {[v30_src['noPaidSkip'], v30_src['skipLegAd'], v30_src['skipI18n'], v30_src['skipI18nKoAd']]}")
@@ -6934,19 +6940,19 @@ def main():
         v30sw_page = v30sw_ctx.new_page()
         v30sw_page.goto(base_url, wait_until='load')
         wait_app_ready(v30sw_page)
-        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v30')", timeout=12000)
+        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v31')", timeout=12000)
         v30sw = v30sw_page.evaluate("""async () => {
             const keys = await caches.keys();
             const reg = await navigator.serviceWorker.ready;
             const sw = await (await fetch('sw.js')).text();
-            return {keys, active: !!reg.active, controlled: !!navigator.serviceWorker.controller, hasGuard: /is-sw-reload-guard/.test(await (await fetch('app.js')).text()), skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw), claim: /clients\\.claim\\(\\)/.test(sw)};
+            return {keys, active: !!reg.active, controlled: !!navigator.serviceWorker.controller, hasGuard: /is-sw-reload-guard/.test((await Promise.all((await (await fetch('src/modules.json')).json()).loadOrder.map((f) => fetch(f).then((r) => r.text())))).join(String.fromCharCode(10))), skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw), claim: /clients\\.claim\\(\\)/.test(sw)};
         }""")
-        check('is-cache-v30' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v30' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
-              f"v30: 서비스 워커 is-cache-v30 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
+        check('is-cache-v31' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v31' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
+              f"v30: 서비스 워커 is-cache-v31 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
         v30sw_ctx.close()
 
         # ------------------------------------------------------------
-        print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v30) · 스크린샷')
+        print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v31) · 스크린샷')
         page.wait_for_timeout(290)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
         check(len(page_errors) == 0, f'페이지 에러 0건 (실제 {len(page_errors)}건): {page_errors[:3]}')
@@ -6959,17 +6965,17 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일·주소 검색(Nominatim)만 허용(외부 우편번호·Daum 호스트 0): {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v30')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v31')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, galleryCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v30')) {
-                const c = await caches.open('is-cache-v30');
+            if (keys.includes('is-cache-v31')) {
+                const c = await caches.open('is-cache-v31');
                 const reqs = await c.keys();
                 total = reqs.length;
-                photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.jpg')).length;
-                detailCount = reqs.filter(r => r.url.includes('/assets/details/') && r.url.endsWith('.jpg')).length;
-                galleryCount = reqs.filter(r => r.url.includes('/assets/gallery/') && r.url.endsWith('.jpg')).length;
+                photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.webp')).length;
+                detailCount = reqs.filter(r => r.url.includes('/assets/details/') && r.url.endsWith('.webp')).length;
+                galleryCount = reqs.filter(r => r.url.includes('/assets/gallery/') && r.url.endsWith('.webp')).length;
                 hasElec = reqs.filter(r => r.url.includes('/assets/products/elec')).length;
                 hasLux = reqs.filter(r => r.url.includes('/assets/products/lux')).length;
                 hasOts = reqs.filter(r => r.url.includes('/assets/products/ots')).length;
@@ -6991,13 +6997,28 @@ def main():
                        'hasDelivery': bool(_s1.get('hasDelivery') or sw_info.get('hasDelivery')),
                        'hasLeaflet': bool(_s1.get('hasLeaflet') or sw_info.get('hasLeaflet')),
                        'controlled': bool(_s1.get('controlled') or sw_info.get('controlled'))}
-        check('is-cache-v30' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v30 교체: {sw_info["keys"]}')
+        check('is-cache-v31' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v31 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 옷신사 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")
         check(sw_info['detailCount'] >= 8, f"상세 설명 이미지 런타임 캐시 {sw_info['detailCount']}장(연 상품 상세 설명 전부 캐시됨)")
         check(sw_info['galleryCount'] >= 20, f"v22: 상세 갤러리 이미지(AI 실사 라이프스타일·색상 컷) 런타임 캐시 {sw_info['galleryCount']}장")
         check(sw_info['controlled'], '서비스 워커가 페이지 제어 중')
+
+        # v31: Phase 1 코드·구조 정비 — WebP 이미지 깨짐 0 · 모듈 20개 전부 로드 · 구 루트 app.js 요청 0
+        v31_info = page.evaluate("""async () => {
+            const broken = Array.from(document.querySelectorAll('img')).filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src);
+            const srcs = Array.from(document.querySelectorAll('img')).map((i) => i.getAttribute('src') || '');
+            const mods = (await (await fetch('src/modules.json')).json()).loadOrder;
+            const res = performance.getEntriesByType('resource').map((e) => e.name);
+            const oldApp = res.some((n) => { try { const p = new URL(n).pathname; return p.endsWith('/app.js') && !p.endsWith('/js/app.js'); } catch (e) { return false; } });
+            return { broken, jpg: srcs.filter((s) => /\\.jpg(\\?|$)/.test(s)), webp: srcs.filter((s) => /assets\\/(products|gallery|details)\\/.*\\.webp/.test(s)).length,
+                     mods: mods.length, loaded: mods.filter((m) => res.some((n) => n.endsWith(m))).length, oldApp };
+        }""")
+        check(len(v31_info['broken']) == 0 and len(v31_info['jpg']) == 0 and v31_info['webp'] > 0,
+              f"v31: 현재 화면 이미지 깨짐 0건 · WebP {v31_info['webp']}장 · 구 .jpg 경로 0건: broken={v31_info['broken'][:2]} jpg={v31_info['jpg'][:2]}")
+        check(v31_info['mods'] == 20 and v31_info['loaded'] == 20 and not v31_info['oldApp'],
+              f"v31: js/*.js 모듈 20개 전부 로드 · 구 루트 app.js 요청 0건: {v31_info['loaded']}/{v31_info['mods']} oldApp={v31_info['oldApp']}")
 
         # 스크린샷 저장 확인
         for s in shots_to_verify:

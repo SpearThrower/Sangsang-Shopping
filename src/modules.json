@@ -1,0 +1,317 @@
+{
+  "version": "v31",
+  "phase": "Phase 1 — 코드·구조 정비(모듈 분리 · 잔재 제거 · WebP)",
+  "runtime": "정적 GitHub Pages(빌드 스텝 없음) — 루트 index.html이 아래 loadOrder 순서로 클래식 스크립트를 로드하고, 전역 렉시컬 스코프를 공유합니다(구 app.js IIFE 스코프와 동일). file:// 내장 폴백 로딩도 유지됩니다.",
+  "entry": "js/app.js",
+  "loadOrder": [
+    "js/state.js",
+    "js/pricing.js",
+    "js/detail-image.js",
+    "js/wallet.js",
+    "js/sales.js",
+    "js/reviews.js",
+    "js/shell.js",
+    "js/mall-ui.js",
+    "js/catalog-ui.js",
+    "js/detail-ui.js",
+    "js/pay.js",
+    "js/cart.js",
+    "js/orders.js",
+    "js/address.js",
+    "js/settings-ui.js",
+    "js/boutique-ui.js",
+    "js/delivery-ui.js",
+    "js/ads.js",
+    "js/actions.js",
+    "js/app.js"
+  ],
+  "modules": [
+    {
+      "name": "state",
+      "file": "js/state.js",
+      "role": "공유 상태·로컬스토리지(state/persist)·카탈로그 바인딩·공통 헬퍼",
+      "lines": 522,
+      "dependsOn": [
+        "sales"
+      ]
+    },
+    {
+      "name": "pricing",
+      "file": "js/pricing.js",
+      "role": "쿠폰 엔진·offerQuote 단일 가격 계산·VIP 등급/가격·쿠폰 발급 액션",
+      "lines": 392,
+      "dependsOn": [
+        "cart",
+        "detail-ui",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "detail-image",
+      "file": "js/detail-image.js",
+      "role": "동적 상세 설명 캔버스(IS.renderDynamicDetail)·가상 브랜드 아이덴티티(IS.brandIdentityOf)",
+      "lines": 263,
+      "dependsOn": [
+        "state"
+      ]
+    },
+    {
+      "name": "wallet",
+      "file": "js/wallet.js",
+      "role": "상상페이 지갑·가상 출근(출석체크)·커리어 21단계 레벨업(별도 키 careerState)",
+      "lines": 291,
+      "dependsOn": [
+        "ads",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "sales",
+      "file": "js/sales.js",
+      "role": "몰별 실시간 가상 판매량·랭킹/정렬·타임딜 타이머",
+      "lines": 368,
+      "dependsOn": [
+        "catalog-ui",
+        "mall-ui",
+        "pricing",
+        "reviews",
+        "state"
+      ]
+    },
+    {
+      "name": "reviews",
+      "file": "js/reviews.js",
+      "role": "가상 리뷰·별점·일일 리뷰 기록·리뷰 작성/로그 모달",
+      "lines": 352,
+      "dependsOn": [
+        "pricing",
+        "sales",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "shell",
+      "file": "js/shell.js",
+      "role": "앱 셸·헤더/하단 내비·레이어/토스트/컨페티·테마(라이트/다크)·언어 전환",
+      "lines": 313,
+      "dependsOn": [
+        "address",
+        "ads",
+        "cart",
+        "catalog-ui",
+        "detail-ui",
+        "orders",
+        "pay",
+        "settings-ui",
+        "state",
+        "wallet"
+      ]
+    },
+    {
+      "name": "mall-ui",
+      "file": "js/mall-ui.js",
+      "role": "개별 쇼핑몰 페이지(쿠빵·초록장터·12번지·옷신사·알리바나·번개전자)·검색·이벤트 페이지",
+      "lines": 499,
+      "dependsOn": [
+        "cart",
+        "catalog-ui",
+        "detail-ui",
+        "pricing",
+        "reviews",
+        "sales",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "catalog-ui",
+      "file": "js/catalog-ui.js",
+      "role": "메인 포털 피드·상품 카드/광고 카드·새 가상 상품 생성",
+      "lines": 147,
+      "dependsOn": [
+        "boutique-ui",
+        "mall-ui",
+        "pricing",
+        "sales",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "detail-ui",
+      "file": "js/detail-ui.js",
+      "role": "상품 상세(가격비교·몰 판매 페이지)·스와이프 갤러리·쿠폰 수동 조합 UI·찜",
+      "lines": 893,
+      "dependsOn": [
+        "cart",
+        "detail-image",
+        "pricing",
+        "reviews",
+        "sales",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "pay",
+      "file": "js/pay.js",
+      "role": "단일 결제·백화점 VIP 결제",
+      "lines": 398,
+      "dependsOn": [
+        "address",
+        "detail-ui",
+        "pricing",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "cart",
+      "file": "js/cart.js",
+      "role": "플랫폼별 장바구니·장바구니 합산 결제",
+      "lines": 378,
+      "dependsOn": [
+        "address",
+        "detail-ui",
+        "pricing",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "orders",
+      "file": "js/orders.js",
+      "role": "주문내역 카드·실시간 배송 추적 진입·주문 상태 틱",
+      "lines": 114,
+      "dependsOn": [
+        "pricing",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "address",
+      "file": "js/address.js",
+      "role": "배송지 등록/관리·Daum 우편번호 팝업 시트·Nominatim 좌표 변환",
+      "lines": 571,
+      "dependsOn": [
+        "cart",
+        "delivery-ui",
+        "pay",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "settings-ui",
+      "file": "js/settings-ui.js",
+      "role": "설정 탭(앱 정보·약관·개인정보·라이선스·테마·언어·배송지)",
+      "lines": 71,
+      "dependsOn": [
+        "address",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "boutique-ui",
+      "file": "js/boutique-ui.js",
+      "role": "메종 상상 백화점(브랜드관 10곳·럭셔리 상세)",
+      "lines": 215,
+      "dependsOn": [
+        "detail-image",
+        "detail-ui",
+        "mall-ui",
+        "pricing",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "delivery-ui",
+      "file": "js/delivery-ui.js",
+      "role": "실시간 배송 추적 지도/타임라인·배속·광고 건너뛰기·정차 대기",
+      "lines": 509,
+      "dependsOn": [
+        "address",
+        "ads",
+        "shell",
+        "state"
+      ]
+    },
+    {
+      "name": "ads",
+      "file": "js/ads.js",
+      "role": "합법 광고 4종(인피드/스폰서/하단 배너/보상형/전면 광고 쿨타임)",
+      "lines": 264,
+      "dependsOn": [
+        "delivery-ui",
+        "detail-ui",
+        "pricing",
+        "shell",
+        "state",
+        "wallet"
+      ]
+    },
+    {
+      "name": "actions",
+      "file": "js/actions.js",
+      "role": "이벤트 위임 디스패처(handleAction) — 모든 [data-action] 라우팅",
+      "lines": 560,
+      "dependsOn": [
+        "address",
+        "ads",
+        "boutique-ui",
+        "cart",
+        "catalog-ui",
+        "delivery-ui",
+        "detail-ui",
+        "mall-ui",
+        "pay",
+        "pricing",
+        "reviews",
+        "sales",
+        "shell",
+        "state",
+        "wallet"
+      ]
+    },
+    {
+      "name": "app",
+      "file": "js/app.js",
+      "role": "부트스트랩(boot)·서비스 워커 등록·시작점",
+      "lines": 158,
+      "dependsOn": [
+        "actions",
+        "address",
+        "ads",
+        "detail-ui",
+        "mall-ui",
+        "orders",
+        "pricing",
+        "reviews",
+        "sales",
+        "shell",
+        "state",
+        "wallet"
+      ]
+    }
+  ],
+  "legacyFiles": [
+    "data.js",
+    "delivery.js",
+    "delivery-data.js",
+    "i18n.js",
+    "catalog.json",
+    "styles.css",
+    "sw.js"
+  ],
+  "transition": {
+    "target": "Vite + Capacitor (Phase 2)",
+    "entry": "src/main.js",
+    "notes": "Phase 2에서 js/*.js를 ESM(export/import)으로 옮기고 src/main.js에서 import합니다. 상세 절차는 src/README.md."
+  }
+}

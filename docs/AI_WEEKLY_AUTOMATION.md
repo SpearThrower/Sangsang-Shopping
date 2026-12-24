@@ -121,10 +121,10 @@ on:
 
 - **키 미등록 시 skip**: 워크플로 게이트 단계와 스크립트(`detect_provider`) 모두에서 키가 없으면 안내 로그만 남기고 종료 코드 0으로 끝납니다.
 - **스크립트 규칙 검증**: `normalize_and_apply` → `validate_after`가 개수·비율·신규 브랜드(1브랜드 1카테고리·기존 브랜드 충돌 금지)·단독판매 비율·가격·specs를 검사하고, 어긋나면 커밋 전에 실패합니다.
-- **이미지 규격**: 생성한 모든 대표 사진은 720×720 JPEG로 변환·검증하고, 상세 설명 이미지는 700px 폭 세로형 JPEG인지 확인합니다.
+- **이미지 규격**: 생성한 모든 대표 사진은 720×720 WebP(품질 82)로 변환·검증하고, 상세 설명 이미지는 700px 폭 세로형 WebP인지 확인합니다(v31).
 - **회귀 테스트 게이트**: `python3 tests/test_app.py`가 실패하면 커밋/푸시하지 않고 변경 파일을 작업 트리에만 남깁니다.
-- **단종 이미지 정리**: 판매 종료 상품은 `assets/products/{id}.jpg`·`assets/details/{id}.jpg`를 다른 상품·`GEN_ITEMS` 템플릿·카테고리 폴백에서 참조하지 않을 때만 삭제합니다.
-- **분리 구조 테스트**: `python3 tests/test_catalog.py` — `catalog.json` 구조·규칙, `data.js` 폴백 동기화, HTTP 로딩(`fetch('catalog.json')`)과 `file://` 폴백 로딩, LLM JSON 파싱, mock 변경분 검증, `generate_details.py`의 새 id 폴백, `--dry-run` 전체 파이프라인, 키 미등록 skip까지 76개 항목을 검사합니다.
+- **단종 이미지 정리**: 판매 종료 상품은 `assets/products/{id}.webp`·`assets/details/{id}.webp`를 다른 상품·`GEN_ITEMS` 템플릿·카테고리 폴백에서 참조하지 않을 때만 삭제합니다.
+- **분리 구조 테스트**: `python3 tests/test_catalog.py` — `catalog.json` 구조·규칙, `data.js` 폴백 동기화, HTTP 로딩(`fetch('catalog.json')`)과 `file://` 폴백 로딩, LLM JSON 파싱, mock 변경분 검증, `generate_details.py`의 새 id 폴백, `--dry-run` 전체 파이프라인, 키 미등록 skip까지 106개 항목을 검사합니다(v31 모듈 분리·WebP 검증 포함).
 
 ### ⚠️ 꼭 알아둘 점 — 회귀 테스트 게이트의 스냅샷 고정
 
@@ -157,12 +157,12 @@ on:
 ```
 catalog.json                        # 카탈로그 원본 (meta · luxuryHouses · luxuryZones · baseSpecs · elecSpecs · adSpecs · luxurySpecs)
 data.js                             # 앱 엔진 + FALLBACK_CATALOG(내장 폴백) + loadCatalog(fetch → 폴백)
-app.js                              # IS.ready 이후 카탈로그 바인딩 → boot()
-sw.js                               # is-cache-v16 · catalog.json network-first + 오프라인 캐시 폴백
+js/*.js (20개 모듈 · src/modules.json)  # state · pricing · detail-image · wallet · sales · reviews · shell · mall-ui · catalog-ui · detail-ui · pay · cart · orders · address · settings-ui · boutique-ui · delivery-ui · ads · actions · app
+sw.js                               # is-cache-v31 · js/*.js 프리캐시 · catalog.json network-first + 오프라인 캐시 폴백
 .github/workflows/weekly-ai-catalog.yml  # 매주 월 11:00 KST + workflow_dispatch · contents: write · 키 없으면 skip
 tools/ai_weekly_update.py           # ①~⑥ 파이프라인 · --dry-run(mock) · 규칙 검증
 tools/generate_details.py           # 상세 설명 이미지 생성기 (--catalog · --photo-dir · --out, 새 id 폴백 지원)
-tests/test_catalog.py               # catalog.json 분리 · 로딩 · 파이프라인(mock/dry-run) 76 checks
+tests/test_catalog.py               # catalog.json 분리 · 로딩 · 파이프라인(mock/dry-run) · v31 모듈/WebP 106 checks
 tests/test_app.py                   # 기존 전체 회귀 966 checks (is-cache-v16 반영)
 docs/AI_WEEKLY_AUTOMATION.md        # 이 문서
 ```

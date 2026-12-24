@@ -16,8 +16,8 @@
 
   const SUPPORTED = ['ko', 'en', 'ja', 'es'];
   const STORAGE_KEY = 'imaginary-shopping-lang';
-  const APP_VERSION = 'v30';
-  const CACHE_VERSION = 'is-cache-v30';
+  const APP_VERSION = 'v31';
+  const CACHE_VERSION = 'is-cache-v31';
   const LANG_LABELS = { ko: '한국어', en: 'English', ja: '日本語', es: 'Español' };
 
   /* ---------- UI 문구 사전 ---------- */

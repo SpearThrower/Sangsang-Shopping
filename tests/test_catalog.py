@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""상상 쇼핑 v30 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 검증 테스트.
+"""상상 쇼핑 v31 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 · WebP/모듈 분리 검증 테스트.
 
 tests/test_app.py(966개 스냅샷 회귀)와 별개로, 데이터 분리 아키텍처와
 tools/ai_weekly_update.py 의 규칙 검증·파싱·이미지/상세 이미지 연동을 검사합니다.
@@ -89,15 +89,18 @@ def run_catalog_structure_tests():
                     bad_photo.append((p['id'], im.size))
     check(not missing_photo and not bad_photo, f'전 상품 대표 사진 존재·720×720 (누락 {missing_photo[:3]} · 규격 {bad_photo[:3]})')
     detail_missing = [p['id'] for key in ('baseSpecs', 'elecSpecs', 'adSpecs', 'luxurySpecs') for p in catalog[key]
-                      if not os.path.isfile(os.path.join(ROOT, 'assets', 'details', f"{p['id']}.jpg"))]
-    check(not detail_missing, f'전 상품 상세 설명 이미지 존재 (누락 {detail_missing[:3]})')
+                      if not os.path.isfile(os.path.join(ROOT, 'assets', 'details', f"{p['id']}.webp"))]
+    check(not detail_missing, f'v31: 전 상품 상세 설명 이미지(WebP) 존재 (누락 {detail_missing[:3]})')
     meta = catalog['meta']
     check(bool(meta.get('weekLabel')) and bool(meta.get('updatedAt')) and '실사 카탈로그' in meta.get('note', ''),
           f"meta(weekLabel/updatedAt/note) 완비: {meta.get('weekLabel')} · {meta.get('updatedAt')} · {meta.get('note')}")
-    check(meta.get('updatedAt') == '2026-12-23' and meta.get('catalogVersion') == 'v23',
-          f"v23 meta 갱신: updatedAt={meta.get('updatedAt')} · catalogVersion={meta.get('catalogVersion')}")
+    # v31: 하드코딩된 구 스냅샷 날짜 대신 동적 스키마 검증(ISO 날짜 · 주차 라벨 · 최신 버전)
+    import re as _re
+    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v31'
+          and bool(_re.search(r'\d{4}년\s*\d{1,2}월\s*\d{1,2}주차', str(meta.get('weekLabel', '')))),
+          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v31): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
 
-    # v22: 전 상품 gallery(>=2) · colors 스키마 + 이미지 파일 존재·720×720 JPEG + AI 라이프스타일/색상 컷 수
+    # v22/v31: 전 상품 gallery(>=2) · colors 스키마 + 이미지 파일 존재·720×720 WebP + AI 라이프스타일/색상 컷 수
     gal_missing, gal_bad_schema, gal_bad_img = [], [], []
     life_ids, color_ids, color_files = set(), set(), set()
     for key in ('baseSpecs', 'elecSpecs', 'adSpecs', 'luxurySpecs'):
@@ -113,7 +116,7 @@ def run_catalog_structure_tests():
                     gal_missing.append((p['id'], srcp))
                     continue
                 with Image.open(fp) as im:
-                    if im.size != (720, 720) or im.format != 'JPEG':
+                    if im.size != (720, 720) or im.format != 'WEBP':
                         gal_bad_img.append((p['id'], srcp, im.size, im.format))
             for c in cols:
                 if not (c.get('name') and c.get('slug') and c.get('img') and c.get('swatch')):
@@ -123,26 +126,26 @@ def run_catalog_structure_tests():
                 elif c['img'] != p['photo']:
                     color_files.add(c['img'])
             for s in g:
-                if '_life.jpg' in s:
+                if '_life.webp' in s:
                     life_ids.add(p['id'])
                 if '_color_' in s:
                     color_ids.add(p['id'])
             if any(c['img'] != p['photo'] for c in cols):
                 color_ids.add(p['id'])
     check(not gal_bad_schema, f'v21: 전 상품 gallery(≥2·대표 원본 우선) · colors 스키마 정확 연결 (문제 {gal_bad_schema[:3]})')
-    check(not gal_missing and not gal_bad_img, f'v21: 갤러리 이미지 파일 전수 존재 · 720×720 JPEG (누락 {gal_missing[:2]} · 규격 {gal_bad_img[:2]})')
+    check(not gal_missing and not gal_bad_img, f'v31: 갤러리 이미지 파일 전수 존재 · 720×720 WebP (누락 {gal_missing[:2]} · 규격 {gal_bad_img[:2]})')
     check(len(life_ids) == 159 and len(color_ids) == 7 and len(color_files) == 14,
           f'v22: AI 라이프스타일 컷 전 상품 159종 · 색상 바리에이션 7종 × 추가 2색 = 14장 (life {len(life_ids)} · color products {len(color_ids)} · color files {len(color_files)})')
     bad_second = [p['id'] for key in ('baseSpecs', 'elecSpecs', 'adSpecs', 'luxurySpecs') for p in catalog[key]
-                  if p['gallery'][1:2] != [f"assets/gallery/{p['id']}_life.jpg"]]
-    check(not bad_second, f'v22: 전 상품 gallery 2번째 슬라이드가 assets/gallery/{{id}}_life.jpg (불일치 {bad_second[:3]})')
+                  if p['gallery'][1:2] != [f"assets/gallery/{p['id']}_life.webp"]]
+    check(not bad_second, f'v31: 전 상품 gallery 2번째 슬라이드가 assets/gallery/{{id}}_life.webp (불일치 {bad_second[:3]})')
     detail_crops = [p['id'] for key in ('baseSpecs', 'elecSpecs', 'adSpecs', 'luxurySpecs') for p in catalog[key]
-                    if any('_detail.jpg' in u for u in p['gallery'])]
-    check(len(detail_crops) == 0, f'v22: 갤러리에서 _detail.jpg 참조 0건 (남은 참조 {detail_crops[:3]})')
-    gallery_files = sorted(f for f in os.listdir(os.path.join(ROOT, 'assets', 'gallery')) if f.endswith('.jpg'))
-    check(len(gallery_files) == 173 and not any('_detail.jpg' in f for f in gallery_files)
-          and sum(1 for f in gallery_files if f.endswith('_life.jpg')) == 159,
-          f'v22: assets/gallery/ = _life.jpg 159장 + _color_*.jpg 14장 = 173장 (실제 {len(gallery_files)}장)')
+                    if any('_detail.' in u for u in p['gallery'])]
+    check(len(detail_crops) == 0, f'v22: 갤러리에서 _detail.* 참조 0건 (남은 참조 {detail_crops[:3]})')
+    gallery_files = sorted(f for f in os.listdir(os.path.join(ROOT, 'assets', 'gallery')) if f.endswith('.webp'))
+    check(len(gallery_files) == 173 and not any('_detail.' in f for f in gallery_files)
+          and sum(1 for f in gallery_files if f.endswith('_life.webp')) == 159,
+          f'v31: assets/gallery/ = _life.webp 159장 + _color_*.webp 14장 = 173장 (실제 {len(gallery_files)}장)')
     check(all(p.get('gallery') and len(p['gallery']) >= 2 for key in ('baseSpecs', 'elecSpecs', 'adSpecs', 'luxurySpecs') for p in catalog[key]),
           'v22: 전 상품(159종) gallery 최소 2장 보장')
 
@@ -159,19 +162,60 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v30';" in sw, 'sw.js CACHE_NAME is-cache-v30 · i18n.js 프리캐시')
+    check("const CACHE_NAME = 'is-cache-v31';" in sw, 'sw.js CACHE_NAME is-cache-v31 · i18n.js 프리캐시')
     check("'./i18n.js'" in sw, 'sw.js 프리캐시 목록에 i18n.js 포함(v24)')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
     check(sw.find('catalogNetworkFirst') < sw.find("endsWith('/catalog.json')") + 200 and 'caches.match(CATALOG_URL' in sw,
           'sw.js 오프라인 시 캐시 폴백 경로 존재')
     html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
-    check(html.index('data.js') < html.index('app.js') and 'catalog.json' not in html,
-          'index.html 스크립트 순서(data.js → app.js) 유지')
-    check('src="i18n.js"' in html and html.index('src="i18n.js"') < html.index('src="data.js"') < html.index('src="app.js"'), 'index.html 스크립트 순서(i18n.js → data.js → app.js)')
+    check(html.index('data.js') < html.index('js/app.js') and 'catalog.json' not in html,
+          'index.html 스크립트 순서(data.js → js/app.js) 유지')
+    check('src="i18n.js"' in html and html.index('src="i18n.js"') < html.index('src="data.js"') < html.index('src="js/app.js"'), 'index.html 스크립트 순서(i18n.js → data.js → js/*.js)')
     check('data-theme' in html, 'index.html 첫 페인트 전 테마 적용 스크립트 포함(v24)')
-    app = open(os.path.join(ROOT, 'app.js'), encoding='utf-8').read()
-    check('IS.ready' in app and 'bindCatalogData' in app, 'app.js가 IS.ready 이후 카탈로그를 바인딩')
+    app_entry = open(os.path.join(ROOT, 'js', 'app.js'), encoding='utf-8').read()
+    state_src = open(os.path.join(ROOT, 'js', 'state.js'), encoding='utf-8').read()
+    check('IS.ready' in app_entry and 'bindCatalogData' in state_src, 'v31: js/state.js가 카탈로그를 바인딩하고 js/app.js가 IS.ready 이후 시작')
+    # v31: 모듈 분리 — 구 단일 app.js 제거 · 20개 역할별 모듈 · index.html/sw.js/src/modules.json 로드 순서 일치
+    manifest = json.load(open(os.path.join(ROOT, 'src', 'modules.json'), encoding='utf-8'))
+    import re as _re
+    html_mods = _re.findall(r'<script src="(js/[a-z0-9-]+\.js)"></script>', html)
+    sw_assets_part = sw[sw.find('const ASSETS = ['):sw.find('];', sw.find('const ASSETS = ['))]
+    sw_mods = _re.findall(r"'\./(js/[a-z0-9-]+\.js)'", sw_assets_part)
+    check(not os.path.isfile(os.path.join(ROOT, 'app.js')),
+          'v31: 구 루트 app.js 제거(모듈 분리 완료)')
+    check(len(manifest['loadOrder']) == 20 and manifest['loadOrder'] == html_mods == sw_mods,
+          f'v31: 로드 순서 3자 일치 — src/modules.json {len(manifest["loadOrder"])}개 == index.html {len(html_mods)}개 == sw.js 프리캐시 {len(sw_mods)}개')
+    mod_bad = [m for m in manifest['modules'] if not os.path.isfile(os.path.join(ROOT, m['file']))
+               or 'function ' not in open(os.path.join(ROOT, m['file']), encoding='utf-8').read()]
+    strict_bad = [m['file'] for m in manifest['modules'] if "'use strict';" not in open(os.path.join(ROOT, m['file']), encoding='utf-8').read()[:400]]
+    check(not mod_bad and not strict_bad and all(m['lines'] < 1000 for m in manifest['modules']),
+          f'v31: 역할별 모듈 {len(manifest["modules"])}개 존재 · 최대 {max(m["lines"] for m in manifest["modules"])}줄(≤1000) · 구 7,094줄 app.js 해소')
+    # v31: 잔재 제거 — JOBS/calcPayroll · 미사용 함수/변수 · jobModal/jobId
+    data_src = open(os.path.join(ROOT, 'data.js'), encoding='utf-8').read()
+    js_all = '\n'.join(open(os.path.join(ROOT, m['file']), encoding='utf-8').read() for m in manifest['modules'])
+    check(_re.search(r'\bJOBS\b', data_src) is None and 'calcPayroll' not in data_src and 'JOBS_WITH_PAY' not in data_src,
+          'v31: data.js 구 자유 직업 선택 JOBS·JOBS_WITH_PAY·calcPayroll 제거')
+    dead = ['STAGE_SECONDS', 'shippingAddressText', 'deliveryProgress', 'COUPON_SLOT_LABEL', 'productDisplayBest', 'rankBadgeHtml',
+            'rankingBarHtml', 'scrollPlatformStripToActive', 'mallHomeTitle', 'mallHomeSub', 'mallSpecialStripHtml', 'currentJob',
+            'state.jobId', 'state.jobModal']
+    left = [d for d in dead if d in js_all]
+    check(left == [], f'v31: 미사용·구버전 잔재 코드 제거(남은 것 {left})')
+    # v31: WebP — 자산 491장 전부 .webp · 구 .jpg 잔여 0 · data.js 폴백도 WebP · 썸네일 참조 0건
+    asset_exts = {}
+    for sub in ('products', 'gallery', 'details'):
+        for f in os.listdir(os.path.join(ROOT, 'assets', sub)):
+            ext = os.path.splitext(f)[1].lower()
+            asset_exts[ext] = asset_exts.get(ext, 0) + 1
+    total_webp_mb = sum(os.path.getsize(os.path.join(ROOT, 'assets', sub, f)) for sub in ('products', 'gallery', 'details')
+                        for f in os.listdir(os.path.join(ROOT, 'assets', sub)) if f.endswith('.webp')) / 1e6
+    check(asset_exts.get('.webp') == 491 and '.jpg' not in asset_exts and total_webp_mb < 30,
+          f'v31: 이미지 자산 491장 전부 WebP · 구 JPG 0장 · 이미지 총 용량 {total_webp_mb:.2f}MB(구 44.12MB)')
+    check('.jpg' not in open(CATALOG_PATH, encoding='utf-8').read() and '.webp' in data_src
+          and _re.search(r'assets/products/[a-z0-9_]+\.jpg', data_src) is None and _re.search(r'assets/(products|gallery|details)/[a-z0-9_]+\.jpg', js_all) is None,
+          'v31: catalog.json·data.js·js/*.js 경로 참조 전부 WebP(구 .jpg 잔여 0)')
+    check('is-cache-v31' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v31'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
+          'v31: i18n.js APP_VERSION v31 · CACHE_VERSION is-cache-v31 동기화')
 
 
 def run_loader_browser_tests():
@@ -205,6 +249,10 @@ def run_loader_browser_tests():
         check(info['base'] == 99 and info['elec'] == 30 and info['ad'] == 4 and info['lux'] == 26, 'HTTP 로딩 상품 수 99/30/4/26')
         check(info['cards'] == 129 and not info['jobModal'] and info['career'], f"피드 카드 129종 렌더링 · v30 자유 직업 선택 모달 없음 · careerState 기본값 저장 ({info['cards']}, jobModal={info['jobModal']}, career={info['career']})")
         check(info['meta'] == '2026년 12월 4주차', f"카탈로그 메타 표시: {info['meta']}")
+        mod_reqs = [r for r in reqs if '/js/' in r[0]]
+        check(len(mod_reqs) == 20 and all(s == 200 for _, s in mod_reqs), f'v31: js/*.js 모듈 20개 모두 200 로드 (실제 {len(mod_reqs)}개)')
+        webp_info = page.evaluate("() => { const imgs = Array.from(document.querySelectorAll('img')); return { n: imgs.length, broken: imgs.filter(i => i.complete && i.naturalWidth === 0).length, first: (imgs[0] && imgs[0].getAttribute('src')) || '' }; }")
+        check(webp_info['broken'] == 0 and webp_info['first'].endswith('.webp'), f"v31 HTTP: 이미지 깨짐 0건 · 첫 상품 사진 WebP: {webp_info}")
         check(not errors and not failed, f'콘솔 에러/경고 0 · 실패 요청 0 (errors={errors[:2]}, failed={failed[:2]})')
         page.close()
 
@@ -326,7 +374,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v30' and new == 'is-cache-v31' and "const CACHE_NAME = 'is-cache-v31';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v31' and new == 'is-cache-v32' and "const CACHE_NAME = 'is-cache-v32';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')
@@ -335,10 +383,10 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'data.js'), os.path.join(fake, 'data.js'))
         for stem in ('p1', 'zz99'):
             for sub in ('products', 'details'):
-                Image.new('RGB', (8, 8), (200, 100, 50)).save(os.path.join(fake, 'assets', sub, f'{stem}.jpg'), 'JPEG')
+                Image.new('RGB', (8, 8), (200, 100, 50)).save(os.path.join(fake, 'assets', sub, f'{stem}.webp'), 'WEBP')
         deleted = aiw.clean_unused_images(fake, catalog, ['p1', 'zz99'])
-        check(sorted(deleted) == ['assets/details/zz99.jpg', 'assets/products/zz99.jpg'], f'clean_unused_images: 참조 중인 p1은 보존 · 미참조 zz99만 삭제 {deleted}')
-        check(os.path.isfile(os.path.join(fake, 'assets', 'products', 'p1.jpg')) and not os.path.exists(os.path.join(fake, 'assets', 'products', 'zz99.jpg')),
+        check(sorted(deleted) == ['assets/details/zz99.webp', 'assets/products/zz99.webp'], f'clean_unused_images: 참조 중인 p1은 보존 · 미참조 zz99만 삭제 {deleted}')
+        check(os.path.isfile(os.path.join(fake, 'assets', 'products', 'p1.webp')) and not os.path.exists(os.path.join(fake, 'assets', 'products', 'zz99.webp')),
               'clean_unused_images: 파일 존재 상태 확인')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -375,24 +423,24 @@ def run_dry_run_and_details_tests():
             check(aiw.validate_catalog(sc) == [], '--dry-run 임시 catalog.json 규칙 검증 통과')
             check(sc['meta']['updatedAt'] == '2026-12-22' and sc['meta']['weekLabel'].endswith('주차'), f"--dry-run meta 갱신: {sc['meta']['weekLabel']} · {sc['meta']['updatedAt']}")
             new_ids = report['newProducts'] + report['newElectronics']
-            photos = [os.path.join(work, 'products', f'{i}.jpg') for i in new_ids + report['upgrades']]
+            photos = [os.path.join(work, 'products', f'{i}.webp') for i in new_ids + report['upgrades']]
             bad = []
             for fp in set(photos):
                 if not os.path.isfile(fp):
                     bad.append(os.path.basename(fp))
                     continue
                 with Image.open(fp) as im:
-                    if im.size != (720, 720) or im.format != 'JPEG':
+                    if im.size != (720, 720) or im.format != 'WEBP':
                         bad.append((os.path.basename(fp), im.size, im.format))
-            check(not bad, f'--dry-run 목 이미지 전부 720×720 JPEG (문 {len(set(photos))}장 · 불량 {bad[:3]})')
-            details = [os.path.join(work, 'details', f'{i}.jpg') for i in report['newProducts'][:4]]
+            check(not bad, f'--dry-run 목 이미지 전부 720×720 WebP (문 {len(set(photos))}장 · 불량 {bad[:3]})')
+            details = [os.path.join(work, 'details', f'{i}.webp') for i in report['newProducts'][:4]]
             d_ok = []
             for fp in details:
                 if os.path.isfile(fp):
                     with Image.open(fp) as im:
                         d_ok.append((im.width, im.height, im.format))
-            check(len(d_ok) == 4 and all(w == 700 and h >= 1200 and fmt == 'JPEG' for w, h, fmt in d_ok),
-                  f'--dry-run 상세 설명 이미지 4장(700px 폭 · 세로형 · JPEG): {d_ok}')
+            check(len(d_ok) == 4 and all(w == 700 and h >= 1200 and fmt == 'WEBP' for w, h, fmt in d_ok),
+                  f'--dry-run 상세 설명 이미지 4장(700px 폭 · 세로형 · WebP): {d_ok}')
         check(sha256(CATALOG_PATH) == catalog_hash and sha256(os.path.join(ROOT, 'data.js')) == data_hash and sha256(os.path.join(ROOT, 'sw.js')) == sw_hash,
               '--dry-run은 저장소 파일(catalog.json · data.js · sw.js)을 변경하지 않음')
 
@@ -401,15 +449,15 @@ def run_dry_run_and_details_tests():
         os.makedirs(os.path.join(tmp2, 'photos'))
         cat3 = json.loads(json.dumps(json.load(open(CATALOG_PATH, encoding='utf-8'))))
         synth = [
-            {'id': 'p901', 'photo': 'assets/products/p901.jpg', 'brand': '테스트웨어', 'name': '테스트웨어 오버핏 셔츠 재킷', 'category': '패션', 'msrp': 129000, 'street': 79000, 'shape': 'jacket', 'palette': ['#64748b', '#e2e8f0'], 'tagline': '코튼 100% · 데일리 재킷', 'tags': ['무료배송', '신상'], 'badge': '신상', 'rating': 4.6, 'reviews': 120, 'anchor': 0, 'src': 'p61'},
-            {'id': 'p902', 'photo': 'assets/products/p902.jpg', 'brand': '테스트팜', 'name': '테스트팜 유기농 현미칩 12봉', 'category': '식품', 'msrp': 29000, 'street': 17900, 'shape': 'chips', 'palette': ['#f59e0b', '#fde68a'], 'tagline': '현미 100% · 무설탕', 'tags': ['무료배송', '신상'], 'badge': '신상', 'rating': 4.6, 'reviews': 120, 'anchor': 0, 'src': 'p71'},
-            {'id': 'p903', 'photo': 'assets/products/p903.jpg', 'brand': '테스트홈', 'name': '테스트홈 무선 미니 청소기', 'category': '리빙', 'msrp': 89000, 'street': 55000, 'shape': 'handvac', 'palette': ['#0f766e', '#99f6e4'], 'tagline': '흡입력 12000Pa · 30분', 'tags': ['무료배송', '신상'], 'badge': '신상', 'rating': 4.6, 'reviews': 120, 'anchor': 0, 'src': 'p81'},
-            {'id': 'elec901', 'photo': 'assets/products/elec901.jpg', 'brand': '테스트전자', 'name': '테스트전자 스마트 공기청정기 60㎡', 'category': '가전', 'msrp': 790000, 'street': 590000, 'tagline': 'H13 헤파필터 · 60㎡ · 25dB', 'specs': ['H13 헤파필터', '60㎡ 커버', '25dB 저소음', 'PM2.5 센서'], 'energy': '에너지 1등급', 'perf': '정화 9.0', 'badge': '신상', 'rating': 4.7, 'reviews': 210, 'exclusivePlatform': 'lightning', 'anchor': 0, 'src': 'elec21'},
+            {'id': 'p901', 'photo': 'assets/products/p901.webp', 'brand': '테스트웨어', 'name': '테스트웨어 오버핏 셔츠 재킷', 'category': '패션', 'msrp': 129000, 'street': 79000, 'shape': 'jacket', 'palette': ['#64748b', '#e2e8f0'], 'tagline': '코튼 100% · 데일리 재킷', 'tags': ['무료배송', '신상'], 'badge': '신상', 'rating': 4.6, 'reviews': 120, 'anchor': 0, 'src': 'p61'},
+            {'id': 'p902', 'photo': 'assets/products/p902.webp', 'brand': '테스트팜', 'name': '테스트팜 유기농 현미칩 12봉', 'category': '식품', 'msrp': 29000, 'street': 17900, 'shape': 'chips', 'palette': ['#f59e0b', '#fde68a'], 'tagline': '현미 100% · 무설탕', 'tags': ['무료배송', '신상'], 'badge': '신상', 'rating': 4.6, 'reviews': 120, 'anchor': 0, 'src': 'p71'},
+            {'id': 'p903', 'photo': 'assets/products/p903.webp', 'brand': '테스트홈', 'name': '테스트홈 무선 미니 청소기', 'category': '리빙', 'msrp': 89000, 'street': 55000, 'shape': 'handvac', 'palette': ['#0f766e', '#99f6e4'], 'tagline': '흡입력 12000Pa · 30분', 'tags': ['무료배송', '신상'], 'badge': '신상', 'rating': 4.6, 'reviews': 120, 'anchor': 0, 'src': 'p81'},
+            {'id': 'elec901', 'photo': 'assets/products/elec901.webp', 'brand': '테스트전자', 'name': '테스트전자 스마트 공기청정기 60㎡', 'category': '가전', 'msrp': 790000, 'street': 590000, 'tagline': 'H13 헤파필터 · 60㎡ · 25dB', 'specs': ['H13 헤파필터', '60㎡ 커버', '25dB 저소음', 'PM2.5 센서'], 'energy': '에너지 1등급', 'perf': '정화 9.0', 'badge': '신상', 'rating': 4.7, 'reviews': 210, 'exclusivePlatform': 'lightning', 'anchor': 0, 'src': 'elec21'},
         ]
         synth_cat = os.path.join(tmp2, 'catalog.json')
         for s in synth:
             src = s.pop('src')
-            shutil.copy(os.path.join(ROOT, 'assets', 'products', f'{src}.jpg'), os.path.join(tmp2, 'photos', f"{s['id']}.jpg"))
+            shutil.copy(os.path.join(ROOT, 'assets', 'products', f'{src}.webp'), os.path.join(tmp2, 'photos', f"{s['id']}.webp"))
             if s['id'].startswith('elec'):
                 cat3['elecSpecs'].append(s)
             else:
@@ -424,8 +472,8 @@ def run_dry_run_and_details_tests():
         fam = {m.group(1): m.group(2) for m in re.finditer(r'\[\s*\d+/\d+\]\s+(\S+)\s+(\S+)', gd.stdout)}
         check(fam.get('p901') == 'fashion' and fam.get('p902') == 'food' and fam.get('p903') == 'beauty' and fam.get('elec901') == 'tech',
               f'generate_details.py 템플릿 폴백 패밀리: {fam}')
-        det_ok = all(os.path.isfile(os.path.join(tmp2, 'details', f'{i}.jpg')) for i in ('p901', 'p902', 'p903', 'elec901'))
-        check(det_ok, 'generate_details.py 새 id 상세 이미지 4장 생성')
+        det_ok = all(os.path.isfile(os.path.join(tmp2, 'details', f'{i}.webp')) for i in ('p901', 'p902', 'p903', 'elec901'))
+        check(det_ok, 'generate_details.py 새 id 상세 이미지(WebP) 4장 생성')
         # v23: 새로 만드는 상세 설명 이미지 HTML 4개 템플릿 모두 가상 브랜드 로고(엠블럼)·한/영 워드마크·무드 섹션을 포함
         sys.path.insert(0, os.path.join(ROOT, 'tools'))
         from detailgen import brand as _B
@@ -496,7 +544,7 @@ def run_brand_identity_tests():
           'v23: 주간 LLM 프롬프트 규칙 5에 가상 브랜드 워드마크·모노그램·팔레트·무드 지시 반영')
 
     # --dry-run 목 이미지: brand 지정 시 가상 브랜드 로고 배지(팔레트 모노그램) 그려 넣음
-    base = open(os.path.join(ROOT, 'assets', 'products', 'p1.jpg'), 'rb').read()
+    base = open(os.path.join(ROOT, 'assets', 'products', 'p1.webp'), 'rb').read()
     m_plain = aiw.mock_image(pn, None, 'seed-x', base_photo=base)
     m_brand = aiw.mock_image(pn, None, 'seed-x', base_photo=base, brand={'brand': '테스트웨어', 'category': '패션', 'palette': ['#64748b', '#e2e8f0']})
     raw_b = Image.open(io.BytesIO(m_brand))
@@ -504,7 +552,7 @@ def run_brand_identity_tests():
     im_b = raw_b.convert('RGB')
     im_p = Image.open(io.BytesIO(m_plain)).convert('RGB')
     px_b, px_p = im_b.getpixel((32, 32)), im_p.getpixel((32, 32))
-    check(size_b == (720, 720) and fmt_b == 'JPEG' and m_brand != m_plain
+    check(size_b == (720, 720) and fmt_b == 'WEBP' and m_brand != m_plain
           and abs(px_b[0] - 100) < 30 and abs(px_b[1] - 116) < 30 and abs(px_b[2] - 139) < 30 and px_p != px_b,
           f'v23: --dry-run 목 이미지도 brand 지정 시 팔레트(#64748b) 모노그램 로고 배지 그려 넣음 (배지 픽셀 {px_b} vs 원본 {px_p})')
 
