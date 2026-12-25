@@ -662,7 +662,8 @@ function comboFeedbackHtml(product, offer, pr) {
 function couponListHtml(product, offer) {
   if (!platformCouponsFor(offer.pid).length) return '';
   const pr = offerQuote(product, offer).pr;
-  return `${couponSlotRowsHtml(product, offer, offer.price, { context: 'detail', pr })}${comboFeedbackHtml(product, offer, pr)}`;
+  /* v37: 쿠폰 1장은 개별 줄만, 2장 이상은 구분선 + '총 할인 합계' 소계 줄 */
+  return `${couponSlotRowsHtml(product, offer, offer.price, { context: 'detail', pr })}${discountTotalRowHtml(pr.lines, pr.discounts, { className: 'coupon-discount-subtotal', testid: 'detail-discount-total' })}${comboFeedbackHtml(product, offer, pr)}`;
 }
 
 /* v13: 몰 판매 페이지 전용 추가 쿠폰 다운로드 섹션 — 누르면 발급과 동시에 최종 결제금액에 즉시 반영 */

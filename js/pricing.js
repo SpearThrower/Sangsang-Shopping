@@ -205,6 +205,61 @@ function calcOfferPricing(offer, cs, product, qty = 1) {
   };
 }
 
+/* v37: 할인 표시 단일 규칙 — 적용 쿠폰이 1장이면 개별 쿠폰 줄만 표시하고,
+   2장 이상일 때만 구분선 + '총 할인 합계' 소계 줄을 표시합니다.
+   (같은 금액이 개별 줄과 합계 줄에 두 번 표시되던 중복 표시 제거 · 장바구니·결제창·상세 공통) */
+function shouldShowDiscountTotal(lines) {
+  return Array.isArray(lines) && lines.length >= 2;
+}
+
+function discountTotalLabel() {
+  return t('discount.totalLabel');
+}
+
+/* opts: { className, testid } — 각 화면의 기존 컨테이너 클래스/테스트 ID에 맞춰 재사용 */
+function discountTotalRowHtml(lines, total, opts = {}) {
+  if (!shouldShowDiscountTotal(lines)) return '';
+  const cls = opts.className || 'discount-subtotal';
+  const testid = opts.testid || 'discount-total';
+  /* data-testid는 금액 <span>에 둠(기존 cart-discount-total 어서션 호환) · 줄 전체는 data-discount-row="total" */
+  return `<div class="${cls}" data-discount-row="total" data-count="${lines.length}"><span>${discountTotalLabel()}</span><span data-testid="${testid}">-${won(total)}</span></div>`;
+}
+
+/* v37: 가격 수학 불변식 자동 검증 — 1원 오차도 허용하지 않습니다.
+   · 상품 합계 − 실제 적용된 각 쿠폰 줄 합 === 할인 후 소계
+   · 할인 후 소계 + 배송비 === 최종 결제금액
+   · 줄 합계 === pricing.discounts, subtotal === couponPrice, 줄별 amount > 0, 할인 <= 상품 합계 */
+function pricingMathErrors(product, offer, qty = 1) {
+  const errors = [];
+  if (!product || !offer) return ['missing product/offer'];
+  let q, pr;
+  try {
+    q = offerQuote(product, offer, qty);
+    pr = q.pr;
+  } catch (err) {
+    return [`throw: ${err && err.message ? err.message : err}`];
+  }
+  const lineSum = pr.lines.reduce((s, l) => s + Number(l.amount || 0), 0);
+  const tag = `${product.id}/${offer.pid} x${qty}`;
+  if (lineSum !== pr.discounts) errors.push(`${tag}: coupon lines sum ${lineSum} != discounts ${pr.discounts}`);
+  if (q.lineSale - lineSum !== q.couponPrice) errors.push(`${tag}: lineSale ${q.lineSale} - lines ${lineSum} != couponPrice ${q.couponPrice}`);
+  if (q.lineSale - pr.discounts !== pr.subtotal) errors.push(`${tag}: lineSale ${q.lineSale} - discounts ${pr.discounts} != subtotal ${pr.subtotal}`);
+  if (pr.subtotal !== q.couponPrice) errors.push(`${tag}: subtotal ${pr.subtotal} != couponPrice ${q.couponPrice}`);
+  if (pr.subtotal + pr.shipping !== pr.final) errors.push(`${tag}: subtotal ${pr.subtotal} + shipping ${pr.shipping} != final ${pr.final}`);
+  if (q.couponPrice + q.shipping !== q.final) errors.push(`${tag}: couponPrice ${q.couponPrice} + shipping ${q.shipping} != final ${q.final}`);
+  if (pr.shipping !== (pr.freeShipping ? 0 : pr.policyFee)) errors.push(`${tag}: shipping ${pr.shipping} != policy ${pr.freeShipping ? 0 : pr.policyFee}`);
+  if (pr.discounts < 0 || pr.discounts > q.lineSale) errors.push(`${tag}: discounts ${pr.discounts} out of range (0..${q.lineSale})`);
+  if (pr.subtotal < 0 || pr.final < 0) errors.push(`${tag}: negative subtotal/final`);
+  if (pr.lines.length > 3 + 1) errors.push(`${tag}: too many coupon lines ${pr.lines.length}`);
+  const seenSlots = new Set();
+  for (const l of pr.lines) {
+    if (!(Number(l.amount) > 0)) errors.push(`${tag}: non-positive line amount ${l.id}=${l.amount}`);
+    if (seenSlots.has(l.slot)) errors.push(`${tag}: duplicate slot ${l.slot}`);
+    seenSlots.add(l.slot);
+  }
+  return errors;
+}
+
 /* ============================================================
    v23: 가격 단일 진실 공급원(Single Source of Truth)
    (상품, 몰) 조합의 모든 공시 가격은 offerQuote() 하나로만 계산하고

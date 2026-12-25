@@ -8,6 +8,7 @@
 /* ============================================================
    v24: SETTINGS TAB — 테마 · 언어 · 앱 정보/약관
    v35: 데이터 초기화 카드 + 2단계 확인 모달(계정·기록 삭제 요건)
+   v37: 할인 중복 표시 제거 · 해외 직배송 11개국 · 앱 정보 버전/캐시 폴백 v37
    v36: 앱 정보 카드 상단에 앱 메인 로고(icons/icon.svg · ㅅ 3개 삼각형) 배지 추가
    ============================================================ */
 function settingsAccordionHtml(key, title, bodyHtml) {
@@ -38,8 +39,8 @@ function renderSettings() {
       </div>
       <dl class="settings-info-list" data-testid="settings-app-info">
         <div><dt>${t('settings.infoName')}</dt><dd data-testid="settings-app-name">${appNameLine}</dd></div>
-        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v36'}</dd></div>
-        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v36'}</dd></div>
+        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v37'}</dd></div>
+        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v37'}</dd></div>
         <div><dt>${t('settings.infoMode')}</dt><dd>${t('settings.infoModeVal')}</dd></div>
         <div><dt>${t('settings.infoPlatform')}</dt><dd>${t('settings.infoPlatformVal')}</dd></div>
         <div><dt>${t('settings.infoStorage')}</dt><dd>${t('settings.infoStorageVal')}</dd></div>
@@ -81,7 +82,7 @@ function renderSettings() {
           <div class="settings-card-head"><h3>${t('settings.legalTitle')}</h3></div>
           <div class="settings-accordions">${accordions}</div>
         </section>
-        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v36', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v36' })}</p>
+        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v37', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v37' })}</p>
       </section>`;
 }
 

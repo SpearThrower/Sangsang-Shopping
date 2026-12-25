@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v36 — Playwright(390×844) 전체 검증 + 스크린샷 143장.
+"""상상 쇼핑 모바일 웹앱(PWA) v37 — Playwright(390×844) 전체 검증 + 스크린샷 147장.
 
-v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v36.
+v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v37.
 v35: 약관·배너 정리(광고 안내 라벨·4개 오리지널 메종) · 설정 탭 모든 데이터 초기화 2단계 모달 · app-ads.txt · ㅅ 3개 삼각형 새 앱 아이콘.
 v36: 내부 메인 브랜드 로고를 새 앱 아이콘(ㅅ 3개 삼각형 #0B2A6B/화이트)으로 교체 — 상단 헤더 · 설정 탭 앱 정보 카드 · 라이트 #E2E8F0 1px 보더/다크 흰 배지.
+v37: 할인 중복 표시 제거(쿠폰 1장은 개별 줄만 · 2장 이상만 총 할인 합계 소계) · 가격 수학 불변식 자동 검증 · 해외 직배송 11개국 15개 국제공항 + 외곽 랜덤 납품업체·물류창고 · 스크린샷 144~147.
 소스 문자열 검증은 src/modules.json loadOrder 모듈을 합쳐서 검사합니다.
 
 검증 범위
@@ -189,7 +190,7 @@ v30 추가 검증 (가상 출근·커리어 21단계 레벨업 지갑 · 월급 
  92) 출석 30점 자동 승진 + 초과분 이월 · 승진 시 새 직업 월급 즉시 1회 지급('승진 월급 · {새 직업명}') · 월급은 한 달 1회(lastMonthlyPayMonth YYYY-MM) · 다음 달 재수령
  93) 광고 야근(kind=work-overtime) 5초 완주 → 출석 점수 +5점만(돈 0원) · 중도 닫기 지급 없음 · 승진 시 승진 월급만 정상 지급
  94) 주문내역 '실시간 배송 추적' 버튼(제목+국내/해외·OSRM·배속+열기 →) 라이트/다크 대비 4.5:1 이상 · 해외 직배송 배너 포함
- 95) 서비스 워커 is-cache-v36 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
+ 95) 서비스 워커 is-cache-v37 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
 
 참고: 실행 시간이 긴 회귀는 env로 나눠 실행할 수 있습니다.
   IS_TEST_SPLIT_PART=1 IS_TEST_SPLIT_STATE=tests/_split_state.json python3 tests/test_app.py
@@ -1659,8 +1660,10 @@ def main():
             page.wait_for_selector('#pay-layer.active [data-testid="pay-sheet"]', timeout=5000)
             page.wait_for_timeout(300)
             pay_txt = ' '.join(page.inner_text('[data-testid="pay-sheet"]').split())
-            for tok in ['25,900원', '몰 기본가 (풀마켓)', '22,900원', '배달비', '3,000원', '17,100원 더 담으면 무료배송', '총 할인 (0개 혜택)']:
+            for tok in ['25,900원', '몰 기본가 (풀마켓)', '22,900원', '배달비', '3,000원', '17,100원 더 담으면 무료배송']:
                 check(tok in pay_txt, f'상상페이 결제창(배달비 포함): {tok}')
+            check(page.locator('#pay-layer [data-discount-row="total"]').count() == 0 and '총 할인' not in pay_txt,
+                  'v37: 쿠폰 0장 결제창 — 빈 할인 합계 줄 없음')
             wait_toasts_clear(page)
             shot_pay = os.path.join(SHOTS, '03-sangssangpay.png')
             page.screenshot(path=shot_pay)
@@ -1721,8 +1724,10 @@ def main():
             page.wait_for_selector('#pay-layer.active [data-testid="pay-sheet"]', timeout=5000)
             page.wait_for_timeout(300)
             p1_pay_txt = ' '.join(page.inner_text('[data-testid="pay-sheet"]').split())
-            for tok in ['89,000원', '아우라랩스 무선헤드폰 · 새빵', '109,000원', '아우라랩스 전용 12% 쿠폰', '-10,000원', '빅세일 중복 가능 7% 추가 쿠폰', '상상카드 5% 즉시할인', '총 할인 (3개 혜택)', '-20,000원', '0원 (무료배송)']:
+            for tok in ['89,000원', '아우라랩스 무선헤드폰 · 새빵', '109,000원', '아우라랩스 전용 12% 쿠폰', '-10,000원', '빅세일 중복 가능 7% 추가 쿠폰', '상상카드 5% 즉시할인', '총 할인 합계', '-20,000원', '0원 (무료배송)']:
                 check(tok in p1_pay_txt, f'p1 결제창 표시: {tok}')
+            check(page.locator('#pay-layer [data-discount-row="total"]').count() == 1 and page.inner_text('#pay-layer [data-testid="pay-discount-total"]') == '-20,000원',
+                  'v37: 쿠폰 3장 결제창 — 구분선 + 총 할인 합계 소계 -20,000원')
             bal_before_p1 = read_saved(page)['balance']
             page.click('[data-testid="pay-confirm-btn"]')
             page.wait_for_selector('[data-testid="pay-success"]', timeout=5000)
@@ -1898,8 +1903,10 @@ def main():
             page.locator('[data-testid="cart-coupon-panel"] [data-testid="coupon-item"][data-kind="stack"]').click(); page.wait_for_timeout(260)
             check(page.locator('[data-testid="cart-item"][data-id="p9"] [data-testid="cart-line-discount"]').inner_text() == '-1,630원'
                   and page.locator('[data-testid="cart-item"][data-id="p9"] [data-testid="cart-line-total"]').inner_text() == '21,770원'
-                  and page.inner_text('[data-testid="cart-discount-total"]') == '-1,630원',
-                  '장바구니에서 중복 7% 쿠폰 선택 → 라인 할인 -1,630원 · 라인 합계 21,770원 즉시 갱신')
+                  and page.locator('[data-testid="cart-discount-total"]').count() == 0
+                  and page.locator('[data-testid="cart-summary"] [data-testid="cart-discount-line"]').count() == 1
+                  and page.inner_text('[data-testid="cart-summary"]').count('-1,630원') == 1,
+                  'v37: 쿠폰 1장 장바구니 — 개별 쿠폰 줄만 표시(중복 합계 줄 숨김 · 단일 쿠폰 줄 1회) · 라인 합계 21,770원 즉시 갱신')
             check(page.inner_text('[data-testid="cart-shipping"]') == '3,000원' and page.inner_text('[data-testid="cart-final-total"]') == '24,770원',
                   '무료배송 기준은 쿠폰 할인 전 금액: 할인 후 21,770원이어도 배달비 3,000원 유지 · 최종 24,770원')
             sg = page.inner_text('[data-testid="cart-ship-guide"]').replace('\n', ' ')
@@ -4808,9 +4815,9 @@ def main():
 
             info = v24_page.inner_text('[data-testid="settings-app-info"]')
             notice = v24_page.inner_text('[data-testid="settings-about-notice"]')
-            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v36' in info and 'is-cache-v36' in info
+            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v37' in info and 'is-cache-v37' in info
                   and '100% 가상' in info and '가상 플랫폼' in info and 'localStorage' in info,
-                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v36·캐시 is-cache-v36·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
+                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v37·캐시 is-cache-v37·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
             check('실제 금전 결제' in notice and '가상' in notice and '배송' in notice and '상상페이' in notice, 'v24: 앱 정보 — 실제 금전 결제·배송 없음 가상 시뮬레이션 안내(가상 플랫폼·결제·배송)')
             v24_page.click('[data-testid="settings-toggle-terms"]'); v24_page.wait_for_timeout(260)
             terms = v24_page.inner_text('[data-testid="settings-terms-body"]')
@@ -5563,7 +5570,7 @@ def main():
             v27_page.on('console', lambda m: v27_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
             v27_page.goto(base_url, wait_until='load')
             wait_app_ready(v27_page)
-            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v36' && IS_I18N.CACHE_VERSION === 'is-cache-v36'"),
+            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v37' && IS_I18N.CACHE_VERSION === 'is-cache-v37'"),
                   f"v31: i18n.js APP_VERSION·CACHE_VERSION 동기화: {v27_page.evaluate('() => [IS_I18N.APP_VERSION, IS_I18N.CACHE_VERSION]')}")
 
             # 4개국어(ko/en/ja/es) 번개전자 문구 — 키 존재·번역·보간 확인
@@ -6044,12 +6051,12 @@ def main():
                     hasTheme: /bgColor: '#141b29'/.test(ap) && /searchBgColor: '#0b0e14'/.test(ap) && /contentBgColor: '#141b29'/.test(ap) && /pageBgColor: '#0b0e14'/.test(ap) && /postcodeTextColor: '#ff6b81'/.test(ap) && /emphTextColor: '#38bdf8'/.test(ap) && /outlineColor: '#283244'/.test(ap),
                     oldSearch: /searchAddressUnified|address-search-input|address-quick-chip|ADDRESS_QUICK_QUERIES/.test(ap) || /address\\.searchPlaceholder/.test(ih),
                     dedupe: /dedupeAddressTokens/.test(ap),
-                    hasCache: /const CACHE_NAME = 'is-cache-v36'/.test(sw),
-                    appVersion: /const APP_VERSION = 'v36'/.test(ih) && /const CACHE_VERSION = 'is-cache-v36'/.test(ih)};
+                    hasCache: /const CACHE_NAME = 'is-cache-v37'/.test(sw),
+                    appVersion: /const APP_VERSION = 'v37'/.test(ih) && /const CACHE_VERSION = 'is-cache-v37'/.test(ih)};
         }""")
         check(v29_src['hasDaumUrl'] and v29_src['onDemand'] and v29_src['hasTheme'] and not v29_src['oldSearch']
               and v29_src['dedupe'] and v29_src['hasCache'] and v29_src['appVersion'],
-              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v36/i18n v36: {v29_src}")
+              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v37/i18n v37: {v29_src}")
 
         # 2) 주소 중복 토큰 제거 헬퍼 — '서울특별시 종로구 종로구' → '서울특별시 종로구'
         v29_dedupe = v29_page.evaluate("""() => {
@@ -6424,12 +6431,12 @@ def main():
             const ih = await (await fetch('i18n.js')).text();
             const sw = await (await fetch('sw.js')).text();
             return {
-                cacheV30: /const CACHE_NAME = 'is-cache-v36'/.test(sw),
+                cacheV30: /const CACHE_NAME = 'is-cache-v37'/.test(sw),
                 skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw),
                 claim: /self\\.clients\\.claim\\(\\)/.test(sw),
                 skipMsg: /SKIP_WAITING/.test(sw),
                 appUpdate: /reg\\.update\\(\\)/.test(ap) && /controllerchange/.test(ap) && /is-sw-reload-guard/.test(ap) && /updateViaCache/.test(ap),
-                appV30: /const APP_VERSION = 'v36'/.test(ih) && /const CACHE_VERSION = 'is-cache-v36'/.test(ih),
+                appV30: /const APP_VERSION = 'v37'/.test(ih) && /const CACHE_VERSION = 'is-cache-v37'/.test(ih),
                 hasCareerKey: /CAREER_STORAGE_KEY = 'careerState'/.test(ap),
                 noLegacyAdSalary: !/openRewardForWalletBonus|reward-wallet-bonus|wallet-bonus|야근 보너스/.test(ap),
                 noJobSelect: !/renderJobModal|confirm-job|open-jobs|job-layer|job-option/.test(ap),
@@ -6440,9 +6447,9 @@ def main():
             };
         }""")
         check(v30_src['cacheV30'] and v30_src['skipWaiting'] and v30_src['claim'] and v30_src['skipMsg'],
-              f"v31: sw.js is-cache-v36 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
+              f"v31: sw.js is-cache-v37 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
         check(v30_src['appUpdate'], 'v31: js/app.js 서비스 워커 자동 즉시 갱신 — register(updateViaCache:none) + reg.update() + controllerchange 1회 리로드 + sessionStorage 무한 리로드 가드')
-        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v36 / CACHE_VERSION is-cache-v36 · 커리어 별도 키 careerState')
+        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v37 / CACHE_VERSION is-cache-v37 · 커리어 별도 키 careerState')
         check(v30_src['noLegacyAdSalary'] and v30_src['noJobSelect'], 'v30: 구버전 광고 월급(야근 보너스 +500,000원) 완전 제거 · 자유 직업 선택(직업 모달·open-jobs·job-layer) 코드 제거')
         check(v30_src['noPaidSkip'] and v30_src['skipLegAd'] and v30_src['skipI18n'] and v30_src['skipI18nKoAd'],
               f"v30: 배송 추적 500원 차감 코드 0건 · 보상형 광고 건너뛰기(kind=skip-leg · 4개국어 '🎬 다음 구간 (광고) →' 문구) 유지: {[v30_src['noPaidSkip'], v30_src['skipLegAd'], v30_src['skipI18n'], v30_src['skipI18nKoAd']]}")
@@ -6972,15 +6979,15 @@ def main():
         v30sw_page = v30sw_ctx.new_page()
         v30sw_page.goto(base_url, wait_until='load')
         wait_app_ready(v30sw_page)
-        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v36')", timeout=12000)
+        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v37')", timeout=12000)
         v30sw = v30sw_page.evaluate("""async () => {
             const keys = await caches.keys();
             const reg = await navigator.serviceWorker.ready;
             const sw = await (await fetch('sw.js')).text();
             return {keys, active: !!reg.active, controlled: !!navigator.serviceWorker.controller, hasGuard: /is-sw-reload-guard/.test((await Promise.all((await (await fetch('src/modules.json')).json()).loadOrder.map((f) => fetch(f).then((r) => r.text())))).join(String.fromCharCode(10))), skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw), claim: /clients\\.claim\\(\\)/.test(sw)};
         }""")
-        check('is-cache-v36' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v36' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
-              f"v30: 서비스 워커 is-cache-v36 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
+        check('is-cache-v37' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v37' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
+              f"v30: 서비스 워커 is-cache-v37 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
         v30sw_ctx.close()
 
 
@@ -7332,8 +7339,8 @@ def main():
               f'v35: 개인정보처리방침 — 실제 외부 API 4종·저장 키·ADID/IDFA·AdMob 고지 노출 (누락 {miss_p[:4]} · {len(privacy35)}자)')
         v35_page.click('[data-testid="settings-toggle-terms"]'); v35_page.wait_for_timeout(260)
         terms35 = v35_page.inner_text('[data-testid="settings-terms-body"]')
-        check('이용약관' in terms35 and 'v36' in terms35 and '2026년 12월 26일' in terms35 and '버전 v27' not in terms35 and '직업 선택' not in terms35,
-              f'v35/v36: 이용약관 — 시행일 2026-12-26·v36 · 구버전(v27·직업 선택) 잔재 0 ({len(terms35)}자)')
+        check('이용약관' in terms35 and 'v37' in terms35 and '2026년 12월 26일' in terms35 and '버전 v27' not in terms35 and '직업 선택' not in terms35,
+              f'v35/v36: 이용약관 — 시행일 2026-12-26·v37 · 구버전(v27·직업 선택) 잔재 0 ({len(terms35)}자)')
         data_cell = v35_page.evaluate("""() => ({
             btn: (document.querySelector('[data-testid="settings-reset-btn"]') || {innerText: ''}).innerText.trim(),
             scope: (document.querySelector('[data-testid="settings-data-scope"]') || {innerText: ''}).innerText.trim(),
@@ -7341,8 +7348,8 @@ def main():
             cache: (document.querySelector('[data-testid="settings-cache-version"]') || {innerText: ''}).innerText.trim(),
         })""")
         check(data_cell['btn'] == '모든 데이터 초기화 (기록 삭제)' and '테마·언어 설정' in data_cell['scope'] and '라이트' in data_cell['scope']
-              and data_cell['version'] == 'v36' and data_cell['cache'] == 'is-cache-v36',
-              f"v35/v36: 설정 탭 데이터 초기화 버튼·범위 안내(테마·언어 포함)·버전 v36 표시: {data_cell['btn']!r}")
+              and data_cell['version'] == 'v37' and data_cell['cache'] == 'is-cache-v37',
+              f"v35/v36: 설정 탭 데이터 초기화 버튼·범위 안내(테마·언어 포함)·버전 v37 표시: {data_cell['btn']!r}")
         v35_audit_l = v35_page.evaluate(V35_AUDIT, V35_SELS)
         check(v35_audit_l == [], f'v35 라이트 설정/약관/개인정보 저대비 0건 (위반 {len(v35_audit_l)}건) {v35_audit_l[:3]}')
         v35_page.evaluate("document.querySelector('[data-testid=\"settings-accordion-privacy\"]').scrollIntoView({block:'start'})"); v35_page.wait_for_timeout(240)
@@ -7656,6 +7663,564 @@ def main():
         v36d_ctx.close()
 
         # ------------------------------------------------------------
+        print('\n[16o] v37: 할인 중복 표시 제거 · 가격 수학 불변식 · 해외 직배송 11개국 15개 공항 · 외곽 랜덤 납품업체·물류창고 · 스크린샷 144~147')
+        v37_pricing = open(os.path.join(ROOT, 'js', 'pricing.js'), encoding='utf-8').read()
+        v37_delivery = open(os.path.join(ROOT, 'delivery.js'), encoding='utf-8').read()
+        check('function shouldShowDiscountTotal' in v37_pricing and 'function discountTotalRowHtml' in v37_pricing
+              and 'function pricingMathErrors' in v37_pricing,
+              'v37 소스: 할인 합계 2장 이상 규칙 + 가격 수학 불변식 검증 함수')
+        check(v37_delivery.count("countryCode: '") == 15 and 'overseas-v37' in v37_delivery
+              and 'originSector' in v37_delivery and 'warehouseSector' in v37_delivery,
+              'v37 소스: 해외 직배송 15개 공항 허브 + 육지 방향 섹터 + 주문 시드 랜덤 플랜')
+
+        def v37_shot(pg, name, full=False):
+            sp = os.path.join(SHOTS, name)
+            pg.screenshot(path=sp, full_page=full)
+            shots_to_verify.append(sp)
+            check(os.path.isfile(sp) and os.path.getsize(sp) > 20000, f'v37 스크린샷 {name} ({os.path.getsize(sp) if os.path.isfile(sp) else 0} bytes)')
+            return sp
+
+        # ---------- A. 장바구니 단일 쿠폰(직구포트 몰 전용 5%) — 중복 표시 없음 · 스크린샷 144 ----------
+        v37_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        add_fixture_address(v37_ctx, MAIN_FIXTURE_BALANCE)
+        v37_err = []
+        v37_page = v37_ctx.new_page()
+        v37_page.on('pageerror', lambda e: v37_err.append(f'pageerror: {e}'))
+        v37_page.on('console', lambda m: v37_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+        v37_page.goto(base_url, wait_until='load')
+        wait_app_ready(v37_page); wait_toasts_clear(v37_page)
+
+        open_product_detail(v37_page, 'p8')
+        v37_page.locator('[data-testid="offer-row"][data-pid-test="alibana"]').click()
+        v37_page.wait_for_selector('#detail-layer.active [data-testid="mall-sale-page"]', timeout=5000)
+        v37_page.wait_for_timeout(360)
+        check(v37_page.get_attribute('[data-testid="final-price"]', 'data-value') == '42000', 'v37: p8 노매드백 직구포트 기본 42,000원')
+        v37_page.locator('[data-testid="mall-coupon-claim-btn"]').click()
+        v37_page.wait_for_timeout(360)
+        check(v37_page.get_attribute('[data-testid="final-price"]', 'data-value') == '39900'
+              and v37_page.locator('#detail-layer [data-testid="detail-discount-total"]').count() == 0
+              and '판매 페이지 전용 추가 쿠폰' in v37_page.inner_text('[data-testid="mall-coupon-item"]')
+              and '5% 할인' in v37_page.inner_text('[data-testid="mall-coupon-item"]')
+              and '-2,100원' in v37_page.inner_text('[data-testid="mall-coupon-item"]'),
+              'v37: 몰 전용 5% 쿠폰 적용 → 최종 39,900원 · 상세 쿠폰 요약에 중복 합계 줄 없음(1장)')
+        v37_page.locator('[data-testid="detail-add-cart-btn"]').click(); v37_page.wait_for_timeout(300)
+        close_detail(v37_page)
+        v37_page.locator('[data-testid="nav-cart"]').click()
+        v37_page.wait_for_selector('[data-testid="cart-screen"]', timeout=5000)
+        v37_page.wait_for_timeout(420)
+        cart1 = v37_page.evaluate(r"""() => ({
+            lines: Array.from(document.querySelectorAll('[data-testid="cart-summary"] [data-testid="cart-discount-line"]')).map(e => e.innerText.replace(/\s+/g, ' ')),
+            totalCount: document.querySelectorAll('[data-testid="cart-discount-total"]').length,
+            totalRowCount: document.querySelectorAll('[data-testid="cart-summary"] [data-discount-row="total"]').length,
+            summaryText: document.querySelector('[data-testid="cart-summary"]').innerText,
+            base: document.querySelector('[data-testid="cart-base-total"]').innerText,
+            final: document.querySelector('[data-testid="cart-final-total"]').innerText,
+            ship: document.querySelector('[data-testid="cart-shipping"]').innerText,
+            activeTab: (document.querySelector('[data-testid="cart-platform-tab"].active') || {}).dataset ? document.querySelector('[data-testid="cart-platform-tab"].active').dataset.pidTest : ''
+        })""")
+        check(len(cart1['lines']) == 1 and '직구포트 판매 페이지 전용 5% 추가 쿠폰' in cart1['lines'][0] and '-2,100원' in cart1['lines'][0]
+              and cart1['totalCount'] == 0 and cart1['totalRowCount'] == 0 and cart1['summaryText'].count('-2,100원') == 1
+              and cart1['base'] == '42,000원' and cart1['final'] == '39,900원' and cart1['ship'] == '0원 (무료배송)',
+              f"v37: 장바구니 쿠폰 1장 — 개별 쿠폰 줄만 표시(동일 금액 두 줄 중복 0) · 42,000-2,100=39,900원: {cart1}")
+        wait_toasts_clear(v37_page)
+        v37_page.evaluate("document.getElementById('main').scrollTop = 0"); v37_page.wait_for_timeout(220)
+        v37_shot(v37_page, '144-v37-cart-no-dup-discount.png')
+
+        v37_page.locator('[data-testid="cart-checkout-btn"]').click()
+        v37_page.wait_for_selector('#pay-layer.active [data-testid="cart-pay-sheet"]', timeout=5000)
+        v37_page.wait_for_timeout(360)
+        cp1 = v37_page.evaluate(r"""() => ({
+            minus: Array.from(document.querySelectorAll('[data-testid="cart-pay-breakdown"] .minus')).map(e => e.innerText.replace(/\s+/g, ' ')),
+            total: document.querySelectorAll('[data-testid="cart-pay-discount-total"]').length,
+            rows: document.querySelectorAll('[data-testid="cart-pay-breakdown"] [data-discount-row="total"]').length,
+            text: document.querySelector('[data-testid="cart-pay-breakdown"]').innerText
+        })""")
+        check(len(cp1['minus']) == 1 and '-2,100원' in cp1['minus'][0] and cp1['total'] == 0 and cp1['rows'] == 0
+              and cp1['text'].count('-2,100원') == 1 and '총 할인' not in cp1['text'],
+              f"v37: 장바구니 합산 결제창 쿠폰 1장 — 개별 줄 1회·합계 줄 숨김: {cp1['text'].replace(chr(10), ' | ')}")
+        v37_page.locator('.pay-header [data-action="close-cart-pay"]').click()
+        layer_closed(v37_page, 'pay-layer'); v37_page.wait_for_timeout(260)
+
+        v37_page.locator('[data-testid="nav-shop"]').click(); v37_page.wait_for_timeout(320)
+        open_product_detail(v37_page, 'p8')
+        v37_page.locator('[data-testid="offer-row"][data-pid-test="alibana"]').click(); v37_page.wait_for_timeout(390)
+        v37_page.click('#detail-layer.active [data-testid="checkout-btn"]')
+        v37_page.wait_for_selector('#pay-layer.active [data-testid="pay-sheet"]', timeout=5000)
+        v37_page.wait_for_timeout(340)
+        pay1 = v37_page.evaluate(r"""() => {
+            const bd = document.querySelector('#pay-layer .pay-breakdown');
+            return { minus: Array.from(bd.querySelectorAll('.minus')).map(e => e.innerText.replace(/\s+/g, ' ')),
+                     total: document.querySelectorAll('#pay-layer [data-testid="pay-discount-total"]').length,
+                     rows: bd.querySelectorAll('[data-discount-row="total"]').length, text: bd.innerText };
+        }""")
+        check(len(pay1['minus']) == 1 and '-2,100원' in pay1['minus'][0] and pay1['total'] == 0 and pay1['rows'] == 0
+              and pay1['text'].count('-2,100원') == 1 and '총 할인' not in pay1['text'],
+              f"v37: 단일 결제창 쿠폰 1장 — 개별 줄 1회·합계 줄 숨김: {pay1['text'].replace(chr(10), ' | ')}")
+        v37_page.locator('.pay-header [data-action="close-pay"]').click()
+        layer_closed(v37_page, 'pay-layer'); v37_page.wait_for_timeout(220)
+        close_detail(v37_page)
+
+        # ---------- B. 복수 쿠폰(2장 이상) — 상세·장바구니·결제창에 '총 할인 합계' 소계 표시 ----------
+        p1_setup = v37_page.evaluate(r"""() => {
+            const p = findProduct('p1');
+            const off = getOffer(p, 'coupbang');
+            allCouponsForOffer(p, off).forEach(c => { state.claimedCoupons[c.id] = true; });
+            const list = couponListWithStatus(p, off, off.price);
+            const pick = getCouponPick(p.id, 'coupbang');
+            pick.base = null; pick.stack = null; pick.card = null; pick.mall = null;
+            for (const slot of ['base', 'stack', 'card']) {
+                const best = list.filter(x => x.ok && x.amount > 0 && x.slot === slot).sort((a, b) => b.amount - a.amount)[0];
+                if (best) pick[slot] = best.id;
+            }
+            const mc = mallCouponFor(p, off);
+            if (mc) { state.claimedCoupons[mc.id] = true; pick.mall = mc.id; }
+            persist();
+            const q = offerQuote(p, off);
+            return { price: off.price, pick: { ...pick }, lines: q.pr.lines.map(l => ({ slot: l.slot, label: l.label, amount: l.amount })),
+                     discount: q.discount, final: q.final, lineSale: q.lineSale };
+        }""")
+        check(len(p1_setup['lines']) >= 2 and p1_setup['discount'] == sum(l['amount'] for l in p1_setup['lines'])
+              and p1_setup['lineSale'] - p1_setup['discount'] + (p1_setup['final'] - (p1_setup['lineSale'] - p1_setup['discount'])) == p1_setup['final'],
+              f"v37: p1 복수 쿠폰 조합 준비 — {len(p1_setup['lines'])}줄 · 할인 {p1_setup['discount']:,}원 · 최종 {p1_setup['final']:,}원")
+        v37_page.reload(wait_until='load'); wait_app_ready(v37_page); wait_toasts_clear(v37_page)
+        open_product_detail(v37_page, 'p1')
+        v37_page.locator('[data-testid="offer-row"][data-pid-test="coupbang"]').click(); v37_page.wait_for_timeout(380)
+        expand_detail_coupons(v37_page)
+        v37_page.wait_for_timeout(260)
+        det_b = v37_page.evaluate(r"""() => {
+            const row = document.querySelector('#detail-layer [data-testid="detail-discount-total"]');
+            const wrap = row ? row.closest('[data-discount-row="total"]') : null;
+            return { count: document.querySelectorAll('#detail-layer [data-testid="detail-discount-total"]').length,
+                     text: row ? row.innerText : '', label: wrap ? wrap.children[0].innerText : '',
+                     borderStyle: wrap ? getComputedStyle(wrap).borderTopStyle : '', borderW: wrap ? getComputedStyle(wrap).borderTopWidth : '',
+                     selected: document.querySelectorAll('#detail-layer [data-testid="coupon-item"][data-selected="true"]').length };
+        }""")
+        check(det_b['count'] == 1 and det_b['selected'] >= 2 and det_b['label'] == '총 할인 합계'
+              and det_b['text'] == f"-{p1_setup['discount']:,}원" and det_b['borderStyle'] == 'dashed' and det_b['borderW'] != '0px',
+              f"v37: 상세 쿠폰 요약 — 2장 이상일 때만 구분선 + 총 할인 합계 소계: {det_b}")
+        v37_page.locator('[data-testid="detail-add-cart-btn"]').click(); v37_page.wait_for_timeout(300)
+        close_detail(v37_page)
+        v37_page.locator('[data-testid="nav-cart"]').click()
+        v37_page.wait_for_selector('[data-testid="cart-screen"]', timeout=5000)
+        v37_page.wait_for_timeout(380)
+        if v37_page.locator('[data-testid="cart-platform-tab"][data-pid-test="coupbang"]').count() and \
+                v37_page.locator('[data-testid="cart-platform-tab"].active').get_attribute('data-pid-test') != 'coupbang':
+            v37_page.locator('[data-testid="cart-platform-tab"][data-pid-test="coupbang"]').click(); v37_page.wait_for_timeout(340)
+        cart_b = v37_page.evaluate(r"""() => {
+            const tot = document.querySelector('[data-testid="cart-summary"] [data-testid="cart-discount-total"]');
+            const wrap = tot ? tot.closest('[data-discount-row="total"]') : null;
+            const sm = document.querySelector('[data-testid="cart-summary"]');
+            return { lines: document.querySelectorAll('[data-testid="cart-summary"] [data-testid="cart-discount-line"]').length,
+                     totalCount: document.querySelectorAll('[data-testid="cart-discount-total"]').length,
+                     text: tot ? tot.innerText : '', label: wrap ? wrap.children[0].innerText : '',
+                     borderStyle: wrap ? getComputedStyle(wrap).borderTopStyle : '', borderW: wrap ? getComputedStyle(wrap).borderTopWidth : '',
+                     summary: sm ? sm.innerText : '', bg: sm ? getComputedStyle(sm).backgroundColor : '',
+                     labelColor: wrap ? getComputedStyle(wrap.children[0]).color : '', amountColor: tot ? getComputedStyle(tot).color : '' };
+        }""")
+        check(cart_b['lines'] >= 2 and cart_b['totalCount'] == 1 and cart_b['label'] == '총 할인 합계'
+              and cart_b['text'] == f"-{p1_setup['discount']:,}원" and cart_b['borderStyle'] == 'dashed' and cart_b['borderW'] != '0px',
+              f"v37: 장바구니 복수 쿠폰({cart_b['lines']}줄) — 구분선 + 총 할인 합계 소계 {cart_b['text']}: {cart_b['label']}")
+        v37_light_ratio = v37_page.evaluate(V36_CONTRAST_JS, [cart_b['labelColor'], cart_b['bg']])
+        v37_light_ratio2 = v37_page.evaluate(V36_CONTRAST_JS, [cart_b['amountColor'], cart_b['bg']])
+        check(v37_light_ratio >= 4.5 and v37_light_ratio2 >= 4.5,
+              f'v37 라이트: 총 할인 합계 소계 라벨 {v37_light_ratio}:1 · 금액 {v37_light_ratio2}:1 (≥4.5)')
+        v37_b_audit = v37_page.evaluate(V35_AUDIT, ['.cs-row.discount-subtotal span'])
+        check(v37_b_audit == [], f'v37 라이트: 총 할인 합계 소계 저대비 0건 (위반 {len(v37_b_audit)}건) {v37_b_audit[:2]}')
+
+        v37_page.locator('[data-testid="cart-checkout-btn"]').click()
+        v37_page.wait_for_selector('#pay-layer.active [data-testid="cart-pay-sheet"]', timeout=5000)
+        v37_page.wait_for_timeout(340)
+        cpb = v37_page.evaluate(r"""() => {
+            const tot = document.querySelector('#pay-layer [data-testid="cart-pay-discount-total"]');
+            const wrap = tot ? tot.closest('[data-discount-row="total"]') : null;
+            return { totalCount: document.querySelectorAll('#pay-layer [data-testid="cart-pay-discount-total"]').length,
+                     rows: document.querySelectorAll('#pay-layer [data-testid="cart-pay-breakdown"] [data-discount-row="total"]').length,
+                     text: tot ? tot.innerText : '', label: wrap ? wrap.children[0].innerText : '',
+                     borderStyle: wrap ? getComputedStyle(wrap).borderTopStyle : '',
+                     minus: document.querySelectorAll('#pay-layer [data-testid="cart-pay-breakdown"] .minus').length };
+        }""")
+        check(cpb['totalCount'] == 1 and cpb['rows'] == 1 and cpb['minus'] == cart_b['lines'] and cpb['label'] == '총 할인 합계'
+              and cpb['text'] == f"-{p1_setup['discount']:,}원" and cpb['borderStyle'] == 'dashed',
+              f"v37: 장바구니 합산 결제창 복수 쿠폰 — 구분선 + 총 할인 합계 소계: {cpb}")
+        v37_page.locator('.pay-header [data-action="close-cart-pay"]').click()
+        layer_closed(v37_page, 'pay-layer'); v37_page.wait_for_timeout(240)
+
+        v37_page.locator('[data-testid="nav-shop"]').click(); v37_page.wait_for_timeout(320)
+        open_product_detail(v37_page, 'p1')
+        v37_page.locator('[data-testid="offer-row"][data-pid-test="coupbang"]').click(); v37_page.wait_for_timeout(380)
+        v37_page.click('#detail-layer.active [data-testid="checkout-btn"]')
+        v37_page.wait_for_selector('#pay-layer.active [data-testid="pay-sheet"]', timeout=5000)
+        v37_page.wait_for_timeout(340)
+        payb = v37_page.evaluate(r"""() => {
+            const tot = document.querySelector('#pay-layer [data-testid="pay-discount-total"]');
+            const wrap = tot ? tot.closest('[data-discount-row="total"]') : null;
+            return { totalCount: document.querySelectorAll('#pay-layer [data-testid="pay-discount-total"]').length,
+                     rows: document.querySelectorAll('#pay-layer .pay-breakdown [data-discount-row="total"]').length,
+                     text: tot ? tot.innerText : '', label: wrap ? wrap.children[0].innerText : '',
+                     borderStyle: wrap ? getComputedStyle(wrap).borderTopStyle : '',
+                     minus: document.querySelectorAll('#pay-layer .pay-breakdown .minus').length };
+        }""")
+        check(payb['totalCount'] == 1 and payb['rows'] == 1 and payb['minus'] == cart_b['lines'] and payb['label'] == '총 할인 합계'
+              and payb['text'] == f"-{p1_setup['discount']:,}원" and payb['borderStyle'] == 'dashed',
+              f"v37: 단일 결제창 복수 쿠폰 — 구분선 + 총 할인 합계 소계: {payb}")
+        v37_page.locator('.pay-header [data-action="close-pay"]').click()
+        layer_closed(v37_page, 'pay-layer'); v37_page.wait_for_timeout(220)
+        close_detail(v37_page)
+
+        # ---------- C. 가격 수학 불변식 전수 자동 검증 (pricing.js pricingMathErrors) ----------
+        math_audit = v37_page.evaluate(r"""() => {
+            const oldClaimed = JSON.parse(JSON.stringify(state.claimedCoupons || {}));
+            const oldPicks = JSON.parse(JSON.stringify(state.couponPicks || {}));
+            const oldStates = JSON.parse(JSON.stringify(state.couponStates || {}));
+            const products = [...IS.BASE_PRODUCTS, ...IS.ELEC_PRODUCTS];
+            const errors = [];
+            let combos = 0, offersN = 0, withMulti = 0, withMall = 0, withFixed = 0, withPercent = 0, freeBoundary = 0, maxLines = 0;
+            for (const p of products) {
+                for (const off of p.offers) {
+                    platformCouponsFor(off.pid).forEach(c => { state.claimedCoupons[c.id] = true; });
+                    const cs = getCState(p.id, off); if (cs) cs.secretUnlocked = true;
+                    const mc = mallCouponFor(p, off); if (mc) state.claimedCoupons[mc.id] = true;
+                }
+            }
+            const slotIds = (p, off, amt) => {
+                const list = allCouponsForOffer(p, off).filter(c => couponEligibility(c, p, amt).ok && calcCouponAmount(c, amt) > 0);
+                const pick = { base: null, stack: null, card: null, mall: null };
+                for (const slot of ['base', 'stack', 'card']) {
+                    const best = list.filter(c => couponSlotOf(c) === slot).sort((a, b) => calcCouponAmount(b, amt) - calcCouponAmount(a, amt))[0];
+                    if (best) pick[slot] = best.id;
+                }
+                const mall = mallCouponFor(p, off);
+                if (mall && calcCouponAmount(mall, amt) > 0) pick.mall = mall.id;
+                return pick;
+            };
+            const combosOf = (full) => {
+                const keys = ['base', 'stack', 'card', 'mall'];
+                const zero = { base: null, stack: null, card: null, mall: null };
+                const out = [Object.assign({}, zero)];
+                for (const k of keys) if (full[k]) out.push(Object.assign({}, zero, { [k]: full[k] }));
+                for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
+                    if (full[keys[i]] && full[keys[j]]) out.push(Object.assign({}, zero, { [keys[i]]: full[keys[i]], [keys[j]]: full[keys[j]] }));
+                }
+                out.push(Object.assign({}, full));
+                return out;
+            };
+            for (const p of products) {
+                for (const off of p.offers) {
+                    offersN++;
+                    const price = Number(off.price) || 0;
+                    const th = shippingFor(off.pid, 0).freeThreshold;
+                    const qs = new Set([1, 2, 3]);
+                    if (price > 0 && th > 0) {
+                        const qBelow = Math.max(1, Math.floor((th - 1) / price));
+                        const qAt = Math.ceil(th / price);
+                        [qBelow, qBelow + 1, qAt, qAt + 1].forEach(q => { if (q >= 1 && q <= 99) qs.add(q); });
+                    }
+                    const pickState = getCouponPick(p.id, off.pid);
+                    for (const qty of [...qs]) {
+                        const amt = price * qty;
+                        const full = slotIds(p, off, amt);
+                        for (const combo of combosOf(full)) {
+                            pickState.base = combo.base; pickState.stack = combo.stack; pickState.card = combo.card; pickState.mall = combo.mall;
+                            combos++;
+                            const q = offerQuote(p, off, qty);
+                            const errs = pricingMathErrors(p, off, qty);
+                            if (errs.length && errors.length < 20) errors.push(...errs);
+                            // 무료배송 경계: 쿠폰 할인 전 상품금액 기준
+                            const policyFree = amt >= q.freeThreshold;
+                            if (q.freeShipping !== policyFree || q.shipping !== (policyFree ? 0 : q.pr.policyFee)) {
+                                if (errors.length < 20) errors.push(`${p.id}/${off.pid} x${qty}: ship boundary mismatch (free=${q.freeShipping}, amt=${amt}, th=${q.freeThreshold})`);
+                            }
+                            if (policyFree) freeBoundary++;
+                            if (q.pr.lines.length >= 2) withMulti++;
+                            if (q.pr.lines.some(l => l.slot === 'mall')) withMall++;
+                            if (q.pr.lines.some(l => l.kind === 'fixed')) withFixed++;
+                            if (q.pr.lines.some(l => l.kind === 'platform' || l.kind === 'stack' || l.kind === 'card' || l.kind === 'secret' || l.kind === 'brand' || l.kind === 'category')) withPercent++;
+                            if (q.pr.lines.length > maxLines) maxLines = q.pr.lines.length;
+                        }
+                    }
+                    pickState.base = null; pickState.stack = null; pickState.card = null; pickState.mall = null;
+                }
+            }
+            state.claimedCoupons = oldClaimed; state.couponPicks = oldPicks; state.couponStates = oldStates; persist();
+            return { products: products.length, offers: offersN, combos, errCount: errors.length, errors: errors.slice(0, 12),
+                     withMulti, withMall, withFixed, withPercent, freeBoundary, maxLines };
+        }""")
+        check(math_audit['errCount'] == 0 and math_audit['combos'] >= 5000 and math_audit['withMulti'] >= 100
+              and math_audit['withMall'] >= 100 and math_audit['withFixed'] >= 50 and math_audit['withPercent'] >= 100
+              and math_audit['freeBoundary'] >= 50 and math_audit['maxLines'] >= 3,
+              f"v37: 가격 수학 불변식 전수 검증 — {math_audit['products']}종·{math_audit['offers']}몰×수량·{math_audit['combos']}조합 오차 0건 "
+              f"(복수 {math_audit['withMulti']}·몰전용 {math_audit['withMall']}·정액 {math_audit['withFixed']}·정률 {math_audit['withPercent']}·무료배송경계 {math_audit['freeBoundary']}·최대줄 {math_audit['maxLines']}) errs={math_audit['errors']}")
+        check(not v37_err, f'v37 라이트 컨텍스트 콘솔/페이지 에러 0건: {v37_err[:3]}')
+        v37_ctx.close()
+
+        # ---------- D. 해외 직배송 다국가 분산·외곽 랜덤 좌표·경로 스크린샷 145~147 ----------
+        v37d_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        add_fixture_address(v37d_ctx, MAIN_FIXTURE_BALANCE)
+        v37d_err = []
+        v37d_page = v37d_ctx.new_page()
+        v37d_page.on('pageerror', lambda e: v37d_err.append(f'pageerror: {e}'))
+        v37d_page.on('console', lambda m: v37d_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+        v37d_page.goto(base_url, wait_until='load')
+        wait_app_ready(v37d_page); wait_toasts_clear(v37d_page)
+
+        sim = v37d_page.evaluate(r"""() => {
+            const D = window.DELIVERY;
+            const bearingDeg = (lat1, lng1, lat2, lng2) => {
+                const r1 = lat1 * Math.PI / 180, r2 = lat2 * Math.PI / 180, dl = (lng2 - lng1) * Math.PI / 180;
+                const y = Math.sin(dl) * Math.cos(r2), x = Math.cos(r1) * Math.sin(r2) - Math.sin(r1) * Math.cos(r2) * Math.cos(dl);
+                return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+            };
+            const cats = ['테크', '패션', '식품', '리빙', '가전'];
+            const plans = [];
+            const sectorBad = [];
+            const byHub = {};
+            for (let i = 0; i < 10; i++) {
+                const order = { id: `SS-20261226-${String(i + 1).padStart(4, '0')}`, productId: 'p' + (i + 1), category: cats[i % cats.length],
+                                name: 'sim' + i, createdAt: 1766700000000 + i * 60000, platform: 'alibana', overseas: true };
+                const plan = D.buildOverseasPlan(order);
+                const hub = D.OVERSEAS_BY_COUNTRY[plan.countryCode].find(h => h.id === plan.hubId);
+                const chk = (pt, sec, tag) => {
+                    const b = bearingDeg(hub.airport.lat, hub.airport.lng, pt.lat, pt.lng);
+                    const km = D.haversineKm([hub.airport.lat, hub.airport.lng], [pt.lat, pt.lng]);
+                    if (!(b >= sec.angle[0] - 0.05 && b <= sec.angle[1] + 0.05 && km >= sec.radius[0] - 0.05 && km <= sec.radius[1] + 0.05)) {
+                        sectorBad.push({ code: plan.code, tag, b, km, sec });
+                    }
+                };
+                chk(plan.origin, hub.originSector, 'origin');
+                chk(plan.warehouse, hub.warehouseSector, 'warehouse');
+                if (plan.airport.lat !== hub.airport.lat || plan.airport.lng !== hub.airport.lng) sectorBad.push({ code: plan.code, tag: 'airport' });
+                plans.push({ id: order.id, cat: order.category, cc: plan.countryCode, code: plan.code, hub: plan.hubId, country: plan.country, city: plan.city,
+                             origin: [plan.origin.lat, plan.origin.lng, plan.origin.name], warehouse: [plan.warehouse.lat, plan.warehouse.lng, plan.warehouse.name],
+                             airport: [plan.airport.lat, plan.airport.lng] });
+                (byHub[plan.hubId] = byHub[plan.hubId] || []).push(plan);
+            }
+            const sameHub = Object.entries(byHub).filter(([, v]) => v.length > 1).map(([k, v]) => ({
+                hub: k, n: v.length,
+                distinctOrigin: new Set(v.map(x => x.origin.lat + ',' + x.origin.lng)).size,
+                distinctWarehouse: new Set(v.map(x => x.warehouse.lat + ',' + x.warehouse.lng)).size
+            }));
+            const o0 = { id: 'SS-20261226-0001', productId: 'p1', category: '테크', name: 'sim0', createdAt: 1766700000000, platform: 'alibana', overseas: true };
+            const a = D.buildOverseasPlan(o0), b = D.buildOverseasPlan(o0);
+            // createDelivery 저장 + buildRouteSpec 일치
+            const dest = { roadAddress: '서울 양천구 신정로 123', detailAddress: '101동 1203호', sido: '서울특별시', sigungu: '양천구', lat: 37.527, lng: 126.856 };
+            const ord = Object.assign({}, o0, { delivery: { progress: 0, at: Date.now(), speed: 1 } });
+            ord.delivery = D.createDelivery(ord, dest, D.MOVE_BASE_MS);
+            const stored = !!(ord.delivery.overseas && ord.delivery.overseas.version === 'v37' && ord.delivery.overseas.code === a.code
+                              && ord.delivery.overseas.origin.lat === a.origin.lat && ord.delivery.overseas.warehouse.lng === a.warehouse.lng);
+            const spec = D.buildRouteSpec(ord, dest);
+            const nodeCheck = spec.nodes.length === 6 && spec.nodes[0].lat === a.origin.lat && spec.nodes[0].lng === a.origin.lng
+                              && spec.nodes[1].lat === a.warehouse.lat && spec.nodes[1].lng === a.warehouse.lng
+                              && spec.nodes[2].lat === a.airport.lat && spec.nodes[2].lng === a.airport.lng
+                              && spec.nodes[3].name === '인천국제공항 (ICN)' && spec.nodes[5].name === dest.roadAddress + ' ' + dest.detailAddress
+                              && spec.rawLegs.map(l => l.mode).join(',') === 'truck,truck,plane,truck,truck';
+            return { nCountries: new Set(plans.map(x => x.cc)).size, countries: [...new Set(plans.map(x => x.country))],
+                     hubs: plans.map(x => x.code), plans, sectorBad, sameHub, deterministic: JSON.stringify(a) === JSON.stringify(b),
+                     stored, nodeCheck, nodes: spec.nodes.map(n => ({ role: n.role, name: n.name, lat: n.lat, lng: n.lng })),
+                     legs: spec.rawLegs.map(l => l.mode), cityLabel: spec.cityLabel };
+        }""")
+        check(sim['nCountries'] >= 5 and len(set(sim['hubs'])) >= 5 and sim['sectorBad'] == [],
+              f"v37: 주문 10건 시뮬레이션 — {sim['nCountries']}개국 {len(set(sim['hubs']))}개 공항으로 분산 {sim['countries']} · 공항 {sim['hubs']} · 섹터 위반 0 {sim['sectorBad'][:2]}")
+        check(all(x['distinctOrigin'] == x['n'] and x['distinctWarehouse'] == x['n'] for x in sim['sameHub']) and len(sim['sameHub']) >= 1,
+              f"v37: 같은 나라·같은 공항이라도 주문마다 외곽 납품업체·물류창고 좌표가 다름: {sim['sameHub']}")
+        check(sim['deterministic'] and sim['stored'] and sim['nodeCheck'],
+              f"v37: 주문 시드 결정적 플랜 · order.delivery.overseas 고정 저장 · 6거점 경로(납품업체→물류창고→해외공항→ICN→지역거점→배송지): {sim['cityLabel']} · {sim['nodes'][:3]}")
+        sample = next((x for x in sim['plans'] if x['code'] == 'FRA'), sim['plans'][0])
+        check(any(x['code'] == 'FRA' for x in sim['plans']) or any(x['code'] in ('CDG', 'MXP', 'LHR', 'AMS') for x in sim['plans']),
+              f"v37: 유럽발 직배송 공항 포함: {sample['code']} {sample['country']} {sample['city']} 외곽 ({sample['origin'][0]}, {sample['origin'][1]}) → {sample['airport']}")
+
+        # 스크린샷용: FRA(EU) · US(LAX/JFK) · JP(NRT/KIX) 시드 3건을 실제 플랜으로 생성해 주문 주입
+        inject = v37d_page.evaluate(r"""() => {
+            const D = window.DELIVERY;
+            const findSeed = (wants, cats) => {
+                for (let i = 0; i < 8000; i++) {
+                    const category = cats[i % cats.length];
+                    const order = { id: `SS-20261226-V${i}`, productId: 'p8', category, name: '노매드백 미니 크로스백', createdAt: 1766800000000 + i * 1000,
+                                    platform: 'alibana', overseas: true };
+                    const plan = D.buildOverseasPlan(order);
+                    if (wants.includes(plan.code)) return { order, plan };
+                }
+                return null;
+            };
+            const picks = [
+                ['eu', findSeed(['FRA', 'CDG', 'AMS', 'MXP', 'LHR'], ['패션', '가전', '리빙'])],
+                ['us', findSeed(['LAX', 'JFK'], ['테크', '패션', '가전'])],
+                ['jp', findSeed(['NRT', 'KIX'], ['테크', '가전', '식품'])]
+            ];
+            const made = [];
+            for (const [tag, s] of picks) {
+                if (!s) { made.push({ tag, missing: true }); continue; }
+                const so = s.order;
+                const order = {
+                    id: so.id, createdAt: so.createdAt, productId: 'p8', name: '노매드백 미니 크로스백', brand: '노매드백',
+                    img: 'assets/products/p8.webp', category: so.category, isAd: false, platform: 'alibana', platformName: '직구포트',
+                    routeType: 'overseas', overseas: true, msrp: 59000, basePrice: 42000, shipping: 0, freeShipping: true, freeThreshold: 40000,
+                    discounts: 2100, discountLines: [{ id: 'mall-alibana-p8', slot: 'mall', kind: 'mall', label: '직구포트 판매 페이지 전용 5% 추가 쿠폰', amount: 2100 }],
+                    final: 39900, savings: 0, rate: 0, monthlyIncome: 1650000, spentAfter: 0, spentRatio: 0, method: '상상페이 머니',
+                    delivery: { progress: 0, at: Date.now(), speed: 1 }
+                };
+                order.delivery = newDeliveryState(order);
+                const ov = order.delivery.overseas;
+                state.orders.unshift(order);
+                made.push({ tag, id: order.id, code: ov.code, country: ov.country, city: ov.city, region: ov.region,
+                            origin: ov.origin, warehouse: ov.warehouse, airport: ov.airport });
+            }
+            persist(); renderNav(); renderMain();
+            return made;
+        }""")
+        check(all(not m.get('missing') for m in inject) and len(inject) == 3,
+              f"v37: 스크린샷용 해외 주문 3건(EU/US/JP) 생성 — {[(m.get('tag'), m.get('code'), m.get('country'), m.get('city')) for m in inject]}")
+
+        v37_route_summaries = {}
+        for tag, shot_name in [('eu', '145-v37-overseas-route-eu.png'), ('us', '146-v37-overseas-route-us-jp.png'), ('jp', '147-v37-overseas-route-jp.png')]:
+            mk = next(m for m in inject if m.get('tag') == tag)
+            v37d_page.locator('[data-testid="nav-orders"]').click()
+            v37d_page.wait_for_selector('[data-testid="order-card"]', timeout=5000)
+            v37d_page.wait_for_timeout(320)
+            v37d_page.locator(f'[data-testid="track-btn"][data-id="{mk["id"]}"]').click()
+            v37d_page.wait_for_selector('#track-layer.active [data-testid="track-sheet"]:not([data-loading])', timeout=30000)
+            v37d_page.wait_for_timeout(700)
+            v37d_page.wait_for_function("document.querySelectorAll('#track-map .leaflet-overlay-pane path').length >= 2", timeout=12000)
+            rt_info = v37d_page.evaluate(r"""(id) => {
+                const order = state.orders.find(o => o.id === id);
+                const route = state.tracking.route;
+                const plane = route.legs.find(l => l.mode === 'plane');
+                const d = order.delivery;
+                d.progress = (plane.pStart + plane.pEnd) / 2;
+                d.dwellIdx = route.legs.indexOf(plane);
+                d.dwellLeft = 0; d.at = Date.now();
+                persist(); tickTracking();
+                return { routeType: route.type, cityLabel: route.cityLabel, totalKm: Math.round(route.totalKm),
+                         nodes: route.nodes.map(n => ({ role: n.role, name: n.name, lat: n.lat, lng: n.lng })),
+                         legs: route.legs.map(l => ({ mode: l.mode, from: l.fromName, to: l.toName, source: l.source, segs: l.segs.map(s => s.length) })),
+                         sources: route.sources, ov: order.delivery.overseas && { code: order.delivery.overseas.code, origin: order.delivery.overseas.origin, warehouse: order.delivery.overseas.warehouse, airport: order.delivery.overseas.airport } };
+            }""", mk['id'])
+            map_info = v37d_page.evaluate("() => { const c = trackMap.getCenter(); const b = trackMap.getBounds(); return { shift: state.tracking.route._lngShift || 0, centerLng: Math.round(c.lng * 10) / 10, centerLat: Math.round(c.lat * 10) / 10, west: Math.round(b.getWest() * 10) / 10, east: Math.round(b.getEast() * 10) / 10 }; }")
+            v37d_page.wait_for_timeout(320)
+            wait_toasts_clear(v37d_page)
+            v37d_page.wait_for_timeout(200)
+            if tag == 'us':
+                check(map_info['shift'] == -360 and -260 < map_info['centerLng'] < -100 and map_info['east'] <= 0,
+                      f"v37 US 태평양 횡단 지도 — 날짜변경선 연속 프레임(shift -360°)으로 태평양 중심 표시: {map_info}")
+            elif tag == 'eu':
+                check(map_info['shift'] == 0 and map_info['west'] < 0 < map_info['east'] and 30 < map_info['centerLng'] < 100,
+                      f"v37 EU 지도 — 날짜변경선 미횡단(shift 0) · 유라시아 프레임 그대로: {map_info}")
+            else:
+                check(map_info['shift'] == 0 and 100 < map_info['centerLng'] < 145,
+                      f"v37 JP 지도 — 날짜변경선 미횡단(shift 0) · 동아시아 프레임 그대로: {map_info}")
+            ov_n = len(rt_info['nodes'])
+            ov_names = [n['name'] for n in rt_info['nodes']]
+            ov_legs = [l['mode'] for l in rt_info['legs']]
+            check(rt_info['routeType'] == 'overseas' and ov_n == 6 and '인천국제공항 (ICN)' in ov_names and ov_legs == ['truck', 'truck', 'plane', 'truck', 'truck']
+                  and rt_info['sources'][2] == 'great-circle'
+                  and all(l['source'] in ('osrm', 'curve', 'fallback') for i, l in enumerate(rt_info['legs']) if l['mode'] == 'truck')
+                  and rt_info['nodes'][0]['lat'] == rt_info['ov']['origin']['lat'] and rt_info['nodes'][0]['lng'] == rt_info['ov']['origin']['lng']
+                  and rt_info['nodes'][1]['lat'] == rt_info['ov']['warehouse']['lat'] and rt_info['nodes'][2]['name'] == rt_info['ov']['airport']['name'],
+                  f"v37 {tag.upper()} 경로: {mk['country']} {mk['city']} {mk['code']} — 외곽 납품업체→외곽 물류창고→해외공항→ICN(대권)→지역거점→배송지 · 지상 구간 OSRM/곡선 폴백 · {rt_info['cityLabel']} {rt_info['totalKm']}km · {ov_names} · {rt_info['legs'][:2]}")
+            v37d_page.wait_for_timeout(260)
+            v37_shot(v37d_page, shot_name)
+            v37_route_summaries[tag] = rt_info
+            v37d_page.click('.track-header [data-action="close-track"]')
+            layer_closed(v37d_page, 'track-layer'); v37d_page.wait_for_timeout(260)
+
+        # 새로고침 후에도 order.delivery.overseas 고정 유지 + buildRouteSpec 동일 좌표
+        before_reload = v37d_page.evaluate("() => JSON.parse(localStorage.getItem('imaginary-shopping-v1')).orders.slice(0, 3).map(o => ({ id: o.id, code: o.delivery.overseas && o.delivery.overseas.code, o: o.delivery.overseas && [o.delivery.overseas.origin.lat, o.delivery.overseas.origin.lng], w: o.delivery.overseas && [o.delivery.overseas.warehouse.lat, o.delivery.overseas.warehouse.lng] }))")
+        v37d_page.reload(wait_until='load'); wait_app_ready(v37d_page)
+        after_reload = v37d_page.evaluate(r"""() => {
+            const D = window.DELIVERY;
+            const dest = deliveryDest();
+            return JSON.parse(localStorage.getItem('imaginary-shopping-v1')).orders.slice(0, 3).map(o => {
+                const spec = D.buildRouteSpec(o, dest);
+                return { id: o.id, code: o.delivery.overseas && o.delivery.overseas.code, o: o.delivery.overseas && [o.delivery.overseas.origin.lat, o.delivery.overseas.origin.lng],
+                         w: o.delivery.overseas && [o.delivery.overseas.warehouse.lat, o.delivery.overseas.warehouse.lng],
+                         specO: [spec.nodes[0].lat, spec.nodes[0].lng], specW: [spec.nodes[1].lat, spec.nodes[1].lng] };
+            });
+        }""")
+        check(before_reload == [{'id': a['id'], 'code': a['code'], 'o': a['o'], 'w': a['w']} for a in after_reload]
+              and all(a['o'] == a['specO'] and a['w'] == a['specW'] for a in after_reload),
+              f"v37: 새로고침 후에도 order.delivery.overseas(국가·공항·납품업체·물류창고 좌표) 그대로 유지 · 재방문 경로 동일: {after_reload}")
+        check(not v37d_err, f'v37 해외 경로 컨텍스트 콘솔/페이지 에러 0건: {v37d_err[:3]}')
+        v37d_ctx.close()
+
+        # ---------- E. OSRM 실패 시 부드러운 곡선 폴백 (해외 외곽 동적 구간) ----------
+        v37f_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, locale='ko-KR')
+        add_fixture_address(v37f_ctx, MAIN_FIXTURE_BALANCE)
+        v37f_ctx.route(re.compile(r'.*router\.project-osrm\.org.*'), lambda route: route.abort())
+        v37f_page = v37f_ctx.new_page()
+        v37f_page.goto(base_url, wait_until='load')
+        wait_app_ready(v37f_page); wait_toasts_clear(v37f_page)
+        fb = v37f_page.evaluate(r"""async () => {
+            const D = window.DELIVERY;
+            const dest = { roadAddress: '서울 양천구 신정로 123', detailAddress: '101동 1203호', sido: '서울특별시', sigungu: '양천구', lat: 37.527, lng: 126.856 };
+            const order = { id: 'SS-20261226-0005', productId: 'p5', category: '가전', name: 'test', createdAt: 1766700000000 + 4 * 60000, platform: 'alibana', overseas: true, delivery: { progress: 0, at: Date.now(), speed: 1 } };
+            order.delivery = D.createDelivery(order, dest, D.MOVE_BASE_MS);
+            const route = await D.buildRoute(order, dest);
+            const trucks = route.legs.filter(l => l.mode === 'truck');
+            const curved = trucks.filter(l => l.source === 'curve');
+            const dev = curved.map(l => {
+                const seg = l.segs[0]; const a = seg[0], b = seg[seg.length - 1], m = seg[Math.floor(seg.length / 2)];
+                // 직선 중점과 곡선 중점의 거리(km)
+                return D.haversineKm([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], m);
+            });
+            return { code: order.delivery.overseas.code, sources: route.sources, curvedCount: curved.length,
+                     segLens: curved.map(l => l.segs[0].length), devKm: dev.map(x => Math.round(x * 100) / 100), osrmFallback: route.osrmFallback };
+        }""")
+        check(fb['curvedCount'] >= 2 and all(n >= 10 for n in fb['segLens']) and all(d > 0.05 for d in fb['devKm']) and fb['osrmFallback'] >= 2,
+              f"v37: OSRM 실패 시 해외 외곽 지상 구간 곡선 폴백(2차 베지어 {fb['segLens']}점 · 직선 이탈 {fb['devKm']}km · {fb['code']}): {fb['sources']}")
+        v37f_ctx.close()
+
+        # ---------- F. 다크 모드 총 할인 합계 소계 대비 ----------
+        v37k_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        add_fixture_address(v37k_ctx, MAIN_FIXTURE_BALANCE)
+        v37k_ctx.add_init_script("try { const k='imaginary-shopping-v1'; const s=JSON.parse(localStorage.getItem(k)||'{}'); s.theme='dark'; localStorage.setItem(k, JSON.stringify(s)); } catch (e) {}")
+        v37k_err = []
+        v37k_page = v37k_ctx.new_page()
+        v37k_page.on('pageerror', lambda e: v37k_err.append(f'pageerror: {e}'))
+        v37k_page.on('console', lambda m: v37k_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+        v37k_page.goto(base_url, wait_until='load')
+        wait_app_ready(v37k_page); wait_toasts_clear(v37k_page)
+        v37k_page.evaluate(r"""() => {
+            const p = findProduct('p1');
+            const off = getOffer(p, 'coupbang');
+            allCouponsForOffer(p, off).forEach(c => { state.claimedCoupons[c.id] = true; });
+            const list = couponListWithStatus(p, off, off.price);
+            const pick = getCouponPick(p.id, 'coupbang');
+            for (const slot of ['base', 'stack', 'card']) {
+                const best = list.filter(x => x.ok && x.amount > 0 && x.slot === slot).sort((a, b) => b.amount - a.amount)[0];
+                if (best) pick[slot] = best.id;
+            }
+            const mc = mallCouponFor(p, off);
+            if (mc) { state.claimedCoupons[mc.id] = true; pick.mall = mc.id; }
+            addToCart('p1', 'coupbang');
+            state.tab = 'cart'; state.detail = null; hideLayer('detail-layer');
+            renderHeader(); renderNav(); renderMain();
+        }""")
+        v37k_page.wait_for_selector('[data-testid="cart-screen"]', timeout=5000)
+        v37k_page.wait_for_timeout(420)
+        if v37k_page.locator('[data-testid="cart-platform-tab"][data-pid-test="coupbang"]').count() and \
+                v37k_page.locator('[data-testid="cart-platform-tab"].active').get_attribute('data-pid-test') != 'coupbang':
+            v37k_page.locator('[data-testid="cart-platform-tab"][data-pid-test="coupbang"]').click(); v37k_page.wait_for_timeout(340)
+        dk = v37k_page.evaluate(r"""() => {
+            const tot = document.querySelector('[data-testid="cart-summary"] [data-testid="cart-discount-total"]');
+            const wrap = tot ? tot.closest('[data-discount-row="total"]') : null;
+            const sm = document.querySelector('[data-testid="cart-summary"]');
+            return { theme: document.documentElement.dataset.theme,
+                     exists: !!tot, label: wrap ? wrap.children[0].innerText : '', text: tot ? tot.innerText : '',
+                     borderStyle: wrap ? getComputedStyle(wrap).borderTopStyle : '',
+                     bg: sm ? getComputedStyle(sm).backgroundColor : '',
+                     labelColor: wrap ? getComputedStyle(wrap.children[0]).color : '',
+                     amountColor: tot ? getComputedStyle(tot).color : '' };
+        }""")
+        dk_l = v37k_page.evaluate(V36_CONTRAST_JS, [dk['labelColor'], dk['bg']]) if dk['exists'] else 0
+        dk_a = v37k_page.evaluate(V36_CONTRAST_JS, [dk['amountColor'], dk['bg']]) if dk['exists'] else 0
+        check(dk['theme'] == 'dark' and dk['exists'] and dk['label'] == '총 할인 합계' and dk['borderStyle'] == 'dashed'
+              and dk_l >= 4.5 and dk_a >= 4.5,
+              f"v37 다크: 총 할인 합계 소계 — 라벨 {dk_l}:1 · 금액 {dk_a}:1 (≥4.5) · dashed 구분선 · {dk['text']}: {dk}")
+        v37k_audit = v37k_page.evaluate(V35_AUDIT, ['.cs-row.discount-subtotal span'])
+        check(v37k_audit == [], f'v37 다크: 총 할인 합계 소계 저대비 0건 (위반 {len(v37k_audit)}건) {v37k_audit[:2]}')
+        check(not v37k_err, f'v37 다크 컨텍스트 콘솔/페이지 에러 0건: {v37k_err[:3]}')
+        v37k_ctx.close()
+
+        # ------------------------------------------------------------
         print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v31) · 스크린샷')
         page.wait_for_timeout(290)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
@@ -7669,12 +8234,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일·주소 검색(Nominatim)만 허용(외부 우편번호·Daum 호스트 0): {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v36')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v37')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, galleryCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v36')) {
-                const c = await caches.open('is-cache-v36');
+            if (keys.includes('is-cache-v37')) {
+                const c = await caches.open('is-cache-v37');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.webp')).length;
@@ -7701,7 +8266,7 @@ def main():
                        'hasDelivery': bool(_s1.get('hasDelivery') or sw_info.get('hasDelivery')),
                        'hasLeaflet': bool(_s1.get('hasLeaflet') or sw_info.get('hasLeaflet')),
                        'controlled': bool(_s1.get('controlled') or sw_info.get('controlled'))}
-        check('is-cache-v36' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v35', 'is-cache-v34', 'is-cache-v33', 'is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v36 교체: {sw_info["keys"]}')
+        check('is-cache-v37' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v35', 'is-cache-v34', 'is-cache-v33', 'is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v37 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 모노옷장 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")

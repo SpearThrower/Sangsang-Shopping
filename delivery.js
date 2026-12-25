@@ -161,33 +161,133 @@
   const LUX_BOUTIQUE = { id: 'lux_cheongdam', name: '메종 상상 청담 부티크 아틀리에', lat: 37.5245, lng: 127.0470 };
   const LUX_ATELIER = { id: 'lux_atelier', name: 'VIP 전용 기프트 아틀리에 (성수)', lat: 37.5445, lng: 127.0560 };
 
-  const OVERSEAS = {
-    shenzhen: {
-      city: '선전',
-      origin: { id: 'org_shenzhen', name: '선전 외곽 출고지', lat: 22.7600, lng: 114.0500 },
-      warehouse: { id: 'wh_shenzhen', name: '선전 물류창고', lat: 22.6800, lng: 113.9500 },
-      airport: { id: 'air_szx', name: '선전 바오안 국제공항 (SZX)', code: 'SZX', lat: 22.6393, lng: 113.8107 }
+  /* ---------- 해외 직배송 11개국 15개 국제공항 (v37) ----------
+     · 공항 좌표: OurAirports 공개 데이터의 실제 위경도
+     · 납품업체(출발지)·물류창고: 고정 좌표 없이 주문마다 공항 기준 '육지 방향 섹터'(방위각+반경) 안에서
+       면적 균등 랜덤 생성 → 바다·강·호수가 아닌 실제 육지 외곽 산업/물류 권역에만 위치
+       (각 섹터는 Natural Earth 50m·10m 육지 + 10m 호수 폴리곤으로 0.5°×0.5km 격자 전수 검증: 수역 0건)
+     · 생성 결과는 order.delivery.overseas에 저장 → 재방문·새로고침 후에도 같은 납품업체·물류창고 유지 */
+  const OVERSEAS_HUBS = [
+    {
+      id: 'pvg', countryCode: 'CN', country: '중국', city: '상하이', region: '장강삼각주',
+      airport: { id: 'air_pvg', name: '상하이 푸둥 국제공항 (PVG)', code: 'PVG', lat: 31.1434, lng: 121.8050 },
+      supplierNames: ['상하이 외곽 납품업체', '장강삼각주 산업단지 납품업체', '쑤저우·자싱 외곽 납품업체'],
+      warehouseNames: ['장강삼각주 물류센터', '상하이 외곽 물류허브', '푸둥 외곽 물류창고'],
+      originSector: { angle: [225, 295], radius: [26, 55] }, warehouseSector: { angle: [215, 295], radius: [10, 24] }
     },
-    guangzhou: {
-      city: '광저우',
-      origin: { id: 'org_guangzhou', name: '광저우 외곽 출고지', lat: 23.3000, lng: 113.4500 },
-      warehouse: { id: 'wh_guangzhou', name: '광저우 물류허브', lat: 23.3500, lng: 113.3000 },
-      airport: { id: 'air_can', name: '광저우 바이윈 국제공항 (CAN)', code: 'CAN', lat: 23.3924, lng: 113.2988 }
+    {
+      id: 'szx', countryCode: 'CN', country: '중국', city: '선전', region: '주강삼각주',
+      airport: { id: 'air_szx', name: '선전 바오안 국제공항 (SZX)', code: 'SZX', lat: 22.639474, lng: 113.803262 },
+      supplierNames: ['선전 외곽 납품업체', '둥관 외곽 납품업체', '주강삼각주 산업단지 납품업체'],
+      warehouseNames: ['선전 외곽 물류센터', '주강삼각주 물류허브', '둥관 물류창고'],
+      originSector: { angle: [20, 85], radius: [16, 52] }, warehouseSector: { angle: [10, 85], radius: [6, 22] }
     },
-    osaka: {
-      city: '오사카',
-      origin: { id: 'org_osaka', name: '오사카 외곽 출고지', lat: 34.7800, lng: 135.7000 },
-      warehouse: { id: 'wh_osaka', name: '오사카 물류센터', lat: 34.6800, lng: 135.5500 },
-      airport: { id: 'air_kix', name: '간사이 국제공항 (KIX)', code: 'KIX', lat: 34.4347, lng: 135.2441 }
+    {
+      id: 'tao', countryCode: 'CN', country: '중국', city: '칭다오', region: '산둥',
+      airport: { id: 'air_tao', name: '칭다오 자오둥 국제공항 (TAO)', code: 'TAO', lat: 36.361953, lng: 120.088171 },
+      supplierNames: ['칭다오 외곽 납품업체', '산둥 산업단지 납품업체', '자오저우 외곽 납품업체'],
+      warehouseNames: ['산둥 물류센터', '칭다오 외곽 물류허브', '자오저우 물류창고'],
+      originSector: { angle: [195, 330], radius: [20, 55] }, warehouseSector: { angle: [200, 325], radius: [7, 22] }
     },
-    la: {
-      city: 'LA',
-      origin: { id: 'org_la', name: 'LA 외곽 출고지', lat: 34.0800, lng: -118.1500 },
-      warehouse: { id: 'wh_la', name: '롱비치 물류허브', lat: 33.9500, lng: -118.2200 },
-      airport: { id: 'air_lax', name: '로스앤젤레스 국제공항 (LAX)', code: 'LAX', lat: 33.9416, lng: -118.4085 }
+    {
+      id: 'nrt', countryCode: 'JP', country: '일본', city: '도쿄', region: '간토',
+      airport: { id: 'air_nrt', name: '도쿄 나리타 국제공항 (NRT)', code: 'NRT', lat: 35.76858, lng: 140.388714 },
+      supplierNames: ['나리타 외곽 납품업체', '지바 외곽 납품업체', '간토 산업단지 납품업체'],
+      warehouseNames: ['간토 물류센터', '지바 외곽 물류허브', '나리타 물류창고'],
+      originSector: { angle: [190, 222], radius: [16, 50] }, warehouseSector: { angle: [195, 220], radius: [6, 21] }
+    },
+    {
+      id: 'kix', countryCode: 'JP', country: '일본', city: '오사카', region: '간사이',
+      airport: { id: 'air_kix', name: '오사카 간사이 국제공항 (KIX)', code: 'KIX', lat: 34.427299, lng: 135.244003 },
+      supplierNames: ['간사이 외곽 납품업체', '오사카 외곽 납품업체', '와카야마 외곽 납품업체'],
+      warehouseNames: ['간사이 물류센터', '한난 외곽 물류허브', '오사카 남부 물류창고'],
+      originSector: { angle: [70, 150], radius: [18, 50] }, warehouseSector: { angle: [95, 145], radius: [9, 20] }
+    },
+    {
+      id: 'lax', countryCode: 'US', country: '미국', city: '로스앤젤레스', region: '캘리포니아 남부',
+      airport: { id: 'air_lax', name: '로스앤젤레스 국제공항 (LAX)', code: 'LAX', lat: 33.942501, lng: -118.407997 },
+      supplierNames: ['LA 외곽 납품업체', '인랜드 엠파이어 납품업체', '캘리포니아 남부 납품업체'],
+      warehouseNames: ['LA 외곽 물류센터', '롱비치 외곽 물류허브', '인랜드 엠파이어 물류창고'],
+      originSector: { angle: [30, 120], radius: [18, 60] }, warehouseSector: { angle: [35, 115], radius: [6, 24] }
+    },
+    {
+      id: 'jfk', countryCode: 'US', country: '미국', city: '뉴욕', region: '뉴욕주',
+      airport: { id: 'air_jfk', name: '뉴욕 JFK 국제공항 (JFK)', code: 'JFK', lat: 40.639447, lng: -73.779317 },
+      supplierNames: ['롱아일랜드 외곽 납품업체', '뉴욕 외곽 납품업체', '나소 카운티 납품업체'],
+      warehouseNames: ['롱아일랜드 물류센터', '뉴욕 외곽 물류허브', '나소 물류창고'],
+      originSector: { angle: [55, 78], radius: [16, 50] }, warehouseSector: { angle: [50, 80], radius: [6, 22] }
+    },
+    {
+      id: 'fra', countryCode: 'DE', country: '독일', city: '프랑크푸르트', region: '헤센',
+      airport: { id: 'air_fra', name: '프랑크푸르트 국제공항 (FRA)', code: 'FRA', lat: 50.026706, lng: 8.55835 },
+      supplierNames: ['프랑크푸르트 외곽 납품업체', '헤센 산업단지 납품업체', '라인마인 외곽 납품업체'],
+      warehouseNames: ['헤센 물류센터', '라인마인 물류허브', '프랑크푸르트 외곽 물류창고'],
+      originSector: { angle: [200, 300], radius: [18, 55] }, warehouseSector: { angle: [210, 295], radius: [7, 22] }
+    },
+    {
+      id: 'cdg', countryCode: 'FR', country: '프랑스', city: '파리', region: '일드프랑스',
+      airport: { id: 'air_cdg', name: '파리 샤를드골 국제공항 (CDG)', code: 'CDG', lat: 49.00896, lng: 2.554117 },
+      supplierNames: ['파리 외곽 납품업체', '일드프랑스 산업단지 납품업체', '마른 계곡 납품업체'],
+      warehouseNames: ['일드프랑스 물류센터', '파리 외곽 물류허브', '샤를드골 물류창고'],
+      originSector: { angle: [30, 120], radius: [18, 55] }, warehouseSector: { angle: [40, 115], radius: [6, 22] }
+    },
+    {
+      id: 'mxp', countryCode: 'IT', country: '이탈리아', city: '밀라노', region: '롬바르디아',
+      airport: { id: 'air_mxp', name: '밀라노 말펜사 국제공항 (MXP)', code: 'MXP', lat: 45.6306, lng: 8.72811 },
+      supplierNames: ['밀라노 외곽 납품업체', '롬바르디아 산업단지 납품업체', '노바라 외곽 납품업체'],
+      warehouseNames: ['롬바르디아 물류센터', '밀라노 외곽 물류허브', '말펜사 물류창고'],
+      originSector: { angle: [175, 250], radius: [18, 55] }, warehouseSector: { angle: [180, 245], radius: [6, 22] }
+    },
+    {
+      id: 'lhr', countryCode: 'GB', country: '영국', city: '런던', region: '템스밸리',
+      airport: { id: 'air_lhr', name: '런던 히드로 공항 (LHR)', code: 'LHR', lat: 51.470748, lng: -0.459909 },
+      supplierNames: ['런던 외곽 납품업체', '템스밸리 납품업체', '버크셔 외곽 납품업체'],
+      warehouseNames: ['템스밸리 물류센터', '런던 서부 물류허브', '히드로 물류창고'],
+      originSector: { angle: [215, 300], radius: [18, 55] }, warehouseSector: { angle: [220, 295], radius: [6, 22] }
+    },
+    {
+      id: 'sgn', countryCode: 'VN', country: '베트남', city: '호치민', region: '동남부',
+      airport: { id: 'air_sgn', name: '호치민 탄손녓 국제공항 (SGN)', code: 'SGN', lat: 10.8188, lng: 106.652 },
+      supplierNames: ['호치민 외곽 납품업체', '동나이 산업단지 납품업체', '빈즈엉 외곽 납품업체'],
+      warehouseNames: ['동남부 물류센터', '호치민 외곽 물류허브', '동나이 물류창고'],
+      originSector: { angle: [15, 95], radius: [16, 50] }, warehouseSector: { angle: [20, 95], radius: [6, 22] }
+    },
+    {
+      id: 'tpe', countryCode: 'TW', country: '대만', city: '타이베이', region: '타오위안',
+      airport: { id: 'air_tpe', name: '타이베이 타오위안 국제공항 (TPE)', code: 'TPE', lat: 25.0777, lng: 121.233002 },
+      supplierNames: ['타오위안 외곽 납품업체', '타이베이 외곽 납품업체', '신주 산업단지 납품업체'],
+      warehouseNames: ['타오위안 물류센터', '타이베이 외곽 물류허브', '신주 물류창고'],
+      originSector: { angle: [95, 215], radius: [14, 55] }, warehouseSector: { angle: [100, 210], radius: [6, 22] }
+    },
+    {
+      id: 'ams', countryCode: 'NL', country: '네덜란드', city: '암스테르담', region: '노르트홀란트',
+      airport: { id: 'air_ams', name: '암스테르담 스키폴 국제공항 (AMS)', code: 'AMS', lat: 52.308601, lng: 4.76389 },
+      supplierNames: ['암스테르담 외곽 납품업체', '위트레흐트 산업단지 납품업체', '노르트홀란트 납품업체'],
+      warehouseNames: ['노르트홀란트 물류센터', '암스테르담 외곽 물류허브', '스키폴 물류창고'],
+      originSector: { angle: [120, 200], radius: [15, 50] }, warehouseSector: { angle: [120, 200], radius: [6, 22] }
+    },
+    {
+      id: 'bkk', countryCode: 'TH', country: '태국', city: '방콕', region: '동부경제권',
+      airport: { id: 'air_bkk', name: '방콕 수완나품 국제공항 (BKK)', code: 'BKK', lat: 13.6811, lng: 100.747002 },
+      supplierNames: ['방콕 외곽 납품업체', '차청사오 납품업체', '파툼타니 산업단지 납품업체'],
+      warehouseNames: ['방콕 동부 물류센터', '수완나품 물류허브', '차청사오 물류창고'],
+      originSector: { angle: [0, 100], radius: [18, 55] }, warehouseSector: { angle: [0, 95], radius: [6, 22] }
     }
+  ];
+  const OVERSEAS = {};
+  OVERSEAS_HUBS.forEach((h) => { OVERSEAS[h.id] = h; });
+  const OVERSEAS_KEYS = OVERSEAS_HUBS.map((h) => h.id);
+  const OVERSEAS_BY_COUNTRY = {};
+  OVERSEAS_HUBS.forEach((h) => { (OVERSEAS_BY_COUNTRY[h.countryCode] = OVERSEAS_BY_COUNTRY[h.countryCode] || []).push(h); });
+  const OVERSEAS_COUNTRY_ORDER = Object.keys(OVERSEAS_BY_COUNTRY);
+  /* v37: 카테고리별 조달 국가 풀 — 상품 특성(테크·가전은 아시아/미국/독일, 패션은 이탈리아·프랑스·영국 …)과 다양성 반영 */
+  const CATEGORY_OVERSEAS_POOLS = {
+    '테크': ['CN', 'CN', 'VN', 'TW', 'JP', 'US', 'DE', 'NL', 'TH'],
+    '가전': ['CN', 'JP', 'DE', 'US', 'TH', 'NL', 'IT'],
+    '패션': ['IT', 'FR', 'GB', 'US', 'DE', 'JP', 'NL', 'CN'],
+    '식품': ['JP', 'US', 'DE', 'FR', 'IT', 'GB', 'VN', 'TW', 'TH', 'NL'],
+    '리빙': ['CN', 'DE', 'JP', 'US', 'GB', 'IT', 'FR', 'TW', 'TH', 'NL']
   };
-  const OVERSEAS_KEYS = ['shenzhen', 'guangzhou', 'osaka', 'la'];
 
   /* ---------- 수학 유틸 ---------- */
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -206,6 +306,16 @@
     const dLat = lat2 - lat1, dLon = lon2 - lon1;
     const x = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
     return 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  }
+  /* v37: 공항 기준 방위각(0=북, 90=동)·거리(km) 지점 → [lat, lng] (구면 지도 투영) */
+  function destPoint(lat, lng, bearingDeg, distKm) {
+    const R = 6371.0;
+    const br = toRad(bearingDeg);
+    const d = distKm / R;
+    const lat1 = toRad(lat), lon1 = toRad(lng);
+    const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(br));
+    const lon2 = lon1 + Math.atan2(Math.sin(br) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
+    return [Number(toDeg(lat2).toFixed(5)), Number(toDeg(lon2).toFixed(5))];
   }
 
   /* ---------- 폴리라인 단순화 (Ramer–Douglas–Peucker, 경도/위도 평면 기준) ---------- */
@@ -315,12 +425,32 @@
     try { localStorage.setItem(OSRM_CACHE_KEY, JSON.stringify(cache)); } catch (err) { /* noop */ }
   }
 
+  /* v37: OSRM 실패 시 부드러운 곡선 폴백 — 두 점을 잇는 2차 베지어 곡선(직선 길이의 12% 수직 오프셋, 방향은 키 해시로 고정) */
+  function curvedFallbackCoords(a, b, key) {
+    const lat1 = a.lat, lng1 = a.lng, lat2 = b.lat, lng2 = b.lng;
+    const dLat = lat2 - lat1, dLng = lng2 - lng1;
+    const len = Math.hypot(dLat, dLng) || 1e-9;
+    const sign = (hashStr(String(key || '')) % 2) ? 1 : -1;
+    const bend = sign * len * 0.12;
+    const cx = (lat1 + lat2) / 2 + (-dLng / len) * bend;
+    const cy = (lng1 + lng2) / 2 + (dLat / len) * bend;
+    const pts = [];
+    const steps = 24;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, u = 1 - t;
+      const la = u * u * lat1 + 2 * u * t * cx + t * t * lat2;
+      const lo = u * u * lng1 + 2 * u * t * cy + t * t * lng2;
+      pts.push([Number(la.toFixed(5)), Number(lo.toFixed(5))]);
+    }
+    return pts;
+  }
+
   function precomputedLeg(key, a, b) {
     const pre = (window.DELIVERY_PRECOMPUTED || {})[key];
     if (pre && Array.isArray(pre.coords) && pre.coords.length > 1) {
       return { coords: pre.coords, km: pre.km || null, source: 'fallback' };
     }
-    return { coords: [[a.lat, a.lng], [b.lat, b.lng]], km: haversineKm([a.lat, a.lng], [b.lat, b.lng]), source: 'waypoint' };
+    return { coords: curvedFallbackCoords(a, b, key), km: haversineKm([a.lat, a.lng], [b.lat, b.lng]), source: 'curve' };
   }
 
   async function fetchOsrmLeg(key, a, b) {
@@ -449,9 +579,50 @@
     const h = hashStr(`${order.id}|${order.productId || order.name}|${order.category || ''}`);
     return list[h % list.length];
   }
+  /* v37: 해외 직배송 랜덤 플랜 — 주문 시드(order.id·productId·createdAt)로 결정적 생성하고
+     결과를 order.delivery.overseas에 고정 저장(재방문·새로고침 후 동일) */
+  function pointInSector(airport, sector, rng) {
+    const a0 = Number(sector.angle[0]), a1 = Number(sector.angle[1]);
+    const r0 = Number(sector.radius[0]), r1 = Number(sector.radius[1]);
+    const bearing = a0 + rng() * (a1 - a0);
+    const dist = Math.sqrt(r0 * r0 + rng() * (r1 * r1 - r0 * r0)); // 면적 균등 샘플링
+    return destPoint(airport.lat, airport.lng, bearing, dist);
+  }
+
+  function buildOverseasPlan(order) {
+    const o = order || {};
+    const seedStr = `${o.id || ''}|${o.productId || o.name || ''}|${o.createdAt || ''}|overseas-v37`;
+    const rng = mulberry32(hashStr(seedStr));
+    const pool = CATEGORY_OVERSEAS_POOLS[o.category] || OVERSEAS_COUNTRY_ORDER;
+    const countryCode = pool[Math.floor(rng() * pool.length)] || OVERSEAS_COUNTRY_ORDER[0];
+    const hubs = OVERSEAS_BY_COUNTRY[countryCode] || OVERSEAS_HUBS;
+    const hub = hubs[Math.floor(rng() * hubs.length)] || OVERSEAS_HUBS[0];
+    const oP = pointInSector(hub.airport, hub.originSector, rng);
+    const wP = pointInSector(hub.airport, hub.warehouseSector, rng);
+    const supplierName = hub.supplierNames[Math.floor(rng() * hub.supplierNames.length)];
+    const warehouseName = hub.warehouseNames[Math.floor(rng() * hub.warehouseNames.length)];
+    return {
+      version: 'v37', hubId: hub.id, countryCode: hub.countryCode, country: hub.country, city: hub.city, region: hub.region,
+      code: hub.airport.code, airportName: hub.airport.name,
+      airport: { id: hub.airport.id, name: hub.airport.name, code: hub.airport.code, lat: hub.airport.lat, lng: hub.airport.lng },
+      origin: { id: `org_${hub.id}_${oP[0].toFixed(4)}_${oP[1].toFixed(4)}`, name: supplierName, lat: oP[0], lng: oP[1] },
+      warehouse: { id: `wh_${hub.id}_${wP[0].toFixed(4)}_${wP[1].toFixed(4)}`, name: warehouseName, lat: wP[0], lng: wP[1] }
+    };
+  }
+
+  function resolveOverseasPlan(order) {
+    const d = order && order.delivery;
+    if (d && typeof d === 'object' && d.overseas && typeof d.overseas === 'object'
+        && d.overseas.version === 'v37' && d.overseas.airport && d.overseas.origin && d.overseas.warehouse) {
+      return d.overseas;
+    }
+    const plan = buildOverseasPlan(order);
+    if (d && typeof d === 'object') d.overseas = plan;
+    return plan;
+  }
+
   function pickOverseasCity(order) {
-    const h = hashStr(`${order.id}|${order.productId || order.name}|overseas`);
-    return OVERSEAS_KEYS[h % OVERSEAS_KEYS.length];
+    return resolveOverseasPlan(order).hubId;
   }
 
   function mkNode(base, role, icon, desc) {
@@ -512,12 +683,14 @@
       nodes.push(mkNode(home, 'home', '🏠', '최종 배송 완료'));
       for (let i = 1; i < nodes.length; i++) rawLegs.push({ from: nodes[i - 1], to: nodes[i], mode: 'truck' });
     } else if (overseas) {
-      const cityKey = pickOverseasCity(order);
-      const c = OVERSEAS[cityKey];
-      cityLabel = c.city;
-      nodes.push(mkNode(c.origin, 'origin', '🏭', '해외 출고지 · 상품 출고'));
-      nodes.push(mkNode(c.warehouse, 'warehouse', '📦', '해외 물류창고 입고'));
-      nodes.push(mkNode(c.airport, 'airport', '✈️', `${c.city} ${c.airport.code} · 항공기 탑재`));
+      const plan = resolveOverseasPlan(order);
+      cityLabel = `${plan.country} ${plan.city}`;
+      const originNode = { id: plan.origin.id, name: plan.origin.name, lat: plan.origin.lat, lng: plan.origin.lng };
+      const warehouseNode = { id: plan.warehouse.id, name: plan.warehouse.name, lat: plan.warehouse.lat, lng: plan.warehouse.lng };
+      const airportNode = { id: plan.airport.id, name: plan.airport.name, code: plan.airport.code, lat: plan.airport.lat, lng: plan.airport.lng };
+      nodes.push(mkNode(originNode, 'origin', '🏭', `${plan.country} ${plan.city} 외곽 납품업체 · 상품 출고`));
+      nodes.push(mkNode(warehouseNode, 'warehouse', '📦', `${plan.region} 외곽 물류창고 집하`));
+      nodes.push(mkNode(airportNode, 'airport', '✈️', `${plan.code} · 항공기 탑재`));
       nodes.push(mkNode(ICN, 'airport', '🛃', 'ICN · 통관 후 국내 배송 전환'));
       const near = nearestRegionalHub(dest, ICN);
       if (near) {
@@ -642,7 +815,7 @@
       totalKm: accKm,
       totalHours,
       osrmLive,
-      osrmFallback: sources.filter((s) => s === 'fallback' || s === 'waypoint').length,
+      osrmFallback: sources.filter((s) => s === 'fallback' || s === 'waypoint' || s === 'curve').length,
       sources
     };
   }
@@ -712,6 +885,7 @@
 
   /* v23/v25: 주문 생성 시 초기 배송 상태(정차 시간 포함) — destination은 등록한 배송지 객체 */
   function createDelivery(order, destination, moveBaseMs) {
+    const overseasPlan = isOverseasOrder(order) ? resolveOverseasPlan(order) : null;
     const dwells = assignDwells(order, destination);
     let arrivals = arrivalsFor(order, destination);
     if (!Array.isArray(arrivals) || arrivals.length !== dwells.length + 1) {
@@ -719,12 +893,14 @@
       for (let i = 1; i < dwells.length; i++) arrivals.push(i / dwells.length);
       arrivals.push(1);
     }
-    return {
+    const stateOut = {
       progress: 0, at: Date.now(), speed: 1,
       dwells, dwellIdx: 0, dwellLeft: Number(dwells[0]) || 0,
       arrivals, arrivalDest: destKeyOf(destination),
       moveBaseMs: Number(moveBaseMs) > 0 ? Number(moveBaseMs) : MOVE_BASE_MS
     };
+    if (overseasPlan) stateOut.overseas = overseasPlan;
+    return stateOut;
   }
 
   function dwellStateValid(order, d, groups) {
@@ -849,11 +1025,8 @@
     /* v25: 전국 지역거점 ↔ 광역 메인 허브/공항/아틀리에 간선 구간 (동적 도착지 제외) */
     MAIN_HUBS.forEach((mh) => REGIONAL_HUBS.forEach((rh) => { if (mh.id !== rh.id) add(mh, rh); }));
     REGIONAL_HUBS.forEach((rh) => { add(ICN, rh); add(LUX_ATELIER, rh); });
-    Object.keys(OVERSEAS).forEach((k) => {
-      const c = OVERSEAS[k];
-      add(c.origin, c.warehouse);
-      add(c.warehouse, c.airport);
-    });
+    /* v37: 해외 직배송은 주문마다 외곽 납품업체·물류창고 좌표가 랜덤 생성되므로
+       사전 계산 목록에서 제외(OSRM 실시간 조회 → 실패 시 곡선 폴백). 공항→ICN 구간은 대권 항로 */
     add(LUX_BOUTIQUE, LUX_ATELIER);
     return out;
   }
@@ -869,6 +1042,8 @@
     REGIONAL_HUBS, MAIN_HUBS, MAIN_HUB_IDS, HUB_MERGE_KM, SIGUNGU_CENTERS, CITY_CENTERS,
     pickMainHub, nearestRegionalHub,
     DOM_CITIES, CATEGORY_ORIGINS, OVERSEAS, OVERSEAS_KEYS, ICN,
+    OVERSEAS_HUBS, OVERSEAS_BY_COUNTRY, OVERSEAS_COUNTRY_ORDER, CATEGORY_OVERSEAS_POOLS,
+    destPoint, pointInSector, buildOverseasPlan, resolveOverseasPlan, curvedFallbackCoords,
     LUX_BOUTIQUE, LUX_ATELIER,
     OSRM_BASE,
     SPEEDS, FREE_SPEEDS, REWARDED_SPEED,

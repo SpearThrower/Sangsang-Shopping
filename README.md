@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v36
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v37
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -113,7 +113,7 @@ python3 -m http.server 8080
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(159장)
 - 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.webp` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
 - 외부 네트워크 사용은 OSRM 라우팅 · OpenStreetMap 타일 · 주소 검색/좌표 확인 시 Daum 우편번호(카카오)와 OpenStreetMap Nominatim뿐
-- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v36`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
+- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v37`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
 - v24: 하단 **설정** 탭(테마 라이트/다크/기기 설정 자동 · 언어 기기 언어 자동/한국어/English/日本語/Español · 앱 정보/이용약관/개인정보처리방침/오픈소스·라이선스·문의) · `i18n.js` 4개국어 자동 감지·즉시 전환 · `html[data-theme="dark"]` 다크 테마
 - v25: 고정 가상 배송지 제거 · 첫 실행 **배송지 등록** 모달(도로명/우편번호 **Daum Postcode embed** + OpenStreetMap Nominatim 폴백 검색 · 상세주소 · 정확한 좌표 미니맵 확인 · `localStorage.shippingAddress`) · 전국 물류 허브/지역거점 30곳 · 도착지 최근접 지역거점 경유 OSRM 실도로 경로 · 설정 탭 **배송지 관리** · 결제창/주문내역/배송 지도에 입력 주소 표시
 - v26: 상단 헤더 정렬 수정(브랜드 타이틀·부제 **왼쪽 정렬**·한 줄 고정·클리핑 0) · 우측 잔액 버튼에서 BALANCE 라벨·금액 텍스트 제거 → **상상페이 로고 SVG 아이콘 전용 원형 버튼**(aria-label에 잔액 유지) · **상상페이 잔액은 장바구니 탭 본문에서만**(로고 + 잔액 + 결제 가능/부족 배지) · 하단 탭 순서 **쇼핑·백화점·장바구니·주문내역·월급·지갑·설정**(지갑 탭이 오른쪽에서 두 번째)
@@ -363,11 +363,23 @@ python3 -m http.server 8080
 - **버전**: `sw.js` 캐시 `is-cache-v36` · `i18n.js` APP_VERSION v36 / CACHE_VERSION is-cache-v36 · 법적 문서 12곳 시행일 2026-12-26·버전 v36 (4개국어) · `catalog.json` meta v36(2026-12-26, updatedBy handoff-v36) · `data.js` FALLBACK_CATALOG 동기화 · `src/main.js`·`src/modules.json` v36.
 - **검증**: `tests/test_app.py` **1,412 checks passed / 0 failed**(콘솔/페이지 에러 0 · 실패 요청 0 · v36 라이트/다크 로고 대비 감사 포함) · `tests/test_catalog.py` **164 checks passed / 0 failed** · v36 스크린샷 `141-v36-main-logo-light.png` · `142-v36-main-logo-dark.png` · `143-v36-settings-logo-dark.png`.
 
+### 33. v37 할인 중복 표시 제거 · 가격 수학 불변식 검증 · 해외 직배송 11개국 15개 국제공항 · 외곽 랜덤 납품업체·물류창고
+
+- **할인 중복 표시 버그 수정**: 장바구니·단일 결제창·장바구니 합산 결제창·상세 쿠폰 요약에서 개별 쿠폰 줄 바로 아래 같은 금액의 합계 줄이 두 번 표시되던 문제를 고쳤다. 적용 쿠폰이 **1장**이면 개별 쿠폰 줄만 표시하고 합계 줄은 숨기며, **2장 이상**일 때만 구분선 + `총 할인 합계` 소계 줄(`data-discount-row="total"`, 4개국어 `discount.totalLabel`)을 표시한다. 결제창은 `상품가 → 개별 쿠폰 줄 → (2장 이상) 총 할인 합계 → 배송비` 순서로 통일했다.
+- **가격 수학 불변식 자동 검증**: `js/pricing.js`에 `pricingMathErrors(product, offer, qty)`를 추가해 `상품 합계 − 실제 적용 쿠폰 줄 합 === 할인 후 소계`, `할인 후 소계 + 배송비 === 최종 결제금액`을 1원 오차도 없이 검사한다. 테스트에서 전 상품·전 몰·수량 1/2/3·1장/복수 조합/몰 전용/정액·정률/무료배송 경계를 전수 검증한다.
+- **해외 직배송 다국가 확장**: `delivery.js`의 고정 4곳(선전·광저우·오사카·LA)을 **11개국 15개 국제공항**으로 확장했다 — 중국 상하이 푸둥(PVG)·선전 바오안(SZX)·칭다오 자오둥(TAO), 일본 도쿄 나리타(NRT)·오사카 간사이(KIX), 미국 LA(LAX)·뉴욕 JFK, 독일 프랑크푸르트(FRA), 프랑스 파리 CDG, 이탈리아 밀라노 말펜사(MXP), 영국 런던 히드로(LHR), 베트남 호치민 탄손녓(SGN), 대만 타이베이 타오위안(TPE), 네덜란드 암스테르담 스키폴(AMS), 태국 방콕 수완나품(BKK). 공항 좌표는 OurAirports 공개 데이터의 실제 위경도를 쓴다.
+- **외곽 랜덤 납품업체·물류창고**: 주문마다(주문 ID·상품·생성시각 시드, 카테고리별 국가 풀) 다른 국가·공항을 배정하고, 공항 기준 **육지 방향 섹터(방위각+반경)** 안에서 외곽 납품업체(예: 18~55km)와 물류창고(예: 6~24km)를 랜덤 생성해 `order.delivery.overseas`에 고정 저장한다. 각 섹터는 Natural Earth 50m·10m 육지 + 10m 호수 폴리곤으로 0.5°×0.5km 격자 전수 검증해 바다·호수 위에 찍히는 좌표가 0건이다. 타임라인 라벨은 `프랑크푸르트 외곽 납품업체 → 헤센 물류센터 → 프랑크푸르트 국제공항 (FRA) → 인천국제공항 (ICN) → 국내 지역거점 → 배송지`처럼 국가·권역에 맞게 표시한다.
+- **경로·지도**: 외곽 납품업체 → 외곽 물류창고 → 해외 국제공항 지상 구간은 OSRM 실도로 경로, 실패 시 2차 베지어 곡선 폴백으로 표시하고, 해외 공항 → 인천국제공항(ICN) 구간은 기존 대권 항로 항공선으로 잇는다.
+- **버전**: `sw.js` 캐시 `is-cache-v37` · `i18n.js` APP_VERSION v37 / CACHE_VERSION is-cache-v37 · 법적 문서 12곳 시행일 2026-12-26·버전 v37 (4개국어) · `catalog.json` meta v37(2026-12-26, updatedBy handoff-v37) · `data.js` FALLBACK_CATALOG 동기화 · `src/main.js`·`src/modules.json` v37.
+- **지도 날짜변경선 보정**: LAX·JFK→ICN처럼 태평양을 서쪽으로 건너는 대권 항로는 ±180° 절단 때문에 지도가 지구 전체 폭으로 맞춰져 아프리카·유럽이 비치던 문제를 고쳐, 태평양 중심의 연속 경도 프레임(한국 쪽 −360°)으로 마커·항로·경유지를 그린다.
+- **검증**: `tests/test_app.py` **1,454 checks passed / 0 failed**(3분할 `IS_TEST_SPLIT_PART` 누적 · 콘솔/페이지 에러 0 · 실패 요청 0 · v37 라이트/다크 대비 4.5:1 이상 · 가격 수학 불변식 129종·315몰×수량·11,512조합 오차 0건 · 주문 10건 시뮬레이션 7개국 7개 공항 분산·섹터 위반 0 · OSRM 실패 곡선 폴백 검증) · `tests/test_catalog.py` **178 checks passed / 0 failed** · 육지 검증: Natural Earth 50m·10m 육지 + 10m 호수 폴리곤으로 15개 허브×2섹터 0.5°×0.5km 격자 전수 + JS 랜덤 플랜 3,000건(6,000좌표) 수역 0건 · v37 스크린샷 `144-v37-cart-no-dup-discount.png` · `145-v37-overseas-route-eu.png` · `146-v37-overseas-route-us-jp.png` · `147-v37-overseas-route-jp.png`.
+
+
 ## 검증
 
 ```bash
-python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,412 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
-python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 · v32 리브랜딩·v33 직구포트/리네임 · 모듈/WebP 검증 · v35 약관·아이콘 · v36 내부 로고 정적 검사 164 checks
+python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,454 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2→RESUME_V29로 나눠 실행)
+python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 · v32 리브랜딩·v33 직구포트/리네임 · 모듈/WebP 검증 · v35 약관·아이콘 · v36 내부 로고 · v37 할인 표시·가격 수학·해외 직배송 정적 검사 178 checks
 python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
 

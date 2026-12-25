@@ -16,8 +16,8 @@
 
   const SUPPORTED = ['ko', 'en', 'ja', 'es'];
   const STORAGE_KEY = 'imaginary-shopping-lang';
-  const APP_VERSION = 'v36';
-  const CACHE_VERSION = 'is-cache-v36';
+  const APP_VERSION = 'v37';
+  const CACHE_VERSION = 'is-cache-v37';
   const LANG_LABELS = { ko: '한국어', en: 'English', ja: '日本語', es: 'Español' };
 
   /* ---------- UI 문구 사전 ---------- */
@@ -275,6 +275,7 @@
       'cart.shipGuide': '🚚 {rest} 더 담으면 무료배송 · 배달비 {ship} ({threshold} 이상 무료 · 쿠폰 할인 전 금액 기준)',
       'cart.sumBase': '상품 합계',
       'cart.sumDiscount': '쿠폰·카드 할인',
+      'discount.totalLabel': '총 할인 합계',
       'cart.sumShip': '배달비',
       'cart.sumShipSmall': '({name} · 쿠폰 할인 전 {threshold} 이상 무료)',
       'cart.freeZero': '0원 (무료배송)',
@@ -890,6 +891,7 @@
       'cart.shipGuide': '🚚 Add {rest} more for free delivery · delivery {ship} (free over {threshold} · before coupons)',
       'cart.sumBase': 'Item total',
       'cart.sumDiscount': 'Coupon · card discount',
+      'discount.totalLabel': 'Total discount',
       'cart.sumShip': 'Delivery',
       'cart.sumShipSmall': '({name} · free over {threshold} before coupons)',
       'cart.freeZero': '0 (free delivery)',
@@ -1505,6 +1507,7 @@
       'cart.shipGuide': '🚚 あと {rest} で送料無料 · 送料 {ship}（{threshold} 以上無料 · クーポン割引前の金額基準）',
       'cart.sumBase': '商品合計',
       'cart.sumDiscount': 'クーポン・カード割引',
+      'discount.totalLabel': '割引合計',
       'cart.sumShip': '送料',
       'cart.sumShipSmall': '（{name} · クーポン割引前 {threshold} 以上無料）',
       'cart.freeZero': '0（送料無料）',
@@ -2120,6 +2123,7 @@
       'cart.shipGuide': '🚚 Añade {rest} para envío gratis · envío {ship} (gratis desde {threshold} · antes de cupones)',
       'cart.sumBase': 'Total de artículos',
       'cart.sumDiscount': 'Descuento cupón · tarjeta',
+      'discount.totalLabel': 'Descuento total',
       'cart.sumShip': 'Envío',
       'cart.sumShipSmall': '({name} · gratis desde {threshold} antes de cupones)',
       'cart.freeZero': '0 (envío gratis)',
@@ -2488,7 +2492,7 @@
     ko: {
       terms: `
         <h4>상상 쇼핑 이용약관</h4>
-        <p class="legal-meta">시행일 2026년 12월 26일 · 버전 v36</p>
+        <p class="legal-meta">시행일 2026년 12월 26일 · 버전 v37</p>
         <ol>
           <li><b>목적</b> — 이 약관은 상상 쇼핑(이하 "앱")이 제공하는 100% 가상 쇼핑 시뮬레이션 서비스의 이용 조건을 정합니다.</li>
           <li><b>가상 서비스의 성격</b> — 앱의 모든 쇼핑몰·브랜드·상품·가격·할인·쿠폰·리뷰·판매량·결제·배송은 재미와 체험을 위한 가상 데이터이며 실제 상품 판매·금전 결제·배송·계약은 일어나지 않습니다. 상상페이와 월급은 실제 화폐나 포인트로 교환되지 않습니다.</li>
@@ -2501,7 +2505,7 @@
         </ol>`,
       privacy: `
         <h4>상상 쇼핑 개인정보처리방침</h4>
-        <p class="legal-meta">시행일 2026년 12월 26일 · 버전 v36</p>
+        <p class="legal-meta">시행일 2026년 12월 26일 · 버전 v37</p>
         <ol>
           <li><b>저장하는 항목</b> — 기기 브라우저의 localStorage('imaginary-shopping-v1'·'careerState'·'imaginary-shopping-lang'·'imaginary-shopping-osrm-v1')에 다음 가상 데이터를 저장합니다: 상상페이 잔액·거래 내역, 장바구니, 찜, 주문 내역, 쿠폰 발급·선택, 리뷰, 배송지(도로명·상세주소·좌표), 출근·커리어 기록(레벨·점수·연속 출근), 언어 설정, 테마 설정, 실시간 판매량·리뷰 기록, 배송 경로 캐시(OSRM 좌표).</li>
           <li><b>저장 방법과 위치</b> — 모든 데이터는 이용자 기기의 브라우저 저장소(localStorage)에만 저장되며 별도 회원가입·로그인·서버 계정이 없습니다. 광고 닫기·전면 광고 표시 여부는 탭 세션 동안만 sessionStorage에 보관합니다.</li>
@@ -2526,12 +2530,12 @@
           <li><b>OSRM 공개 라우팅 서버</b> — 실도로 경로 시뮬레이션용</li>
           <li><b>상상 쇼핑</b> 화면·가상 브랜드·상품 데이터·이미지 — © 2026 Sangsang Shopping 가상 데모</li>
         </ul>
-        <p class="legal-meta">문의: GitHub 저장소 <b>SpearThrower/Sangsang-Shopping</b>의 Issues 탭 · 앱 이름 상상 쇼핑(Sangsang Shopping) · 버전 v36 · 캐시 is-cache-v36</p>`
+        <p class="legal-meta">문의: GitHub 저장소 <b>SpearThrower/Sangsang-Shopping</b>의 Issues 탭 · 앱 이름 상상 쇼핑(Sangsang Shopping) · 버전 v37 · 캐시 is-cache-v37</p>`
     },
     en: {
       terms: `
         <h4>Sangsang Shopping Terms of Service</h4>
-        <p class="legal-meta">Effective December 26, 2026 · Version v36</p>
+        <p class="legal-meta">Effective December 26, 2026 · Version v37</p>
         <ol>
           <li><b>Purpose</b> — These terms set the conditions for using the 100% virtual shopping simulation service provided by Sangsang Shopping ("the app").</li>
           <li><b>Nature of the service</b> — Every shop, brand, product, price, discount, coupon, review, sales figure, payment and delivery in the app is virtual data for fun and experience. No real sale, payment, shipment or contract takes place. Sangsang Pay and salaries cannot be exchanged for real money or points.</li>
@@ -2544,7 +2548,7 @@
         </ol>`,
       privacy: `
         <h4>Sangsang Shopping Privacy Policy</h4>
-        <p class="legal-meta">Effective December 26, 2026 · Version v36</p>
+        <p class="legal-meta">Effective December 26, 2026 · Version v37</p>
         <ol>
           <li><b>What we store</b> — The following virtual data is stored in your device's browser localStorage ('imaginary-shopping-v1', 'careerState', 'imaginary-shopping-lang', 'imaginary-shopping-osrm-v1'): Sangsang Pay balance and transaction history, cart, wishlist, orders, issued/selected coupons, reviews, delivery address (road address, detail, coordinates), attendance and career records (level, score, streak), language setting, theme setting, sales and review logs, and the cached delivery route (OSRM coordinates).</li>
           <li><b>How and where</b> — All data is stored only in your device's browser storage (localStorage). There is no sign-up, login or server account. Whether you closed an ad or saw an interstitial is kept in sessionStorage only for the current tab session.</li>
@@ -2569,12 +2573,12 @@
           <li><b>OSRM public routing server</b> — for real-road route simulation</li>
           <li><b>Sangsang Shopping</b> screens, virtual brands, product data and images — © 2026 Sangsang Shopping virtual demo</li>
         </ul>
-        <p class="legal-meta">Contact: Issues tab of the GitHub repository <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Version v36 · Cache is-cache-v36</p>`
+        <p class="legal-meta">Contact: Issues tab of the GitHub repository <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Version v37 · Cache is-cache-v37</p>`
     },
     ja: {
       terms: `
         <h4>サンサンショッピング 利用規約</h4>
-        <p class="legal-meta">施行日 2026年12月26日 · バージョン v36</p>
+        <p class="legal-meta">施行日 2026年12月26日 · バージョン v37</p>
         <ol>
           <li><b>目的</b> — 本規約は、サンサンショッピング（以下「本アプリ」）が提供する100%仮想ショッピングシミュレーションサービスの利用条件を定めます。</li>
           <li><b>仮想サービスの性質</b> — 本アプリのすべてのショップ・ブランド・商品・価格・割引・クーポン・レビュー・販売量・支払い・配送はお楽しみと体験のための仮想データであり、実際の商品販売・金銭支払い・配送・契約は発生しません。サンサンペイと給料は実際の通貨やポイントに交換できません。</li>
@@ -2587,7 +2591,7 @@
         </ol>`,
       privacy: `
         <h4>サンサンショッピング プライバシーポリシー</h4>
-        <p class="legal-meta">施行日 2026年12月26日 · バージョン v36</p>
+        <p class="legal-meta">施行日 2026年12月26日 · バージョン v37</p>
         <ol>
           <li><b>保存する項目</b> — 端末のブラウザ localStorage（'imaginary-shopping-v1'・'careerState'・'imaginary-shopping-lang'・'imaginary-shopping-osrm-v1'）に次の仮想データを保存します：サンサンペイ残高・取引履歴、カート、お気に入り、注文履歴、発行・選択したクーポン、レビュー、お届け先（道路名・地番住所・詳細住所・座標）、出勤・キャリア記録（レベル・スコア・連続出勤）、言語設定、テーマ設定、販売量・レビュー記録、配送ルートキャッシュ（OSRM 座標）。</li>
           <li><b>保存方法と場所</b> — すべてのデータは利用者の端末のブラウザ保存領域（localStorage）にのみ保存され、会員登録・ログイン・サーバーアカウントはありません。広告を閉じた記録・全画面広告の表示有無はタブのセッション中のみ sessionStorage に保存されます。</li>
@@ -2612,12 +2616,12 @@
           <li><b>OSRM 公開ルーティングサーバー</b> — 実道路ルートのシミュレーション用</li>
           <li><b>サンサンショッピング</b>の画面・仮想ブランド・商品データ・画像 — © 2026 Sangsang Shopping 仮想デモ</li>
         </ul>
-        <p class="legal-meta">お問い合わせ: GitHub リポジトリ <b>SpearThrower/Sangsang-Shopping</b> の Issues タブ · アプリ名 サンサンショッピング · バージョン v36 · キャッシュ is-cache-v36</p>`
+        <p class="legal-meta">お問い合わせ: GitHub リポジトリ <b>SpearThrower/Sangsang-Shopping</b> の Issues タブ · アプリ名 サンサンショッピング · バージョン v37 · キャッシュ is-cache-v37</p>`
     },
     es: {
       terms: `
         <h4>Términos de servicio de Sangsang Shopping</h4>
-        <p class="legal-meta">Vigente desde el 26 de diciembre de 2026 · Versión v36</p>
+        <p class="legal-meta">Vigente desde el 26 de diciembre de 2026 · Versión v37</p>
         <ol>
           <li><b>Objeto</b> — Estos términos fijan las condiciones de uso del servicio de simulación de compras 100% virtual de Sangsang Shopping («la app»).</li>
           <li><b>Naturaleza del servicio</b> — Todas las tiendas, marcas, productos, precios, descuentos, cupones, reseñas, cifras de ventas, pagos y envíos son datos virtuales por diversión y experiencia. No hay venta, pago, envío ni contrato real. Sangsang Pay y el salario no se cambian por dinero ni puntos reales.</li>
@@ -2630,7 +2634,7 @@
         </ol>`,
       privacy: `
         <h4>Política de privacidad de Sangsang Shopping</h4>
-        <p class="legal-meta">Vigente desde el 26 de diciembre de 2026 · Versión v36</p>
+        <p class="legal-meta">Vigente desde el 26 de diciembre de 2026 · Versión v37</p>
         <ol>
           <li><b>Qué guardamos</b> — En el localStorage del navegador de tu dispositivo ('imaginary-shopping-v1', 'careerState', 'imaginary-shopping-lang', 'imaginary-shopping-osrm-v1') se guardan estos datos virtuales: saldo e historial de Sangsang Pay, carrito, favoritos, pedidos, cupones emitidos/seleccionados, reseñas, dirección de entrega (dirección vial, detalle, coordenadas), registros de asistencia y carrera (nivel, puntos, racha), idioma, tema, registros de ventas y reseñas, y la caché de rutas de entrega (coordenadas OSRM).</li>
           <li><b>Cómo y dónde</b> — Todos los datos se guardan solo en el almacenamiento del navegador de tu dispositivo (localStorage). No hay registro, inicio de sesión ni cuenta en servidor. Si cerraste un anuncio o viste un anuncio intersticial se guarda en sessionStorage solo durante la sesión de la pestaña.</li>
@@ -2655,7 +2659,7 @@
           <li><b>Servidor público de enrutado OSRM</b> — para simular rutas por carreteras reales</li>
           <li>Pantallas, marcas virtuales, datos de producto e imágenes de <b>Sangsang Shopping</b> — © 2026 Sangsang Shopping demo virtual</li>
         </ul>
-        <p class="legal-meta">Contacto: pestaña Issues del repositorio de GitHub <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Versión v36 · Caché is-cache-v36</p>`
+        <p class="legal-meta">Contacto: pestaña Issues del repositorio de GitHub <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Versión v37 · Caché is-cache-v37</p>`
     }
   };
 

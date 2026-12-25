@@ -63,13 +63,35 @@ function legPassedStyle(leg) {
 function fitTrackBounds(route) {
   if (!trackMap) return;
   const pts = [];
-  route.legs.forEach((l) => l.segs.forEach((s) => s.forEach((p) => pts.push(p))));
+  route.legs.forEach((l) => l.segs.forEach((s) => s.forEach((p) => pts.push(trackMapLL(route, p[0], p[1])))));
   if (!pts.length) return;
   trackMap.fitBounds(L.latLngBounds(pts), { padding: [34, 34], maxZoom: 12 });
 }
 
-function syncPolylinePool(pool, segs, style) {
-  const valid = (segs || []).filter((s) => s && s.length >= 2);
+/* v37: 날짜변경선(태평양) 횡단 대권 항로(LAX/JFK→ICN 등) 지도 표시용 경도 연속 프레임.
+   대권 구간이 ±180°에서 잘리면 지구 전체 폭으로 fitBounds되어 지도가 아프리카·유럽을 비추던 문제를 고치고,
+   마커·항로·경유지 마커를 하나의 연속 경도 좌표계(한국 쪽을 -360° 프레임으로 이동)로 그립니다. */
+function trackLngShift(route) {
+  if (!route || !route.legs) return 0;
+  const dest = route.destination;
+  let planeFrom = null;
+  for (const l of route.legs) if (l.mode === 'plane') { planeFrom = (route.nodes || []).find((n) => n.id === l.fromId) || null; break; }
+  if (!planeFrom || !dest) return 0;
+  const crosses = route.legs.some((l) => l.mode === 'plane' && l.segs.some((s) => s.some((p) => Math.abs(Math.abs(p[1]) - 180) < 0.02)));
+  if (!crosses) return 0;
+  if (Number(planeFrom.lng) < 0 && Number(dest.lng) > 0) return -360;
+  if (Number(planeFrom.lng) > 0 && Number(dest.lng) < 0) return 360;
+  return 0;
+}
+function trackShiftLng(route, lng) {
+  const shift = (route && route._lngShift) || 0;
+  const x = Number(lng);
+  return (shift && x > 0) ? x + shift : x;
+}
+function trackMapLL(route, lat, lng) { return [Number(lat), trackShiftLng(route, lng)]; }
+
+function syncPolylinePool(pool, segs, style, route) {
+  const valid = (segs || []).filter((s) => s && s.length >= 2).map((s) => s.map((p) => trackMapLL(route, p[0], p[1])));
   for (let i = 0; i < valid.length; i++) {
     if (pool[i]) { pool[i].setLatLngs(valid[i]); pool[i].setStyle(style); }
     else { pool[i] = L.polyline(valid[i], style).addTo(trackMap); }
@@ -88,6 +110,7 @@ function initTrackMap(route) {
     return;
   }
   if (trackMap) { try { trackMap.remove(); } catch (err) { /* noop */ } trackMap = null; }
+  route._lngShift = trackLngShift(route);
   trackMap = L.map(el, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, minZoom: 2 });
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, subdomains: 'abc', attribution: '&copy; OpenStreetMap contributors'
@@ -95,7 +118,7 @@ function initTrackMap(route) {
   /* v25: 경유지 마커에 tooltip/popup — 특히 도착지(home)는 입력한 도로명+상세주소·좌표 표시 */
   const nodeLayers = route.nodes.map((n) => {
     const isHome = n.role === 'home';
-    const marker = L.marker([n.lat, n.lng], {
+    const marker = L.marker(trackMapLL(route, n.lat, n.lng), {
       icon: L.divIcon({ className: 'track-node-wrap', html: `<div class="track-nmark role-${n.role}" data-testid="track-node-marker" data-node-id="${n.id}" data-role="${n.role}" data-lat="${Number(n.lat).toFixed(5)}" data-lng="${Number(n.lng).toFixed(5)}" title="${escHtml(n.name)}">${n.icon}</div>`, iconSize: isHome ? [34, 34] : [30, 30], iconAnchor: isHome ? [17, 17] : [15, 15] }),
       interactive: true, keyboard: false, zIndexOffset: isHome ? 800 : 500
     }).addTo(trackMap);
@@ -106,7 +129,7 @@ function initTrackMap(route) {
     if (isHome) marker.bindPopup(`<div data-testid="track-home-popup"><b>🏠 ${escHtml(n.name)}</b><br><small>📍 ${Number(n.lat).toFixed(5)}, ${Number(n.lng).toFixed(5)}</small></div>`, { offset: [0, -10] });
     return marker;
   });
-  const fullLayers = route.legs.map((leg) => leg.segs.filter((s) => s.length >= 2).map((s) => L.polyline(s, legAheadStyle(leg)).addTo(trackMap)));
+  const fullLayers = route.legs.map((leg) => leg.segs.filter((s) => s.length >= 2).map((s) => L.polyline(s.map((p) => trackMapLL(route, p[0], p[1])), legAheadStyle(leg)).addTo(trackMap)));
   trackView = { fullLayers, dynPassed: [], dynAhead: [], nodeLayers, activeLeg: -1, marker: null };
   fitTrackBounds(route);
 }
@@ -130,12 +153,12 @@ function tickTracking() {
 
   if (trackMap && trackView && typeof L !== 'undefined') {
     if (!trackView.marker) {
-      trackView.marker = L.marker(loc.pos, {
+      trackView.marker = L.marker(trackMapLL(route, loc.pos[0], loc.pos[1]), {
         icon: L.divIcon({ className: 'track-vmark-wrap', html: markerHtml(loc.mode, icon, loc, dwelling, d.dwellIdx), iconSize: [46, 46], iconAnchor: [23, 23] }),
         interactive: false, keyboard: false, zIndexOffset: 1000
       }).addTo(trackMap);
     } else {
-      trackView.marker.setLatLng(loc.pos);
+      trackView.marker.setLatLng(trackMapLL(route, loc.pos[0], loc.pos[1]));
       const el = trackView.marker.getElement();
       const vm = el && el.querySelector('.track-vmark');
       if (vm) {
@@ -169,8 +192,8 @@ function tickTracking() {
       }
       trackView.activeLeg = loc.legIndex;
     }
-    syncPolylinePool(trackView.dynPassed, loc.passed, legPassedStyle(loc.leg));
-    syncPolylinePool(trackView.dynAhead, loc.ahead, legAheadStyle(loc.leg));
+    syncPolylinePool(trackView.dynPassed, loc.passed, legPassedStyle(loc.leg), route);
+    syncPolylinePool(trackView.dynAhead, loc.ahead, legAheadStyle(loc.leg), route);
   }
 
   const modeEl = document.getElementById('track-mode-icon');
@@ -319,6 +342,7 @@ function openTracking(orderId) {
 }
 
 function renderTracking(order, route) {
+  route._lngShift = trackLngShift(route);
   const meta = routeTypeMeta(route.type);
   const d = ensureDelivery(order);
   advanceDelivery(order);

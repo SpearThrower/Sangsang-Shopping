@@ -1,5 +1,5 @@
 {
-  "version": "v36",
+  "version": "v37",
   "phase": "Phase 1 — 코드·구조 정비(모듈 분리 · 잔재 제거 · WebP)",
   "runtime": "정적 GitHub Pages(빌드 스텝 없음) — 루트 index.html이 아래 loadOrder 순서로 클래식 스크립트를 로드하고, 전역 렉시컬 스코프를 공유합니다(구 app.js IIFE 스코프와 동일). file:// 내장 폴백 로딩도 유지됩니다.",
   "entry": "js/app.js",
@@ -39,7 +39,7 @@
       "name": "pricing",
       "file": "js/pricing.js",
       "role": "쿠폰 엔진·offerQuote 단일 가격 계산·VIP 등급/가격·쿠폰 발급 액션",
-      "lines": 392,
+      "lines": 446,
       "dependsOn": [
         "cart",
         "detail-ui",
@@ -96,7 +96,7 @@
       "name": "shell",
       "file": "js/shell.js",
       "role": "앱 셸·헤더/하단 내비·레이어/토스트/컨페티·테마(라이트/다크)·언어 전환",
-      "lines": 314,
+      "lines": 315,
       "dependsOn": [
         "address",
         "ads",
@@ -144,7 +144,7 @@
       "name": "detail-ui",
       "file": "js/detail-ui.js",
       "role": "상품 상세(가격비교·몰 판매 페이지)·스와이프 갤러리·쿠폰 수동 조합 UI·찜",
-      "lines": 907,
+      "lines": 908,
       "dependsOn": [
         "cart",
         "detail-image",
@@ -209,7 +209,7 @@
       "name": "settings-ui",
       "file": "js/settings-ui.js",
       "role": "설정 탭(앱 정보·약관·개인정보·라이선스·테마·언어·배송지)",
-      "lines": 155,
+      "lines": 163,
       "dependsOn": [
         "address",
         "shell",

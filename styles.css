@@ -1905,6 +1905,13 @@ img { -webkit-user-drag: none; user-select: none; }
 .cs-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 3px 0; font-size: 11px; font-weight: 600; color: #4b5563; }
 .cs-row small { font-size: 8.5px; color: var(--muted2); font-weight: 500; }
 .cs-row.minus span:last-child, .cs-row.discount span:last-child { color: #e11d48; font-weight: 800; }
+/* v37: 할인 중복 표시 제거 — 쿠폰 2장 이상일 때만 표시하는 '총 할인 합계' 소계(구분선 + 중립/강조 스타일) */
+.cs-row.discount-subtotal { margin-top: 4px; padding-top: 7px; border-top: 1px dashed var(--line); font-size: 12px; font-weight: 800; color: var(--ink); }
+.cs-row.discount-subtotal span:last-child { color: #be123c; font-weight: 900; }
+.pay-breakdown .total.discount-subtotal { color: var(--ink); font-weight: 800; }
+.pay-breakdown .total.discount-subtotal span:last-child { color: #be123c; }
+.coupon-discount-subtotal { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e2e8f0; font-size: 11px; font-weight: 800; color: var(--ink); }
+.coupon-discount-subtotal span:last-child { color: #be123c; font-weight: 900; }
 .cs-row.total { margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; font-weight: 900; color: var(--ink); }
 .cs-row.total strong { font-size: 19px; font-weight: 900; letter-spacing: -.5px; color: var(--ink); }
 .cart-event-link { width: 100%; margin-top: 9px; padding: 9px; border-radius: 12px; border: 1px dashed #f59e0b; background: #fffbeb; color: #b45309; font-family: inherit; font-size: 10.5px; font-weight: 900; cursor: pointer; }
@@ -3547,6 +3554,11 @@ html[data-theme="dark"] .cart-coupon-panel { background: #171d29; border-color: 
 html[data-theme="dark"] .cart-summary { background: var(--card); border-color: rgba(255, 255, 255, .08); box-shadow: none; }
 html[data-theme="dark"] .cs-row { color: #cbd5e1; }
 html[data-theme="dark"] .cs-row.total, html[data-theme="dark"] .cs-row.total strong { color: var(--ink); }
+html[data-theme="dark"] .cs-row.discount-subtotal { color: var(--ink); border-top-color: #334155; }
+html[data-theme="dark"] .cs-row.discount-subtotal span:last-child { color: #fb7185; }
+html[data-theme="dark"] .pay-breakdown .total.discount-subtotal span:last-child { color: #fb7185; }
+html[data-theme="dark"] .coupon-discount-subtotal { border-top-color: #334155; color: var(--ink); }
+html[data-theme="dark"] .coupon-discount-subtotal span:last-child { color: #fb7185; }
 html[data-theme="dark"] .cart-checkout-btn { background: linear-gradient(120deg, #f1f5f9, #cbd5e1); color: #0b0e14; }
 html[data-theme="dark"] .ship-guide { background: #1a2130; border-color: #2a3342; color: var(--muted); }
 html[data-theme="dark"] .ship-guide.free { background: #10201a; border-color: #14532d; color: #6ee7b7; }

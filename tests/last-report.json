@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-26T00:37:08",
+  "ran_at": "2026-12-26T01:19:15",
   "viewport": "390x844 @2x",
-  "checks_passed": 1412,
+  "checks_passed": 1454,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -9,12 +9,12 @@
   "external_hosts": {},
   "sw_cache": {
     "keys": [
-      "is-cache-v36"
+      "is-cache-v37"
     ],
     "photoCount": 159,
     "detailCount": 159,
-    "galleryCount": 27,
-    "total": 390,
+    "galleryCount": 26,
+    "total": 389,
     "hasElec": 30,
     "hasLux": 26,
     "hasOts": 9,
@@ -116,7 +116,11 @@
     "screenshots/139-v35-reset-modal-dark.png",
     "screenshots/141-v36-main-logo-light.png",
     "screenshots/142-v36-main-logo-dark.png",
-    "screenshots/143-v36-settings-logo-dark.png"
+    "screenshots/143-v36-settings-logo-dark.png",
+    "screenshots/144-v37-cart-no-dup-discount.png",
+    "screenshots/145-v37-overseas-route-eu.png",
+    "screenshots/146-v37-overseas-route-us-jp.png",
+    "screenshots/147-v37-overseas-route-jp.png"
   ],
   "failures": []
 }

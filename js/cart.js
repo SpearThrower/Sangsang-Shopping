@@ -207,7 +207,7 @@ function renderCart() {
         <section class="cart-summary" data-testid="cart-summary">
           <div class="cs-row"><span>${t('cart.sumBase')}</span><span data-testid="cart-base-total">${won(pricing.baseTotal)}</span></div>
           ${pricing.lines.map((l) => `<div class="cs-row minus" data-testid="cart-discount-line" data-coupon-id="${l.id}"><span>${l.label}${l.count > 1 ? ` ×${l.count}` : ''}</span><span>-${won(l.amount)}</span></div>`).join('')}
-          ${pricing.lines.length ? `<div class="cs-row discount"><span>${t('cart.sumDiscount')}</span><span data-testid="cart-discount-total">-${won(pricing.discounts)}</span></div>` : ''}
+          ${discountTotalRowHtml(pricing.lines, pricing.discounts, { className: 'cs-row discount-subtotal', testid: 'cart-discount-total' })}
           <div class="cs-row"><span>${t('cart.sumShip')} <small>${t('cart.sumShipSmall', { name: platformName(current), threshold: won(pricing.freeThreshold) })}</small></span><span data-testid="cart-shipping">${pricing.freeShipping ? t('cart.freeZero') : won(pricing.shipping)}</span></div>
           ${shipGuide}
           <div class="cs-row total"><span>${t('cart.sumFinal')}</span><strong data-testid="cart-final-total">${won(pricing.final)}</strong></div>
@@ -288,9 +288,9 @@ function renderCartPay() {
           ${itemsHtml}
           <div><span>${t('cart.sumBase')}</span><span>${won(pricing.baseTotal)}</span></div>
           ${linesHtml}
+          ${discountTotalRowHtml(pricing.lines, pricing.discounts, { className: 'total discount-subtotal', testid: 'cart-pay-discount-total' })}
           <div><span>${t('pay.shipping')} <small>${t('pay.shipFreeOver', { amount: won(pricing.freeThreshold) })}</small></span><span data-testid="cart-pay-shipping">${pricing.shipping ? won(pricing.shipping) : t('pay.freeZero')}</span></div>
           ${pricing.freeShipping ? '' : `<div class="pay-ship-guide" data-testid="cart-pay-free-ship-guide">${t('pay.freeGuide', { rest: `<b>${won(pricing.remainingForFree)}</b>`, ship: won(pricing.shipping) })}</div>`}
-          <div class="total"><span>${t('pay.totalDiscount', { n: pricing.lines.length })}</span><span>-${won(pricing.discounts)}</span></div>
         </div>
         <div class="pay-method">
           <span class="pay-method-icon">💳</span>

@@ -85,10 +85,10 @@ function renderPay() {
           <div class="pay-breakdown">
             ${colorOptionLabel(product) ? `<div data-testid="pay-option"><span>${t('pay.option')}</span><span>${colorOptionLabel(product)}</span></div>` : ''}
             <div><span>${t('pay.basePrice', { name: platformName(offer.pid) })}</span><span data-testid="pay-base-price" data-value="${q.salePrice}">${won(q.salePrice)}</span></div>
+            ${linesHtml}
+            ${discountTotalRowHtml(pr.lines, q.discount, { className: 'total discount-subtotal', testid: 'pay-discount-total' })}
             <div><span>${t('pay.shipping')} <small>${t('pay.shipFreeOver', { amount: won(q.freeThreshold) })}</small></span><span data-testid="pay-shipping" data-value="${q.shipping}">${q.shipping ? won(q.shipping) : t('pay.freeZero')}</span></div>
             ${q.freeShipping ? '' : `<div class="pay-ship-guide" data-testid="pay-free-ship-guide">${t('pay.freeGuide', { rest: `<b>${won(q.remainingForFree)}</b>`, ship: won(q.shipping) })}</div>`}
-            ${linesHtml}
-            <div class="total"><span>${t('pay.totalDiscount', { n: pr.lines.length })}</span><span>-${won(q.discount)}</span></div>
           </div>
           <div class="pay-method">
             <span class="pay-method-icon">💳</span>
