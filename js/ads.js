@@ -23,6 +23,77 @@ let rewardRunId = 0;
 
 let pendingInterstitialOrderId = null;
 
+/* ============================================================
+   Phase 2: AdMob 브리지 (Capacitor 네이티브 Android 전용)
+   - 웹 브라우저에서는 isNativeAdmob() === false → 지금까지의 모의 광고가 100% 그대로 동작합니다.
+   - Capacitor Android(dist/ 빌드 + src/native-bridge.js)에서는 Google 공식 "테스트 광고 단위"로 연결합니다.
+   - 출시 직전 실제 AdMob ID로 갈아끼울 곳은 이 한 곳(AD_CONFIG)입니다.
+   ============================================================ */
+const AD_CONFIG = {
+  provider: 'admob',
+  testing: true,
+  /* Google AdMob 공식 테스트 App ID / 단위 ID — 실제 수익·정책 위반 위험 0 */
+  appId: 'ca-app-pub-3940256099942544~3347511713',
+  banner: 'ca-app-pub-3940256099942544/6300978111',
+  interstitial: 'ca-app-pub-3940256099942544/1033173712',
+  rewarded: 'ca-app-pub-3940256099942544/5224354917'
+};
+const AD_IDS = {
+  appId: AD_CONFIG.appId,
+  banner: AD_CONFIG.banner,
+  interstitial: AD_CONFIG.interstitial,
+  rewarded: AD_CONFIG.rewarded
+};
+
+function nativeBridge() {
+  return (typeof window !== 'undefined' && window.SangsangNative) ? window.SangsangNative : null;
+}
+
+function isNativeAdmob() {
+  const cap = (typeof window !== 'undefined') ? window.Capacitor : null;
+  const nativePlatform = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+  const bridge = nativeBridge();
+  return !!(nativePlatform && bridge && bridge.AdMob);
+}
+
+async function cleanupNativeListeners(listeners) {
+  for (const h of listeners || []) {
+    try { if (h && typeof h.remove === 'function') await h.remove(); } catch (err) { /* noop */ }
+  }
+}
+
+/* ---------- 네이티브 AdMob 하단 배너 (탭바 위 52dp 고정) ---------- */
+let nativeBannerActive = false;
+let nativeBannerRequested = false;
+
+function setNativeBannerClass(on) {
+  if (app) app.classList.toggle('has-native-banner', !!on);
+}
+
+async function showNativeBanner() {
+  const bridge = nativeBridge();
+  if (!bridge || !bridge.AdMob) return false;
+  if (nativeBannerActive) { setNativeBannerClass(true); return true; }
+  if (nativeBannerRequested) return nativeBannerActive;
+  nativeBannerRequested = true;
+  try {
+    await bridge.AdMob.showBanner({
+      adId: AD_IDS.banner,
+      adSize: (bridge.BannerAdSize && bridge.BannerAdSize.ADAPTIVE_BANNER) || 'ADAPTIVE_BANNER',
+      position: (bridge.BannerAdPosition && bridge.BannerAdPosition.BOTTOM_CENTER) || 'BOTTOM_CENTER',
+      margin: 52,
+      isTesting: AD_CONFIG.testing
+    });
+    nativeBannerActive = true;
+    setNativeBannerClass(true);
+    return true;
+  } catch (err) {
+    nativeBannerRequested = false;
+    console.warn('[ads] AdMob 배너 로드 실패 → 모의 배너로 대체', err);
+    return false;
+  }
+}
+
 /* ---------- 하단 고정 Adaptive 배너 (탭바 위 52px · 세션 닫기 유지) ---------- */
 function bottomAdClosed() {
   try { return sessionStorage.getItem(BOTTOM_AD_SESSION_KEY) === '1'; } catch (err) { return false; }
@@ -30,6 +101,28 @@ function bottomAdClosed() {
 
 function renderBottomAd() {
   const slot = document.getElementById('bottom-ad-slot');
+  if (!slot) return;
+  if (isNativeAdmob()) {
+    if (bottomAdClosed()) {
+      slot.innerHTML = '';
+      slot.classList.remove('active');
+      setNativeBannerClass(false);
+      return;
+    }
+    slot.innerHTML = '';
+    slot.classList.remove('active');
+    showNativeBanner().then((ok) => {
+      if (!ok) {
+        setNativeBannerClass(false);
+        renderMockBottomAd(slot);
+      }
+    });
+    return;
+  }
+  renderMockBottomAd(slot);
+}
+
+function renderMockBottomAd(slot) {
   if (!slot) return;
   if (bottomAdClosed()) {
     slot.innerHTML = '';
@@ -68,10 +161,65 @@ function clearRewardTimer() {
   if (rewardTimer) { clearInterval(rewardTimer); rewardTimer = null; }
 }
 
+/* 보상형 진입점 — 네이티브면 AdMob 보상형, 웹이면 기존 모의 플레이어 */
 function openReward(reward) {
+  if (isNativeAdmob()) { openNativeReward(reward); return; }
+  openMockReward(reward);
+}
+
+function openMockReward(reward) {
   clearRewardTimer();
   state.reward = { ...reward, runId: ++rewardRunId, endsAt: Date.now() + REWARD_DURATION_MS };
   renderRewardPlayer();
+}
+
+/* ---------- 네이티브 AdMob 보상형 광고 (Rewarded 콜백이 실제 발생한 뒤에만 보상 지급) ---------- */
+let nativeRewardBusy = false;
+
+async function openNativeReward(reward) {
+  const bridge = nativeBridge();
+  if (!bridge || !bridge.AdMob) { openMockReward(reward); return; }
+  if (nativeRewardBusy) return;
+  nativeRewardBusy = true;
+  const AdMob = bridge.AdMob;
+  const events = bridge.RewardAdPluginEvents || {};
+  const listeners = [];
+  let rewarded = false;
+  let failedToShow = false;
+  let doneResolved = false;
+  let resolveDone = null;
+  const donePromise = new Promise((res) => { resolveDone = res; });
+  const finish = () => {
+    if (doneResolved) return;
+    doneResolved = true;
+    if (resolveDone) { const r = resolveDone; resolveDone = null; r(); }
+  };
+  try {
+    if (events.Rewarded) listeners.push(await AdMob.addListener(events.Rewarded, () => { rewarded = true; }));
+    if (events.Dismissed) listeners.push(await AdMob.addListener(events.Dismissed, () => { finish(); }));
+    if (events.FailedToShow) listeners.push(await AdMob.addListener(events.FailedToShow, () => { failedToShow = true; finish(); }));
+    await AdMob.prepareRewardVideoAd({ adId: AD_IDS.rewarded, isTesting: AD_CONFIG.testing });
+    Promise.resolve(AdMob.showRewardVideoAd())
+      .then((item) => { if (item) rewarded = true; })
+      .catch((err) => { failedToShow = true; console.warn('[ads] AdMob 보상형 광고 표시 실패', err); finish(); });
+    await Promise.race([donePromise, new Promise((res) => setTimeout(res, 120000))]);
+  } catch (err) {
+    console.warn('[ads] AdMob 보상형 광고 로드 실패 → 모의 보상형 광고로 대체', err);
+    await cleanupNativeListeners(listeners);
+    nativeRewardBusy = false;
+    openMockReward(reward);
+    return;
+  }
+  await cleanupNativeListeners(listeners);
+  nativeRewardBusy = false;
+  if (rewarded) {
+    applyReward(reward);
+  } else if (failedToShow) {
+    /* 광고 표시 자체가 실패하면 크래시 대신 기존 모의 모달로 안전하게 안내 */
+    openMockReward(reward);
+  } else {
+    toast('광고를 중단해 보상을 받지 못했어요.', 'info');
+  }
 }
 
 function openRewardForSecret() {
@@ -194,13 +342,57 @@ function interstitialLastShownAt() {
   try { return Number(sessionStorage.getItem(INTERSTITIAL_SESSION_KEY)) || 0; } catch (err) { return 0; }
 }
 
-function maybeShowInterstitial(orderId) {
+/* ---------- 네이티브 AdMob 전면 광고 (닫힘 이벤트 후 배송 추적 진입 · 실패 시 모의 전면광고로 대체) ---------- */
+let nativeInterstitialBusy = false;
+
+async function showNativeInterstitial(orderId) {
+  const bridge = nativeBridge();
+  if (!bridge || !bridge.AdMob) return false;
+  if (nativeInterstitialBusy) return false;
+  nativeInterstitialBusy = true;
+  const AdMob = bridge.AdMob;
+  const events = bridge.InterstitialAdPluginEvents || {};
+  const listeners = [];
+  let resolveDismiss = null;
+  let dismissed = false;
+  const dismissedPromise = new Promise((res) => { resolveDismiss = res; });
+  const finish = () => {
+    if (dismissed) return;
+    dismissed = true;
+    if (resolveDismiss) { const r = resolveDismiss; resolveDismiss = null; r(); }
+  };
+  try {
+    if (events.Dismissed) listeners.push(await AdMob.addListener(events.Dismissed, () => { finish(); }));
+    if (events.FailedToShow) listeners.push(await AdMob.addListener(events.FailedToShow, () => { finish(); }));
+    await AdMob.prepareInterstitial({ adId: AD_IDS.interstitial, isTesting: AD_CONFIG.testing });
+    await AdMob.showInterstitial();
+    await Promise.race([dismissedPromise, new Promise((res) => setTimeout(res, 90000))]);
+  } catch (err) {
+    console.warn('[ads] AdMob 전면광고 실패 → 모의 전면광고로 대체', err);
+    await cleanupNativeListeners(listeners);
+    nativeInterstitialBusy = false;
+    return false;
+  }
+  await cleanupNativeListeners(listeners);
+  nativeInterstitialBusy = false;
+  openTracking(orderId);
+  return true;
+}
+
+async function maybeShowInterstitial(orderId) {
   const now = Date.now();
   if (now - interstitialLastShownAt() < INTERSTITIAL_COOLDOWN_MS) {
     openTracking(orderId);
     return;
   }
   try { sessionStorage.setItem(INTERSTITIAL_SESSION_KEY, String(now)); } catch (err) { /* noop */ }
+  if (isNativeAdmob()) {
+    const shown = await showNativeInterstitial(orderId);
+    if (shown) return;
+    pendingInterstitialOrderId = orderId;
+    renderInterstitial(orderId, now);
+    return;
+  }
   pendingInterstitialOrderId = orderId;
   renderInterstitial(orderId, now);
 }
@@ -246,7 +438,7 @@ function openAdInfo(id) {
         <div class="ad-info-head"><span class="ad-badge">AD</span><h3>네이티브 광고 안내</h3></div>
         <p><b>${p ? p.name : '광고 상품'}</b>은(는) 상상 쇼핑의 가상 광고입니다. 모든 광고 슬롯 상단에 <b>15px 이상 'AD' 배지</b>와 <b>광고 안내(ⓘ) 버튼</b>을 표시하며, ⓘ를 누르면 이 광고·법적 안내가 열립니다.</p>
         <ul>
-          <li><b>표시광고법 · AdSense · AdMob 정책</b>을 참고한 체험용 광고 시뮬레이션입니다. 실제 광고주·광고 수익·외부 광고 요청은 없으며, 현재 웹 버전은 자체 모의 광고만 표시하고 광고 식별자(ADID/IDFA)를 수집하지 않습니다.</li>
+          <li><b>표시광고법 · AdSense · AdMob 정책</b>을 참고한 체험용 광고 시뮬레이션입니다. ${isNativeAdmob() ? 'Android 앱에서는 Google AdMob 공식 테스트 광고 단위(배너·전면·보상형)로 실제 광고를 요청하며, 테스트 광고는 광고 수익이 발생하지 않습니다.' : '실제 광고주·광고 수익·외부 광고 요청은 없으며, 현재 웹 버전은 자체 모의 광고만 표시하고 광고 식별자(ADID/IDFA)를 수집하지 않습니다.'}</li>
           <li><b>인피드/스폰서</b>: 상품 4~5개마다 최대 1개(백화점 고급관 제외), 검색 결과에는 최상단 스폰서 1칸만 배치합니다. 카드 전체·빈 여백은 클릭되지 않고 <b>제목과 CTA 버튼만</b> 클릭 가능합니다.</li>
           <li><b>하단 배너</b>: 탭바 위 50~56px 영역에 고정하고 본문·결제 버튼과 16px 이상 안전 간격을 둡니다. ×를 누르면 세션 동안 다시 표시하지 않습니다.</li>
           <li><b>보상형 광고</b>: 5초 가상 시청 완료 시 앱 내 가상 혜택만 지급합니다. 자발적 선택이며 '중단하고 닫기'를 누르면 보상이 없고, 일반 구매·기존 쿠폰은 광고 없이 이용할 수 있습니다.</li>
@@ -261,4 +453,11 @@ function openAdInfo(id) {
 function closeAdInfo() {
   state.adInfo = null;
   hideLayer('ad-layer');
+}
+
+/* Capacitor 네이티브 브리지가 준비되면 하단 배너를 네이티브 AdMob 배너로 다시 그림 */
+if (typeof window !== 'undefined') {
+  window.addEventListener('sangsang:native-ready', () => {
+    if (isNativeAdmob()) renderBottomAd();
+  });
 }

@@ -315,7 +315,8 @@ function loadState() {
         return {
           ...normG,
           photo,
-          offers: normG.offers || IS.buildOffers(normG.street, normG.anchor ?? 0),
+          /* Phase 2 회귀 확인 중 수정: 레거시 customProducts 마이그레이션도 카테고리 spec을 넘겨야 일반 생성 상품과 같은 몰 풀로 배정됨(누락 시 PLATFORM_ORDER 전체가 붙어 모노옷장 카드가 1장 늘어남) */
+          offers: normG.offers || IS.buildOffers(normG.street, normG.anchor ?? 0, normG),
           img: photo,
           imgWide: photo,
           detailImg: info.src,

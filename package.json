@@ -1,0 +1,26 @@
+{
+  "name": "sangsang-shopping",
+  "version": "37.0.0",
+  "private": true,
+  "description": "상상 쇼핑 — 가상 멀티플랫폼 쇼핑몰 모바일 웹앱 (Vite + Capacitor Android 패키징)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "android:sync": "npm run build && cap sync android",
+    "android:add": "cap add android",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^9.1.2",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "vite": "^8.4.6"
+  }
+}

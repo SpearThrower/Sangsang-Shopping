@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">상상 쇼핑</string>
+    <string name="title_activity_main">상상 쇼핑</string>
+    <string name="package_name">com.sangsang.shopping</string>
+    <string name="custom_url_scheme">com.sangsang.shopping</string>
+    <!-- Phase 2: Google AdMob 공식 테스트 App ID. 출시 직전 실제 pub-ID(~)로 교체하세요. -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

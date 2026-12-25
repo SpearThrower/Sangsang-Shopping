@@ -116,7 +116,9 @@ function boot() {
   setInterval(() => tickSalesRanking(false), SALES_TICK_MS);
   setInterval(updateDealTimers, 1000);
 
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  /* Phase 2: Capacitor 네이티브 앱(Android WebView)에서는 서비스 워커 대신 로컬 dist/ 자산을 직접 사용 */
+  const isCapacitorNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !isCapacitorNative) {
     const registerSw = () => {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
         /* v30: 새 서비스 워커가 있으면 즉시 업데이트 확인 — 구버전 캐시가 오래 남는 문제 방지 */
