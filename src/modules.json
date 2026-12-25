@@ -1,5 +1,5 @@
 {
-  "version": "v34",
+  "version": "v35",
   "phase": "Phase 1 — 코드·구조 정비(모듈 분리 · 잔재 제거 · WebP)",
   "runtime": "정적 GitHub Pages(빌드 스텝 없음) — 루트 index.html이 아래 loadOrder 순서로 클래식 스크립트를 로드하고, 전역 렉시컬 스코프를 공유합니다(구 app.js IIFE 스코프와 동일). file:// 내장 폴백 로딩도 유지됩니다.",
   "entry": "js/app.js",
@@ -30,7 +30,7 @@
       "name": "state",
       "file": "js/state.js",
       "role": "공유 상태·로컬스토리지(state/persist)·카탈로그 바인딩·공통 헬퍼",
-      "lines": 522,
+      "lines": 524,
       "dependsOn": [
         "sales"
       ]
@@ -60,7 +60,7 @@
       "name": "wallet",
       "file": "js/wallet.js",
       "role": "상상페이 지갑·가상 출근(출석체크)·커리어 21단계 레벨업(별도 키 careerState)",
-      "lines": 291,
+      "lines": 300,
       "dependsOn": [
         "ads",
         "shell",
@@ -96,7 +96,7 @@
       "name": "shell",
       "file": "js/shell.js",
       "role": "앱 셸·헤더/하단 내비·레이어/토스트/컨페티·테마(라이트/다크)·언어 전환",
-      "lines": 313,
+      "lines": 314,
       "dependsOn": [
         "address",
         "ads",
@@ -114,7 +114,7 @@
       "name": "mall-ui",
       "file": "js/mall-ui.js",
       "role": "개별 쇼핑몰 페이지(새빵·풀마켓·타임픽·모노옷장·직구포트·번개전자)·검색·이벤트 페이지",
-      "lines": 499,
+      "lines": 504,
       "dependsOn": [
         "cart",
         "catalog-ui",
@@ -144,7 +144,7 @@
       "name": "detail-ui",
       "file": "js/detail-ui.js",
       "role": "상품 상세(가격비교·몰 판매 페이지)·스와이프 갤러리·쿠폰 수동 조합 UI·찜",
-      "lines": 893,
+      "lines": 907,
       "dependsOn": [
         "cart",
         "detail-image",
@@ -159,7 +159,7 @@
       "name": "pay",
       "file": "js/pay.js",
       "role": "단일 결제·백화점 VIP 결제",
-      "lines": 398,
+      "lines": 403,
       "dependsOn": [
         "address",
         "detail-ui",
@@ -172,7 +172,7 @@
       "name": "cart",
       "file": "js/cart.js",
       "role": "플랫폼별 장바구니·장바구니 합산 결제",
-      "lines": 378,
+      "lines": 381,
       "dependsOn": [
         "address",
         "detail-ui",
@@ -185,7 +185,7 @@
       "name": "orders",
       "file": "js/orders.js",
       "role": "주문내역 카드·실시간 배송 추적 진입·주문 상태 틱",
-      "lines": 114,
+      "lines": 116,
       "dependsOn": [
         "pricing",
         "shell",
@@ -209,7 +209,7 @@
       "name": "settings-ui",
       "file": "js/settings-ui.js",
       "role": "설정 탭(앱 정보·약관·개인정보·라이선스·테마·언어·배송지)",
-      "lines": 71,
+      "lines": 155,
       "dependsOn": [
         "address",
         "shell",
@@ -220,7 +220,7 @@
       "name": "boutique-ui",
       "file": "js/boutique-ui.js",
       "role": "메종 상상 백화점(브랜드관 10곳·럭셔리 상세)",
-      "lines": 215,
+      "lines": 216,
       "dependsOn": [
         "detail-image",
         "detail-ui",
@@ -260,7 +260,7 @@
       "name": "actions",
       "file": "js/actions.js",
       "role": "이벤트 위임 디스패처(handleAction) — 모든 [data-action] 라우팅",
-      "lines": 560,
+      "lines": 573,
       "dependsOn": [
         "address",
         "ads",

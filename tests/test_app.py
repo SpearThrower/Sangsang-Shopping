@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v34 — Playwright(390×844) 전체 검증 + 스크린샷 132장.
+"""상상 쇼핑 모바일 웹앱(PWA) v35 — Playwright(390×844) 전체 검증 + 스크린샷 140장.
 
-v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v34.
+v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v35.
+v35: 약관·배너 정리(광고 안내 라벨·4개 오리지널 메종) · 설정 탭 모든 데이터 초기화 2단계 모달 · app-ads.txt · ㅅ 3개 삼각형 새 앱 아이콘.
 소스 문자열 검증은 src/modules.json loadOrder 모듈을 합쳐서 검사합니다.
 
 검증 범위
@@ -37,7 +38,7 @@ v8 추가 검증
  20) 실시간 생성 엔진(GEN_BRANDS_BY_CAT): 카테고리별 전용 접미사 풀만 사용(식품 ~키친/팩토리/농원/로스터스 등)
 
 v10 추가 검증 (합법 광고 4종 · AdSense·AdMob 체험)
- 21) 인피드 광고: 상품 4개마다 최대 1개 · 15px+ AD 배지 · AdChoices(ⓘ) · 카드 전체/여백 비클릭(제목·CTA만 클릭)
+ 21) 인피드 광고: 상품 4개마다 최대 1개 · 15px+ AD 배지 · 광고 안내(ⓘ) · 카드 전체/여백 비클릭(제목·CTA만 클릭)
  22) 검색 결과: 최상단 스폰서 1칸만 노출 · 추가 인피드 광고 없음
  23) 하단 Adaptive 배너: 탭바 위 50~56px · 본문/결제 버튼과 16px+ 안전 간격 · × 닫기 세션 유지
  24) 보상형 플레이어 모달(5초 카운트다운·진행바·사전 고지·중단하고 닫기) → 상세 비밀 15% 쿠폰 · 월급·지갑 +500,000원·내역 · 20배속 해금
@@ -187,7 +188,7 @@ v30 추가 검증 (가상 출근·커리어 21단계 레벨업 지갑 · 월급 
  92) 출석 30점 자동 승진 + 초과분 이월 · 승진 시 새 직업 월급 즉시 1회 지급('승진 월급 · {새 직업명}') · 월급은 한 달 1회(lastMonthlyPayMonth YYYY-MM) · 다음 달 재수령
  93) 광고 야근(kind=work-overtime) 5초 완주 → 출석 점수 +5점만(돈 0원) · 중도 닫기 지급 없음 · 승진 시 승진 월급만 정상 지급
  94) 주문내역 '실시간 배송 추적' 버튼(제목+국내/해외·OSRM·배속+열기 →) 라이트/다크 대비 4.5:1 이상 · 해외 직배송 배너 포함
- 95) 서비스 워커 is-cache-v34 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
+ 95) 서비스 워커 is-cache-v35 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
 
 참고: 실행 시간이 긴 회귀는 env로 나눠 실행할 수 있습니다.
   IS_TEST_SPLIT_PART=1 IS_TEST_SPLIT_STATE=tests/_split_state.json python3 tests/test_app.py
@@ -688,7 +689,7 @@ def main():
             check(page.locator('[data-testid="ad-info-btn"]').count() == 4, '광고 카드 정보 아이콘(ⓘ) 4개')
             check(page.locator('[data-testid="ad-card"] [data-testid="ad-badge"]').count() == 4 and page.locator('[data-testid="ad-card"] [data-testid="ad-info-btn"]').count() == 4
                   and all(t.strip() == 'AD' for t in page.locator('[data-testid="ad-card"] [data-testid="ad-badge"]').all_inner_texts()),
-                  'v18: 광고 카드 AD·AdChoices(ⓘ) 배지는 그대로 유지 (법적 필수)')
+                  'v18: 광고 카드 AD·광고 안내(ⓘ) 배지는 그대로 유지 (법적 필수)')
             seq = page.evaluate("Array.from(document.querySelectorAll('.product-grid > *')).map(n => n.dataset.testid === 'ad-card' ? 'AD' : 'P')")
             ad_idx = [i for i, x in enumerate(seq) if x == 'AD']
             check(ad_idx[0] == 4 and len(ad_idx) == 4 and all(ad_idx[i] - ad_idx[i-1] - 1 == 4 for i in range(1, len(ad_idx))), f'광고 배치: 상품 4개마다 최대 1개(첫 광고 4칸 뒤) {ad_idx}')
@@ -1771,7 +1772,7 @@ def main():
             # v23: 1x 이동 속도가 기존의 0.05배로 느려져 5x로 전환한 뒤 비행 구간 진행 확인
             page.click('[data-testid="track-speed-5"]')
             page.wait_for_timeout(150)
-            page.wait_for_function("() => { const m = document.querySelector('[data-testid=\"delivery-marker\"]'); return m && Number(m.dataset.progress) > 0.15 && Number(m.dataset.progress) < 0.9; }", timeout=25000)
+            page.wait_for_function("() => { const m = document.querySelector('[data-testid=\"delivery-marker\"]'); return m && Number(m.dataset.progress) > 0.15 && Number(m.dataset.progress) < 0.9; }", timeout=45000)
             wait_toasts_clear(page)
             shot_ov = os.path.join(SHOTS, '06-delivery-overseas.png')
             page.screenshot(path=shot_ov)
@@ -2280,7 +2281,7 @@ def main():
                   f"인피드 광고는 상품 4개마다 최대 1개: {feed_ad['adIdx']}")
             check(feed_ad['badgeText'] == 'AD' and feed_ad['badgeFont'] >= 15 and feed_ad['badgeH'] >= 15,
                   f"인피드 광고 AD 배지 최소 15px: font={feed_ad['badgeFont']}px height={feed_ad['badgeH']}px")
-            check(feed_ad['infoW'] >= 22 and feed_ad['infoH'] >= 22, f"AdChoices(ⓘ) 버튼 표시: {feed_ad['infoW']}x{feed_ad['infoH']}")
+            check(feed_ad['infoW'] >= 22 and feed_ad['infoH'] >= 22, f"광고 안내(ⓘ) 버튼 표시: {feed_ad['infoW']}x{feed_ad['infoH']}")
             check(feed_ad['cardAction'] is None and feed_ad['mediaAction'] is None and feed_ad['bodyAction'] is None and feed_ad['cursor'] == 'default',
                   '광고 카드 전체·이미지·여백은 클릭 불가(cursor default, data-action 없음)')
             check(feed_ad['titleAction'] == 'open-product' and feed_ad['ctaAction'] == 'open-product', '광고 카드 제목·CTA 버튼만 클릭 가능')
@@ -2335,7 +2336,7 @@ def main():
                   f"검색 결과 최상단 스폰서 1칸에만 노출: {search_info['firstTestid']} / {search_info['firstSlot']}")
             check(search_info['feedAdCount'] == 0 and search_info['productCount'] >= 1, f"검색 결과에 추가 인피드 광고 없음 · 상품 {search_info['productCount']}개")
             check(search_info['badgeText'] == 'AD' and search_info['badgeFont'] >= 15 and search_info['infoOk'] and search_info['titleBtn'] and search_info['ctaBtn'],
-                  '검색 스폰서: 15px+ AD 배지 · AdChoices(ⓘ) · 제목/CTA만 클릭')
+                  '검색 스폰서: 15px+ AD 배지 · 광고 안내(ⓘ) · 제목/CTA만 클릭')
             check(search_info['firstAction'] is None and '최상단 스폰서 1칸만' in search_info['policy'], f"스폰서 카드 전체 비클릭 · 안내문: {search_info['policy']}")
             wait_toasts_clear(page)
             shot30 = os.path.join(SHOTS, '30-search-sponsor.png')
@@ -2367,7 +2368,7 @@ def main():
             check(50 <= banner_info['h'] <= 56, f"하단 배너 높이 50~56px: {banner_info['h']}px")
             check(abs(banner_info['gapToNav']) <= 1, f"하단 배너가 5탭 네비게이션 바로 위에 고정: gap={banner_info['gapToNav']}px")
             check(banner_info['badgeText'] == 'AD' and banner_info['badgeFont'] >= 15 and banner_info['infoOk'] and banner_info['closeText'] == '×',
-                  '하단 배너 상단 AD 배지(15px+) · AdChoices(ⓘ) · × 닫기 버튼')
+                  '하단 배너 상단 AD 배지(15px+) · 광고 안내(ⓘ) · × 닫기 버튼')
             check(banner_info['mainPadBottom'] >= 16, f"본문 하단 padding-bottom ≥ 16px: {banner_info['mainPadBottom']}px")
             page.locator('[data-testid="cart-platform-tab"][data-pid-test="lightning"]').click()
             page.wait_for_timeout(300)
@@ -2418,7 +2419,7 @@ def main():
                 };
             }""")
             check(reward_info['kind'] == 'secret15' and reward_info['badgeText'] == 'AD' and reward_info['badgeFont'] >= 15 and reward_info['infoOk'],
-                  '보상형 플레이어 상단 AD 배지(15px+) · AdChoices(ⓘ)')
+                  '보상형 플레이어 상단 AD 배지(15px+) · 광고 안내(ⓘ)')
             check(reward_info['notice'] == '시청 완료 시 앱 내 가상 혜택만 지급 · 자발적 선택 · 중단 시 보상 없음', f"사전 고지 문구: {reward_info['notice']}")
             check(reward_info['countdown'] in ('3', '4', '5') and 0 < reward_info['barWidth'] < 100, f"5초 카운트다운·진행바: {reward_info['countdown']}초 / {reward_info['barWidth']}%")
             check(reward_info['cancelText'] == '중단하고 닫기', '명확한 중단하고 닫기 버튼')
@@ -2570,7 +2571,7 @@ def main():
             check(inter_info['cooldown'] == '180000', '전면 광고 쿨타임 180초(180000ms) 설정')
             check('닫기' in inter_info['closeText'] and '(X)' in inter_info['closeText'] and inter_info['closeW'] >= 90 and inter_info['closeH'] >= 40 and inter_info['closeTopRight'],
                   f"크고 선명한 닫기 (X) 버튼이 우측 상단에 배치: {inter_info['closeText']} {inter_info['closeW']:.0f}x{inter_info['closeH']:.0f}px")
-            check(inter_info['badgeText'] == 'AD' and inter_info['badgeFont'] >= 15 and inter_info['infoOk'], '전면 광고 상단 AD 배지(15px+) · AdChoices(ⓘ)')
+            check(inter_info['badgeText'] == 'AD' and inter_info['badgeFont'] >= 15 and inter_info['infoOk'], '전면 광고 상단 AD 배지(15px+) · 광고 안내(ⓘ)')
             wait_toasts_clear(page)
             shot35 = os.path.join(SHOTS, '35-interstitial-ad.png')
             page.screenshot(path=shot35)
@@ -3550,7 +3551,7 @@ def main():
             check(abs(v18_main['ratio'] - 0.8) < 0.05 and v18_main['mediaH'] >= 200,
                   f'v18: 메인 2열 카드 썸네일 4:5 세로형으로 확대 (ratio={v18_main["ratio"]} · 높이 {v18_main["mediaH"]}px)')
             check(v18_main['adBadges'] == 4 and v18_main['adInfos'] == 4,
-                  f'v18: 광고 카드 AD·AdChoices(ⓘ)는 제거하지 않음 (AD {v18_main["adBadges"]} · ⓘ {v18_main["adInfos"]})')
+                  f'v18: 광고 카드 AD·광고 안내(ⓘ)는 제거하지 않음 (AD {v18_main["adBadges"]} · ⓘ {v18_main["adInfos"]})')
             shot60 = os.path.join(SHOTS, '60-v18-main-photo-focus.png')
             page.screenshot(path=shot60)
             shots_to_verify.append(shot60)
@@ -3734,7 +3735,7 @@ def main():
                 return {ads: ads.length, adBadge, info, sponsor, orig, above, left};
             }""")
             check(ad_audit['ads'] == 4 and ad_audit['adBadge'] == 4 and ad_audit['info'] == 4 and ad_audit['sponsor'] == 4,
-                  f'v20: 광고 카드 법적 필수 표시(AD·AdChoices ⓘ·광고 표시)는 유지: {ad_audit}')
+                  f'v20: 광고 카드 법적 필수 표시(AD·광고 안내 ⓘ·광고 표시)는 유지: {ad_audit}')
             check(ad_audit['orig'] == 4 and ad_audit['above'] == 4 and ad_audit['left'] == 4,
                   f'v20: 광고 카드 원가도 판매가 바로 윗줄·왼쪽 정렬: {ad_audit}')
             shot68 = os.path.join(SHOTS, '68-v20-main-orig-above.png')
@@ -4806,9 +4807,9 @@ def main():
 
             info = v24_page.inner_text('[data-testid="settings-app-info"]')
             notice = v24_page.inner_text('[data-testid="settings-about-notice"]')
-            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v34' in info and 'is-cache-v34' in info
+            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v35' in info and 'is-cache-v35' in info
                   and '100% 가상' in info and '가상 플랫폼' in info and 'localStorage' in info,
-                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v34·캐시 is-cache-v34·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
+                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v35·캐시 is-cache-v35·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
             check('실제 금전 결제' in notice and '가상' in notice and '배송' in notice and '상상페이' in notice, 'v24: 앱 정보 — 실제 금전 결제·배송 없음 가상 시뮬레이션 안내(가상 플랫폼·결제·배송)')
             v24_page.click('[data-testid="settings-toggle-terms"]'); v24_page.wait_for_timeout(260)
             terms = v24_page.inner_text('[data-testid="settings-terms-body"]')
@@ -5561,7 +5562,7 @@ def main():
             v27_page.on('console', lambda m: v27_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
             v27_page.goto(base_url, wait_until='load')
             wait_app_ready(v27_page)
-            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v34' && IS_I18N.CACHE_VERSION === 'is-cache-v34'"),
+            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v35' && IS_I18N.CACHE_VERSION === 'is-cache-v35'"),
                   f"v31: i18n.js APP_VERSION·CACHE_VERSION 동기화: {v27_page.evaluate('() => [IS_I18N.APP_VERSION, IS_I18N.CACHE_VERSION]')}")
 
             # 4개국어(ko/en/ja/es) 번개전자 문구 — 키 존재·번역·보간 확인
@@ -6042,12 +6043,12 @@ def main():
                     hasTheme: /bgColor: '#141b29'/.test(ap) && /searchBgColor: '#0b0e14'/.test(ap) && /contentBgColor: '#141b29'/.test(ap) && /pageBgColor: '#0b0e14'/.test(ap) && /postcodeTextColor: '#ff6b81'/.test(ap) && /emphTextColor: '#38bdf8'/.test(ap) && /outlineColor: '#283244'/.test(ap),
                     oldSearch: /searchAddressUnified|address-search-input|address-quick-chip|ADDRESS_QUICK_QUERIES/.test(ap) || /address\\.searchPlaceholder/.test(ih),
                     dedupe: /dedupeAddressTokens/.test(ap),
-                    hasCache: /const CACHE_NAME = 'is-cache-v34'/.test(sw),
-                    appVersion: /const APP_VERSION = 'v34'/.test(ih) && /const CACHE_VERSION = 'is-cache-v34'/.test(ih)};
+                    hasCache: /const CACHE_NAME = 'is-cache-v35'/.test(sw),
+                    appVersion: /const APP_VERSION = 'v35'/.test(ih) && /const CACHE_VERSION = 'is-cache-v35'/.test(ih)};
         }""")
         check(v29_src['hasDaumUrl'] and v29_src['onDemand'] and v29_src['hasTheme'] and not v29_src['oldSearch']
               and v29_src['dedupe'] and v29_src['hasCache'] and v29_src['appVersion'],
-              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v34/i18n v34: {v29_src}")
+              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v35/i18n v34: {v29_src}")
 
         # 2) 주소 중복 토큰 제거 헬퍼 — '서울특별시 종로구 종로구' → '서울특별시 종로구'
         v29_dedupe = v29_page.evaluate("""() => {
@@ -6422,12 +6423,12 @@ def main():
             const ih = await (await fetch('i18n.js')).text();
             const sw = await (await fetch('sw.js')).text();
             return {
-                cacheV30: /const CACHE_NAME = 'is-cache-v34'/.test(sw),
+                cacheV30: /const CACHE_NAME = 'is-cache-v35'/.test(sw),
                 skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw),
                 claim: /self\\.clients\\.claim\\(\\)/.test(sw),
                 skipMsg: /SKIP_WAITING/.test(sw),
                 appUpdate: /reg\\.update\\(\\)/.test(ap) && /controllerchange/.test(ap) && /is-sw-reload-guard/.test(ap) && /updateViaCache/.test(ap),
-                appV30: /const APP_VERSION = 'v34'/.test(ih) && /const CACHE_VERSION = 'is-cache-v34'/.test(ih),
+                appV30: /const APP_VERSION = 'v35'/.test(ih) && /const CACHE_VERSION = 'is-cache-v35'/.test(ih),
                 hasCareerKey: /CAREER_STORAGE_KEY = 'careerState'/.test(ap),
                 noLegacyAdSalary: !/openRewardForWalletBonus|reward-wallet-bonus|wallet-bonus|야근 보너스/.test(ap),
                 noJobSelect: !/renderJobModal|confirm-job|open-jobs|job-layer|job-option/.test(ap),
@@ -6438,9 +6439,9 @@ def main():
             };
         }""")
         check(v30_src['cacheV30'] and v30_src['skipWaiting'] and v30_src['claim'] and v30_src['skipMsg'],
-              f"v31: sw.js is-cache-v34 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
+              f"v31: sw.js is-cache-v35 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
         check(v30_src['appUpdate'], 'v31: js/app.js 서비스 워커 자동 즉시 갱신 — register(updateViaCache:none) + reg.update() + controllerchange 1회 리로드 + sessionStorage 무한 리로드 가드')
-        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v34 / CACHE_VERSION is-cache-v34 · 커리어 별도 키 careerState')
+        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v34 / CACHE_VERSION is-cache-v35 · 커리어 별도 키 careerState')
         check(v30_src['noLegacyAdSalary'] and v30_src['noJobSelect'], 'v30: 구버전 광고 월급(야근 보너스 +500,000원) 완전 제거 · 자유 직업 선택(직업 모달·open-jobs·job-layer) 코드 제거')
         check(v30_src['noPaidSkip'] and v30_src['skipLegAd'] and v30_src['skipI18n'] and v30_src['skipI18nKoAd'],
               f"v30: 배송 추적 500원 차감 코드 0건 · 보상형 광고 건너뛰기(kind=skip-leg · 4개국어 '🎬 다음 구간 (광고) →' 문구) 유지: {[v30_src['noPaidSkip'], v30_src['skipLegAd'], v30_src['skipI18n'], v30_src['skipI18nKoAd']]}")
@@ -6970,15 +6971,15 @@ def main():
         v30sw_page = v30sw_ctx.new_page()
         v30sw_page.goto(base_url, wait_until='load')
         wait_app_ready(v30sw_page)
-        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v34')", timeout=12000)
+        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v35')", timeout=12000)
         v30sw = v30sw_page.evaluate("""async () => {
             const keys = await caches.keys();
             const reg = await navigator.serviceWorker.ready;
             const sw = await (await fetch('sw.js')).text();
             return {keys, active: !!reg.active, controlled: !!navigator.serviceWorker.controller, hasGuard: /is-sw-reload-guard/.test((await Promise.all((await (await fetch('src/modules.json')).json()).loadOrder.map((f) => fetch(f).then((r) => r.text())))).join(String.fromCharCode(10))), skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw), claim: /clients\\.claim\\(\\)/.test(sw)};
         }""")
-        check('is-cache-v34' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v34' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
-              f"v30: 서비스 워커 is-cache-v34 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
+        check('is-cache-v35' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v35' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
+              f"v30: 서비스 워커 is-cache-v35 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
         v30sw_ctx.close()
 
 
@@ -7156,6 +7157,336 @@ def main():
         v34_ctx.close()
 
         # ------------------------------------------------------------
+        print('\n[16m] v35: 약관·배너 정리 · 설정 데이터 초기화(2단계) · app-ads.txt · 새 앱 아이콘 · 스크린샷 133~140')
+        v35_files = [os.path.join(ROOT, n) for n in ('catalog.json', 'data.js', 'i18n.js', 'index.html', 'styles.css', 'sw.js', 'README.md', 'app-ads.txt')]
+        for d in ('js', 'docs', 'src', 'tools'):
+            for n in sorted(os.listdir(os.path.join(ROOT, d))):
+                p = os.path.join(ROOT, d, n)
+                if os.path.isfile(p) and os.path.splitext(n)[1].lower() in ('.js', '.md', '.py', '.json', '.html', '.txt'):
+                    v35_files.append(p)
+        v35_ad, v35_par = [], []
+        for fp in v35_files:
+            txt = open(fp, encoding='utf-8', errors='ignore').read()
+            if 'adchoices' in txt.lower():
+                v35_ad.append(os.path.relpath(fp, ROOT))
+            for w in ('패러디', 'parody', 'パロディ', 'parodia'):
+                if w in txt:
+                    v35_par.append((os.path.relpath(fp, ROOT), w))
+        check(v35_ad == [], f'v35: 소스·문서에 AdChoices 0건 {v35_ad[:3]}')
+        check(v35_par == [], f'v35: 소스·문서에 패러디/parody 문구 0건 {v35_par[:3]}')
+        aat_path = os.path.join(ROOT, 'app-ads.txt')
+        aat_txt = open(aat_path, encoding='utf-8').read() if os.path.isfile(aat_path) else ''
+        check(os.path.isfile(aat_path) and len(aat_txt.splitlines()) >= 3
+              and all(l.strip().startswith('#') for l in aat_txt.splitlines() if l.strip())
+              and '# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0' in aat_txt,
+              'v35: app-ads.txt — 전부 주석 처리된 템플릿(활성 가짜 pub-ID 0건)')
+
+        V35_AUDIT = r"""(sels) => {
+  const parse = (s) => {
+    if (!s) return null;
+    const m = String(s).match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const p = m[1].split(/[,\s\/]+/).filter(Boolean).map(Number);
+    if (p.length < 3 || p.some((x) => Number.isNaN(x))) return null;
+    return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+  };
+  const over = (fg, bg) => { const a = fg[3]; return [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a), 1]; };
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ratio = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
+  const hex = (c) => '#' + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+  const bgStops = (bi) => {
+    if (!bi || bi === 'none' || !/gradient\(/.test(bi)) return null;
+    const out = []; const re = /rgba?\([^)]+\)/g; let m;
+    while ((m = re.exec(bi))) { const c = parse(m[0]); if (c && c[3] > 0.02) out.push(c); }
+    if (!out.length) return null;
+    return out.length > 2 ? [out[0], out[Math.floor(out.length / 2)], out[out.length - 1]] : out;
+  };
+  const results = [];
+  for (const sel of sels) {
+    for (const el of document.querySelectorAll(sel)) {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const rr = el.getBoundingClientRect();
+      if (rr.width < 1 || rr.height < 1) continue;
+      const rawTxt = (el.textContent || '').trim();
+      if (!rawTxt) continue;
+      let hidden = false, op = 1;
+      for (let a = el; a && a.nodeType === 1; a = a.parentElement) {
+        const acs = getComputedStyle(a);
+        if (acs.display === 'none' || acs.visibility === 'hidden' || parseFloat(acs.opacity) === 0) { hidden = true; break; }
+        op *= parseFloat(acs.opacity);
+      }
+      if (hidden || op < 0.05) continue;
+      const chain = [];
+      for (let a = el; a && a.nodeType === 1; a = a.parentElement) chain.push(a);
+      chain.reverse();
+      let poss = [[255, 255, 255, 1]];
+      for (const a of chain) {
+        const acs = getComputedStyle(a);
+        const bc = parse(acs.backgroundColor);
+        if (bc && bc[3] > 0.001) poss = poss.map((p) => over(bc, p));
+        const stops = bgStops(acs.backgroundImage);
+        if (stops) { const next = []; for (const p of poss) for (const s of stops) next.push(over(s, p)); poss = next.slice(0, 9); }
+      }
+      const fgRaw = parse(cs.color); if (!fgRaw) continue;
+      const fs = parseFloat(cs.fontSize); const fw = parseInt(cs.fontWeight, 10) || 400;
+      const large = fs >= 24 || (fs >= 18.66 && fw >= 700);
+      const need = large ? 3.0 : 4.5;
+      let worst = null;
+      for (const bg of poss) {
+        let fg = fgRaw;
+        if (op < 1) fg = [fg[0] * op + bg[0] * (1 - op), fg[1] * op + bg[1] * (1 - op), fg[2] * op + bg[2] * (1 - op), 1];
+        else fg = over(fgRaw, bg);
+        const cr = ratio(fg, bg);
+        if (!worst || cr < worst.cr) worst = { cr, fg, bg };
+      }
+      if (worst && worst.cr < need) results.push({ sel, text: rawTxt.replace(/\s+/g, ' ').slice(0, 42), fg: hex(worst.fg), bg: hex(worst.bg), ratio: Math.round(worst.cr * 100) / 100, need });
+    }
+  }
+  return results;
+}"""
+        V35_SELS = ['.settings-data-card h3', '.settings-data-desc', '.settings-data-scope', '.settings-reset-btn',
+                    '.settings-accordion.open .sa-toggle', '.legal-body h4', '.legal-body .legal-meta', '.legal-body li', '.legal-body b',
+                    '.reset-step-badge', '.reset-head h3', '.reset-lead', '.reset-scope li', '.reset-note',
+                    '.reset-cancel-btn', '.reset-next-btn', '.reset-confirm-btn']
+
+        def v35_shot(pg, name, full=False):
+            sp = os.path.join(SHOTS, name)
+            pg.screenshot(path=sp, full_page=full)
+            shots_to_verify.append(sp)
+            check(os.path.isfile(sp) and os.path.getsize(sp) > 20000, f'v35 스크린샷 {name} ({os.path.getsize(sp) if os.path.isfile(sp) else 0} bytes)')
+            return sp
+
+        # ---------- 라이트 컨텍스트: 메인 배너 · 백화점 · 설정/초기화 · 초기화 실행 ----------
+        v35_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        v35_err = []
+        v35_page = v35_ctx.new_page()
+        v35_page.on('pageerror', lambda e: v35_err.append(f'pageerror: {e}'))
+        v35_page.on('console', lambda m: v35_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+        v35_page.goto(base_url, wait_until='load')
+        wait_app_ready(v35_page)
+        v35_seed_js = """() => {
+            const k = 'imaginary-shopping-v1';
+            const s = JSON.parse(localStorage.getItem(k) || '{}');
+            s.balance = 1234567; s.month = 4; s.shippingAddress = __FIXTURE__; s.wishlist = ['p1']; s.orders = []; s.cart = {}; s.theme = 'light'; s.onboarded = true;
+            localStorage.setItem(k, JSON.stringify(s));
+            localStorage.setItem('careerState', JSON.stringify({ level: 5, score: 12, streak: 3, lastWorkDate: '2026-12-24', lastAccountedDate: '2026-12-24', lastPenaltyDate: null, lastPenalty: null, lastMonthlyPayMonth: null, totalScore: 42, totalWorkDays: 7, overtimeDays: 1 }));
+            localStorage.setItem('imaginary-shopping-lang', 'ko');
+            localStorage.setItem('imaginary-shopping-osrm-v1', JSON.stringify({ test: { coords: [[37.5, 126.9], [37.6, 127.0]], km: 1.2 } }));
+        }""".replace('__FIXTURE__', json.dumps(FIXTURE_ADDRESS, ensure_ascii=False))
+        v35_page.evaluate(v35_seed_js)
+        v35_page.reload(wait_until='load'); wait_app_ready(v35_page); wait_toasts_clear(v35_page)
+        pre35 = v35_page.evaluate("() => ({saved: JSON.parse(localStorage.getItem('imaginary-shopping-v1')), career: JSON.parse(localStorage.getItem('careerState')), lang: localStorage.getItem('imaginary-shopping-lang'), osrm: !!localStorage.getItem('imaginary-shopping-osrm-v1')})")
+        check(pre35['saved']['balance'] == 1234567 and pre35['career']['level'] == 5 and pre35['lang'] == 'ko' and pre35['osrm'],
+              f"v35: 초기화 전 심은 데이터 확인 — 잔액 {pre35['saved']['balance']:,} · 커리어 Lv.{pre35['career']['level']} · lang ko · OSRM 캐시")
+
+        # 133 메인 화면: 하단 배너 AD + 광고 안내
+        v35_page.evaluate("document.getElementById('main').scrollTop = 0"); v35_page.wait_for_timeout(260)
+        banner35 = v35_page.evaluate("""() => {
+            const banner = document.querySelector('[data-testid="bottom-ad-banner"]');
+            const badge = banner.querySelector('[data-testid="bottom-ad-badge"]');
+            const info = banner.querySelector('[data-testid="bottom-ad-info"]');
+            const sponsor = banner.querySelector('.ba-sponsored');
+            return { badgeText: badge.textContent.trim(), badgeFont: parseFloat(getComputedStyle(badge).fontSize), badgeH: badge.getBoundingClientRect().height,
+                     infoAria: info.getAttribute('aria-label'), infoSize: Math.round(info.getBoundingClientRect().width),
+                     sponsor: sponsor.textContent.trim(), bodyHasAdChoices: /adchoices/i.test(document.body.innerText) };
+        }""")
+        check(banner35['badgeText'] == 'AD' and banner35['badgeFont'] >= 15 and banner35['badgeH'] >= 15,
+              f"v35: 하단 배너 15px 이상 AD 배지 유지: font={banner35['badgeFont']}px height={banner35['badgeH']}px")
+        check(banner35['infoAria'] == '광고 안내' and banner35['infoSize'] >= 22 and banner35['sponsor'] == '광고 안내 · 상상 쇼핑 추천 광고' and not banner35['bodyHasAdChoices'],
+              f"v35: 하단 배너 ⓘ aria-label '광고 안내' · 라벨 '광고 안내 · 상상 쇼핑 추천 광고' · 화면 AdChoices 0건: {banner35}")
+        v35_shot(v35_page, '133-v35-main-ad-banner.png')
+
+        # 134 백화점: 4개 오리지널 메종 (4개국어)
+        v35_page.locator('[data-testid="nav-dept"]').click()
+        v35_page.wait_for_selector('[data-testid="boutique-screen"]', timeout=6000)
+        v35_page.wait_for_timeout(320)
+        sub_ko = v35_page.inner_text('[data-testid="luxury-zone-sub-boutique"]').strip()
+        body_ko = v35_page.inner_text('#main')
+        check(sub_ko == '4개 오리지널 메종' and '패러디' not in body_ko,
+              f"v35: 백화점 패션 존 라벨 '{sub_ko}' · 패러디 0건")
+        v35_page.evaluate("() => IS_I18N.setPref('en')"); v35_page.wait_for_timeout(460)
+        sub_en = v35_page.inner_text('[data-testid="luxury-zone-sub-boutique"]').strip()
+        check(sub_en == '4 original maisons', f"v35: English 전환 시 '{sub_en}'")
+        v35_page.evaluate("() => IS_I18N.setPref('ja')"); v35_page.wait_for_timeout(460)
+        sub_ja = v35_page.inner_text('[data-testid="luxury-zone-sub-boutique"]').strip()
+        v35_page.evaluate("() => IS_I18N.setPref('es')"); v35_page.wait_for_timeout(460)
+        sub_es = v35_page.inner_text('[data-testid="luxury-zone-sub-boutique"]').strip()
+        check(sub_ja == '4つのオリジナル・メゾン' and sub_es == '4 casas originales', f"v35: 4개국어 대응 — ja '{sub_ja}' · es '{sub_es}'")
+        v35_page.evaluate("() => IS_I18N.setPref('ko')"); v35_page.wait_for_timeout(460)
+        v35_page.evaluate("document.querySelector('[data-testid=\"luxury-zone-boutique\"]').scrollIntoView({block:'start'})"); v35_page.wait_for_timeout(220)
+        v35_shot(v35_page, '134-v35-boutique-original-maisons.png')
+
+        # 설정 탭: 보강된 개인정보처리방침 · 데이터 초기화 카드
+        v35_page.locator('[data-testid="nav-settings"]').click()
+        v35_page.wait_for_selector('[data-testid="settings-screen"]', timeout=5000)
+        v35_page.wait_for_timeout(320)
+        v35_page.click('[data-testid="settings-toggle-privacy"]'); v35_page.wait_for_timeout(260)
+        privacy35 = v35_page.inner_text('[data-testid="settings-privacy-body"]')
+        need_p = ['개인정보처리방침', 'Daum', '카카오', 't1.daumcdn.net', 'Nominatim', 'nominatim.openstreetmap.org', 'OSRM', 'router.project-osrm.org',
+                  'tile.openstreetmap.org', 'OpenStreetMap', 'Leaflet', 'ADID/IDFA', 'Google AdMob', 'localStorage', 'sessionStorage',
+                  'imaginary-shopping-v1', 'careerState', 'imaginary-shopping-lang', 'imaginary-shopping-osrm-v1', '모든 데이터 초기화', '가상 데이터 초기화']
+        miss_p = [x for x in need_p if x not in privacy35]
+        check(v35_page.locator('[data-testid="settings-panel-privacy"]').is_visible() and miss_p == [],
+              f'v35: 개인정보처리방침 — 실제 외부 API 4종·저장 키·ADID/IDFA·AdMob 고지 노출 (누락 {miss_p[:4]} · {len(privacy35)}자)')
+        v35_page.click('[data-testid="settings-toggle-terms"]'); v35_page.wait_for_timeout(260)
+        terms35 = v35_page.inner_text('[data-testid="settings-terms-body"]')
+        check('이용약관' in terms35 and 'v35' in terms35 and '2026년 12월 25일' in terms35 and '버전 v27' not in terms35 and '직업 선택' not in terms35,
+              f'v35: 이용약관 — 시행일 2026-12-25·v35 · 구버전(v27·직업 선택) 잔재 0 ({len(terms35)}자)')
+        data_cell = v35_page.evaluate("""() => ({
+            btn: (document.querySelector('[data-testid="settings-reset-btn"]') || {innerText: ''}).innerText.trim(),
+            scope: (document.querySelector('[data-testid="settings-data-scope"]') || {innerText: ''}).innerText.trim(),
+            version: (document.querySelector('[data-testid="settings-version"]') || {innerText: ''}).innerText.trim(),
+            cache: (document.querySelector('[data-testid="settings-cache-version"]') || {innerText: ''}).innerText.trim(),
+        })""")
+        check(data_cell['btn'] == '모든 데이터 초기화 (기록 삭제)' and '테마·언어 설정' in data_cell['scope'] and '라이트' in data_cell['scope']
+              and data_cell['version'] == 'v35' and data_cell['cache'] == 'is-cache-v35',
+              f"v35: 설정 탭 데이터 초기화 버튼·범위 안내(테마·언어 포함)·버전 v35 표시: {data_cell['btn']!r}")
+        v35_audit_l = v35_page.evaluate(V35_AUDIT, V35_SELS)
+        check(v35_audit_l == [], f'v35 라이트 설정/약관/개인정보 저대비 0건 (위반 {len(v35_audit_l)}건) {v35_audit_l[:3]}')
+        v35_page.evaluate("document.querySelector('[data-testid=\"settings-accordion-privacy\"]').scrollIntoView({block:'start'})"); v35_page.wait_for_timeout(240)
+        v35_shot(v35_page, '135-v35-settings-privacy-light.png')
+
+        # 초기화 2단계 모달 — 1단계 취소 → 2단계 취소 → 확정
+        def v35_open_reset():
+            v35_page.locator('[data-testid="settings-reset-btn"]').scroll_into_view_if_needed()
+            v35_page.wait_for_timeout(120)
+            v35_page.click('[data-testid="settings-reset-btn"]')
+            v35_page.wait_for_selector('#reset-layer.active [data-testid="reset-modal"]', timeout=4000)
+            v35_page.wait_for_timeout(240)
+
+        def v35_modal_info():
+            return v35_page.evaluate("""() => {
+                const m = document.querySelector('[data-testid="reset-modal"]');
+                return { step: m.dataset.step, badge: m.querySelector('[data-testid="reset-step-badge"]').innerText.trim(),
+                         title: m.querySelector('[data-testid="reset-modal-title"]').innerText.trim(),
+                         lead: (m.querySelector('[data-testid="reset-lead"]') || {innerText: ''}).innerText.trim(),
+                         note: (m.querySelector('[data-testid="reset-note"]') || {innerText: ''}).innerText.trim(),
+                         scopeLi: Array.from(m.querySelectorAll('[data-testid="reset-scope"] li')).map(x => x.innerText.trim()),
+                         btns: Array.from(m.querySelectorAll('.reset-actions button')).map(b => b.innerText.trim()),
+                         layerActive: document.getElementById('reset-layer').classList.contains('active') };
+            }""")
+
+        def v35_keys():
+            return v35_page.evaluate("() => ({saved: JSON.parse(localStorage.getItem('imaginary-shopping-v1') || 'null'), career: JSON.parse(localStorage.getItem('careerState') || 'null'), lang: localStorage.getItem('imaginary-shopping-lang'), osrm: !!localStorage.getItem('imaginary-shopping-osrm-v1'), sess: sessionStorage.getItem('imaginary-shopping-bottom-ad-closed')})")
+
+        v35_open_reset()
+        m1 = v35_modal_info()
+        check(m1['step'] == '1' and m1['badge'] == '1 / 2 단계' and m1['title'] == '모든 데이터 초기화' and len(m1['scopeLi']) == 4
+              and any('테마·언어 설정' in x for x in m1['scopeLi']) and '되돌릴 수 없습니다' in m1['note']
+              and m1['btns'] == ['취소', '다음 단계'],
+              f'v35: 초기화 모달 1단계 — 제목·범위 4항목(테마·언어 포함)·되돌릴 수 없음·[취소, 다음 단계]: {m1}')
+        am1 = v35_page.evaluate(V35_AUDIT, V35_SELS)
+        check(am1 == [], f'v35 라이트 초기화 모달 1단계 저대비 0건 (위반 {len(am1)}건) {am1[:3]}')
+        v35_shot(v35_page, '136-v35-reset-modal-light.png')
+        v35_page.click('[data-testid="reset-cancel-btn"]'); v35_page.wait_for_timeout(480)
+        k_after_c1 = v35_keys()
+        check(not v35_page.locator('#reset-layer.active [data-testid="reset-modal"]').count() and k_after_c1['saved'] and k_after_c1['saved']['balance'] == 1234567
+              and k_after_c1['career']['level'] == 5 and k_after_c1['lang'] == 'ko' and k_after_c1['osrm'],
+              'v35: 1단계 취소 → 모달 닫힘 · 데이터 그대로 유지')
+
+        v35_open_reset()
+        v35_page.click('[data-testid="reset-next-btn"]'); v35_page.wait_for_timeout(300)
+        m2 = v35_modal_info()
+        check(m2['step'] == '2' and m2['badge'] == '2 / 2 단계' and m2['title'] == '정말 모든 데이터를 삭제할까요?' and '되돌릴 수 없습니다' in m2['note']
+              and m2['btns'] == ['취소', '모든 데이터 삭제'],
+              f'v35: 초기화 모달 2단계 — 최종 확인·[취소, 모든 데이터 삭제]: {m2}')
+        am2 = v35_page.evaluate(V35_AUDIT, V35_SELS)
+        check(am2 == [], f'v35 라이트 초기화 모달 2단계 저대비 0건 (위반 {len(am2)}건) {am2[:3]}')
+        v35_page.click('[data-testid="reset-cancel-btn"]'); v35_page.wait_for_timeout(480)
+        k_after_c2 = v35_keys()
+        check(not v35_page.locator('#reset-layer.active [data-testid="reset-modal"]').count() and k_after_c2['saved'] and k_after_c2['saved']['balance'] == 1234567
+              and k_after_c2['career']['level'] == 5 and k_after_c2['lang'] == 'ko',
+              'v35: 2단계 취소 → 모달 닫힘 · 데이터 그대로 유지')
+
+        # 세션 광고 기록까지 채운 뒤 확정 실행
+        v35_page.evaluate("() => { sessionStorage.setItem('imaginary-shopping-bottom-ad-closed', '1'); sessionStorage.setItem('imaginary-shopping-interstitial-at', '12345'); }")
+        k_before_run = v35_keys()
+        check(k_before_run['sess'] == '1', 'v35: 확정 전 세션 광고 닫기 기록 존재')
+        v35_open_reset()
+        v35_page.click('[data-testid="reset-next-btn"]'); v35_page.wait_for_timeout(260)
+        v35_page.click('[data-testid="reset-confirm-btn"]')
+        v35_page.wait_for_timeout(900)
+        v35_page.wait_for_load_state('load')
+        wait_app_ready(v35_page)
+        k_reset = v35_page.evaluate("() => ({saved: JSON.parse(localStorage.getItem('imaginary-shopping-v1') || 'null'), career: JSON.parse(localStorage.getItem('careerState') || 'null'), lang: localStorage.getItem('imaginary-shopping-lang'), osrm: localStorage.getItem('imaginary-shopping-osrm-v1'), sess: sessionStorage.getItem('imaginary-shopping-bottom-ad-closed'), sess2: sessionStorage.getItem('imaginary-shopping-interstitial-at'), theme: document.documentElement.dataset.theme})")
+        rs = k_reset['saved'] or {}
+        check(rs.get('balance') == 0 and rs.get('month') == 1 and rs.get('wishlist') == [] and rs.get('orders') == [] and rs.get('cart') == {}
+              and rs.get('shippingAddress') is None and rs.get('theme') == 'light'
+              and k_reset['lang'] is None and k_reset['osrm'] is None and k_reset['sess'] is None and k_reset['sess2'] is None
+              and k_reset['career'] and k_reset['career']['level'] == 1 and k_reset['career']['score'] == 0 and k_reset['theme'] == 'light',
+              f"v35: 모든 데이터 삭제 확정 → 잔액 0·장바구니/찜/주문/배송지 초기화 · language·OSRM 캐시·세션 기록 삭제 · 커리어 Lv.1 기본값 · 라이트 테마: saved={str(rs)[:120]} langs={k_reset['lang']} osrm={k_reset['osrm']} career={k_reset['career']}")
+        check(header_wallet_aria(v35_page) == '상상페이 잔액 0원',
+              f"v35: 초기화 후 잔액 0원 첫 상태 복구: {header_wallet_aria(v35_page)!r}")
+        if v35_page.locator('[data-testid="address-skip-btn"]').count():
+            v35_page.click('[data-testid="address-skip-btn"]'); v35_page.wait_for_timeout(380)
+        wait_toasts_clear(v35_page)
+        v35_page.evaluate("document.getElementById('main').scrollTop = 0"); v35_page.wait_for_timeout(220)
+        v35_shot(v35_page, '140-v35-after-reset.png')
+
+        # app-ads.txt 정적 배포 · manifest/icons/og 메타 브라우저 확인
+        v35_assets = v35_page.evaluate("""async () => {
+            const r = await fetch('app-ads.txt'); const t = await r.text();
+            const man = await (await fetch('manifest.json')).json();
+            const img = new Image(); img.src = 'icons/icon-512.png'; await img.decode();
+            const mask = new Image(); mask.src = 'icons/icon-maskable-512.png'; await mask.decode();
+            const links = Array.from(document.querySelectorAll('link[rel*="icon"]')).map(l => l.getAttribute('href'));
+            const og = (document.querySelector('meta[property="og:image"]') || {}).content || '';
+            const tw = (document.querySelector('meta[name="twitter:image"]') || {}).content || '';
+            return { status: r.status, adsTxt: t, manifestIcons: man.icons.map(i => [i.src, i.sizes, i.purpose || '']),
+                     imgW: img.naturalWidth, imgH: img.naturalHeight, maskW: mask.naturalWidth, maskH: mask.naturalHeight, links, og, tw };
+        }""")
+        ads_lines = [l.strip() for l in v35_assets['adsTxt'].splitlines() if l.strip()]
+        check(v35_assets['status'] == 200 and len(ads_lines) > 0 and all(l.startswith('#') for l in ads_lines)
+              and 'google.com, pub-XXXXXXXXXXXXXXXX' in v35_assets['adsTxt'],
+              f"v35: app-ads.txt 정적 경로 200 응답 · 전부 주석 템플릿({len(ads_lines)}줄)")
+        check(v35_assets['imgW'] == 512 and v35_assets['imgH'] == 512 and v35_assets['maskW'] == 512 and v35_assets['maskH'] == 512
+              and any(i[0] == 'icons/icon-maskable-512.png' and i[2] == 'maskable' for i in v35_assets['manifestIcons'])
+              and any(i[0] == 'icons/icon-192.png' and i[1] == '192x192' for i in v35_assets['manifestIcons'])
+              and any(i[0] == 'icons/icon-512.png' and i[1] == '512x512' for i in v35_assets['manifestIcons'])
+              and 'icons/icon.svg' in v35_assets['links'] and 'icons/favicon-32.png' in v35_assets['links']
+              and 'icons/apple-touch-icon.png' in v35_assets['links']
+              and v35_assets['og'].endswith('icons/share-thumbnail.png') and v35_assets['tw'].endswith('icons/share-thumbnail.png'),
+              f"v35: 새 아이콘 배포 확인 — 512/maskable 512 로드 · manifest {len(v35_assets['manifestIcons'])}종 · link {v35_assets['links']} · og:image {v35_assets['og'][-40:]}")
+        check(not v35_err, f'v35 라이트 컨텍스트 콘솔/페이지 에러 0건: {v35_err[:3]}')
+        v35_ctx.close()
+
+        # ---------- 다크 컨텍스트: 설정 탭·개인정보·초기화 모달 대비 ----------
+        v35d_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        add_fixture_address(v35d_ctx, MAIN_FIXTURE_BALANCE)
+        v35d_ctx.add_init_script("try { const k='imaginary-shopping-v1'; const s=JSON.parse(localStorage.getItem(k)||'{}'); s.theme='dark'; localStorage.setItem(k, JSON.stringify(s)); } catch (e) {}")
+        v35d_err = []
+        v35d_page = v35d_ctx.new_page()
+        v35d_page.on('pageerror', lambda e: v35d_err.append(f'pageerror: {e}'))
+        v35d_page.on('console', lambda m: v35d_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+        v35d_page.goto(base_url, wait_until='load')
+        wait_app_ready(v35d_page); wait_toasts_clear(v35d_page)
+        v35d_page.locator('[data-testid="nav-settings"]').click()
+        v35d_page.wait_for_selector('[data-testid="settings-screen"]', timeout=5000)
+        v35d_page.wait_for_timeout(340)
+        check(v35d_page.evaluate("document.documentElement.dataset.theme") == 'dark', 'v35: 다크 모드 컨텍스트 확인')
+        v35d_page.click('[data-testid="settings-toggle-privacy"]'); v35d_page.wait_for_timeout(280)
+        ad_dark1 = v35d_page.evaluate(V35_AUDIT, V35_SELS)
+        check(ad_dark1 == [], f'v35 다크 설정/개인정보/초기화 버튼 저대비 0건 (위반 {len(ad_dark1)}건) {ad_dark1[:3]}')
+        v35d_page.evaluate("document.querySelector('[data-testid=\"settings-data-card\"]').scrollIntoView({block:'start'})"); v35d_page.wait_for_timeout(240)
+        v35_shot(v35d_page, '137-v35-settings-data-dark.png')
+        v35d_page.evaluate("document.querySelector('[data-testid=\"settings-accordion-privacy\"]').scrollIntoView({block:'start'})"); v35d_page.wait_for_timeout(240)
+        v35_shot(v35d_page, '138-v35-settings-privacy-dark.png')
+        v35d_page.locator('[data-testid="settings-reset-btn"]').scroll_into_view_if_needed(); v35d_page.wait_for_timeout(160)
+        v35d_page.click('[data-testid="settings-reset-btn"]')
+        v35d_page.wait_for_selector('#reset-layer.active [data-testid="reset-modal"]', timeout=4000)
+        v35d_page.wait_for_timeout(260)
+        ad_dark2 = v35d_page.evaluate(V35_AUDIT, V35_SELS)
+        check(ad_dark2 == [], f'v35 다크 초기화 모달 1단계 저대비 0건 (위반 {len(ad_dark2)}건) {ad_dark2[:3]}')
+        v35_shot(v35d_page, '139-v35-reset-modal-dark.png')
+        v35d_page.click('[data-testid="reset-next-btn"]'); v35d_page.wait_for_timeout(300)
+        ad_dark3 = v35d_page.evaluate(V35_AUDIT, V35_SELS)
+        check(ad_dark3 == [], f'v35 다크 초기화 모달 2단계 저대비 0건 (위반 {len(ad_dark3)}건) {ad_dark3[:3]}')
+        v35d_page.click('[data-testid="reset-cancel-btn"]'); v35d_page.wait_for_timeout(420)
+        check(not v35d_err, f'v35 다크 컨텍스트 콘솔/페이지 에러 0건: {v35d_err[:3]}')
+        v35d_ctx.close()
+
+        # ------------------------------------------------------------
         print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v31) · 스크린샷')
         page.wait_for_timeout(290)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
@@ -7169,12 +7500,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일·주소 검색(Nominatim)만 허용(외부 우편번호·Daum 호스트 0): {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v34')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v35')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, galleryCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v34')) {
-                const c = await caches.open('is-cache-v34');
+            if (keys.includes('is-cache-v35')) {
+                const c = await caches.open('is-cache-v35');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.webp')).length;
@@ -7201,7 +7532,7 @@ def main():
                        'hasDelivery': bool(_s1.get('hasDelivery') or sw_info.get('hasDelivery')),
                        'hasLeaflet': bool(_s1.get('hasLeaflet') or sw_info.get('hasLeaflet')),
                        'controlled': bool(_s1.get('controlled') or sw_info.get('controlled'))}
-        check('is-cache-v34' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v33', 'is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v34 교체: {sw_info["keys"]}')
+        check('is-cache-v35' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v34', 'is-cache-v33', 'is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v35 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 모노옷장 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")

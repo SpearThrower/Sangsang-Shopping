@@ -1,4 +1,5 @@
 /* 상상 쇼핑 — 오프라인 앱 셸 캐시 서비스 워커 */
+/* v35: 스토어 출시 전 약관·배너 정리 — Google 상표 문구 제거(15px+ AD 배지·ⓘ 유지, 광고 안내 라벨) · 백화점 패션 존 라벨을 4개 오리지널 메종(4개국어)으로 정리 · 개인정보처리방침 보강(실제 외부 API: Daum 우편번호·Nominatim·OSRM·OSM 타일, localStorage 항목, ADID/IDFA·AdMob 미수집 고지) · 설정 탭 모든 데이터 초기화 2단계 확인 모달 · app-ads.txt 주석 템플릿 · 새 앱 아이콘(ㅅ 3개 삼각형·딥 블루 #0B2A6B/화이트) + maskable·apple-touch·공유 썸네일 · 캐시 is-cache-v35 */
 /* v34: 다크 모드 가독성 전수 수정(개별 몰 헤더·배경·배너·카드·상세·지갑·이벤트 페이지 대비) · 직업별 월급 현실화(세후·월세 제외 평균 가처분 월급, 상위 직급 배당·투자·임대 수익 포함) · 캐시 is-cache-v34 */
 /* v33: 직구포트(alibana) 해외직구 전용화 — 해외직구 상품 41종만 입점(국내 일반 상품 26종 제외) · overseas 플래그 + 시드 분포에서 국내 상품 alibana 제외 · 직구포트 상세/목록 해외직구 안내 · 항상 해외 배송 경로(항공+통관) · 캐시 is-cache-v33 */
 /* v32: 상표 안전 리브랜딩 — 오픈마켓 5곳(새빵 DawnBox · 풀마켓 Leaf Market · 타임픽 TimePick · 모노옷장 MonoCloset · 직구포트 JikguPort) · 배송/특가 용어(새벽배송·아침특가) · 백화점 명품관 6곳(메종 로르·아틀리에 느와르·벨라 피오레·살롱 오르·노르드 사운드·메종 슈크레) · 캐시 is-cache-v32 */
@@ -24,7 +25,7 @@
 /* v12: 전 상품 카테고리별 상세 설명 이미지(assets/details/*.jpg 109종) 추가 — 앱 셸과 상품 사진·상세 이미지 모두 캐시 우선 → 첫 요청 시 런타임 캐시 */
 /* v11: 수동 쿠폰 조합(기본 1 + 중복 1 + 카드 1) · 최대 할인 한도(maxDiscount) · 장바구니 쿠폰 선택기 */
 /* v10: 합법 광고 4종(AdSense·AdMob 체험) — 인피드/검색 스폰서, 하단 Adaptive 배너, 보상형 3곳, 전면 광고 180초 쿨타임 */
-const CACHE_NAME = 'is-cache-v34';
+const CACHE_NAME = 'is-cache-v35';
 const CATALOG_URL = './catalog.json';
 const ASSETS = [
   './',
@@ -56,7 +57,14 @@ const ASSETS = [
   './js/actions.js',
   './js/app.js',
   './manifest.json',
+  './app-ads.txt',
   './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/favicon-32.png',
+  './icons/share-thumbnail.png',
   './assets/fonts/PretendardVariable.woff2',
   './vendor/leaflet/leaflet.js',
   './vendor/leaflet/leaflet.css',

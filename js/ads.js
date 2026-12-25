@@ -101,7 +101,7 @@ function renderRewardPlayer() {
       <section class="reward-modal" data-testid="reward-player-modal" data-kind="${rw.kind}" data-duration-ms="${REWARD_DURATION_MS}" role="dialog" aria-modal="true" aria-label="보상형 동영상 광고 (가상)">
         <div class="reward-top">
           <span class="ad-badge" data-testid="reward-ad-badge">AD</span>
-          <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${ad.id}" data-testid="reward-ad-info" aria-label="AdChoices 광고 정보">ⓘ</button>
+          <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${ad.id}" data-testid="reward-ad-info" aria-label="${t('ad.aria')}">ⓘ</button>
           <span class="reward-sponsored">보상형 동영상 광고 (가상)</span>
           <span class="reward-timer" data-testid="reward-countdown">5</span>
         </div>
@@ -212,7 +212,7 @@ function renderInterstitial(orderId, shownAt) {
       <section class="interstitial-ad" data-testid="interstitial-ad-modal" data-order-id="${orderId}" data-cooldown-ms="${INTERSTITIAL_COOLDOWN_MS}" data-shown-at="${shownAt}" role="dialog" aria-modal="true" aria-label="전면 광고 (가상)">
         <div class="interstitial-top">
           <span class="ad-badge" data-testid="interstitial-ad-badge">AD</span>
-          <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${ad.id}" data-testid="interstitial-ad-info" aria-label="AdChoices 광고 정보">ⓘ</button>
+          <button type="button" class="ad-info-btn" data-action="ad-info" data-id="${ad.id}" data-testid="interstitial-ad-info" aria-label="${t('ad.aria')}">ⓘ</button>
           <span class="interstitial-label">${t('ad.interstitialLabel')}</span>
           <button type="button" class="interstitial-close-btn" data-action="close-interstitial" data-testid="interstitial-close" aria-label="${t('ad.interstitialAria')}">${t('ad.interstitialClose')}</button>
         </div>
@@ -244,9 +244,9 @@ function openAdInfo(id) {
       <div class="sheet-backdrop" data-action="close-ad-info"></div>
       <div class="ad-info-modal" data-testid="ad-info-modal" role="dialog" aria-modal="true">
         <div class="ad-info-head"><span class="ad-badge">AD</span><h3>네이티브 광고 안내</h3></div>
-        <p><b>${p ? p.name : '광고 상품'}</b>은(는) 상상 쇼핑의 가상 광고입니다. 모든 광고 슬롯 상단에 <b>15px 이상 'AD' 배지</b>와 <b>AdChoices(ⓘ) 정보 버튼</b>을 표시하며, ⓘ를 누르면 이 광고·법적 안내가 열립니다.</p>
+        <p><b>${p ? p.name : '광고 상품'}</b>은(는) 상상 쇼핑의 가상 광고입니다. 모든 광고 슬롯 상단에 <b>15px 이상 'AD' 배지</b>와 <b>광고 안내(ⓘ) 버튼</b>을 표시하며, ⓘ를 누르면 이 광고·법적 안내가 열립니다.</p>
         <ul>
-          <li><b>표시광고법 · AdSense · AdMob 정책</b>을 참고한 체험용 광고 시뮬레이션입니다. 실제 광고주·광고 수익·외부 광고 요청은 없습니다.</li>
+          <li><b>표시광고법 · AdSense · AdMob 정책</b>을 참고한 체험용 광고 시뮬레이션입니다. 실제 광고주·광고 수익·외부 광고 요청은 없으며, 현재 웹 버전은 자체 모의 광고만 표시하고 광고 식별자(ADID/IDFA)를 수집하지 않습니다.</li>
           <li><b>인피드/스폰서</b>: 상품 4~5개마다 최대 1개(백화점 고급관 제외), 검색 결과에는 최상단 스폰서 1칸만 배치합니다. 카드 전체·빈 여백은 클릭되지 않고 <b>제목과 CTA 버튼만</b> 클릭 가능합니다.</li>
           <li><b>하단 배너</b>: 탭바 위 50~56px 영역에 고정하고 본문·결제 버튼과 16px 이상 안전 간격을 둡니다. ×를 누르면 세션 동안 다시 표시하지 않습니다.</li>
           <li><b>보상형 광고</b>: 5초 가상 시청 완료 시 앱 내 가상 혜택만 지급합니다. 자발적 선택이며 '중단하고 닫기'를 누르면 보상이 없고, 일반 구매·기존 쿠폰은 광고 없이 이용할 수 있습니다.</li>

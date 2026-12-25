@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v34
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v35
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -113,7 +113,7 @@ python3 -m http.server 8080
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(159장)
 - 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.webp` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
 - 외부 네트워크 사용은 OSRM 라우팅 · OpenStreetMap 타일 · 주소 검색/좌표 확인 시 Daum 우편번호(카카오)와 OpenStreetMap Nominatim뿐
-- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v27`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
+- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v35`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
 - v24: 하단 **설정** 탭(테마 라이트/다크/기기 설정 자동 · 언어 기기 언어 자동/한국어/English/日本語/Español · 앱 정보/이용약관/개인정보처리방침/오픈소스·라이선스·문의) · `i18n.js` 4개국어 자동 감지·즉시 전환 · `html[data-theme="dark"]` 다크 테마
 - v25: 고정 가상 배송지 제거 · 첫 실행 **배송지 등록** 모달(도로명/우편번호 **Daum Postcode embed** + OpenStreetMap Nominatim 폴백 검색 · 상세주소 · 정확한 좌표 미니맵 확인 · `localStorage.shippingAddress`) · 전국 물류 허브/지역거점 30곳 · 도착지 최근접 지역거점 경유 OSRM 실도로 경로 · 설정 탭 **배송지 관리** · 결제창/주문내역/배송 지도에 입력 주소 표시
 - v26: 상단 헤더 정렬 수정(브랜드 타이틀·부제 **왼쪽 정렬**·한 줄 고정·클리핑 0) · 우측 잔액 버튼에서 BALANCE 라벨·금액 텍스트 제거 → **상상페이 로고 SVG 아이콘 전용 원형 버튼**(aria-label에 잔액 유지) · **상상페이 잔액은 장바구니 탭 본문에서만**(로고 + 잔액 + 결제 가능/부족 배지) · 하단 탭 순서 **쇼핑·백화점·장바구니·주문내역·월급·지갑·설정**(지갑 탭이 오른쪽에서 두 번째)
@@ -121,7 +121,7 @@ python3 -m http.server 8080
 
 ### 9. v10 합법 광고 4종 (Google AdSense · AdMob 체험 시뮬레이터)
 모든 광고는 실제 광고 요청·수익 없이 정책과 UX를 체험하는 **가상 광고 슬롯**이며, 표시광고법·AdSense·AdMob·다크패턴 규제 원칙을 반영했습니다.
-- **공통 표기**: 모든 광고 슬롯 상단에 **15px 이상 `AD` 배지**와 **AdChoices(ⓘ)** 버튼을 두고, 누르면 광고·법적 안내 모달이 열립니다.
+- **공통 표기**: 모든 광고 슬롯 상단에 **15px 이상 `AD` 배지**와 **광고 안내(ⓘ)** 버튼을 두고, 누르면 광고·법적 안내 모달이 열립니다.
 - **인피드 네이티브 광고**: 상품 4개마다 최대 1개(백화점 고급관 제외). 카드 전체·이미지·빈 여백은 클릭되지 않고 **제목과 `상품 보기 →` CTA 버튼만** 클릭 가능합니다(오인 클릭·무효 트래픽 방지).
 - **검색 결과 스폰서**: 풀마켓·직구포트·번개전자·새빵 검색창에서 실제 검색이 동작하며, 검색 결과 최상단에 **스폰서 1칸만** 노출하고 추가 인피드 광고는 넣지 않습니다.
 - **하단 Adaptive 배너**: 하단 5탭 내비게이션 바로 위 **52px** 영역에 고정. 본문 `padding-bottom`과 결제 버튼에 **16px 이상 안전 간격**을 두며, `×`를 누르면 `sessionStorage`로 **세션 동안 다시 표시하지 않습니다**.
@@ -195,14 +195,14 @@ python3 -m http.server 8080
 - **검증**: `tests/test_app.py` 1,004 checks(Playwright 390×844) · `tests/test_catalog.py` 76 checks 모두 통과. v17 스크린샷 `55-v17-main-clean.png`(메인 첫 화면 상품 4개) · `56-v17-sort-popover.png` · `57-v17-coupbang-clean.png` · `58-v17-compare-clean.png` · `59-v17-cart-clean.png`.
 
 ### 16. v18 사진 중심 미니멀 목록 카드 · 취소선 원가 · 썸네일 확대
-- **목록 카드에서 제거(클릭 전)**: 메인 포털과 6개 개별 몰(새빵·풀마켓·타임픽·모노옷장·직구포트·번개전자) 목록 카드에서 평점·리뷰 수·판매량·증가분·순위 배지·순위 변동·카테고리 태그·신상(NEW)/인기/단독판매/에너지·성능/해외직구 등 이미지 위 배지와 타임픽 카드별 타임딜 카운트다운을 제거했습니다. 이미지 위에는 메인 포털의 우상단 찜 하트(♡)만 남기고, **광고 카드의 `AD` 배지·AdChoices(ⓘ)는 그대로 유지**합니다.
+- **목록 카드에서 제거(클릭 전)**: 메인 포털과 6개 개별 몰(새빵·풀마켓·타임픽·모노옷장·직구포트·번개전자) 목록 카드에서 평점·리뷰 수·판매량·증가분·순위 배지·순위 변동·카테고리 태그·신상(NEW)/인기/단독판매/에너지·성능/해외직구 등 이미지 위 배지와 타임픽 카드별 타임딜 카운트다운을 제거했습니다. 이미지 위에는 메인 포털의 우상단 찜 하트(♡)만 남기고, **광고 카드의 `AD` 배지·광고 안내(ⓘ)는 그대로 유지**합니다.
 - **원가(정가) 취소선 표기**: 할인율(%)이 있는 모든 상품에 원가를 희미한 회색(`#9ca3af`)·가로줄(`line-through`)·11px 작은 글씨로 할인% 가격 바로 위에 표시해 할인 체감을 살렸습니다.
 - **썸네일 비중 확대**: 메인 포털(검색 결과 포함) 2열 카드 썸네일을 4:5 세로형(390px 화면에서 약 179×221px)으로 키우고 카드 패딩·간격을 압축했습니다. 새빵·번개전자 1열 카드 썸네일은 104px → 120px, 풀마켓·타임픽 카드는 4:5, 모노옷장는 기존 3:4 룩북, 직구포트는 3열 4:5 타일을 유지합니다. 몰별 레이아웃 차별화와 브랜드 컬러는 그대로입니다.
 - **뺀 정보는 상세에서 유지**: 상품을 클릭해 연 가격비교·몰 판매 페이지에는 평점·리뷰 수(리뷰 섹션)·카테고리·정가·SPEC(에너지/성능/스펙)·실시간 판매 정보(판매량·증가분·현재 순위·▲ 급상승·몰별 판매량·`↻ 판매량 지금 갱신`·`📈 일일 리뷰 갱신 기록`)가 그대로 표시됩니다.
 - **검증**: `tests/test_app.py` 1,022 checks(Playwright 390×844) · `tests/test_catalog.py` 76 checks 모두 통과. v18 스크린샷 `60-v18-main-photo-focus.png` · `61-v18-coupbang-clean.png` · `62-v18-compare-detail.png`. `sw.js` 캐시 `is-cache-v18`.
 
 ### 17. v19 전 몰 태그 제거 · 취소선 원가 판매가 바로 옆 배치
-- **전 플랫폼·백화점 상품 카드 태그 0건**: 메인 포털·검색 결과·새빵·풀마켓·타임픽·모노옷장·직구포트·번개전자 목록 카드에 이어 **백화점(메인/브랜드관/상품 목록)** 상품 카드에서도 썸네일 위 라인 배지(`패션 하우스`·`고메 식품관`·`테크·오디오`)·브랜드 모노그램·🎁 리본, 상품란의 카테고리 칩(`가방`·`트렁크` 등)·취급 카테고리 줄·`백화점 단독`·배송 안내·태그라인을 제거했습니다. 상품 카드는 사진·브랜드·상품명·가격만 표시합니다. 법적 필수 광고 표시(`AD`·AdChoices ⓘ·`쿠팡 광고`/`Sponsored`), 찜 하트(♡), 새빵 `바로 담기`·번개전자 `🛒 담기` 버튼은 유지하고, 뺀 백화점 카테고리·VIP·배송 정보는 상품 상세에서 그대로 보여 줍니다.
+- **전 플랫폼·백화점 상품 카드 태그 0건**: 메인 포털·검색 결과·새빵·풀마켓·타임픽·모노옷장·직구포트·번개전자 목록 카드에 이어 **백화점(메인/브랜드관/상품 목록)** 상품 카드에서도 썸네일 위 라인 배지(`패션 하우스`·`고메 식품관`·`테크·오디오`)·브랜드 모노그램·🎁 리본, 상품란의 카테고리 칩(`가방`·`트렁크` 등)·취급 카테고리 줄·`백화점 단독`·배송 안내·태그라인을 제거했습니다. 상품 카드는 사진·브랜드·상품명·가격만 표시합니다. 법적 필수 광고 표시(`AD`·광고 안내 ⓘ·`Sponsored`), 찜 하트(♡), 새빵 `바로 담기`·번개전자 `🛒 담기` 버튼은 유지하고, 뺀 백화점 카테고리·VIP·배송 정보는 상품 상세에서 그대로 보여 줍니다.
 - **취소선 원가는 판매가 바로 오른쪽 같은 줄로**: v18에서 가격 위 별도 줄에 있던 `s.card-orig`를 각 카드의 가격 행(`.card-price-row`·`.dawn-price-row`·`.lookbook-price-row`·`.ali-price-row`·`.spec-price-row`·`.lux-price-row`) 안 판매가 오른쪽에 배치했습니다. 희미한 회색 `#9ca3af`·`line-through`·10.5~11px을 유지하고, 카드별 `gap`·`font-size`·`baseline`을 다듬어 390px 화면에서 메인 2열·새빵 1열·풀마켓 2열·타임픽 2열·모노옷장 2열·번개전자 1열·백화점 2열(VIP 우대 상품)은 전수 한 줄, 직구포트 3열만 좁아서 원가가 판매가 바로 아래 줄로 깔끔하게 줄바꿈됩니다. 80만원 이상 고가 2열 카드는 `has-wide-price`로 폰트를 살짝 줄여 한 줄을 유지하고, 가로 넘침은 0건입니다.
 - **검증**: `tests/test_app.py`·`tests/test_catalog.py` 통과 · v19 스크린샷 `63-v19-main-inline-orig.png` · `64-v19-otsinsa-clean.png` · `65-v19-coupbang-inline-orig.png` · `66-v19-lightning-inline-orig.png`(추가 증빙 `67-v19-dept-inline-orig.png`) · `sw.js` 캐시 `is-cache-v19`.
 
@@ -297,7 +297,7 @@ python3 -m http.server 8080
 
 ### 28. v32 상표 안전 리브랜딩 — 오픈마켓 5곳 · 배송 용어 · 명품관 6곳
 
-기존 패러디 브랜드/문구를 실존 브랜드 연상이 없는 오리지널 이름으로 전면 교체했습니다. 내부 key(`coupbang`·`nava`·`12st`·`otsinsa`·`alibana`)와 상품 id·이미지 파일명은 localStorage·기존 링크 호환을 위해 유지하지만, 사용자 화면·HTML·i18n(ko/en/ja/es 4개국어)·배너·설명·문서·도구·테스트에 노출되는 옛 브랜드명·영문명·심볼·문구는 0건입니다.
+기존의 실존 브랜드를 연상시키던 가상 브랜드/문구를 연상 요소가 없는 오리지널 이름으로 전면 교체했습니다. 내부 key(`coupbang`·`nava`·`12st`·`otsinsa`·`alibana`)와 상품 id·이미지 파일명은 localStorage·기존 링크 호환을 위해 유지하지만, 사용자 화면·HTML·i18n(ko/en/ja/es 4개국어)·배너·설명·문서·도구·테스트에 노출되는 옛 브랜드명·영문명·심볼·문구는 0건입니다.
 
 | 구분 | 오리지널 이름 (영문) | 심볼 · 용어 |
 |---|---|---|
@@ -343,16 +343,27 @@ python3 -m http.server 8080
 - **버전**: `sw.js` 캐시 `is-cache-v34` · `i18n.js` APP_VERSION v34 / CACHE_VERSION is-cache-v34 · `catalog.json` meta v34(2026-12-24, updatedBy handoff-v34) · `data.js` FALLBACK_CATALOG · `src/modules.json` v34.
 - **검증**: `tests/test_app.py` **1,344 checks passed / 0 failed**(v34 다크 대비 감사 21개 화면/상태 + Lv.21 포함 · 콘솔/페이지 에러 0 · 이미지 깨짐 0) · `tests/test_catalog.py` **136 checks passed / 0 failed** · v34 스크린샷 `127-v34-pulmarket-dark-fixed.png` · `128-v34-saebbang-dark-fixed.png` · `129-v34-jikguport-dark-fixed.png` · `130-v34-main-dark-fixed.png` · `131-v34-pulmarket-light-check.png` · `132-v34-wallet-salaries-dark.png`.
 
+### 31. v35 스토어 출시 전 약관·배너 정리 · 설정 탭 데이터 초기화 · app-ads.txt · 새 앱 아이콘
+
+- **광고 표기 정리**: Google 상표인 광고 선택 아이콘 명칭을 앱·i18n·문서·도구에서 전수 제거하고, 15px 이상 `AD` 배지와 ⓘ 정보 버튼은 유지한 채 라벨을 중립 문구 `광고 안내`(en `Ad info` · ja `広告案内` · es `Info anuncio`)로 바꿨습니다. 하단 배너 문구는 `광고 안내 · 상상 쇼핑 추천 광고`, 보상형·전면 광고 ⓘ 버튼의 `aria-label`도 `t('ad.aria')`로 통일했습니다.
+- **4개 오리지널 메종**: `catalog.json`·`data.js`의 백화점 패션 존 `sub`을 `4개 오리지널 메종`으로 바꾸고 4개국어 문구(`dept.zone.boutique.sub`: 4 original maisons / 4つのオリジナル・メゾン / 4 casas originales)를 추가했습니다. 실존 브랜드를 연상시키는 문구는 앱·데이터·문서에 남아 있지 않습니다.
+- **개인정보처리방침 보강(4개국어)**: 실제 코드가 호출하는 외부 서비스만 정확히 고지합니다 — Daum 우편번호 서비스(카카오, `t1.daumcdn.net` 스크립트 지연 로드), OpenStreetMap Nominatim(`nominatim.openstreetmap.org` 좌표 확인), OSRM 공개 라우팅(`router.project-osrm.org` 경로 좌표만, 결과는 기기 캐시), OpenStreetMap 타일(`tile.openstreetmap.org` 타일 좌표만). Leaflet·Pretendard는 앱에 포함되어 외부에서 불러오지 않으며 분석·추적 도구는 없습니다. 기기 저장 키(`imaginary-shopping-v1`·`careerState`·`imaginary-shopping-lang`·`imaginary-shopping-osrm-v1`)와 저장 항목(장바구니·찜·주문 내역·상상페이 보유 금액·출근/커리어·테마·언어 등), `sessionStorage` 광고 기록, 파기 방법을 명시했습니다. 광고는 현재 웹 버전에서 자체 모의 광고만 표시하며 광고 식별자(ADID/IDFA)를 수집하지 않고, 추후 Google AdMob 연동 정식 앱 출시 시 별도 동의·업데이트로 고지한다고 적었습니다. 약관·라이선스의 구버전(v27·직업 선택) 잔재 문구도 정리하고 시행일 2026-12-25·버전 v35로 갱신했습니다.
+- **설정 탭 데이터 초기화**: `설정 → 데이터 초기화` 카드에 `모든 데이터 초기화 (기록 삭제)` 버튼을 추가했습니다. 클릭하면 2단계 확인 모달(1단계 삭제 범위 안내 — 테마·언어 설정 포함 및 기본값 복귀 명시 → 2단계 최종 확인)이 열리고, 각 단계에서 취소할 수 있습니다. 확정 시 `imaginary-shopping-v1`·`careerState`·`imaginary-shopping-lang`·`imaginary-shopping-osrm-v1`와 `imaginary-shopping-*` localStorage 키, 광고 세션 기록(`imaginary-shopping-bottom-ad-closed`·`imaginary-shopping-interstitial-at`)을 지우고 첫 실행 상태(잔액 0원·라이트·기기 언어 자동)로 새로고침합니다. 정적 파일 서비스 워커 캐시는 유지합니다. 기존 `월급·지갑` 탭 `가상 데이터 초기화`는 그대로 유지됩니다. 라이트·다크 모드 대비 4.5:1 이상(초기화 모달·설정 카드·개인정보 본문).
+- **`app-ads.txt` 초안**: 저장소 루트에 가짜 publisher ID가 활성화되지 않은 주석 템플릿(`# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0`)으로 추가했습니다. 정식 Google AdMob 계정 발급 후 주석을 해제하고 실제 pub-ID로 교체하세요.
+- **새 앱 아이콘**: 한글 자음 `ㅅ` 3개를 삼각형 구도(상단 가운데 1개 + 하단 좌우 2개)로 쌓은 심볼을 딥 블루 `#0B2A6B`·흰 배경 `#FFFFFF`·그라데이션/그림자/글자 없는 미니멀 벡터로 만들었습니다(안전 여백 약 16~20%). `icons/icon.svg` 원본과 PNG 렌더링본 `icon-192.png`·`icon-512.png`·`icon-maskable-512.png`·`apple-touch-icon.png`(180)·`favicon-32.png`·`share-thumbnail.png`(1200×630)을 교체·추가했고, `manifest.json`(192/512/maskable), `index.html`(SVG·PNG 파비콘, apple-touch-icon PNG, `og:image`·`twitter:image` 공유 썸네일), `sw.js` 프리캐시 목록에 반영했습니다.
+- **버전**: `sw.js` 캐시 `is-cache-v35` · `i18n.js` APP_VERSION v35 / CACHE_VERSION is-cache-v35 · `catalog.json` meta v35(2026-12-25, updatedBy handoff-v35) · `data.js` FALLBACK_CATALOG 동기화 · `src/main.js`·`src/modules.json` v35.
+- **검증**: `tests/test_app.py` **1,390 checks passed / 0 failed**(콘솔/페이지 에러 0 · 실패 요청 0 · v35 라이트/다크 대비 감사 포함) · `tests/test_catalog.py` **152 checks passed / 0 failed** · v35 스크린샷 `133-v35-main-ad-banner.png` ~ `140-v35-after-reset.png` 8장.
+
 ## 검증
 
 ```bash
-python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,344 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
-python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 · v32 리브랜딩·v33 직구포트/리네임 · 모듈/WebP 검증 136 checks
+python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,390 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
+python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 · v32 리브랜딩·v33 직구포트/리네임 · 모듈/WebP 검증 · v35 약관·아이콘 정적 검사 152 checks
 python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
 
 - Playwright 390×844(2x)에서 온보딩 · 6탭 내비게이션 · 포털↔몰 독립 사이트 전환 · 몰별 상이한 상품란 레이아웃(새빵 1열 리스트/풀마켓 2열/타임픽 타임딜/모노옷장 3:4 룩북/직구포트 3열 타일/번개전자 삼성닷컴형 2열 테두리 카드) · 데이터 불변식(입점 분포·80% 모노옷장 단독·50% 번개전자 단독·100% 백화점 단독·전 브랜드 1카테고리 원칙·백화점 패션 하우스 식품 0건/산도메니코 식품 전용/노르드 사운드 오디오 전용·생성 브랜드 카테고리 전용 풀·배달비·월별 쿠폰) · 109장 사진 로드 · 몰별 독립 판매량과 실시간 랭킹 변경(수동 갱신·5초 자동 갱신·모달 열림 보류) · 가상 리뷰/별점 표시·작성·저장 및 몰별 차이 · 백화점 카드/상세 리뷰·별점 0건 · 월간 이벤트/블프 쿠폰 · 이벤트 페이지 쿠폰 발급 → 상세 적용 · 브랜드관 10곳(패션 4·고메 5·테크 1)과 취급 카테고리 표시 · 장바구니 분리/수량/합산 결제 · 배달비 계산 · 국내/해외 배송 지도 · 영속성까지 자동 검증
-- v10 추가 검증: 인피드 광고 15px+ AD 배지·AdChoices·여백 비클릭·제목/CTA 클릭 · 검색 최상단 스폰서 1칸 · 하단 배너 52px·안전 간격 16px+·닫기 세션 유지 · 보상형 플레이어 모달(사전 고지·중단 시 보상 없음)과 3곳 해금(비밀 15% 쿠폰·+500,000원 적립/내역·20배속) · 전면 광고 180초 쿨타임·우측 상단 닫기 (X)
+- v10 추가 검증: 인피드 광고 15px+ AD 배지·광고 안내(ⓘ)·여백 비클릭·제목/CTA 클릭 · 검색 최상단 스폰서 1칸 · 하단 배너 52px·안전 간격 16px+·닫기 세션 유지 · 보상형 플레이어 모달(사전 고지·중단 시 보상 없음)과 3곳 해금(비밀 15% 쿠폰·+500,000원 적립/내역·20배속) · 전면 광고 180초 쿨타임·우측 상단 닫기 (X)
 - v11 추가 검증: 전 플랫폼×12개월 쿠폰 감사(정률 5·7·10·12·15% · 모든 정률 쿠폰 maxDiscount/minOrder · 정액 2~10천원 · 6종 슬롯) · 상세 수동 선택 기본 미적용/슬롯 교체/`maxDiscount` 클램핑(109,000×12% 13,080→10,000원)/최대 조합 피드백·달성 배지 · 브랜드·카테고리·최소금액 차단 사유 표시 · 장바구니 상품 행 쿠폰 패널 발급 즉시 반영·라인 할인·합계·배달비(할인 전 기준)·최종금액 실시간 갱신 · 장바구니↔이벤트 페이지 왕복 동기화 · 수량 변경 재계산 · `is-cache-v11`
 - v12 추가 검증: 109종 전 상품 `detailImg` 규칙·파일 존재·700px 폭 세로형(1500~2400px)·용량 13.7MB · `GEN_ITEMS` 50종 매칭 · 10개 카테고리(모노옷장 패션·리빙·번개전자·테크·식품·광고·백화점 패션·고메·향수·노르드 사운드) 상세 모달에서 `naturalWidth=700` 로드·모달 폭 꽉 채움(390px·가로 넘침 0) · 생성 상품 매칭 · SW `is-cache-v12` 상세 이미지 런타임 캐시
 - v13 추가 검증: 가격비교 뷰 리뷰·상세 이미지 0건 + 몰 행 클릭 → 몰 판매 페이지(`data-view=mall`, 브랜드 컬러·헤더·`← 가격비교로 돌아가기`) · 새빵 p1 5% 몰 전용 쿠폰 다운로드 즉시 -5,000원(84,000→79,000원) · p9 1,000원 정액 쿠폰 즉시 -1,000원(24,900→23,900원) · 판매 페이지 리뷰·작성 폼·상세 이미지 naturalWidth=700 · 단독판매/몰 사이트 진입 판매 페이지 바로 열림 · 전 상품 109종+GENERATED detailImg 확정·브라우저 로드 에러 0 · 레거시 customProducts 마이그레이션 · 캔버스 동적 상세 이미지 생성 · `is-cache-v13`
@@ -378,4 +389,4 @@ python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 �
 
 - Pretendard 폰트: © Kil Hyung-jin, SIL Open Font License 1.1
 - Leaflet 1.9.4: BSD-2-Clause (`vendor/leaflet/LICENCE.txt`), 지도 타일 © OpenStreetMap contributors(ODbL), 도로 경로 © OSRM 공개 데모 서버
-- 모든 상표·브랜드명·상품·가격·직업 월급·세금 계산은 가상 패러디/시뮬레이션이며 실제 기업·상품·세무와 무관합니다.
+- 모든 상표·브랜드명·상품·가격·직업 월급·세금 계산은 가상 오리지널 시뮬레이션이며 실제 기업·상품·세무와 무관합니다.

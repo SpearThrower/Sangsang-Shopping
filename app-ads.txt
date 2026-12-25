@@ -1,0 +1,4 @@
+# 상상 쇼핑 app-ads.txt 초안 — 정식 Google AdMob 계정 발급 후 아래 주석을 해제하고 실제 pub-ID로 교체하세요.
+# 현재 웹 버전은 자체 모의 광고만 표시하며 Google AdMob을 연동하지 않아 실제 게시자 ID가 없습니다.
+# 공식 형식: <광고 시스템 도메인>, <게시자 계정 ID>, <관계 유형>, <인증 기관 ID>
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

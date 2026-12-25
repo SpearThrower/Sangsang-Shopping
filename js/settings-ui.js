@@ -1,12 +1,13 @@
 /* ============================================================
    상상 쇼핑 — js/settings-ui.js
-   설정 탭(앱 정보·약관·개인정보·라이선스·테마·언어·배송지)
+   설정 탭(앱 정보·약관·개인정보·라이선스·테마·언어·배송지·데이터 초기화)
    (v31 Phase 1: app.js에서 역할별로 분리한 클래식 스크립트 · index.html 로드 순서 공유 · 'use strict')
    ============================================================ */
 'use strict';
 
 /* ============================================================
    v24: SETTINGS TAB — 테마 · 언어 · 앱 정보/약관
+   v35: 데이터 초기화 카드 + 2단계 확인 모달(계정·기록 삭제 요건)
    ============================================================ */
 function settingsAccordionHtml(key, title, bodyHtml) {
   const open = !!(state.settingsOpen && state.settingsOpen[key]);
@@ -29,8 +30,8 @@ function renderSettings() {
   const infoBody = `
       <dl class="settings-info-list" data-testid="settings-app-info">
         <div><dt>${t('settings.infoName')}</dt><dd data-testid="settings-app-name">${appNameLine}</dd></div>
-        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v31'}</dd></div>
-        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v31'}</dd></div>
+        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v35'}</dd></div>
+        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v35'}</dd></div>
         <div><dt>${t('settings.infoMode')}</dt><dd>${t('settings.infoModeVal')}</dd></div>
         <div><dt>${t('settings.infoPlatform')}</dt><dd>${t('settings.infoPlatformVal')}</dd></div>
         <div><dt>${t('settings.infoStorage')}</dt><dd>${t('settings.infoStorageVal')}</dd></div>
@@ -62,10 +63,93 @@ function renderSettings() {
           <p class="settings-desc">${t('settings.languageDesc')}</p>
         </section>
         ${settingsAddressCardHtml()}
+        <section class="settings-card settings-data-card" data-testid="settings-data-card">
+          <div class="settings-card-head"><h3>${t('settings.dataTitle')}</h3></div>
+          <p class="settings-desc settings-data-desc">${t('settings.dataDesc')}</p>
+          <button type="button" class="settings-reset-btn" data-action="open-reset-modal" data-testid="settings-reset-btn">${t('settings.dataResetBtn')}</button>
+          <p class="settings-data-scope" data-testid="settings-data-scope">${t('settings.dataScope')}</p>
+        </section>
         <section class="settings-card settings-legal" data-testid="settings-legal-card">
           <div class="settings-card-head"><h3>${t('settings.legalTitle')}</h3></div>
           <div class="settings-accordions">${accordions}</div>
         </section>
-        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v31', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v31' })}</p>
+        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v35', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v35' })}</p>
       </section>`;
+}
+
+/* ---------- v35: 모든 데이터 초기화 (2단계 확인 모달) ---------- */
+const RESET_SESSION_KEYS = ['imaginary-shopping-bottom-ad-closed', 'imaginary-shopping-interstitial-at'];
+
+function resetModalHtml() {
+  const m = state.resetModal;
+  if (!m) return '';
+  const step = m.step === 2 ? 2 : 1;
+  const isStep2 = step === 2;
+  const title = isStep2 ? t('reset.title2') : t('reset.title1');
+  const body = isStep2
+    ? `<p class="reset-lead" data-testid="reset-lead">${t('reset.lead2')}</p>
+       <p class="reset-note" data-testid="reset-note">${t('reset.note2')}</p>
+       <div class="reset-actions">
+         <button type="button" class="reset-cancel-btn" data-action="close-reset-modal" data-testid="reset-cancel-btn">${t('reset.cancel')}</button>
+         <button type="button" class="reset-confirm-btn" data-action="reset-confirm" data-testid="reset-confirm-btn">${t('reset.confirm')}</button>
+       </div>`
+    : `<p class="reset-lead" data-testid="reset-lead">${t('reset.lead1')}</p>
+       <ul class="reset-scope" data-testid="reset-scope">
+         <li>${t('reset.item1')}</li>
+         <li>${t('reset.item2')}</li>
+         <li>${t('reset.item3')}</li>
+         <li>${t('reset.item4')}</li>
+       </ul>
+       <p class="reset-note" data-testid="reset-note">${t('reset.note1')}</p>
+       <div class="reset-actions">
+         <button type="button" class="reset-cancel-btn" data-action="close-reset-modal" data-testid="reset-cancel-btn">${t('reset.cancel')}</button>
+         <button type="button" class="reset-next-btn" data-action="reset-next" data-testid="reset-next-btn">${t('reset.next')}</button>
+       </div>`;
+  return `
+      <div class="sheet-backdrop" data-action="close-reset-modal"></div>
+      <section class="reset-modal" data-testid="reset-modal" data-step="${step}" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+        <div class="reset-head">
+          <span class="reset-step-badge" data-testid="reset-step-badge">${t('reset.badge', { step })}</span>
+          <h3 id="reset-modal-title" data-testid="reset-modal-title">${title}</h3>
+        </div>
+        ${body}
+      </section>`;
+}
+
+function renderResetModal() {
+  if (!state.resetModal) { hideLayer('reset-layer'); return; }
+  showLayer('reset-layer', resetModalHtml());
+}
+
+function openResetModal() {
+  state.resetModal = { step: 1 };
+  renderResetModal();
+}
+
+function closeResetModal() {
+  state.resetModal = null;
+  hideLayer('reset-layer');
+}
+
+function nextResetStep() {
+  if (!state.resetModal) return;
+  state.resetModal.step = 2;
+  renderResetModal();
+}
+
+/* 상상 쇼핑 관련 localStorage 키 + 세션 기록을 모두 지우고 첫 실행 상태로 새로고침.
+   테마·언어 설정('imaginary-shopping-v1'의 theme, 'imaginary-shopping-lang')과 지도 경로 캐시도 포함한다.
+   서비스 워커의 정적 파일 캐시(Cache Storage)는 오프라인 실행용이므로 유지한다. */
+function resetAllSangsangData() {
+  const fixed = [STORAGE_KEY, CAREER_STORAGE_KEY, 'imaginary-shopping-lang', 'imaginary-shopping-osrm-v1'];
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (fixed.includes(k) || k.indexOf('imaginary-shopping') === 0)) keys.push(k);
+    }
+    keys.forEach((k) => localStorage.removeItem(k));
+  } catch (err) { /* noop */ }
+  try { RESET_SESSION_KEYS.forEach((k) => sessionStorage.removeItem(k)); } catch (err) { /* noop */ }
+  location.reload();
 }

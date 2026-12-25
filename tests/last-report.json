@@ -1,7 +1,7 @@
 {
-  "ran_at": "2026-12-24T20:14:39",
+  "ran_at": "2026-12-25T23:21:33",
   "viewport": "390x844 @2x",
-  "checks_passed": 1344,
+  "checks_passed": 1390,
   "checks_failed": 0,
   "console_errors": [],
   "page_errors": [],
@@ -9,12 +9,12 @@
   "external_hosts": {},
   "sw_cache": {
     "keys": [
-      "is-cache-v34"
+      "is-cache-v35"
     ],
     "photoCount": 159,
     "detailCount": 159,
     "galleryCount": 26,
-    "total": 382,
+    "total": 389,
     "hasElec": 30,
     "hasLux": 26,
     "hasOts": 9,
@@ -105,7 +105,15 @@
     "screenshots/128-v34-saebbang-dark-fixed.png",
     "screenshots/129-v34-jikguport-dark-fixed.png",
     "screenshots/132-v34-wallet-salaries-dark.png",
-    "screenshots/131-v34-pulmarket-light-check.png"
+    "screenshots/131-v34-pulmarket-light-check.png",
+    "screenshots/133-v35-main-ad-banner.png",
+    "screenshots/134-v35-boutique-original-maisons.png",
+    "screenshots/135-v35-settings-privacy-light.png",
+    "screenshots/136-v35-reset-modal-light.png",
+    "screenshots/140-v35-after-reset.png",
+    "screenshots/137-v35-settings-data-dark.png",
+    "screenshots/138-v35-settings-privacy-dark.png",
+    "screenshots/139-v35-reset-modal-dark.png"
   ],
   "failures": []
 }

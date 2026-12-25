@@ -2,10 +2,10 @@
  "schemaVersion": 1,
  "meta": {
   "weekLabel": "2026년 12월 4주차",
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-25",
   "note": "기본 99 + 번개전자 30 = 129종 실사 카탈로그",
-  "catalogVersion": "v34",
-  "updatedBy": "handoff-v34",
+  "catalogVersion": "v35",
+  "updatedBy": "handoff-v35",
   "week": null
  },
  "luxuryHouses": {
@@ -250,7 +250,7 @@
   "boutique": {
    "label": "패션·럭셔리",
    "title": "🏛️ 패션·럭셔리 하우스",
-   "sub": "4개 가상 패러디 메종"
+   "sub": "4개 오리지널 메종"
   },
   "gourmet": {
    "label": "고메 식품관",

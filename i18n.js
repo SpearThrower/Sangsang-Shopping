@@ -16,8 +16,8 @@
 
   const SUPPORTED = ['ko', 'en', 'ja', 'es'];
   const STORAGE_KEY = 'imaginary-shopping-lang';
-  const APP_VERSION = 'v34';
-  const CACHE_VERSION = 'is-cache-v34';
+  const APP_VERSION = 'v35';
+  const CACHE_VERSION = 'is-cache-v35';
   const LANG_LABELS = { ko: '한국어', en: 'English', ja: '日本語', es: 'Español' };
 
   /* ---------- UI 문구 사전 ---------- */
@@ -128,7 +128,7 @@
       'lightning.ratingAria': '별점 {avg}점(5점 만점), 리뷰 {n}개',
       'lightning.empty': '선택한 필터 조건에 맞는 상품이 없습니다.',
       'ad.viewProduct': '상품 보기 →',
-      'ad.aria': 'AdChoices 광고 정보',
+      'ad.aria': '광고 안내',
       'detail.compareTitle': '가격비교 · 쿠폰 조합',
       'detail.exclusiveTitle': '단독판매 · 쿠폰 조합',
       'detail.mallTitle': '{name} 공식 판매 페이지',
@@ -471,7 +471,7 @@
       'time.minute': '분',
       'time.second': '초',
       'ad.bannerAria': '하단 배너 광고',
-      'ad.bottomSponsor': 'AdChoices · 상상 쇼핑 추천 광고',
+      'ad.bottomSponsor': '광고 안내 · 상상 쇼핑 추천 광고',
       'ad.bottomClose': '배너 광고 닫기',
       'ad.bottomClosedToast': '하단 광고를 이 세션 동안 숨겼어요.',
       'ad.interstitialLabel': '전면 광고 · 가상 시뮬레이션',
@@ -612,10 +612,29 @@
       'settings.infoPlatformVal': '7곳 (쇼핑몰 6 + 메종 상상 백화점)',
       'settings.aboutNotice': '상상 쇼핑의 모든 쇼핑몰·브랜드·상품·가격·쿠폰·결제·배송은 재미를 위한 가상 시뮬레이션이며, 실제 금전 결제나 실제 배송은 일어나지 않습니다. 상상페이와 월급은 실제 화폐로 교환되지 않습니다.',
       'settings.infoStorage': '데이터 저장',
-      'settings.infoStorageVal': '이 기기의 localStorage에만 저장 · 외부 서버 전송 없음',
+      'settings.infoStorageVal': '이 기기의 localStorage에만 저장 · 주소 찾기 등 일부 기능만 외부 서비스 이용',
       'settings.footer': '상상 쇼핑 {version} · 캐시 {cache} · 100% 가상 시뮬레이션',
       'settings.langChanged': '언어가 {lang}(으)로 변경되었어요',
-      'settings.themeChanged': '테마: {mode}'
+      'settings.themeChanged': '테마: {mode}',
+      'settings.dataTitle': '데이터 초기화',
+      'settings.dataDesc': '이 기기에 저장된 상상 쇼핑 데이터를 지우고 처음 상태로 되돌립니다. 스토어 심사 요건에 맞춘 계정·기록 삭제 기능입니다.',
+      'settings.dataScope': '장바구니 · 찜 · 주문 내역 · 쿠폰 · 리뷰 · 배송지 · 상상페이 보유 금액 · 출근/커리어 기록 · 판매량 기록 · 지도 경로 캐시 · 테마·언어 설정까지 모두 지워집니다(테마는 라이트, 언어는 기기 언어 자동으로 복귀).',
+      'settings.dataResetBtn': '모든 데이터 초기화 (기록 삭제)',
+      'reset.badge': '{step} / 2 단계',
+      'reset.title1': '모든 데이터 초기화',
+      'reset.lead1': '아래 상상 쇼핑 데이터를 이 기기에서 모두 삭제합니다.',
+      'reset.item1': '장바구니 · 찜 · 주문 내역 · 쿠폰 · 리뷰 · 배송지',
+      'reset.item2': '상상페이 보유 금액 · 거래 내역 · 출근/커리어 기록(레벨·점수·연속 출근)',
+      'reset.item3': '테마·언어 설정(라이트·기기 언어 자동으로 복귀) · 지도 경로 캐시 · 광고 닫기 기록',
+      'reset.item4': '앱을 오프라인에서 여는 정적 파일 캐시는 유지됩니다.',
+      'reset.note1': '삭제한 기록은 되돌릴 수 없습니다. 계속하려면 다음 단계를 눌러 주세요.',
+      'reset.cancel': '취소',
+      'reset.next': '다음 단계',
+      'reset.title2': '정말 모든 데이터를 삭제할까요?',
+      'reset.lead2': '보유 금액·장바구니·주문·출근 기록과 테마·언어 설정이 첫 실행 상태로 돌아갑니다.',
+      'reset.note2': '되돌릴 수 없습니다. 삭제를 확정하려면 아래 버튼을 눌러 주세요.',
+      'reset.confirm': '모든 데이터 삭제',
+      'dept.zone.boutique.sub': '4개 오리지널 메종'
     },
 
     en: {
@@ -724,7 +743,7 @@
       'lightning.ratingAria': 'Rated {avg} out of 5, {n} reviews',
       'lightning.empty': 'No products match the selected filters.',
       'ad.viewProduct': 'View product →',
-      'ad.aria': 'AdChoices ad info',
+      'ad.aria': 'Ad info',
       'detail.compareTitle': 'Price comparison · Coupon combo',
       'detail.exclusiveTitle': 'Exclusive · Coupon combo',
       'detail.mallTitle': '{name} official store',
@@ -1067,7 +1086,7 @@
       'time.minute': 'm',
       'time.second': 's',
       'ad.bannerAria': 'Bottom banner ad',
-      'ad.bottomSponsor': 'AdChoices · Sangsang Shopping recommended ad',
+      'ad.bottomSponsor': 'Ad info · Sangsang Shopping recommended ad',
       'ad.bottomClose': 'Close banner ad',
       'ad.bottomClosedToast': 'Bottom ad hidden for this session.',
       'ad.interstitialLabel': 'Full-screen ad · virtual simulation',
@@ -1208,10 +1227,29 @@
       'settings.infoPlatformVal': '7 (6 shops + Maison Sangsang Department Store)',
       'settings.aboutNotice': 'Every shop, brand, product, price, coupon, payment and delivery in Sangsang Shopping is a virtual simulation for fun. No real money is charged and nothing is shipped. Sangsang Pay and salary cannot be exchanged for real money.',
       'settings.infoStorage': 'Data storage',
-      'settings.infoStorageVal': 'localStorage on this device only · nothing sent to external servers',
+      'settings.infoStorageVal': 'localStorage on this device only · only some features (e.g. address search) use external services',
       'settings.footer': 'Sangsang Shopping {version} · cache {cache} · 100% virtual simulation',
       'settings.langChanged': 'Language changed to {lang}',
-      'settings.themeChanged': 'Theme: {mode}'
+      'settings.themeChanged': 'Theme: {mode}',
+      'settings.dataTitle': 'Reset data',
+      'settings.dataDesc': 'Deletes Sangsang Shopping data stored on this device and returns the app to its initial state. This is the account & record deletion control for store review requirements.',
+      'settings.dataScope': 'Deletes everything: cart, wishlist, orders, coupons, reviews, delivery address, Sangsang Pay balance, attendance/career records, sales records, map route cache, and theme & language settings (theme returns to Light, language to Auto/device).',
+      'settings.dataResetBtn': 'Reset all data (delete records)',
+      'reset.badge': 'Step {step} of 2',
+      'reset.title1': 'Reset all data',
+      'reset.lead1': 'This will delete all of the following Sangsang Shopping data on this device.',
+      'reset.item1': 'Cart · wishlist · orders · coupons · reviews · delivery address',
+      'reset.item2': 'Sangsang Pay balance · transaction history · attendance/career records (level, score, streak)',
+      'reset.item3': 'Theme & language settings (back to Light and Auto/device) · map route cache · dismissed-ad records',
+      'reset.item4': 'The static file cache used to open the app offline is kept.',
+      'reset.note1': 'Deleted records cannot be recovered. Tap Next to continue.',
+      'reset.cancel': 'Cancel',
+      'reset.next': 'Next',
+      'reset.title2': 'Delete all data now?',
+      'reset.lead2': 'Your balance, cart, orders, attendance records and theme & language settings will return to a fresh install.',
+      'reset.note2': 'This cannot be undone. Tap the button below to confirm deletion.',
+      'reset.confirm': 'Delete all data',
+      'dept.zone.boutique.sub': '4 original maisons'
     },
 
     ja: {
@@ -1320,7 +1358,7 @@
       'lightning.ratingAria': '評価{avg}点(5点満点)、レビュー{n}件',
       'lightning.empty': '選択したフィルターに一致する商品がありません。',
       'ad.viewProduct': '商品を見る →',
-      'ad.aria': 'AdChoices 広告情報',
+      'ad.aria': '広告案内',
       'detail.compareTitle': '価格比較・クーポン組み合わせ',
       'detail.exclusiveTitle': '独占販売・クーポン組み合わせ',
       'detail.mallTitle': '{name} 公式販売ページ',
@@ -1663,7 +1701,7 @@
       'time.minute': '分',
       'time.second': '秒',
       'ad.bannerAria': '下部バナー広告',
-      'ad.bottomSponsor': 'AdChoices · サンサンショッピングのおすすめ広告',
+      'ad.bottomSponsor': '広告案内 · サンサンショッピングのおすすめ広告',
       'ad.bottomClose': 'バナー広告を閉じる',
       'ad.bottomClosedToast': '下部広告をこのセッション中は非表示にしました。',
       'ad.interstitialLabel': '全画面広告 · 仮想シミュレーション',
@@ -1804,10 +1842,29 @@
       'settings.infoPlatformVal': '7か所（ショップ6 + メゾン・サンサン百貨店）',
       'settings.aboutNotice': 'サンサンショッピングのすべてのショップ・ブランド・商品・価格・クーポン・支払い・配送はお楽しみ用の仮想シミュレーションであり、実際の金銭支払いや配送は行われません。サンサンペイと給料は実際の通貨に交換できません。',
       'settings.infoStorage': 'データ保存',
-      'settings.infoStorageVal': 'この端末の localStorage にのみ保存 · 外部サーバーへの送信なし',
+      'settings.infoStorageVal': 'この端末の localStorage にのみ保存 · 住所検索など一部機能のみ外部サービスを利用',
       'settings.footer': 'サンサンショッピング {version} · キャッシュ {cache} · 100% 仮想シミュレーション',
       'settings.langChanged': '言語を {lang} に変更しました',
-      'settings.themeChanged': 'テーマ: {mode}'
+      'settings.themeChanged': 'テーマ: {mode}',
+      'settings.dataTitle': 'データ初期化',
+      'settings.dataDesc': 'この端末に保存されたサンサンショッピングのデータを削除し、初期状態に戻します。ストア審査要件に合わせたアカウント・記録削除機能です。',
+      'settings.dataScope': 'カート・お気に入り・注文履歴・クーポン・レビュー・お届け先・サンサンペイ残高・出勤/キャリア記録・販売量記録・地図ルートキャッシュ・テーマ・言語設定まですべて削除されます（テーマはライト、言語は端末言語に自動へ復帰）。',
+      'settings.dataResetBtn': 'すべてのデータを初期化（記録を削除）',
+      'reset.badge': 'ステップ {step} / 2',
+      'reset.title1': 'すべてのデータを初期化',
+      'reset.lead1': '以下のサンサンショッピングデータをこの端末からすべて削除します。',
+      'reset.item1': 'カート・お気に入り・注文履歴・クーポン・レビュー・お届け先',
+      'reset.item2': 'サンサンペイ残高・取引履歴・出勤/キャリア記録（レベル・スコア・連続出勤）',
+      'reset.item3': 'テーマ・言語設定（ライト・端末言語に自動へ復帰）・地図ルートキャッシュ・広告を閉じた記録',
+      'reset.item4': 'オフライン起動用の静的ファイルキャッシュは保持されます。',
+      'reset.note1': '削除した記録は元に戻せません。続けるには次のステップを押してください。',
+      'reset.cancel': 'キャンセル',
+      'reset.next': '次のステップ',
+      'reset.title2': '本当にすべてのデータを削除しますか？',
+      'reset.lead2': '残高・カート・注文・出勤記録とテーマ・言語設定が初回起動時の状態に戻ります。',
+      'reset.note2': '元に戻せません。削除を確定するには下のボタンを押してください。',
+      'reset.confirm': 'すべてのデータを削除',
+      'dept.zone.boutique.sub': '4つのオリジナル・メゾン'
     },
 
     es: {
@@ -1916,7 +1973,7 @@
       'lightning.ratingAria': 'Valoración {avg} de 5, {n} reseñas',
       'lightning.empty': 'No hay productos que coincidan con los filtros.',
       'ad.viewProduct': 'Ver producto →',
-      'ad.aria': 'Información de anuncio AdChoices',
+      'ad.aria': 'Info anuncio',
       'detail.compareTitle': 'Comparar precios · Cupones',
       'detail.exclusiveTitle': 'Exclusivo · Cupones',
       'detail.mallTitle': 'Página oficial de {name}',
@@ -2259,7 +2316,7 @@
       'time.minute': 'min',
       'time.second': 's',
       'ad.bannerAria': 'Anuncio de banner inferior',
-      'ad.bottomSponsor': 'AdChoices · anuncio recomendado de Sangsang Shopping',
+      'ad.bottomSponsor': 'Info anuncio · anuncio recomendado de Sangsang Shopping',
       'ad.bottomClose': 'Cerrar anuncio de banner',
       'ad.bottomClosedToast': 'Anuncio inferior oculto durante esta sesión.',
       'ad.interstitialLabel': 'Anuncio a pantalla completa · simulación virtual',
@@ -2400,10 +2457,29 @@
       'settings.infoPlatformVal': '7 (6 tiendas + Maison Sangsang)',
       'settings.aboutNotice': 'Todas las tiendas, marcas, productos, precios, cupones, pagos y envíos de Sangsang Shopping son una simulación virtual por diversión. No se cobra dinero real ni se envía nada. Sangsang Pay y el salario no se pueden cambiar por dinero real.',
       'settings.infoStorage': 'Almacenamiento',
-      'settings.infoStorageVal': 'Solo localStorage de este dispositivo · nada se envía a servidores externos',
+      'settings.infoStorageVal': 'Solo localStorage de este dispositivo · solo algunas funciones (como buscar dirección) usan servicios externos',
       'settings.footer': 'Sangsang Shopping {version} · caché {cache} · simulación 100% virtual',
       'settings.langChanged': 'Idioma cambiado a {lang}',
-      'settings.themeChanged': 'Tema: {mode}'
+      'settings.themeChanged': 'Tema: {mode}',
+      'settings.dataTitle': 'Restablecer datos',
+      'settings.dataDesc': 'Borra los datos de Sangsang Shopping guardados en este dispositivo y devuelve la app a su estado inicial. Es el control de eliminación de cuenta y registros para los requisitos de revisión de tiendas.',
+      'settings.dataScope': 'Borra todo: carrito, favoritos, pedidos, cupones, reseñas, dirección de entrega, saldo de Sangsang Pay, registros de asistencia/carrera, ventas, caché de rutas y ajustes de tema e idioma (el tema vuelve a Claro y el idioma a Auto/dispositivo).',
+      'settings.dataResetBtn': 'Restablecer todos los datos (borrar registros)',
+      'reset.badge': 'Paso {step} de 2',
+      'reset.title1': 'Restablecer todos los datos',
+      'reset.lead1': 'Se eliminarán todos los siguientes datos de Sangsang Shopping en este dispositivo.',
+      'reset.item1': 'Carrito · favoritos · pedidos · cupones · reseñas · dirección de entrega',
+      'reset.item2': 'Saldo de Sangsang Pay · historial de transacciones · registros de asistencia/carrera (nivel, puntos, racha)',
+      'reset.item3': 'Ajustes de tema e idioma (vuelven a Claro y Auto/dispositivo) · caché de rutas · registro de anuncios cerrados',
+      'reset.item4': 'La caché de archivos estáticos para abrir la app sin conexión se conserva.',
+      'reset.note1': 'Los registros borrados no se pueden recuperar. Pulsa Siguiente para continuar.',
+      'reset.cancel': 'Cancelar',
+      'reset.next': 'Siguiente',
+      'reset.title2': '¿Borrar todos los datos ahora?',
+      'reset.lead2': 'Tu saldo, carrito, pedidos, registros de asistencia y ajustes de tema e idioma volverán al estado de primera ejecución.',
+      'reset.note2': 'No se puede deshacer. Pulsa el botón de abajo para confirmar el borrado.',
+      'reset.confirm': 'Borrar todos los datos',
+      'dept.zone.boutique.sub': '4 casas originales'
     }
   };
 
@@ -2412,26 +2488,34 @@
     ko: {
       terms: `
         <h4>상상 쇼핑 이용약관</h4>
-        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v27</p>
+        <p class="legal-meta">시행일 2026년 12월 25일 · 버전 v35</p>
         <ol>
           <li><b>목적</b> — 이 약관은 상상 쇼핑(이하 "앱")이 제공하는 100% 가상 쇼핑 시뮬레이션 서비스의 이용 조건을 정합니다.</li>
           <li><b>가상 서비스의 성격</b> — 앱의 모든 쇼핑몰·브랜드·상품·가격·할인·쿠폰·리뷰·판매량·결제·배송은 재미와 체험을 위한 가상 데이터이며 실제 상품 판매·금전 결제·배송·계약은 일어나지 않습니다. 상상페이와 월급은 실제 화폐나 포인트로 교환되지 않습니다.</li>
-          <li><b>이용자의 선택</b> — 직업·테마·언어 설정과 쿠폰 선택은 언제든 자유롭게 바꿀 수 있고, 모든 가상 데이터는 이용자 기기의 브라우저 저장소(localStorage)에만 저장됩니다.</li>
+          <li><b>이용자의 선택</b> — 테마·언어 설정과 쿠폰 선택은 언제든 자유롭게 바꿀 수 있고, 출근·커리어와 모든 가상 데이터는 이용자 기기의 브라우저 저장소(localStorage)에만 저장됩니다. 설정 탭의 '모든 데이터 초기화 (기록 삭제)'로 언제든 지울 수 있습니다.</li>
           <li><b>금지 행위</b> — 앱을 실제 결제나 상품 구매로 오인하게 하는 행위, 가상 결제 화면을 실제 금융 거래에 사용하는 행위, 서비스 운영을 방해하는 행위를 금지합니다.</li>
-          <li><b>지식재산권</b> — 앱의 화면·문구·가상 브랜드·이미지·코드는 상상 쇼핑 데모의 일부이며, 오픈소스 구성요소는 해당 라이선스를 따릅니다.</li>
+          <li><b>광고</b> — 앱의 광고는 모두 앱 안에서만 표시되는 자체 모의 광고이며 실제 광고주·광고 수익·외부 광고 요청이 없습니다. 15px 이상의 'AD' 배지와 ⓘ 광고 안내 버튼으로 광고임을 표시합니다.</li>
+          <li><b>지식재산권</b> — 앱의 화면·문구·가상 브랜드·이미지·아이콘·코드는 상상 쇼핑 데모의 일부이며, 오픈소스 구성요소는 해당 라이선스를 따릅니다.</li>
           <li><b>책임 제한</b> — 앱은 있는 그대로 제공되는 체험용 시뮬레이션으로, 가상 데이터의 정확성이나 연속성을 보증하지 않습니다. 표시된 세금·요금·배송 시간은 실제와 다릅니다.</li>
           <li><b>약관 변경 및 문의</b> — 약관은 앱 업데이트에 따라 바뀔 수 있으며 변경 내용은 설정 탭의 앱 정보에 반영합니다. 문의는 GitHub 저장소 이슈로 받습니다.</li>
         </ol>`,
       privacy: `
         <h4>상상 쇼핑 개인정보처리방침</h4>
-        <p class="legal-meta">시행일 2026년 12월 23일 · 버전 v27</p>
+        <p class="legal-meta">시행일 2026년 12월 25일 · 버전 v35</p>
         <ol>
-          <li><b>저장하는 항목</b> — 직업 선택·가상 월급·상상페이 잔액·장바구니·주문·찜·쿠폰·리뷰·배송 상태·테마·언어 설정.</li>
-          <li><b>저장 방법과 위치</b> — 위 정보는 이용자 기기의 브라우저 저장소(localStorage)에만 저장되며 별도 회원가입이나 서버 계정이 없습니다.</li>
-          <li><b>외부 전송 및 제3자 제공</b> — 앱이 저장한 개인 입력 정보를 외부 서버로 전송하거나 제3자에게 제공하지 않습니다. 다만 주소를 검색할 때 검색어가 OpenStreetMap Nominatim으로, 배송 지도 시뮬레이션을 위해 경로 좌표만 OpenStreetMap 타일과 OSRM 라우팅으로 요청됩니다.</li>
-          <li><b>가상 광고</b> — 앱의 광고는 모두 가상이며 외부 광고 네트워크로 데이터를 보내지 않습니다.</li>
-          <li><b>보관 기간과 삭제</b> — 데이터는 브라우저에 남아 있는 동안 보관됩니다. 브라우저의 사이트 데이터 삭제, 또는 '월급·지갑' 탭의 '가상 데이터 초기화'로 언제든 모두 지울 수 있습니다.</li>
-          <li><b>이용자 권리</b> — 저장된 가상 데이터를 조회·초기화할 수 있으며, 초기화한 데이터는 복구되지 않습니다.</li>
+          <li><b>저장하는 항목</b> — 기기 브라우저의 localStorage('imaginary-shopping-v1'·'careerState'·'imaginary-shopping-lang'·'imaginary-shopping-osrm-v1')에 다음 가상 데이터를 저장합니다: 상상페이 잔액·거래 내역, 장바구니, 찜, 주문 내역, 쿠폰 발급·선택, 리뷰, 배송지(도로명·상세주소·좌표), 출근·커리어 기록(레벨·점수·연속 출근), 언어 설정, 테마 설정, 실시간 판매량·리뷰 기록, 배송 경로 캐시(OSRM 좌표).</li>
+          <li><b>저장 방법과 위치</b> — 모든 데이터는 이용자 기기의 브라우저 저장소(localStorage)에만 저장되며 별도 회원가입·로그인·서버 계정이 없습니다. 광고 닫기·전면 광고 표시 여부는 탭 세션 동안만 sessionStorage에 보관합니다.</li>
+          <li><b>외부 전송 및 제3자 제공</b> — 상상 쇼핑은 자체 서버를 운영하지 않으며 저장된 개인 입력 정보를 외부 서버로 전송하거나 제3자에게 제공하지 않습니다. 다만 다음 기능을 사용할 때에만 필요한 정보가 해당 서비스로 전송됩니다.
+            <ul>
+              <li><b>Daum 우편번호 서비스(카카오)</b> — 배송지의 [주소 찾기]를 누를 때에만 Daum Postcode 스크립트(t1.daumcdn.net)를 불러오고, 검색어가 Daum 우편번호 서비스로 전달됩니다.</li>
+              <li><b>OpenStreetMap Nominatim</b>(nominatim.openstreetmap.org) — 선택한 도로명·지번 주소의 좌표를 확인할 때 주소 검색어가 전달됩니다.</li>
+              <li><b>OSRM 공개 라우팅 서버</b>(router.project-osrm.org) — 배송 지도 시뮬레이션의 실도로 경로를 계산할 때 출발지·도착지 좌표만 전달되며, 결과 경로 좌표는 기기에 캐시됩니다.</li>
+              <li><b>OpenStreetMap 타일 서버</b>(tile.openstreetmap.org) — 배송지 미리보기·배송 지도에 지도 타일을 표시할 때 타일 좌표만 요청됩니다.</li>
+            </ul>
+            지도 라이브러리 Leaflet과 Pretendard 폰트는 앱에 포함되어 있어 외부에서 불러오지 않습니다. 분석·추적 도구는 사용하지 않습니다.</li>
+          <li><b>광고와 광고 식별자</b> — 현재 웹 버전의 광고는 모두 상상 쇼핑이 앱 안에서 표시하는 자체 모의 광고이며 외부 광고 네트워크와 통신하지 않습니다. 따라서 광고 식별자(ADID/IDFA)를 수집·저장·전송하지 않습니다. 추후 Google AdMob을 연동한 정식 앱을 출시할 경우 광고 식별자 처리 내용을 포함해 별도의 동의 절차와 업데이트된 개인정보처리방침으로 고지합니다.</li>
+          <li><b>보관 기간과 삭제</b> — 데이터는 이용자가 삭제할 때까지 기기 브라우저에 남아 있습니다. 설정 탭의 '모든 데이터 초기화 (기록 삭제)'로 테마·언어 설정과 지도 경로 캐시를 포함한 모든 상상 쇼핑 데이터를 2단계 확인 후 삭제할 수 있고, 브라우저의 사이트 데이터 삭제나 '월급·지갑' 탭의 '가상 데이터 초기화'로도 지울 수 있습니다. 삭제한 데이터는 복구되지 않습니다.</li>
+          <li><b>이용자 권리</b> — 저장된 가상 데이터를 언제든 조회·초기화할 수 있으며, 초기화한 데이터는 복구되지 않습니다.</li>
           <li><b>문의</b> — 개인정보처리방침에 관한 문의는 GitHub 저장소 이슈로 받습니다.</li>
         </ol>`,
       licenses: `
@@ -2442,31 +2526,39 @@
           <li><b>OSRM 공개 라우팅 서버</b> — 실도로 경로 시뮬레이션용</li>
           <li><b>상상 쇼핑</b> 화면·가상 브랜드·상품 데이터·이미지 — © 2026 Sangsang Shopping 가상 데모</li>
         </ul>
-        <p class="legal-meta">문의: GitHub 저장소 <b>SpearThrower/Sangsang-Shopping</b>의 Issues 탭 · 앱 이름 상상 쇼핑(Sangsang Shopping) · 버전 v27 · 캐시 is-cache-v27</p>`
+        <p class="legal-meta">문의: GitHub 저장소 <b>SpearThrower/Sangsang-Shopping</b>의 Issues 탭 · 앱 이름 상상 쇼핑(Sangsang Shopping) · 버전 v35 · 캐시 is-cache-v35</p>`
     },
     en: {
       terms: `
         <h4>Sangsang Shopping Terms of Service</h4>
-        <p class="legal-meta">Effective December 23, 2026 · Version v27</p>
+        <p class="legal-meta">Effective December 25, 2026 · Version v35</p>
         <ol>
           <li><b>Purpose</b> — These terms set the conditions for using the 100% virtual shopping simulation service provided by Sangsang Shopping ("the app").</li>
           <li><b>Nature of the service</b> — Every shop, brand, product, price, discount, coupon, review, sales figure, payment and delivery in the app is virtual data for fun and experience. No real sale, payment, shipment or contract takes place. Sangsang Pay and salaries cannot be exchanged for real money or points.</li>
-          <li><b>Your choices</b> — Job, theme, language and coupon choices can be changed freely at any time, and all virtual data is stored only in your device's browser storage (localStorage).</li>
+          <li><b>Your choices</b> — Theme, language and coupon choices can be changed freely at any time. Attendance, career and all virtual data are stored only in your device's browser storage (localStorage) and can be deleted at any time with "Reset all data (delete records)" in the Settings tab.</li>
           <li><b>Prohibited conduct</b> — Do not present the app as a real payment or purchase, use its virtual checkout screens for real financial transactions, or interfere with the operation of the service.</li>
-          <li><b>Intellectual property</b> — The app's screens, text, virtual brands, images and code are part of the Sangsang Shopping demo; open-source components follow their own licenses.</li>
+          <li><b>Advertising</b> — All ads in the app are self-simulated ads shown only inside the app; there are no real advertisers, ad revenue or external ad requests. Every ad slot shows an "AD" badge of 15px or larger and an ⓘ ad info button.</li>
+          <li><b>Intellectual property</b> — The app's screens, text, virtual brands, images, icons and code are part of the Sangsang Shopping demo; open-source components follow their own licenses.</li>
           <li><b>Limitation of liability</b> — The app is an as-is simulation for experience and makes no guarantee of the accuracy or continuity of virtual data. Shown taxes, fees and delivery times differ from reality.</li>
           <li><b>Changes and contact</b> — These terms may change with app updates, and changes appear in App info in the Settings tab. Contact us through the GitHub repository issues.</li>
         </ol>`,
       privacy: `
         <h4>Sangsang Shopping Privacy Policy</h4>
-        <p class="legal-meta">Effective December 23, 2026 · Version v27</p>
+        <p class="legal-meta">Effective December 25, 2026 · Version v35</p>
         <ol>
-          <li><b>What we store</b> — Selected job, virtual salary, Sangsang Pay balance, cart, orders, wishlist, coupons, reviews, delivery state, theme and language settings.</li>
-          <li><b>How and where</b> — The information above is stored only in your device's browser storage (localStorage). There is no sign-up or server account.</li>
-          <li><b>External transfer and third parties</b> — Personal input stored by the app is not sent to external servers or provided to third parties. The address search text is sent to OpenStreetMap Nominatim when searching, and only route coordinates are requested from OpenStreetMap tiles and OSRM routing for the delivery map simulation.</li>
-          <li><b>Virtual ads</b> — All ads in the app are virtual, and no data is sent to external ad networks.</li>
-          <li><b>Retention and deletion</b> — Data stays in your browser while it remains. You can delete everything at any time by clearing site data in your browser or tapping "Reset virtual data" in the Pay & Wallet tab.</li>
-          <li><b>Your rights</b> — You can view and reset stored virtual data; reset data cannot be recovered.</li>
+          <li><b>What we store</b> — The following virtual data is stored in your device's browser localStorage ('imaginary-shopping-v1', 'careerState', 'imaginary-shopping-lang', 'imaginary-shopping-osrm-v1'): Sangsang Pay balance and transaction history, cart, wishlist, orders, issued/selected coupons, reviews, delivery address (road address, detail, coordinates), attendance and career records (level, score, streak), language setting, theme setting, sales and review logs, and the cached delivery route (OSRM coordinates).</li>
+          <li><b>How and where</b> — All data is stored only in your device's browser storage (localStorage). There is no sign-up, login or server account. Whether you closed an ad or saw an interstitial is kept in sessionStorage only for the current tab session.</li>
+          <li><b>External transfer and third parties</b> — Sangsang Shopping runs no server of its own and does not send stored personal input to external servers or provide it to third parties. Only when you use the following features is the necessary information sent to that service:
+            <ul>
+              <li><b>Daum Postcode service (Kakao)</b> — only when you tap [Find address] for the delivery address, the Daum Postcode script (t1.daumcdn.net) is loaded and your search text is sent to the Daum postcode service.</li>
+              <li><b>OpenStreetMap Nominatim</b> (nominatim.openstreetmap.org) — the selected road or jibun address query is sent to look up its coordinates.</li>
+              <li><b>OSRM public routing server</b> (router.project-osrm.org) — only the origin and destination coordinates are sent to calculate the real-road route for the delivery map simulation; the resulting route coordinates are cached on your device.</li>
+              <li><b>OpenStreetMap tile servers</b> (tile.openstreetmap.org) — only tile coordinates are requested to draw the address preview and delivery map.</li>
+            </ul>
+            The Leaflet map library and the Pretendard font are bundled with the app and not loaded from outside. No analytics or tracking tools are used.</li>
+          <li><b>Ads and advertising identifiers</b> — All ads in the current web version are self-simulated ads shown inside the app and do not communicate with any external ad network. Therefore no advertising identifier (ADID/IDFA) is collected, stored or transmitted. If a native app with Google AdMob integration is released later, that processing will be disclosed with a separate consent step and an updated privacy policy.</li>
+          <li><b>Retention and deletion</b> — Data remains in your browser storage until you delete it. You can delete all Sangsang Shopping data, including theme and language settings and the route cache, at any time through "Reset all data (delete records)" in the Settings tab (two-step confirmation), by clearing site data in your browser, or with "Reset virtual data" in the Pay & Wallet tab. Deleted data cannot be recovered.</li>
+          <li><b>Your rights</b> — You can view and reset stored virtual data at any time; reset data cannot be recovered.</li>
           <li><b>Contact</b> — Privacy questions are handled through the GitHub repository issues.</li>
         </ol>`,
       licenses: `
@@ -2477,31 +2569,39 @@
           <li><b>OSRM public routing server</b> — for real-road route simulation</li>
           <li><b>Sangsang Shopping</b> screens, virtual brands, product data and images — © 2026 Sangsang Shopping virtual demo</li>
         </ul>
-        <p class="legal-meta">Contact: Issues tab of the GitHub repository <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Version v27 · Cache is-cache-v27</p>`
+        <p class="legal-meta">Contact: Issues tab of the GitHub repository <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Version v35 · Cache is-cache-v35</p>`
     },
     ja: {
       terms: `
         <h4>サンサンショッピング 利用規約</h4>
-        <p class="legal-meta">施行日 2026年12月23日 · バージョン v27</p>
+        <p class="legal-meta">施行日 2026年12月25日 · バージョン v35</p>
         <ol>
           <li><b>目的</b> — 本規約は、サンサンショッピング（以下「本アプリ」）が提供する100%仮想ショッピングシミュレーションサービスの利用条件を定めます。</li>
           <li><b>仮想サービスの性質</b> — 本アプリのすべてのショップ・ブランド・商品・価格・割引・クーポン・レビュー・販売量・支払い・配送はお楽しみと体験のための仮想データであり、実際の商品販売・金銭支払い・配送・契約は発生しません。サンサンペイと給料は実際の通貨やポイントに交換できません。</li>
-          <li><b>利用者の選択</b> — 職業・テーマ・言語設定やクーポンの選択はいつでも自由に変更でき、すべての仮想データは利用者の端末のブラウザ保存領域（localStorage）にのみ保存されます。</li>
+          <li><b>利用者の選択</b> — テーマ・言語設定やクーポンの選択はいつでも自由に変更でき、出勤・キャリアとすべての仮想データは利用者の端末のブラウザ保存領域（localStorage）にのみ保存されます。設定タブの「すべてのデータを初期化（記録を削除）」でいつでも消去できます。</li>
           <li><b>禁止行為</b> — 本アプリを実際の支払いや商品購入と誤認させる行為、仮想支払い画面を実際の金融取引に使う行為、サービス運営を妨害する行為を禁止します。</li>
-          <li><b>知的財産権</b> — 本アプリの画面・文章・仮想ブランド・画像・コードはサンサンショッピングのデモの一部であり、オープンソース要素はそれぞれのライセンスに従います。</li>
+          <li><b>広告</b> — 本アプリの広告はすべてアプリ内でのみ表示される独自の模擬広告であり、実際の広告主・広告収益・外部広告リクエストはありません。15px 以上の「AD」バッジと ⓘ 広告案内ボタンで広告であることを表示します。</li>
+          <li><b>知的財産権</b> — 本アプリの画面・文章・仮想ブランド・画像・アイコン・コードはサンサンショッピングのデモの一部であり、オープンソース要素はそれぞれのライセンスに従います。</li>
           <li><b>責任の制限</b> — 本アプリは現状のまま提供される体験用シミュレーションであり、仮想データの正確性や継続性を保証しません。表示される税金・料金・配送時間は実際とは異なります。</li>
           <li><b>規約の変更とお問い合わせ</b> — 本規約はアプリの更新に合わせて変わる場合があり、変更内容は設定タブのアプリ情報に反映します。お問い合わせは GitHub リポジトリの Issue で受け付けます。</li>
         </ol>`,
       privacy: `
         <h4>サンサンショッピング プライバシーポリシー</h4>
-        <p class="legal-meta">施行日 2026年12月23日 · バージョン v27</p>
+        <p class="legal-meta">施行日 2026年12月25日 · バージョン v35</p>
         <ol>
-          <li><b>保存する項目</b> — 選択した職業・仮想給料・サンサンペイ残高・カート・注文・お気に入り・クーポン・レビュー・配送状態・テーマ・言語設定。</li>
-          <li><b>保存方法と場所</b> — 上記の情報は利用者の端末のブラウザ保存領域（localStorage）にのみ保存され、会員登録やサーバーアカウントはありません。</li>
-          <li><b>外部送信と第三者提供</b> — 本アプリが保存した個人入力情報を外部サーバーに送信したり第三者に提供したりしません。ただし住所検索時は検索語が OpenStreetMap Nominatim に、配送マップのシミュレーションでは経路座標のみが OpenStreetMap タイルと OSRM ルーティングに要求されます。</li>
-          <li><b>仮想広告</b> — 本アプリの広告はすべて仮想であり、外部の広告ネットワークにデータを送りません。</li>
-          <li><b>保管期間と削除</b> — データはブラウザに残っている間のみ保管されます。ブラウザのサイトデータ削除、または「給料・財布」タブの「仮想データ初期化」でいつでもすべて消せます。</li>
-          <li><b>利用者の権利</b> — 保存された仮想データを確認・初期化でき、初期化したデータは復元できません。</li>
+          <li><b>保存する項目</b> — 端末のブラウザ localStorage（'imaginary-shopping-v1'・'careerState'・'imaginary-shopping-lang'・'imaginary-shopping-osrm-v1'）に次の仮想データを保存します：サンサンペイ残高・取引履歴、カート、お気に入り、注文履歴、発行・選択したクーポン、レビュー、お届け先（道路名・地番住所・詳細住所・座標）、出勤・キャリア記録（レベル・スコア・連続出勤）、言語設定、テーマ設定、販売量・レビュー記録、配送ルートキャッシュ（OSRM 座標）。</li>
+          <li><b>保存方法と場所</b> — すべてのデータは利用者の端末のブラウザ保存領域（localStorage）にのみ保存され、会員登録・ログイン・サーバーアカウントはありません。広告を閉じた記録・全画面広告の表示有無はタブのセッション中のみ sessionStorage に保存されます。</li>
+          <li><b>外部送信と第三者提供</b> — サンサンショッピングは独自サーバーを運営しておらず、保存された個人入力情報を外部サーバーに送信したり第三者に提供したりしません。ただし次の機能を使うときだけ、必要な情報が各サービスに送信されます。
+            <ul>
+              <li><b>Daum 郵便番号サービス（カカオ）</b> — お届け先の［住所検索］を押したときだけ Daum Postcode スクリプト（t1.daumcdn.net）を読み込み、検索語が Daum 郵便番号サービスに送信されます。</li>
+              <li><b>OpenStreetMap Nominatim</b>（nominatim.openstreetmap.org） — 選択した道路名・地番住所の座標を確認するとき、住所の検索語が送信されます。</li>
+              <li><b>OSRM 公開ルーティングサーバー</b>（router.project-osrm.org） — 配送マップのシミュレーション用に実道路ルートを計算するとき、出発地・到着地の座標のみが送信され、結果の経路座標は端末にキャッシュされます。</li>
+              <li><b>OpenStreetMap タイルサーバー</b>（tile.openstreetmap.org） — お届け先プレビュー・配送マップの地図タイルを表示するとき、タイル座標のみが要求されます。</li>
+            </ul>
+            地図ライブラリ Leaflet と Pretendard フォントはアプリに同梱されており外部から読み込みません。分析・追跡ツールは使用しません。</li>
+          <li><b>広告と広告識別子</b> — 現在のウェブ版の広告はすべてアプリ内で表示する独自の模擬広告であり、外部の広告ネットワークと通信しません。したがって広告識別子（ADID/IDFA）を収集・保存・送信しません。将来 Google AdMob を連携した正式アプリをリリースする場合は、広告識別子の取扱いを含め、別途の同意手続きと更新されたプライバシーポリシーで告知します。</li>
+          <li><b>保管期間と削除</b> — データは利用者が削除するまで端末のブラウザ保存領域に残ります。設定タブの「すべてのデータを初期化（記録を削除）」からテーマ・言語設定とルートキャッシュを含むすべてのサンサンショッピングデータを2段階の確認で削除でき、ブラウザのサイトデータ削除や「給料・財布」タブの「仮想データ初期化」でも消せます。削除したデータは復元できません。</li>
+          <li><b>利用者の権利</b> — 保存された仮想データをいつでも確認・初期化でき、初期化したデータは復元できません。</li>
           <li><b>お問い合わせ</b> — プライバシーポリシーに関するお問い合わせは GitHub リポジトリの Issue で受け付けます。</li>
         </ol>`,
       licenses: `
@@ -2512,31 +2612,39 @@
           <li><b>OSRM 公開ルーティングサーバー</b> — 実道路ルートのシミュレーション用</li>
           <li><b>サンサンショッピング</b>の画面・仮想ブランド・商品データ・画像 — © 2026 Sangsang Shopping 仮想デモ</li>
         </ul>
-        <p class="legal-meta">お問い合わせ: GitHub リポジトリ <b>SpearThrower/Sangsang-Shopping</b> の Issues タブ · アプリ名 サンサンショッピング · バージョン v27 · キャッシュ is-cache-v27</p>`
+        <p class="legal-meta">お問い合わせ: GitHub リポジトリ <b>SpearThrower/Sangsang-Shopping</b> の Issues タブ · アプリ名 サンサンショッピング · バージョン v35 · キャッシュ is-cache-v35</p>`
     },
     es: {
       terms: `
         <h4>Términos de servicio de Sangsang Shopping</h4>
-        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v27</p>
+        <p class="legal-meta">Vigente desde el 25 de diciembre de 2026 · Versión v35</p>
         <ol>
           <li><b>Objeto</b> — Estos términos fijan las condiciones de uso del servicio de simulación de compras 100% virtual de Sangsang Shopping («la app»).</li>
           <li><b>Naturaleza del servicio</b> — Todas las tiendas, marcas, productos, precios, descuentos, cupones, reseñas, cifras de ventas, pagos y envíos son datos virtuales por diversión y experiencia. No hay venta, pago, envío ni contrato real. Sangsang Pay y el salario no se cambian por dinero ni puntos reales.</li>
-          <li><b>Tus elecciones</b> — El trabajo, tema, idioma y cupones se pueden cambiar libremente en cualquier momento, y todos los datos virtuales se guardan solo en el almacenamiento del navegador de tu dispositivo (localStorage).</li>
+          <li><b>Tus elecciones</b> — El tema, el idioma y los cupones se pueden cambiar libremente en cualquier momento. La asistencia, la carrera y todos los datos virtuales se guardan solo en el almacenamiento del navegador de tu dispositivo (localStorage) y se pueden borrar en cualquier momento con «Restablecer todos los datos (borrar registros)» en la pestaña Ajustes.</li>
           <li><b>Conductas prohibidas</b> — No presentes la app como un pago o compra reales, no uses sus pantallas de pago virtual para transacciones financieras reales ni interfieras con el servicio.</li>
-          <li><b>Propiedad intelectual</b> — Pantallas, textos, marcas virtuales, imágenes y código forman parte de la demo de Sangsang Shopping; los componentes de código abierto siguen sus propias licencias.</li>
+          <li><b>Publicidad</b> — Todos los anuncios de la app son anuncios simulados propios que solo se muestran dentro de la app; no hay anunciantes reales, ingresos publicitarios ni solicitudes externas de anuncios. Cada espacio de anuncio muestra una insignia «AD» de 15px o más y un botón ⓘ de información del anuncio.</li>
+          <li><b>Propiedad intelectual</b> — Pantallas, textos, marcas virtuales, imágenes, iconos y código forman parte de la demo de Sangsang Shopping; los componentes de código abierto siguen sus propias licencias.</li>
           <li><b>Limitación de responsabilidad</b> — La app es una simulación de experiencia «tal cual», sin garantía de exactitud ni continuidad de los datos virtuales. Los impuestos, tarifas y plazos mostrados difieren de la realidad.</li>
           <li><b>Cambios y contacto</b> — Estos términos pueden cambiar con las actualizaciones y se reflejan en Información de la app en la pestaña Ajustes. El contacto es mediante los issues del repositorio de GitHub.</li>
         </ol>`,
       privacy: `
         <h4>Política de privacidad de Sangsang Shopping</h4>
-        <p class="legal-meta">Vigente desde el 23 de diciembre de 2026 · Versión v27</p>
+        <p class="legal-meta">Vigente desde el 25 de diciembre de 2026 · Versión v35</p>
         <ol>
-          <li><b>Qué guardamos</b> — Trabajo elegido, salario virtual, saldo de Sangsang Pay, carrito, pedidos, favoritos, cupones, reseñas, estado de envío, tema e idioma.</li>
-          <li><b>Cómo y dónde</b> — Esa información se guarda solo en el almacenamiento del navegador de tu dispositivo (localStorage). No hay registro ni cuenta en servidor.</li>
-          <li><b>Envío externo y terceros</b> — La información personal introducida en la app no se envía a servidores externos ni a terceros. Al buscar una dirección se envía el texto de búsqueda a OpenStreetMap Nominatim, y para simular el mapa de envío solo se piden coordenadas de ruta a los tiles de OpenStreetMap y al enrutado OSRM.</li>
-          <li><b>Anuncios virtuales</b> — Todos los anuncios de la app son virtuales y no envían datos a redes publicitarias externas.</li>
-          <li><b>Conservación y borrado</b> — Los datos permanecen mientras sigan en el navegador. Puedes borrarlo todo en cualquier momento limpiando los datos del sitio en el navegador o pulsando «Restablecer datos virtuales» en la pestaña Salario · Cartera.</li>
-          <li><b>Tus derechos</b> — Puedes consultar y restablecer los datos virtuales guardados; lo restablecido no se recupera.</li>
+          <li><b>Qué guardamos</b> — En el localStorage del navegador de tu dispositivo ('imaginary-shopping-v1', 'careerState', 'imaginary-shopping-lang', 'imaginary-shopping-osrm-v1') se guardan estos datos virtuales: saldo e historial de Sangsang Pay, carrito, favoritos, pedidos, cupones emitidos/seleccionados, reseñas, dirección de entrega (dirección vial, detalle, coordenadas), registros de asistencia y carrera (nivel, puntos, racha), idioma, tema, registros de ventas y reseñas, y la caché de rutas de entrega (coordenadas OSRM).</li>
+          <li><b>Cómo y dónde</b> — Todos los datos se guardan solo en el almacenamiento del navegador de tu dispositivo (localStorage). No hay registro, inicio de sesión ni cuenta en servidor. Si cerraste un anuncio o viste un anuncio intersticial se guarda en sessionStorage solo durante la sesión de la pestaña.</li>
+          <li><b>Envío externo y terceros</b> — Sangsang Shopping no opera servidor propio y no envía la información personal introducida a servidores externos ni la entrega a terceros. Solo al usar las siguientes funciones se envía la información necesaria a cada servicio:
+            <ul>
+              <li><b>Servicio de código postal Daum (Kakao)</b> — solo al pulsar [Buscar dirección] para la dirección de entrega se carga el script Daum Postcode (t1.daumcdn.net) y el texto de búsqueda se envía al servicio de código postal Daum.</li>
+              <li><b>OpenStreetMap Nominatim</b> (nominatim.openstreetmap.org) — se envía la consulta de la dirección vial o de lote seleccionada para confirmar sus coordenadas.</li>
+              <li><b>Servidor público de enrutado OSRM</b> (router.project-osrm.org) — solo se envían las coordenadas de origen y destino para calcular la ruta por carreteras reales de la simulación del mapa de envío; las coordenadas de ruta resultantes se guardan en caché en tu dispositivo.</li>
+              <li><b>Servidores de tiles de OpenStreetMap</b> (tile.openstreetmap.org) — solo se piden coordenadas de tile para mostrar la vista previa de la dirección y el mapa de envío.</li>
+            </ul>
+            La librería de mapas Leaflet y la fuente Pretendard están incluidas en la app y no se cargan desde fuera. No se usan herramientas de análisis ni seguimiento.</li>
+          <li><b>Anuncios e identificadores publicitarios</b> — Todos los anuncios de la versión web actual son anuncios simulados propios que se muestran dentro de la app y no se comunican con ninguna red publicitaria externa. Por tanto no se recopila, guarda ni transmite ningún identificador publicitario (ADID/IDFA). Si en el futuro se publica una app nativa integrada con Google AdMob, se informará mediante un consentimiento aparte y una política de privacidad actualizada.</li>
+          <li><b>Conservación y borrado</b> — Los datos permanecen en el almacenamiento del navegador hasta que los borres. Puedes borrar todos los datos de Sangsang Shopping, incluidos los ajustes de tema e idioma y la caché de rutas, en cualquier momento con «Restablecer todos los datos (borrar registros)» en la pestaña Ajustes (confirmación en dos pasos), limpiando los datos del sitio en el navegador o con «Restablecer datos virtuales» en la pestaña Salario · Cartera. Los datos borrados no se recuperan.</li>
+          <li><b>Tus derechos</b> — Puedes consultar y restablecer los datos virtuales guardados en cualquier momento; lo restablecido no se recupera.</li>
           <li><b>Contacto</b> — Las consultas de privacidad se atienden en los issues del repositorio de GitHub.</li>
         </ol>`,
       licenses: `
@@ -2547,7 +2655,7 @@
           <li><b>Servidor público de enrutado OSRM</b> — para simular rutas por carreteras reales</li>
           <li>Pantallas, marcas virtuales, datos de producto e imágenes de <b>Sangsang Shopping</b> — © 2026 Sangsang Shopping demo virtual</li>
         </ul>
-        <p class="legal-meta">Contacto: pestaña Issues del repositorio de GitHub <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Versión v27 · Caché is-cache-v27</p>`
+        <p class="legal-meta">Contacto: pestaña Issues del repositorio de GitHub <b>SpearThrower/Sangsang-Shopping</b> · App: Sangsang Shopping · Versión v35 · Caché is-cache-v35</p>`
     }
   };
 

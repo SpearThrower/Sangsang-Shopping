@@ -10,8 +10,9 @@
    ============================================================ */
 function luxBrandSectionHtml(zoneKey, houseOrder) {
   const z = LUXURY_ZONES[zoneKey];
+  const subText = t('dept.zone.' + zoneKey + '.sub', null, z.sub);
   return `<section class="lux-houses lux-zone-${zoneKey}" data-testid="luxury-zone-${zoneKey}">
-      <div class="section-head lux-houses-head"><h2>${z.title}</h2><span class="live-dot">${z.sub}</span></div>
+      <div class="section-head lux-houses-head"><h2>${z.title}</h2><span class="live-dot" data-testid="luxury-zone-sub-${zoneKey}">${subText}</span></div>
       <div class="lux-house-grid">
         ${houseOrder.map((hid) => {
           const h = LUXURY_HOUSES[hid];

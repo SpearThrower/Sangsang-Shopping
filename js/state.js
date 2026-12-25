@@ -154,7 +154,9 @@ const state = {
   theme: 'light',
   settingsOpen: { info: true },
   /* v25: 배송지 등록/관리 모달 초안·재개 동작 (ephemeral) */
-  addressModal: null
+  addressModal: null,
+  /* v35: 설정 탭 모든 데이터 초기화 2단계 확인 모달 (ephemeral) */
+  resetModal: null
 };
 
 let app, mainEl, headerEl, navEl, overlayRoot, toastRoot;

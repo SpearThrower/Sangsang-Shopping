@@ -4056,3 +4056,52 @@ html[data-theme="dark"] .ec-tag.soft { background: #232c3c; color: #cbd5e1; }
 
 
 
+
+/* ============================================================
+   v35: 설정 탭 데이터 초기화 카드 · 2단계 확인 모달
+   ============================================================ */
+.settings-data-desc { margin: 0 2px 10px; color: #4b5563; font-size: 10.5px; }
+html[data-theme="light"] .legal-body .legal-meta { color: #4b5563; }
+.settings-reset-btn { display: block; width: 100%; padding: 12px 10px; border-radius: 13px; border: 1.5px solid #fecdd3; background: #fff1f2; color: #9f1239; font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: -.2px; cursor: pointer; transition: transform .12s; }
+.settings-reset-btn:active { transform: scale(.985); }
+.settings-data-scope { margin: 9px 2px 0; font-size: 9.5px; font-weight: 600; line-height: 1.5; color: var(--muted); word-break: keep-all; }
+.reset-layer { z-index: 96; }
+.reset-modal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -46%) scale(.96);
+  width: calc(100% - 40px);
+  background: #ffffff;
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, .32);
+  opacity: 0;
+  transition: opacity .22s, transform .22s;
+}
+.layer.active .reset-modal { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.reset-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 9px; }
+.reset-step-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-size: 10px; font-weight: 800; }
+.reset-head h3 { margin: 0; font-size: 16px; font-weight: 900; letter-spacing: -.4px; color: #111827; }
+.reset-lead { margin: 0 0 8px; font-size: 11.5px; line-height: 1.55; font-weight: 600; color: #374151; }
+.reset-scope { margin: 0 0 10px; padding-left: 16px; font-size: 11px; line-height: 1.6; font-weight: 500; color: #374151; }
+.reset-scope li { margin-bottom: 3px; }
+.reset-note { margin: 0 0 4px; padding: 8px 10px; border-radius: 11px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 10px; font-weight: 700; line-height: 1.5; }
+.reset-actions { display: flex; gap: 8px; margin-top: 12px; }
+.reset-actions button { flex: 1 1 0; min-width: 0; padding: 12px 8px; border-radius: 13px; font-family: inherit; font-size: 12px; font-weight: 800; letter-spacing: -.2px; cursor: pointer; }
+.reset-actions button:active { transform: scale(.985); }
+.reset-cancel-btn { background: #f3f4f6; border: 1.5px solid #d1d5db; color: #374151; }
+.reset-next-btn { background: linear-gradient(115deg, #e11d48, #c2410c); border: none; color: #ffffff; }
+.reset-confirm-btn { background: #dc2626; border: none; color: #ffffff; }
+
+html[data-theme="dark"] .settings-reset-btn { background: #2a1721; border-color: #7f1d3a; color: #fda4af; }
+html[data-theme="dark"] .settings-data-desc { color: #cbd5e1; }
+html[data-theme="dark"] .settings-data-scope { color: var(--muted); }
+html[data-theme="dark"] .reset-modal { background: #131923; box-shadow: 0 -14px 46px rgba(0, 0, 0, .6); }
+html[data-theme="dark"] .reset-head h3 { color: #f1f5f9; }
+html[data-theme="dark"] .reset-step-badge { background: #3a1720; color: #fca5b5; }
+html[data-theme="dark"] .reset-lead, html[data-theme="dark"] .reset-scope { color: #cbd5e1; }
+html[data-theme="dark"] .reset-note { background: #2a2213; border-color: #b45309; color: #fcd34d; }
+html[data-theme="dark"] .reset-cancel-btn { background: #232c3c; border-color: #3a465a; color: #e2e8f0; }
+html[data-theme="dark"] .reset-next-btn { background: linear-gradient(115deg, #e11d48, #c2410c); }
+html[data-theme="dark"] .reset-confirm-btn { background: #b91c1c; }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""상상 쇼핑 v34 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 · WebP/모듈 분리 검증 테스트.
+"""상상 쇼핑 v35 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 · WebP/모듈 분리 검증 테스트.
 
 tests/test_app.py(966개 스냅샷 회귀)와 별개로, 데이터 분리 아키텍처와
 tools/ai_weekly_update.py 의 규칙 검증·파싱·이미지/상세 이미지 연동을 검사합니다.
@@ -96,9 +96,9 @@ def run_catalog_structure_tests():
           f"meta(weekLabel/updatedAt/note) 완비: {meta.get('weekLabel')} · {meta.get('updatedAt')} · {meta.get('note')}")
     # v31: 하드코딩된 구 스냅샷 날짜 대신 동적 스키마 검증(ISO 날짜 · 주차 라벨 · 최신 버전)
     import re as _re
-    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v34'
+    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v35'
           and bool(_re.search(r'\d{4}년\s*\d{1,2}월\s*\d{1,2}주차', str(meta.get('weekLabel', '')))),
-          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v34): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
+          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v35): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
 
     # v22/v31: 전 상품 gallery(>=2) · colors 스키마 + 이미지 파일 존재·720×720 WebP + AI 라이프스타일/색상 컷 수
     gal_missing, gal_bad_schema, gal_bad_img = [], [], []
@@ -162,7 +162,7 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v34';" in sw, 'sw.js CACHE_NAME is-cache-v34 · i18n.js 프리캐시')
+    check("const CACHE_NAME = 'is-cache-v35';" in sw, 'sw.js CACHE_NAME is-cache-v35 · i18n.js 프리캐시')
     check("'./i18n.js'" in sw, 'sw.js 프리캐시 목록에 i18n.js 포함(v24)')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
@@ -214,8 +214,8 @@ def run_data_js_fallback_tests():
     check('.jpg' not in open(CATALOG_PATH, encoding='utf-8').read() and '.webp' in data_src
           and _re.search(r'assets/products/[a-z0-9_]+\.jpg', data_src) is None and _re.search(r'assets/(products|gallery|details)/[a-z0-9_]+\.jpg', js_all) is None,
           'v31: catalog.json·data.js·js/*.js 경로 참조 전부 WebP(구 .jpg 잔여 0)')
-    check('is-cache-v34' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v34'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
-          'v31: i18n.js APP_VERSION v34 · CACHE_VERSION is-cache-v34 동기화')
+    check('is-cache-v35' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v35'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
+          'v31: i18n.js APP_VERSION v35 · CACHE_VERSION is-cache-v35 동기화')
 
 
 def run_loader_browser_tests():
@@ -374,7 +374,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v34' and new == 'is-cache-v35' and "const CACHE_NAME = 'is-cache-v35';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v35' and new == 'is-cache-v36' and "const CACHE_NAME = 'is-cache-v36';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')
@@ -615,10 +615,10 @@ def run_rebrand_tests():
     ots_names = [p['name'] for p in catalog['baseSpecs'] if p.get('brand') == '모노옷장']
     check(len(ots_names) == 15 and all(n.startswith('모노옷장 ') for n in ots_names),
           f'v32: 모노옷장 의류 15종 brand·상품명 접두어 교체 ({len(ots_names)}종)')
-    check("const CACHE_NAME = 'is-cache-v34';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-          and catalog['meta']['catalogVersion'] == 'v34' and catalog['meta']['updatedBy'] == 'handoff-v34'
-          and catalog['meta']['updatedAt'] == '2026-12-24',
-          'v32: sw.js is-cache-v34 · catalog meta v34 / handoff-v34 · updatedAt 2026-12-24')
+    check("const CACHE_NAME = 'is-cache-v35';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+          and catalog['meta']['catalogVersion'] == 'v35' and catalog['meta']['updatedBy'] == 'handoff-v35'
+          and catalog['meta']['updatedAt'] == '2026-12-25',
+          'v32: sw.js is-cache-v35 · catalog meta v35 / handoff-v35 · updatedAt 2026-12-25')
     monos = [h[k]['monogram'] for k in ('belluton', 'chanelia', 'guccio', 'hermiss', 'bangolson', 'laduel')]
     check(len(set(monos)) == 6, f'v32: 새 명품관 6곳 모노그램 서로 중복 없음 {monos}')
 
@@ -716,6 +716,120 @@ def run_v33_tests():
           'v33: 새빵 🥐(복원) · 풀마켓 🌿 이모지 적용')
 
 
+def run_v35_tests():
+    print('\n[10] v35 스토어 출시 전 약관·배너 정리 · 새 앱 아이콘(ㅅ 3개 삼각형)')
+    files = [os.path.join(ROOT, n) for n in ('catalog.json', 'data.js', 'i18n.js', 'index.html', 'styles.css', 'sw.js', 'README.md')]
+    for d in ('js', 'docs', 'src', 'tools', 'tools/detailgen'):
+        for n in sorted(os.listdir(os.path.join(ROOT, d))):
+            p = os.path.join(ROOT, d, n)
+            if os.path.isfile(p) and os.path.splitext(n)[1].lower() in ('.js', '.md', '.py', '.json', '.html', '.css', '.txt'):
+                files.append(p)
+    ad_hits, par_hits = [], []
+    banned_parody = ['패러디', 'parody', 'Parody', 'パロディ', 'parodia', 'Parodia']
+    for p in files:
+        s = open(p, encoding='utf-8', errors='ignore').read()
+        if 'adchoices' in s.lower():
+            ad_hits.append(os.path.relpath(p, ROOT))
+        for w in banned_parody:
+            if w in s:
+                par_hits.append((os.path.relpath(p, ROOT), w))
+    check(ad_hits == [], f'v35: 앱·문서·도구에 Google 상표 AdChoices 문구 0건 (남은 파일 {ad_hits[:5]})')
+    check(par_hits == [], f'v35: 앱·문서·도구에 패러디/parody 4개국어 문구 0건 (남은 것 {par_hits[:5]})')
+
+    catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
+    check(catalog['luxuryZones']['boutique']['sub'] == '4개 오리지널 메종'
+          and catalog['meta']['catalogVersion'] == 'v35' and catalog['meta']['updatedBy'] == 'handoff-v35'
+          and catalog['meta']['updatedAt'] == '2026-12-25',
+          f"v35: catalog.json luxuryZones.boutique.sub '{catalog['luxuryZones']['boutique']['sub']}' · meta v35/handoff-v35/2026-12-25")
+
+    ih = open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read()
+    check(ih.count("'dept.zone.boutique.sub':") == 4 and "'dept.zone.boutique.sub': '4개 오리지널 메종'" in ih
+          and "'dept.zone.boutique.sub': '4 original maisons'" in ih and "'dept.zone.boutique.sub': '4つのオリジナル・メゾン'" in ih
+          and "'dept.zone.boutique.sub': '4 casas originales'" in ih,
+          'v35: 4개 오리지널 메종 4개국어 i18n 문구 (ko/en/ja/es)')
+    check(all(x in ih for x in ("'ad.aria': '광고 안내'", "'ad.aria': 'Ad info'", "'ad.aria': '広告案内'", "'ad.aria': 'Info anuncio'"))
+          and '광고 안내 · 상상 쇼핑 추천 광고' in ih and 'Ad info · Sangsang Shopping recommended ad' in ih
+          and '広告案内 · サンサンショッピングのおすすめ広告' in ih and 'Info anuncio · anuncio recomendado de Sangsang Shopping' in ih,
+          'v35: 중립 광고 안내 라벨 4개국어 (광고 안내 / Ad info / 広告案内 / Info anuncio)')
+
+    a = ih.index('  const LEGAL = {')
+    b = ih.index('  /* ---------- 언어 감지 / 저장 ---------- */')
+    legal_block = ih[a:b]
+    need = ['Daum', '카카오', 't1.daumcdn.net', 'Nominatim', 'nominatim.openstreetmap.org', 'OSRM', 'router.project-osrm.org',
+            'tile.openstreetmap.org', 'OpenStreetMap', 'Leaflet', 'ADID/IDFA', 'Google AdMob', 'localStorage',
+            'sessionStorage', 'imaginary-shopping-v1', 'careerState', 'imaginary-shopping-lang', 'imaginary-shopping-osrm-v1',
+            '모든 데이터 초기화', '가상 데이터 초기화']
+    miss = [k for k in need if k not in legal_block]
+    check(miss == [], f'v35: 약관·개인정보처리방침에 실제 외부 API·저장 키·ADID/IDFA·AdMob 고지 (누락 {miss[:5]})')
+    check(legal_block.count('v35') == 16 and 'v27' not in legal_block and 'is-cache-v27' not in legal_block
+          and '직업 선택' not in legal_block and '직업·테마' not in legal_block,
+          f"v35: 법적 문서 12곳 시행일·버전 v35 일괄 갱신 · 구버전 v27·직업 선택 잔재 0 (v35 {legal_block.count('v35')}회)")
+
+    ads_js = open(os.path.join(ROOT, 'js', 'ads.js'), encoding='utf-8').read()
+    check(ads_js.count("t('ad.aria')") == 3 and '광고 안내(ⓘ) 버튼' in ads_js and 'ADID/IDFA' in ads_js,
+          'v35: ads.js — 보상형·전면 광고 ⓘ aria-label을 t(ad.aria)로 통일 · 광고 안내 모달 ADID/IDFA 미수집 안내')
+
+    aap = os.path.join(ROOT, 'app-ads.txt')
+    aat = open(aap, encoding='utf-8').read() if os.path.isfile(aap) else ''
+    aalines = [l.strip() for l in aat.splitlines() if l.strip()]
+    check(os.path.isfile(aap) and len(aalines) > 0 and all(l.startswith('#') for l in aalines)
+          and '# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0' in aat and '상상 쇼핑 app-ads.txt 초안' in aat,
+          f'v35: app-ads.txt 주석 템플릿 초안 — 활성 레코드 0건 · 가짜 pub-ID 활성 0건 ({len(aalines)}줄)')
+
+    sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+    need_sw = ['./app-ads.txt', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
+               './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/share-thumbnail.png']
+    miss_sw = [x for x in need_sw if f"'{x}'" not in sw]
+    check(miss_sw == [], f'v35: sw.js 프리캐시에 app-ads.txt·새 아이콘 전부 포함 (누락 {miss_sw})')
+    check("const CACHE_NAME = 'is-cache-v35';" in sw, 'v35: sw.js CACHE_NAME is-cache-v35')
+
+    icon_svg = open(os.path.join(ROOT, 'icons', 'icon.svg'), encoding='utf-8').read()
+    svg_paths = re.findall(r'<path d="M[^"]+"', icon_svg)
+    check(icon_svg.count('#0B2A6B') == 1 and '#FFFFFF' in icon_svg and len(svg_paths) == 3
+          and 'stroke-linecap="round"' in icon_svg and 'gradient' not in icon_svg.lower()
+          and 'filter' not in icon_svg.lower() and '<text' not in icon_svg,
+          f'v35: icon.svg — ㅅ 3개 path({len(svg_paths)}) · 딥 블루 #0B2A6B · 흰 배경 #FFFFFF · 그라데이션/그림자/글자 0')
+    sizes = {'icon-192.png': (192, 192), 'icon-512.png': (512, 512), 'icon-maskable-512.png': (512, 512),
+             'apple-touch-icon.png': (180, 180), 'favicon-32.png': (32, 32), 'share-thumbnail.png': (1200, 630)}
+    bad_icons = []
+    for name, sz in sizes.items():
+        fp = os.path.join(ROOT, 'icons', name)
+        if not os.path.isfile(fp):
+            bad_icons.append((name, 'missing')); continue
+        with Image.open(fp) as im:
+            if im.size != sz:
+                bad_icons.append((name, im.size)); continue
+            rgb = im.convert('RGB')
+            corner = rgb.getpixel((0, 0))
+            small = rgb.resize((64, 64))
+            px = list(small.getdata())
+            blue = sum(1 for r, g, b in px if r < 80 and b > 60 and b > r + 40)
+            off = sum(1 for r, g, b in px if not (r <= g + 4 and g <= b + 4))
+            if corner != (255, 255, 255) or blue < 10 or off > 0:
+                bad_icons.append((name, corner, blue, off))
+    check(bad_icons == [], f'v35: 아이콘 PNG 6종 크기·흰 배경·딥 블루 심볼만 사용 (문제 {bad_icons[:4]})')
+
+    manifest = json.load(open(os.path.join(ROOT, 'manifest.json'), encoding='utf-8'))
+    icons = {i['src']: i for i in manifest['icons']}
+    check('icons/icon.svg' in icons and 'icons/icon-192.png' in icons and 'icons/icon-512.png' in icons
+          and any(i.get('purpose') == 'maskable' and 'icon-maskable-512.png' in i['src'] for i in manifest['icons'])
+          and icons['icons/icon-192.png']['sizes'] == '192x192' and icons['icons/icon-512.png']['sizes'] == '512x512',
+          f'v35: manifest.json icons — SVG + 192 + 512 + maskable 512: {[i["src"] for i in manifest["icons"]]}')
+    html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    check('rel="icon" href="icons/icon.svg"' in html and 'rel="icon" href="icons/favicon-32.png"' in html
+          and 'rel="apple-touch-icon" href="icons/apple-touch-icon.png"' in html
+          and 'property="og:image"' in html and 'icons/share-thumbnail.png' in html
+          and 'name="twitter:image"' in html,
+          'v35: index.html — SVG/PNG 파비콘 · apple-touch-icon PNG · og:image·twitter:image 공유 썸네일')
+
+    st = open(os.path.join(ROOT, 'js', 'settings-ui.js'), encoding='utf-8').read()
+    ac = open(os.path.join(ROOT, 'js', 'actions.js'), encoding='utf-8').read()
+    check('openResetModal' in st and 'nextResetStep' in st and 'resetAllSangsangData' in st
+          and 'data-testid="settings-reset-btn"' in st
+          and "case 'open-reset-modal'" in ac and "case 'reset-next'" in ac and "case 'reset-confirm'" in ac,
+          'v35: 설정 탭 데이터 초기화 버튼 + 2단계 확인 모달(다음 단계·확정) 액션 배선')
+
+
 def main():
     print(f'[catalog tests] root={ROOT}')
     run_catalog_structure_tests()
@@ -727,6 +841,7 @@ def main():
     run_brand_identity_tests()
     run_rebrand_tests()
     run_v33_tests()
+    run_v35_tests()
     passed = len(results) - len(failures)
     print(f'\n[catalog tests RESULT] {passed} passed / {len(failures)} failed')
     if failures:

@@ -538,6 +538,19 @@ function handleAction(action, target, event) {
       }
       break;
     }
+    /* ---- v35: 설정 탭 모든 데이터 초기화 (2단계 확인) ---- */
+    case 'open-reset-modal':
+      openResetModal();
+      break;
+    case 'close-reset-modal':
+      closeResetModal();
+      break;
+    case 'reset-next':
+      nextResetStep();
+      break;
+    case 'reset-confirm':
+      resetAllSangsangData();
+      break;
     /* ---- v29: 배송지 등록·관리 · [주소 찾기] → Daum 우편번호 시트 ---- */
     case 'open-address-edit':
       openAddressModal({ mode: 'edit' });

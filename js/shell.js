@@ -118,6 +118,7 @@ function initLayers() {
       <div id="ad-layer" class="layer ad-layer"></div>
       <div id="reward-layer" class="layer reward-layer"></div>
       <div id="interstitial-layer" class="layer interstitial-layer"></div>
+      <div id="reset-layer" class="layer reset-layer"></div>
       <div id="reviewlog-layer" class="layer reviewlog-layer"></div>`;
 }
 
