@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v35 — Playwright(390×844) 전체 검증 + 스크린샷 140장.
+"""상상 쇼핑 모바일 웹앱(PWA) v36 — Playwright(390×844) 전체 검증 + 스크린샷 143장.
 
-v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v35.
+v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v36.
 v35: 약관·배너 정리(광고 안내 라벨·4개 오리지널 메종) · 설정 탭 모든 데이터 초기화 2단계 모달 · app-ads.txt · ㅅ 3개 삼각형 새 앱 아이콘.
+v36: 내부 메인 브랜드 로고를 새 앱 아이콘(ㅅ 3개 삼각형 #0B2A6B/화이트)으로 교체 — 상단 헤더 · 설정 탭 앱 정보 카드 · 라이트 #E2E8F0 1px 보더/다크 흰 배지.
 소스 문자열 검증은 src/modules.json loadOrder 모듈을 합쳐서 검사합니다.
 
 검증 범위
@@ -188,7 +189,7 @@ v30 추가 검증 (가상 출근·커리어 21단계 레벨업 지갑 · 월급 
  92) 출석 30점 자동 승진 + 초과분 이월 · 승진 시 새 직업 월급 즉시 1회 지급('승진 월급 · {새 직업명}') · 월급은 한 달 1회(lastMonthlyPayMonth YYYY-MM) · 다음 달 재수령
  93) 광고 야근(kind=work-overtime) 5초 완주 → 출석 점수 +5점만(돈 0원) · 중도 닫기 지급 없음 · 승진 시 승진 월급만 정상 지급
  94) 주문내역 '실시간 배송 추적' 버튼(제목+국내/해외·OSRM·배속+열기 →) 라이트/다크 대비 4.5:1 이상 · 해외 직배송 배너 포함
- 95) 서비스 워커 is-cache-v35 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
+ 95) 서비스 워커 is-cache-v36 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
 
 참고: 실행 시간이 긴 회귀는 env로 나눠 실행할 수 있습니다.
   IS_TEST_SPLIT_PART=1 IS_TEST_SPLIT_STATE=tests/_split_state.json python3 tests/test_app.py
@@ -4807,9 +4808,9 @@ def main():
 
             info = v24_page.inner_text('[data-testid="settings-app-info"]')
             notice = v24_page.inner_text('[data-testid="settings-about-notice"]')
-            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v35' in info and 'is-cache-v35' in info
+            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v36' in info and 'is-cache-v36' in info
                   and '100% 가상' in info and '가상 플랫폼' in info and 'localStorage' in info,
-                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v35·캐시 is-cache-v35·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
+                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v36·캐시 is-cache-v36·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
             check('실제 금전 결제' in notice and '가상' in notice and '배송' in notice and '상상페이' in notice, 'v24: 앱 정보 — 실제 금전 결제·배송 없음 가상 시뮬레이션 안내(가상 플랫폼·결제·배송)')
             v24_page.click('[data-testid="settings-toggle-terms"]'); v24_page.wait_for_timeout(260)
             terms = v24_page.inner_text('[data-testid="settings-terms-body"]')
@@ -5562,7 +5563,7 @@ def main():
             v27_page.on('console', lambda m: v27_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
             v27_page.goto(base_url, wait_until='load')
             wait_app_ready(v27_page)
-            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v35' && IS_I18N.CACHE_VERSION === 'is-cache-v35'"),
+            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v36' && IS_I18N.CACHE_VERSION === 'is-cache-v36'"),
                   f"v31: i18n.js APP_VERSION·CACHE_VERSION 동기화: {v27_page.evaluate('() => [IS_I18N.APP_VERSION, IS_I18N.CACHE_VERSION]')}")
 
             # 4개국어(ko/en/ja/es) 번개전자 문구 — 키 존재·번역·보간 확인
@@ -6043,12 +6044,12 @@ def main():
                     hasTheme: /bgColor: '#141b29'/.test(ap) && /searchBgColor: '#0b0e14'/.test(ap) && /contentBgColor: '#141b29'/.test(ap) && /pageBgColor: '#0b0e14'/.test(ap) && /postcodeTextColor: '#ff6b81'/.test(ap) && /emphTextColor: '#38bdf8'/.test(ap) && /outlineColor: '#283244'/.test(ap),
                     oldSearch: /searchAddressUnified|address-search-input|address-quick-chip|ADDRESS_QUICK_QUERIES/.test(ap) || /address\\.searchPlaceholder/.test(ih),
                     dedupe: /dedupeAddressTokens/.test(ap),
-                    hasCache: /const CACHE_NAME = 'is-cache-v35'/.test(sw),
-                    appVersion: /const APP_VERSION = 'v35'/.test(ih) && /const CACHE_VERSION = 'is-cache-v35'/.test(ih)};
+                    hasCache: /const CACHE_NAME = 'is-cache-v36'/.test(sw),
+                    appVersion: /const APP_VERSION = 'v36'/.test(ih) && /const CACHE_VERSION = 'is-cache-v36'/.test(ih)};
         }""")
         check(v29_src['hasDaumUrl'] and v29_src['onDemand'] and v29_src['hasTheme'] and not v29_src['oldSearch']
               and v29_src['dedupe'] and v29_src['hasCache'] and v29_src['appVersion'],
-              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v35/i18n v34: {v29_src}")
+              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v36/i18n v36: {v29_src}")
 
         # 2) 주소 중복 토큰 제거 헬퍼 — '서울특별시 종로구 종로구' → '서울특별시 종로구'
         v29_dedupe = v29_page.evaluate("""() => {
@@ -6423,12 +6424,12 @@ def main():
             const ih = await (await fetch('i18n.js')).text();
             const sw = await (await fetch('sw.js')).text();
             return {
-                cacheV30: /const CACHE_NAME = 'is-cache-v35'/.test(sw),
+                cacheV30: /const CACHE_NAME = 'is-cache-v36'/.test(sw),
                 skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw),
                 claim: /self\\.clients\\.claim\\(\\)/.test(sw),
                 skipMsg: /SKIP_WAITING/.test(sw),
                 appUpdate: /reg\\.update\\(\\)/.test(ap) && /controllerchange/.test(ap) && /is-sw-reload-guard/.test(ap) && /updateViaCache/.test(ap),
-                appV30: /const APP_VERSION = 'v35'/.test(ih) && /const CACHE_VERSION = 'is-cache-v35'/.test(ih),
+                appV30: /const APP_VERSION = 'v36'/.test(ih) && /const CACHE_VERSION = 'is-cache-v36'/.test(ih),
                 hasCareerKey: /CAREER_STORAGE_KEY = 'careerState'/.test(ap),
                 noLegacyAdSalary: !/openRewardForWalletBonus|reward-wallet-bonus|wallet-bonus|야근 보너스/.test(ap),
                 noJobSelect: !/renderJobModal|confirm-job|open-jobs|job-layer|job-option/.test(ap),
@@ -6439,9 +6440,9 @@ def main():
             };
         }""")
         check(v30_src['cacheV30'] and v30_src['skipWaiting'] and v30_src['claim'] and v30_src['skipMsg'],
-              f"v31: sw.js is-cache-v35 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
+              f"v31: sw.js is-cache-v36 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
         check(v30_src['appUpdate'], 'v31: js/app.js 서비스 워커 자동 즉시 갱신 — register(updateViaCache:none) + reg.update() + controllerchange 1회 리로드 + sessionStorage 무한 리로드 가드')
-        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v34 / CACHE_VERSION is-cache-v35 · 커리어 별도 키 careerState')
+        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v36 / CACHE_VERSION is-cache-v36 · 커리어 별도 키 careerState')
         check(v30_src['noLegacyAdSalary'] and v30_src['noJobSelect'], 'v30: 구버전 광고 월급(야근 보너스 +500,000원) 완전 제거 · 자유 직업 선택(직업 모달·open-jobs·job-layer) 코드 제거')
         check(v30_src['noPaidSkip'] and v30_src['skipLegAd'] and v30_src['skipI18n'] and v30_src['skipI18nKoAd'],
               f"v30: 배송 추적 500원 차감 코드 0건 · 보상형 광고 건너뛰기(kind=skip-leg · 4개국어 '🎬 다음 구간 (광고) →' 문구) 유지: {[v30_src['noPaidSkip'], v30_src['skipLegAd'], v30_src['skipI18n'], v30_src['skipI18nKoAd']]}")
@@ -6971,15 +6972,15 @@ def main():
         v30sw_page = v30sw_ctx.new_page()
         v30sw_page.goto(base_url, wait_until='load')
         wait_app_ready(v30sw_page)
-        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v35')", timeout=12000)
+        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v36')", timeout=12000)
         v30sw = v30sw_page.evaluate("""async () => {
             const keys = await caches.keys();
             const reg = await navigator.serviceWorker.ready;
             const sw = await (await fetch('sw.js')).text();
             return {keys, active: !!reg.active, controlled: !!navigator.serviceWorker.controller, hasGuard: /is-sw-reload-guard/.test((await Promise.all((await (await fetch('src/modules.json')).json()).loadOrder.map((f) => fetch(f).then((r) => r.text())))).join(String.fromCharCode(10))), skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw), claim: /clients\\.claim\\(\\)/.test(sw)};
         }""")
-        check('is-cache-v35' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v35' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
-              f"v30: 서비스 워커 is-cache-v35 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
+        check('is-cache-v36' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v36' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
+              f"v30: 서비스 워커 is-cache-v36 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
         v30sw_ctx.close()
 
 
@@ -7331,8 +7332,8 @@ def main():
               f'v35: 개인정보처리방침 — 실제 외부 API 4종·저장 키·ADID/IDFA·AdMob 고지 노출 (누락 {miss_p[:4]} · {len(privacy35)}자)')
         v35_page.click('[data-testid="settings-toggle-terms"]'); v35_page.wait_for_timeout(260)
         terms35 = v35_page.inner_text('[data-testid="settings-terms-body"]')
-        check('이용약관' in terms35 and 'v35' in terms35 and '2026년 12월 25일' in terms35 and '버전 v27' not in terms35 and '직업 선택' not in terms35,
-              f'v35: 이용약관 — 시행일 2026-12-25·v35 · 구버전(v27·직업 선택) 잔재 0 ({len(terms35)}자)')
+        check('이용약관' in terms35 and 'v36' in terms35 and '2026년 12월 26일' in terms35 and '버전 v27' not in terms35 and '직업 선택' not in terms35,
+              f'v35/v36: 이용약관 — 시행일 2026-12-26·v36 · 구버전(v27·직업 선택) 잔재 0 ({len(terms35)}자)')
         data_cell = v35_page.evaluate("""() => ({
             btn: (document.querySelector('[data-testid="settings-reset-btn"]') || {innerText: ''}).innerText.trim(),
             scope: (document.querySelector('[data-testid="settings-data-scope"]') || {innerText: ''}).innerText.trim(),
@@ -7340,8 +7341,8 @@ def main():
             cache: (document.querySelector('[data-testid="settings-cache-version"]') || {innerText: ''}).innerText.trim(),
         })""")
         check(data_cell['btn'] == '모든 데이터 초기화 (기록 삭제)' and '테마·언어 설정' in data_cell['scope'] and '라이트' in data_cell['scope']
-              and data_cell['version'] == 'v35' and data_cell['cache'] == 'is-cache-v35',
-              f"v35: 설정 탭 데이터 초기화 버튼·범위 안내(테마·언어 포함)·버전 v35 표시: {data_cell['btn']!r}")
+              and data_cell['version'] == 'v36' and data_cell['cache'] == 'is-cache-v36',
+              f"v35/v36: 설정 탭 데이터 초기화 버튼·범위 안내(테마·언어 포함)·버전 v36 표시: {data_cell['btn']!r}")
         v35_audit_l = v35_page.evaluate(V35_AUDIT, V35_SELS)
         check(v35_audit_l == [], f'v35 라이트 설정/약관/개인정보 저대비 0건 (위반 {len(v35_audit_l)}건) {v35_audit_l[:3]}')
         v35_page.evaluate("document.querySelector('[data-testid=\"settings-accordion-privacy\"]').scrollIntoView({block:'start'})"); v35_page.wait_for_timeout(240)
@@ -7487,6 +7488,174 @@ def main():
         v35d_ctx.close()
 
         # ------------------------------------------------------------
+        print('\n[16n] v36: 상상 쇼핑 내부 메인 로고 적용 — 상단 헤더·설정 탭 앱 정보 · ㅅ 3개 삼각형 #0B2A6B/화이트 · 스크린샷 141~143')
+        v36_shell = open(os.path.join(ROOT, 'js', 'shell.js'), encoding='utf-8').read()
+        v36_icon = open(os.path.join(ROOT, 'icons', 'icon.svg'), encoding='utf-8').read()
+        v36_bm_a = v36_shell.index('function brandMarkSvg()')
+        v36_bm = v36_shell[v36_bm_a:v36_shell.index('\n}', v36_bm_a)]
+        v36_paths = re.findall(r'<path d="([^"]+)"', v36_bm)
+        v36_icon_paths = re.findall(r'<path d="([^"]+)"', v36_icon)
+        check(v36_paths == v36_icon_paths and len(v36_paths) == 3 and '#0B2A6B' in v36_bm and '#FFFFFF' in v36_bm,
+              f'v36: 소스 — brandMarkSvg ㅅ 3개 path가 icons/icon.svg와 일치 · 흰 배경 #FFFFFF / 딥 블루 #0B2A6B: {v36_paths}')
+        check('linearGradient' not in v36_bm and 'bmG' not in v36_bm and '#ff3d71' not in v36_bm and '#ff9f43' not in v36_bm
+              and 'M10.5 14.2' not in v36_shell,
+              'v36: 소스 — 구 주황/핑크 쇼핑백 로고(그라데이션·쇼핑백 path) 완전 제거')
+
+        V36_LOGO_JS = r"""() => {
+            const mark = document.querySelector('#app-header .brand-mark');
+            const svg = mark ? mark.querySelector('svg') : null;
+            if (!mark || !svg) return { exists: false };
+            const rect = svg.querySelector('rect');
+            const paths = Array.from(svg.querySelectorAll('path'));
+            const g = svg.querySelector('g');
+            const cs = getComputedStyle(mark);
+            const ps = paths[0] ? getComputedStyle(paths[0]) : null;
+            return {
+                exists: true,
+                rectFill: rect ? rect.getAttribute('fill') : null,
+                stroke: g ? g.getAttribute('stroke') : null,
+                strokeStyle: ps ? ps.stroke : null,
+                strokeW: g ? g.getAttribute('stroke-width') : null,
+                paths: paths.map((p) => p.getAttribute('d')),
+                bg: cs.backgroundColor, radius: cs.borderTopLeftRadius,
+                borderW: cs.borderTopWidth, borderC: cs.borderTopColor,
+                w: Math.round(mark.getBoundingClientRect().width), h: Math.round(mark.getBoundingClientRect().height),
+                hasGradient: !!svg.querySelector('linearGradient, radialGradient'),
+                title: (document.querySelector('#app-header .brand-title') || { innerText: '' }).innerText.trim(),
+                sub: (document.querySelector('#app-header .brand-sub') || { innerText: '' }).innerText.trim(),
+                navShopBag: (() => { const p = document.querySelector('[data-testid="nav-shop"] .nav-icon path'); return p ? p.getAttribute('d') : null; })(),
+            };
+        }"""
+
+        V36_CONTRAST_JS = r"""([fg, bg]) => {
+            const parse = (s) => s.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+            const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+            const a = parse(fg), b = parse(bg); const la = lum(a), lb = lum(b);
+            return Math.round(((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)) * 100) / 100;
+        }"""
+
+        def v36_shot(pg, name, full=False):
+            sp = os.path.join(SHOTS, name)
+            pg.screenshot(path=sp, full_page=full)
+            shots_to_verify.append(sp)
+            check(os.path.isfile(sp) and os.path.getsize(sp) > 20000, f'v36 스크린샷 {name} ({os.path.getsize(sp) if os.path.isfile(sp) else 0} bytes)')
+            return sp
+
+        # ---------- 라이트: 메인 헤더 로고 · 설정 앱 정보 카드 로고 · 몰 로고 무영향 ----------
+        v36_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        add_fixture_address(v36_ctx, MAIN_FIXTURE_BALANCE)
+        v36_err = []
+        v36_page = v36_ctx.new_page()
+        v36_page.on('pageerror', lambda e: v36_err.append(f'pageerror: {e}'))
+        v36_page.on('console', lambda m: v36_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+        v36_page.goto(base_url, wait_until='load')
+        wait_app_ready(v36_page); wait_toasts_clear(v36_page)
+        v36_page.evaluate("document.getElementById('main').scrollTop = 0"); v36_page.wait_for_timeout(240)
+
+        lg36 = v36_page.evaluate(V36_LOGO_JS)
+        check(lg36.get('exists') and lg36['rectFill'] == '#FFFFFF' and lg36['stroke'] == '#0B2A6B' and lg36['strokeStyle'] == 'rgb(11, 42, 107)'
+              and lg36['paths'] == v36_icon_paths and not lg36['hasGradient'] and lg36['title'] == '상상 쇼핑' and lg36['sub'] == '가상 멀티플랫폼',
+              f"v36 라이트: 헤더 로고 — 흰 배경 #FFFFFF · 딥 블루 #0B2A6B({lg36.get('strokeStyle')}) ㅅ 3개(icon.svg 동일) · 그라데이션 0 · 제목/부제 유지: {lg36}")
+        check(lg36['bg'] == 'rgb(255, 255, 255)' and lg36['borderW'] == '1px' and '226, 232, 240' in (lg36['borderC'] or '')
+              and lg36['radius'] == '10px' and lg36['w'] >= 30 and lg36['h'] >= 30,
+              f"v36 라이트: .brand-mark 흰 배지 · 둥근 모서리 {lg36['radius']} · 1px #E2E8F0 보더 · {lg36['w']}×{lg36['h']}: bg={lg36['bg']} border={lg36['borderW']} {lg36['borderC']}")
+        lg36_ratio = v36_page.evaluate(V36_CONTRAST_JS, ['rgb(11, 42, 107)', 'rgb(255, 255, 255)'])
+        check(lg36_ratio >= 4.5, f'v36 라이트: 로고 심볼 #0B2A6B / #FFFFFF 대비 {lg36_ratio}:1 (≥4.5)')
+        check(lg36['navShopBag'] and lg36['navShopBag'].startswith('M6 8h12l-1 11'),
+              f"v36: 하단 탭 쇼핑(장바구니) 아이콘은 기존 그대로 유지: {lg36['navShopBag']}")
+        v36_audit_l = v36_page.evaluate(V35_AUDIT, ['.brand-title', '.brand-sub'])
+        check(v36_audit_l == [], f'v36 라이트 헤더 브랜드 텍스트 저대비 0건 (위반 {len(v36_audit_l)}건) {v36_audit_l[:3]}')
+        v36_shot(v36_page, '141-v36-main-logo-light.png')
+
+        # 설정 탭 앱 정보 카드 로고 (라이트)
+        v36_page.locator('[data-testid="nav-settings"]').click()
+        v36_page.wait_for_selector('[data-testid="settings-screen"]', timeout=5000)
+        v36_page.wait_for_timeout(320)
+        set36_l = v36_page.evaluate("""() => {
+            const box = document.querySelector('[data-testid="settings-app-brand"]');
+            if (!box) return { exists: false };
+            const svg = box.querySelector('.brand-mark svg');
+            const mark = box.querySelector('.brand-mark');
+            const cs = mark ? getComputedStyle(mark) : null;
+            return { exists: true, visible: !!(box.offsetWidth && box.offsetHeight),
+                     rectFill: svg && svg.querySelector('rect') ? svg.querySelector('rect').getAttribute('fill') : null,
+                     stroke: svg && svg.querySelector('g') ? svg.querySelector('g').getAttribute('stroke') : null,
+                     paths: svg ? svg.querySelectorAll('path').length : 0,
+                     bg: cs ? cs.backgroundColor : null, w: mark ? Math.round(mark.getBoundingClientRect().width) : 0,
+                     text: box.innerText.replace(/\\s+/g, ' ').trim(),
+                     insideInfo: !!box.closest('[data-testid="settings-panel-info"]') };
+        }""")
+        check(set36_l.get('exists') and set36_l['visible'] and set36_l['rectFill'] == '#FFFFFF' and set36_l['stroke'] == '#0B2A6B'
+              and set36_l['paths'] == 3 and set36_l['bg'] == 'rgb(255, 255, 255)' and set36_l['w'] >= 36
+              and '상상 쇼핑' in set36_l['text'] and '가상 멀티플랫폼' in set36_l['text'] and set36_l['insideInfo'],
+              f"v36 라이트: 설정 탭 앱 정보 카드 상단 앱 로고(settings-app-brand) — 흰 배지·#0B2A6B ㅅ 3개·{set36_l.get('w')}px: {set36_l}")
+
+        # 개별 입점 몰 로고는 그대로 (새빵 등) · 포털 로고로 덮이지 않음
+        v36_page.locator('[data-testid="nav-shop"]').click(); v36_page.wait_for_timeout(320)
+        v36_page.locator('[data-testid="platform-chip"][data-pid="coupbang"]').click(); v36_page.wait_for_timeout(360)
+        mall36 = v36_page.evaluate("""() => {
+            const logo = document.querySelector('#app-header.mall-header .mall-logo .plogo');
+            if (!logo) return { exists: false };
+            return { exists: true, hasAppBlue: /0B2A6B/i.test(logo.outerHTML), html: logo.outerHTML.slice(0, 160), cls: logo.getAttribute('class') };
+        }""")
+        check(mall36.get('exists') and not mall36['hasAppBlue'] and mall36['cls'] == 'plogo',
+              f"v36: 개별 몰(새빵) 헤더 로고는 기존 몰 로고 그대로(.plogo · 앱 딥 블루 0): {mall36}")
+        v36_page.locator('[data-testid="back-to-portal"]').click(); v36_page.wait_for_timeout(320)
+        check(not v36_err, f'v36 라이트 컨텍스트 콘솔/페이지 에러 0건: {v36_err[:3]}')
+        v36_ctx.close()
+
+        # ---------- 다크: 메인 헤더 로고 · 설정 탭 앱 정보 로고 ----------
+        v36d_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+        add_fixture_address(v36d_ctx, MAIN_FIXTURE_BALANCE)
+        v36d_ctx.add_init_script("try { const k='imaginary-shopping-v1'; const s=JSON.parse(localStorage.getItem(k)||'{}'); s.theme='dark'; localStorage.setItem(k, JSON.stringify(s)); } catch (e) {}")
+        v36d_err = []
+        v36d_page = v36d_ctx.new_page()
+        v36d_page.on('pageerror', lambda e: v36d_err.append(f'pageerror: {e}'))
+        v36d_page.on('console', lambda m: v36d_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+        v36d_page.goto(base_url, wait_until='load')
+        wait_app_ready(v36d_page); wait_toasts_clear(v36d_page)
+        v36d_page.evaluate("document.getElementById('main').scrollTop = 0"); v36d_page.wait_for_timeout(240)
+        check(v36d_page.evaluate("document.documentElement.dataset.theme") == 'dark', 'v36: 다크 모드 컨텍스트 확인')
+        d36 = v36d_page.evaluate(V36_LOGO_JS)
+        check(d36.get('exists') and d36['rectFill'] == '#FFFFFF' and d36['stroke'] == '#0B2A6B' and d36['strokeStyle'] == 'rgb(11, 42, 107)'
+              and d36['paths'] == v36_icon_paths and not d36['hasGradient'] and d36['bg'] == 'rgb(255, 255, 255)' and d36['w'] >= 30,
+              f"v36 다크: 헤더 로고 — 다크 헤더 위 흰 배지(rgb 255,255,255) · 딥 블루 #0B2A6B ㅅ 3개 또렷 · {d36.get('w')}×{d36.get('h')}: border={d36.get('borderC')}")
+        d36_ratio = v36d_page.evaluate(V36_CONTRAST_JS, ['rgb(11, 42, 107)', 'rgb(255, 255, 255)'])
+        d36_audit = v36d_page.evaluate(V35_AUDIT, ['.brand-title', '.brand-sub'])
+        check(d36_ratio >= 4.5 and d36_audit == [],
+              f'v36 다크: 로고 대비 {d36_ratio}:1 · 헤더 브랜드 텍스트 저대비 {len(d36_audit)}건 {d36_audit[:2]}')
+        v36_shot(v36d_page, '142-v36-main-logo-dark.png')
+
+        v36d_page.locator('[data-testid="nav-settings"]').click()
+        v36d_page.wait_for_selector('[data-testid="settings-screen"]', timeout=5000)
+        v36d_page.wait_for_timeout(340)
+        v36d_page.evaluate("document.querySelector('[data-testid=\"settings-accordion-info\"]').scrollIntoView({block:'start'})"); v36d_page.wait_for_timeout(260)
+        set36_d = v36d_page.evaluate("""() => {
+            const box = document.querySelector('[data-testid="settings-app-brand"]');
+            if (!box) return { exists: false };
+            const svg = box.querySelector('.brand-mark svg');
+            const mark = box.querySelector('.brand-mark');
+            const cs = mark ? getComputedStyle(mark) : null;
+            const rr = box.getBoundingClientRect();
+            return { exists: true, visible: !!(box.offsetWidth && box.offsetHeight) && rr.bottom > 60 && rr.top < window.innerHeight,
+                     rectFill: svg && svg.querySelector('rect') ? svg.querySelector('rect').getAttribute('fill') : null,
+                     stroke: svg && svg.querySelector('g') ? svg.querySelector('g').getAttribute('stroke') : null,
+                     paths: svg ? svg.querySelectorAll('path').length : 0,
+                     bg: cs ? cs.backgroundColor : null, w: mark ? Math.round(mark.getBoundingClientRect().width) : 0,
+                     text: box.innerText.replace(/\\s+/g, ' ').trim(),
+                     boxBg: getComputedStyle(box).backgroundColor };
+        }""")
+        check(set36_d.get('exists') and set36_d['visible'] and set36_d['rectFill'] == '#FFFFFF' and set36_d['stroke'] == '#0B2A6B'
+              and set36_d['paths'] == 3 and set36_d['bg'] == 'rgb(255, 255, 255)' and set36_d['w'] >= 36
+              and '상상 쇼핑' in set36_d['text'] and '가상 멀티플랫폼' in set36_d['text'],
+              f"v36 다크: 설정 탭 앱 정보 로고 — 흰 배지·#0B2A6B ㅅ 3개·{set36_d.get('w')}px · 박스 배경 {set36_d.get('boxBg')}: {set36_d}")
+        set36_audit = v36d_page.evaluate(V35_AUDIT, ['.brand-title', '.brand-sub', '.settings-app-brand-text strong', '.settings-app-brand-text span'])
+        check(set36_audit == [], f'v36 다크 설정 앱 정보 로고 텍스트 저대비 0건 (위반 {len(set36_audit)}건) {set36_audit[:3]}')
+        v36_shot(v36d_page, '143-v36-settings-logo-dark.png')
+        check(not v36d_err, f'v36 다크 컨텍스트 콘솔/페이지 에러 0건: {v36d_err[:3]}')
+        v36d_ctx.close()
+
+        # ------------------------------------------------------------
         print('\n[17] 콘솔/페이지 에러 · 외부 요청 · 서비스 워커 캐시(v31) · 스크린샷')
         page.wait_for_timeout(290)
         check(len(console_errors) == 0, f'콘솔 error/warning 0건 (실제 {len(console_errors)}건): {console_errors[:3]}')
@@ -7500,12 +7669,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일·주소 검색(Nominatim)만 허용(외부 우편번호·Daum 호스트 0): {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v35')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v36')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, galleryCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v35')) {
-                const c = await caches.open('is-cache-v35');
+            if (keys.includes('is-cache-v36')) {
+                const c = await caches.open('is-cache-v36');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.webp')).length;
@@ -7532,7 +7701,7 @@ def main():
                        'hasDelivery': bool(_s1.get('hasDelivery') or sw_info.get('hasDelivery')),
                        'hasLeaflet': bool(_s1.get('hasLeaflet') or sw_info.get('hasLeaflet')),
                        'controlled': bool(_s1.get('controlled') or sw_info.get('controlled'))}
-        check('is-cache-v35' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v34', 'is-cache-v33', 'is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v35 교체: {sw_info["keys"]}')
+        check('is-cache-v36' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v35', 'is-cache-v34', 'is-cache-v33', 'is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v36 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 모노옷장 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")

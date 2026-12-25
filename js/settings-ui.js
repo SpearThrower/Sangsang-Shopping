@@ -8,6 +8,7 @@
 /* ============================================================
    v24: SETTINGS TAB — 테마 · 언어 · 앱 정보/약관
    v35: 데이터 초기화 카드 + 2단계 확인 모달(계정·기록 삭제 요건)
+   v36: 앱 정보 카드 상단에 앱 메인 로고(icons/icon.svg · ㅅ 3개 삼각형) 배지 추가
    ============================================================ */
 function settingsAccordionHtml(key, title, bodyHtml) {
   const open = !!(state.settingsOpen && state.settingsOpen[key]);
@@ -28,10 +29,17 @@ function renderSettings() {
   const langBtn = (code, label) => `<button type="button" class="seg-btn lang-btn ${pref === code ? 'active' : ''}" data-action="set-lang" data-lang="${code}" data-testid="lang-option-${code}" aria-pressed="${pref === code}">${label}</button>`;
   const appNameLine = curLang() === 'ko' ? '상상 쇼핑 (Sangsang Shopping)' : 'Sangsang Shopping (상상 쇼핑)';
   const infoBody = `
+      <div class="settings-app-brand" data-testid="settings-app-brand">
+        <span class="brand-mark" aria-hidden="true">${brandMarkSvg()}</span>
+        <div class="settings-app-brand-text">
+          <strong>${t('app.name')}</strong>
+          <span>${t('app.subtitle')}</span>
+        </div>
+      </div>
       <dl class="settings-info-list" data-testid="settings-app-info">
         <div><dt>${t('settings.infoName')}</dt><dd data-testid="settings-app-name">${appNameLine}</dd></div>
-        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v35'}</dd></div>
-        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v35'}</dd></div>
+        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v36'}</dd></div>
+        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v36'}</dd></div>
         <div><dt>${t('settings.infoMode')}</dt><dd>${t('settings.infoModeVal')}</dd></div>
         <div><dt>${t('settings.infoPlatform')}</dt><dd>${t('settings.infoPlatformVal')}</dd></div>
         <div><dt>${t('settings.infoStorage')}</dt><dd>${t('settings.infoStorageVal')}</dd></div>
@@ -73,7 +81,7 @@ function renderSettings() {
           <div class="settings-card-head"><h3>${t('settings.legalTitle')}</h3></div>
           <div class="settings-accordions">${accordions}</div>
         </section>
-        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v35', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v35' })}</p>
+        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v36', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v36' })}</p>
       </section>`;
 }
 

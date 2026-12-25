@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v35
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v36
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -113,7 +113,7 @@ python3 -m http.server 8080
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(159장)
 - 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.webp` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
 - 외부 네트워크 사용은 OSRM 라우팅 · OpenStreetMap 타일 · 주소 검색/좌표 확인 시 Daum 우편번호(카카오)와 OpenStreetMap Nominatim뿐
-- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v35`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
+- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v36`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
 - v24: 하단 **설정** 탭(테마 라이트/다크/기기 설정 자동 · 언어 기기 언어 자동/한국어/English/日本語/Español · 앱 정보/이용약관/개인정보처리방침/오픈소스·라이선스·문의) · `i18n.js` 4개국어 자동 감지·즉시 전환 · `html[data-theme="dark"]` 다크 테마
 - v25: 고정 가상 배송지 제거 · 첫 실행 **배송지 등록** 모달(도로명/우편번호 **Daum Postcode embed** + OpenStreetMap Nominatim 폴백 검색 · 상세주소 · 정확한 좌표 미니맵 확인 · `localStorage.shippingAddress`) · 전국 물류 허브/지역거점 30곳 · 도착지 최근접 지역거점 경유 OSRM 실도로 경로 · 설정 탭 **배송지 관리** · 결제창/주문내역/배송 지도에 입력 주소 표시
 - v26: 상단 헤더 정렬 수정(브랜드 타이틀·부제 **왼쪽 정렬**·한 줄 고정·클리핑 0) · 우측 잔액 버튼에서 BALANCE 라벨·금액 텍스트 제거 → **상상페이 로고 SVG 아이콘 전용 원형 버튼**(aria-label에 잔액 유지) · **상상페이 잔액은 장바구니 탭 본문에서만**(로고 + 잔액 + 결제 가능/부족 배지) · 하단 탭 순서 **쇼핑·백화점·장바구니·주문내역·월급·지갑·설정**(지갑 탭이 오른쪽에서 두 번째)
@@ -354,11 +354,20 @@ python3 -m http.server 8080
 - **버전**: `sw.js` 캐시 `is-cache-v35` · `i18n.js` APP_VERSION v35 / CACHE_VERSION is-cache-v35 · `catalog.json` meta v35(2026-12-25, updatedBy handoff-v35) · `data.js` FALLBACK_CATALOG 동기화 · `src/main.js`·`src/modules.json` v35.
 - **검증**: `tests/test_app.py` **1,390 checks passed / 0 failed**(콘솔/페이지 에러 0 · 실패 요청 0 · v35 라이트/다크 대비 감사 포함) · `tests/test_catalog.py` **152 checks passed / 0 failed** · v35 스크린샷 `133-v35-main-ad-banner.png` ~ `140-v35-after-reset.png` 8장.
 
+### 32. v36 상상 쇼핑 내부 메인 로고 적용 (v35 새 앱 아이콘 ㅅ 3개 삼각형)
+
+- **문제**: v35에서 새 앱 아이콘(`icons/icon.svg` — 흰 배경 `#FFFFFF` + 딥 블루 `#0B2A6B` `ㅅ` 3개 삼각형)을 파비콘·매니페스트·공유 썸네일에만 반영하고, 앱 화면 안의 상단 헤더 브랜드 로고(`js/shell.js` `brandMarkSvg()`)는 구 주황/핑크 그라데이션 쇼핑백 로고 그대로였다. 설정 탭 앱 정보 카드에도 앱 로고가 없었다.
+- **헤더 로고 교체**: `brandMarkSvg()`를 `icons/icon.svg`와 같은 도형(512×512 viewBox · 흰 배경 `rect #FFFFFF` · `#0B2A6B` `stroke-width 34` 라운드 캡 `ㅅ` 3개 path)으로 바꿨다. `.brand-mark`는 흰 배경 둥근 사각형 배지(`border-radius: 10px`, 34×34, 라이트 모드 구분용 `1px solid #E2E8F0` 보더 · 은은한 딥 블루 그림자)로 바꾸고, 다크 모드에서는 `rgba(255,255,255,.28)` 보더의 흰 배지 위 딥 블루 심볼이 또렷하게 보인다(로고 대비 #0B2A6B/#FFFFFF = 13.5:1). 헤더 부제 `.brand-sub`도 새 로고와 맞춘 딥 블루 `#0B2A6B`(라이트 13.5:1) / `#8FB4FF`(다크 8.9:1)로 조정했다. 구 그라데이션(`bmG`·`#ff3d71`·`#ff9f43`)·쇼핑백 path는 완전히 제거했다.
+- **설정 탭 앱 정보 카드 로고**: `js/settings-ui.js` 앱 정보 아코디언 상단에 `.settings-app-brand`(`data-testid="settings-app-brand"`) 행을 추가했다 — 40×40 흰 배지 로고 + `상상 쇼핑` / `가상 멀티플랫폼`(4개국어 `app.name`·`app.subtitle`). 라이트 `#f8fafc`/`#E2E8F0`, 다크 `#1a2130`/`rgba(255,255,255,.1)`.
+- **유지한 것**: 개별 입점 몰 로고(`platformLogoSvg` — 새빵·풀마켓·타임픽·모노옷장·직구포트·번개전자·메종 상상 백화점 `.plogo`)와 하단 탭 `쇼핑` 장바구니 아이콘은 그대로다. 상상페이 로고(`payLogoSvg`)도 그대로.
+- **버전**: `sw.js` 캐시 `is-cache-v36` · `i18n.js` APP_VERSION v36 / CACHE_VERSION is-cache-v36 · 법적 문서 12곳 시행일 2026-12-26·버전 v36 (4개국어) · `catalog.json` meta v36(2026-12-26, updatedBy handoff-v36) · `data.js` FALLBACK_CATALOG 동기화 · `src/main.js`·`src/modules.json` v36.
+- **검증**: `tests/test_app.py` **1,412 checks passed / 0 failed**(콘솔/페이지 에러 0 · 실패 요청 0 · v36 라이트/다크 로고 대비 감사 포함) · `tests/test_catalog.py` **164 checks passed / 0 failed** · v36 스크린샷 `141-v36-main-logo-light.png` · `142-v36-main-logo-dark.png` · `143-v36-settings-logo-dark.png`.
+
 ## 검증
 
 ```bash
-python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,390 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
-python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 · v32 리브랜딩·v33 직구포트/리네임 · 모듈/WebP 검증 · v35 약관·아이콘 정적 검사 152 checks
+python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,412 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2로 나눠 실행)
+python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 · v32 리브랜딩·v33 직구포트/리네임 · 모듈/WebP 검증 · v35 약관·아이콘 · v36 내부 로고 정적 검사 164 checks
 python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
 

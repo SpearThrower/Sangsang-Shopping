@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""상상 쇼핑 v35 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 · WebP/모듈 분리 검증 테스트.
+"""상상 쇼핑 v36 — catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 상세 갤러리/색상 · WebP/모듈 분리 검증 테스트.
 
 tests/test_app.py(966개 스냅샷 회귀)와 별개로, 데이터 분리 아키텍처와
 tools/ai_weekly_update.py 의 규칙 검증·파싱·이미지/상세 이미지 연동을 검사합니다.
@@ -96,9 +96,9 @@ def run_catalog_structure_tests():
           f"meta(weekLabel/updatedAt/note) 완비: {meta.get('weekLabel')} · {meta.get('updatedAt')} · {meta.get('note')}")
     # v31: 하드코딩된 구 스냅샷 날짜 대신 동적 스키마 검증(ISO 날짜 · 주차 라벨 · 최신 버전)
     import re as _re
-    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v35'
+    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v36'
           and bool(_re.search(r'\d{4}년\s*\d{1,2}월\s*\d{1,2}주차', str(meta.get('weekLabel', '')))),
-          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v35): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
+          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v36): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
 
     # v22/v31: 전 상품 gallery(>=2) · colors 스키마 + 이미지 파일 존재·720×720 WebP + AI 라이프스타일/색상 컷 수
     gal_missing, gal_bad_schema, gal_bad_img = [], [], []
@@ -162,7 +162,7 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v35';" in sw, 'sw.js CACHE_NAME is-cache-v35 · i18n.js 프리캐시')
+    check("const CACHE_NAME = 'is-cache-v36';" in sw, 'sw.js CACHE_NAME is-cache-v36 · i18n.js 프리캐시')
     check("'./i18n.js'" in sw, 'sw.js 프리캐시 목록에 i18n.js 포함(v24)')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
@@ -214,8 +214,8 @@ def run_data_js_fallback_tests():
     check('.jpg' not in open(CATALOG_PATH, encoding='utf-8').read() and '.webp' in data_src
           and _re.search(r'assets/products/[a-z0-9_]+\.jpg', data_src) is None and _re.search(r'assets/(products|gallery|details)/[a-z0-9_]+\.jpg', js_all) is None,
           'v31: catalog.json·data.js·js/*.js 경로 참조 전부 WebP(구 .jpg 잔여 0)')
-    check('is-cache-v35' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v35'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
-          'v31: i18n.js APP_VERSION v35 · CACHE_VERSION is-cache-v35 동기화')
+    check('is-cache-v36' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v36'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
+          'v31: i18n.js APP_VERSION v36 · CACHE_VERSION is-cache-v36 동기화')
 
 
 def run_loader_browser_tests():
@@ -374,7 +374,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v35' and new == 'is-cache-v36' and "const CACHE_NAME = 'is-cache-v36';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v36' and new == 'is-cache-v37' and "const CACHE_NAME = 'is-cache-v37';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')
@@ -615,10 +615,10 @@ def run_rebrand_tests():
     ots_names = [p['name'] for p in catalog['baseSpecs'] if p.get('brand') == '모노옷장']
     check(len(ots_names) == 15 and all(n.startswith('모노옷장 ') for n in ots_names),
           f'v32: 모노옷장 의류 15종 brand·상품명 접두어 교체 ({len(ots_names)}종)')
-    check("const CACHE_NAME = 'is-cache-v35';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-          and catalog['meta']['catalogVersion'] == 'v35' and catalog['meta']['updatedBy'] == 'handoff-v35'
-          and catalog['meta']['updatedAt'] == '2026-12-25',
-          'v32: sw.js is-cache-v35 · catalog meta v35 / handoff-v35 · updatedAt 2026-12-25')
+    check("const CACHE_NAME = 'is-cache-v36';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+          and catalog['meta']['catalogVersion'] == 'v36' and catalog['meta']['updatedBy'] == 'handoff-v36'
+          and catalog['meta']['updatedAt'] == '2026-12-26',
+          'v32: sw.js is-cache-v36 · catalog meta v36 / handoff-v36 · updatedAt 2026-12-26')
     monos = [h[k]['monogram'] for k in ('belluton', 'chanelia', 'guccio', 'hermiss', 'bangolson', 'laduel')]
     check(len(set(monos)) == 6, f'v32: 새 명품관 6곳 모노그램 서로 중복 없음 {monos}')
 
@@ -738,9 +738,9 @@ def run_v35_tests():
 
     catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
     check(catalog['luxuryZones']['boutique']['sub'] == '4개 오리지널 메종'
-          and catalog['meta']['catalogVersion'] == 'v35' and catalog['meta']['updatedBy'] == 'handoff-v35'
-          and catalog['meta']['updatedAt'] == '2026-12-25',
-          f"v35: catalog.json luxuryZones.boutique.sub '{catalog['luxuryZones']['boutique']['sub']}' · meta v35/handoff-v35/2026-12-25")
+          and catalog['meta']['catalogVersion'] == 'v36' and catalog['meta']['updatedBy'] == 'handoff-v36'
+          and catalog['meta']['updatedAt'] == '2026-12-26',
+          f"v35/v36: catalog.json luxuryZones.boutique.sub '{catalog['luxuryZones']['boutique']['sub']}' · meta v36/handoff-v36/2026-12-26")
 
     ih = open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read()
     check(ih.count("'dept.zone.boutique.sub':") == 4 and "'dept.zone.boutique.sub': '4개 오리지널 메종'" in ih
@@ -761,9 +761,9 @@ def run_v35_tests():
             '모든 데이터 초기화', '가상 데이터 초기화']
     miss = [k for k in need if k not in legal_block]
     check(miss == [], f'v35: 약관·개인정보처리방침에 실제 외부 API·저장 키·ADID/IDFA·AdMob 고지 (누락 {miss[:5]})')
-    check(legal_block.count('v35') == 16 and 'v27' not in legal_block and 'is-cache-v27' not in legal_block
+    check(legal_block.count('v36') == 16 and 'v35' not in legal_block and 'v27' not in legal_block and 'is-cache-v27' not in legal_block
           and '직업 선택' not in legal_block and '직업·테마' not in legal_block,
-          f"v35: 법적 문서 12곳 시행일·버전 v35 일괄 갱신 · 구버전 v27·직업 선택 잔재 0 (v35 {legal_block.count('v35')}회)")
+          f"v35/v36: 법적 문서 12곳 시행일·버전 v36 일괄 갱신 · 구버전 v27·직업 선택 잔재 0 (v36 {legal_block.count('v36')}회)")
 
     ads_js = open(os.path.join(ROOT, 'js', 'ads.js'), encoding='utf-8').read()
     check(ads_js.count("t('ad.aria')") == 3 and '광고 안내(ⓘ) 버튼' in ads_js and 'ADID/IDFA' in ads_js,
@@ -781,7 +781,7 @@ def run_v35_tests():
                './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/share-thumbnail.png']
     miss_sw = [x for x in need_sw if f"'{x}'" not in sw]
     check(miss_sw == [], f'v35: sw.js 프리캐시에 app-ads.txt·새 아이콘 전부 포함 (누락 {miss_sw})')
-    check("const CACHE_NAME = 'is-cache-v35';" in sw, 'v35: sw.js CACHE_NAME is-cache-v35')
+    check("const CACHE_NAME = 'is-cache-v36';" in sw, 'v35/v36: sw.js CACHE_NAME is-cache-v36')
 
     icon_svg = open(os.path.join(ROOT, 'icons', 'icon.svg'), encoding='utf-8').read()
     svg_paths = re.findall(r'<path d="M[^"]+"', icon_svg)
@@ -830,6 +830,72 @@ def run_v35_tests():
           'v35: 설정 탭 데이터 초기화 버튼 + 2단계 확인 모달(다음 단계·확정) 액션 배선')
 
 
+def run_v36_tests():
+    print('\n[11] v36 상상 쇼핑 내부 메인 로고 적용(ㅅ 3개 삼각형 · 헤더·설정 앱 정보)')
+    shell_js = open(os.path.join(ROOT, 'js', 'shell.js'), encoding='utf-8').read()
+    a = shell_js.index('function brandMarkSvg()')
+    b = shell_js.index('\n}', a)
+    bm = shell_js[a:b]
+    icon_svg = open(os.path.join(ROOT, 'icons', 'icon.svg'), encoding='utf-8').read()
+    icon_paths = re.findall(r'<path d="([^"]+)"', icon_svg)
+    bm_paths = re.findall(r'<path d="([^"]+)"', bm)
+    check(bm_paths == icon_paths and len(bm_paths) == 3,
+          f'v36: brandMarkSvg ㅅ 3개 path가 icons/icon.svg와 동일 {bm_paths}')
+    check('#FFFFFF' in bm and '#0B2A6B' in bm and 'viewBox="0 0 512 512"' in bm
+          and 'stroke-width="34"' in bm and 'stroke-linecap="round"' in bm,
+          'v36: brandMarkSvg — 흰 배경 #FFFFFF · 딥 블루 #0B2A6B · icon.svg 좌표/stroke 34 그대로')
+    check('linearGradient' not in bm and 'bmG' not in bm and '#ff3d71' not in bm and '#ff9f43' not in bm
+          and 'M10.5 14.2' not in shell_js,
+          'v36: 구 주황/핑크 쇼핑백 로고(그라데이션·쇼핑백 path) 완전 제거')
+    css = open(os.path.join(ROOT, 'styles.css'), encoding='utf-8').read()
+    bm_rule = re.search(r'\.brand-mark \{([^}]+)\}', css)
+    bm_css = bm_rule.group(1) if bm_rule else ''
+    check('background: #FFFFFF' in bm_css and 'border: 1px solid #E2E8F0' in bm_css and 'border-radius: 10px' in bm_css
+          and 'rgba(255, 61, 113, .3)' not in bm_css,
+          f'v36: .brand-mark — 흰 배경 배지 · 라이트 1px #E2E8F0 보더 · 둥근 모서리 · 구 핑크 그림자 제거: {bm_css.strip()[:120]}')
+    check('html[data-theme="dark"] .brand-mark' in css and 'html[data-theme="dark"] .brand-sub' in css
+          and '.settings-app-brand' in css and 'html[data-theme="dark"] .settings-app-brand' in css,
+          'v36: 다크 모드 로고 배지·부제·설정 앱 정보 로고 스타일 존재')
+    st = open(os.path.join(ROOT, 'js', 'settings-ui.js'), encoding='utf-8').read()
+    check('data-testid="settings-app-brand"' in st and 'brandMarkSvg()' in st
+          and "'v36'" in st and "'is-cache-v36'" in st
+          and "|| 'v35'" not in st and "|| 'is-cache-v35'" not in st,
+          'v36: 설정 탭 앱 정보 카드 상단에 앱 로고(settings-app-brand) · 버전 폴백 v36')
+    # 개별 입점 몰 로고·하단 탭 쇼핑(장바구니) 아이콘은 건드리지 않음
+    data_src = open(os.path.join(ROOT, 'data.js'), encoding='utf-8').read()
+    check('function platformLogoSvg' in data_src and "id === '12st'" in data_src and "id === 'lightning'" in data_src
+          and 'M10.5 14.2' not in data_src and '#0B2A6B' not in data_src,
+          'v36: 개별 입점 몰 로고(platformLogoSvg) 그대로 — 앱 로고로 덮어쓰지 않음')
+    check('shop: `<svg viewBox="0 0 24 24"' in shell_js and 'M6 8h12l-1 11a2 2 0 0 1-2 1.8H9a2 2 0 0 1-2-1.8L6 8z' in shell_js
+          and '#0B2A6B' not in shell_js.split('const NAV_ICONS = {')[1].split('};')[0],
+          'v36: 하단 탭 쇼핑(장바구니) 아이콘은 기존 그대로 유지')
+
+    ih = open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read()
+    sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+    catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
+    src_main = open(os.path.join(ROOT, 'src', 'main.js'), encoding='utf-8').read()
+    src_mods = json.load(open(os.path.join(ROOT, 'src', 'modules.json'), encoding='utf-8'))
+    check("const APP_VERSION = 'v36';" in ih and "const CACHE_VERSION = 'is-cache-v36';" in ih
+          and "const CACHE_NAME = 'is-cache-v36';" in sw and '/* v36:' in sw,
+          'v36: sw.js is-cache-v36 · i18n APP_VERSION v36 / CACHE_VERSION is-cache-v36')
+    check(catalog['meta']['catalogVersion'] == 'v36' and catalog['meta']['updatedBy'] == 'handoff-v36'
+          and catalog['meta']['updatedAt'] == '2026-12-26'
+          and "APP_VERSION = 'v36'" in src_main and src_mods.get('version') == 'v36',
+          f"v36: catalog meta v36/handoff-v36/2026-12-26 · src/main.js·modules.json v36 (updatedAt {catalog['meta']['updatedAt']})")
+    a = ih.index('  const LEGAL = {')
+    b = ih.index('  /* ---------- 언어 감지 / 저장 ---------- */')
+    legal_block = ih[a:b]
+    check(legal_block.count('v36') == 16 and 'v35' not in legal_block
+          and legal_block.count('시행일 2026년 12월 26일 · 버전 v36') == 2
+          and legal_block.count('Effective December 26, 2026 · Version v36') == 2
+          and legal_block.count('施行日 2026年12月26日 · バージョン v36') == 2
+          and legal_block.count('26 de diciembre de 2026 · Versión v36') == 2,
+          f"v36: 법적 문서 12곳 시행일 2026-12-26·버전 v36 4개국어 일괄 갱신 (v36 {legal_block.count('v36')}회)")
+    readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
+    check('v36' in readme.splitlines()[0] and 'is-cache-v36' in readme and '### 32. v36' in readme,
+          'v36: README 제목·캐시 버전·v36 변경 요약 갱신')
+
+
 def main():
     print(f'[catalog tests] root={ROOT}')
     run_catalog_structure_tests()
@@ -842,6 +908,7 @@ def main():
     run_rebrand_tests()
     run_v33_tests()
     run_v35_tests()
+    run_v36_tests()
     passed = len(results) - len(failures)
     print(f'\n[catalog tests RESULT] {passed} passed / {len(failures)} failed')
     if failures:

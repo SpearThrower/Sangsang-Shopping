@@ -85,15 +85,16 @@ function payLogoSvg() {
     </svg>`;
 }
 
+/* v36: 앱 메인 브랜드 로고를 v35 앱 아이콘(icons/icon.svg — 흰 배경 #FFFFFF + 딥 블루 #0B2A6B ㅅ 3개 삼각형)으로 통일.
+   둥근 사각형 배지·테두리는 CSS(.brand-mark)가 맡고, SVG는 icon.svg와 같은 도형만 그립니다(그라데이션·그림자 0). */
 function brandMarkSvg() {
-  return `<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-      <defs><linearGradient id="bmG" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#ff3d71"/><stop offset="1" stop-color="#ff9f43"/>
-      </linearGradient></defs>
-      <rect width="34" height="34" rx="11" fill="url(#bmG)"/>
-      <path d="M10.5 14.2h13l-1.25 11.4a2 2 0 0 1-2 1.8h-6.5a2 2 0 0 1-2-1.8L10.5 14.2z" fill="#fff"/>
-      <path d="M13.2 14.2v-2.7a3.8 3.8 0 0 1 7.6 0v2.7" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round"/>
-      <path d="M25.4 5.4l.85 2.25 2.25.85-2.25.85-.85 2.25-.85-2.25-2.25-.85 2.25-.85z" fill="#fff"/>
+  return `<svg width="32" height="32" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+      <rect width="512" height="512" fill="#FFFFFF"/>
+      <g fill="none" stroke="#0B2A6B" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M208 220 L256 127 L304 230"/>
+        <path d="M114 372 L160 273 L206 382"/>
+        <path d="M306 372 L352 273 L398 382"/>
+      </g>
     </svg>`;
 }
 
