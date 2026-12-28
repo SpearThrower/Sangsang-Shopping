@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v37 — Playwright(390×844) 전체 검증 + 스크린샷 147장.
+"""상상 쇼핑 모바일 웹앱(PWA) v38 — Playwright(390×844) 전체 검증 + 스크린샷 147장.
 
-v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v37.
+v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v38.
 v35: 약관·배너 정리(광고 안내 라벨·4개 오리지널 메종) · 설정 탭 모든 데이터 초기화 2단계 모달 · app-ads.txt · ㅅ 3개 삼각형 새 앱 아이콘.
 v36: 내부 메인 브랜드 로고를 새 앱 아이콘(ㅅ 3개 삼각형 #0B2A6B/화이트)으로 교체 — 상단 헤더 · 설정 탭 앱 정보 카드 · 라이트 #E2E8F0 1px 보더/다크 흰 배지.
 v37: 할인 중복 표시 제거(쿠폰 1장은 개별 줄만 · 2장 이상만 총 할인 합계 소계) · 가격 수학 불변식 자동 검증 · 해외 직배송 11개국 15개 국제공항 + 외곽 랜덤 납품업체·물류창고 · 스크린샷 144~147.
+v38: 주간 카탈로그 개편(2026년 12월 5주차) — 비전자 6종 교체 · 전자기기 11종 차세대 업그레이드 · 신규 가전 5종 · is-cache-v38.
 소스 문자열 검증은 src/modules.json loadOrder 모듈을 합쳐서 검사합니다.
 
 검증 범위
@@ -190,7 +191,7 @@ v30 추가 검증 (가상 출근·커리어 21단계 레벨업 지갑 · 월급 
  92) 출석 30점 자동 승진 + 초과분 이월 · 승진 시 새 직업 월급 즉시 1회 지급('승진 월급 · {새 직업명}') · 월급은 한 달 1회(lastMonthlyPayMonth YYYY-MM) · 다음 달 재수령
  93) 광고 야근(kind=work-overtime) 5초 완주 → 출석 점수 +5점만(돈 0원) · 중도 닫기 지급 없음 · 승진 시 승진 월급만 정상 지급
  94) 주문내역 '실시간 배송 추적' 버튼(제목+국내/해외·OSRM·배속+열기 →) 라이트/다크 대비 4.5:1 이상 · 해외 직배송 배너 포함
- 95) 서비스 워커 is-cache-v37 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
+ 95) 서비스 워커 is-cache-v38 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
 
 참고: 실행 시간이 긴 회귀는 env로 나눠 실행할 수 있습니다.
   IS_TEST_SPLIT_PART=1 IS_TEST_SPLIT_STATE=tests/_split_state.json python3 tests/test_app.py
@@ -582,8 +583,8 @@ def main():
             check(inv['ots']['minStreet'] >= 150000 and inv['ots']['maxStreet'] <= 850000, f"모노옷장 가격대 15만~85만원: {inv['ots']['minStreet']:,}~{inv['ots']['maxStreet']:,}원")
             check(all(any(k in n for k in ['코트', '자켓', '후드', '패딩', '가디건', '트라우저', '블레이저', '니트', '수트', '드레스', '스커트', '슬랙스']) for n in inv['ots']['names']),
                   '모노옷장 15종 모두 의류 품목(코트·블레이저·니트·수트·드레스 등)')
-            check(inv['light']['count'] == 30 and inv['light']['allCategory'] and inv['light']['ids'] == [f'elec{i}' for i in range(1, 31)],
-                  '번개전자 전용 전자기기·가전 30종(elec1~elec30)')
+            check(inv['light']['count'] == 30 and inv['light']['allCategory'] and len(inv['light']['ids']) == 30 and all(i.startswith('elec') for i in inv['light']['ids']),
+                  f"번개전자 전용 전자기기·가전 30종(elec·v38 주간 개편 반영: {sorted(inv['light']['ids'], key=lambda x: int(x[4:]))[:4]}…)")
             check(inv['light']['excl'] == 15 and inv['light']['shared'] == 15, f"번개전자 30종 중 정확히 50%(15종) 단독판매")
             check(inv['light']['sharedOthersOk'] and inv['light']['photoOk'], '번개전자 나머지 15종은 새빵/풀마켓/타임픽/직구포트와 일부 겹침 · elec 사진 경로 일치')
             # v33: 직구포트(alibana) 해외직구 전용화 — 입점 상품 전수 해외직구 · 고아 상품 0건
@@ -4815,9 +4816,9 @@ def main():
 
             info = v24_page.inner_text('[data-testid="settings-app-info"]')
             notice = v24_page.inner_text('[data-testid="settings-about-notice"]')
-            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v37' in info and 'is-cache-v37' in info
+            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v38' in info and 'is-cache-v38' in info
                   and '100% 가상' in info and '가상 플랫폼' in info and 'localStorage' in info,
-                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v37·캐시 is-cache-v37·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
+                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v38·캐시 is-cache-v38·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
             check('실제 금전 결제' in notice and '가상' in notice and '배송' in notice and '상상페이' in notice, 'v24: 앱 정보 — 실제 금전 결제·배송 없음 가상 시뮬레이션 안내(가상 플랫폼·결제·배송)')
             v24_page.click('[data-testid="settings-toggle-terms"]'); v24_page.wait_for_timeout(260)
             terms = v24_page.inner_text('[data-testid="settings-terms-body"]')
@@ -5570,7 +5571,7 @@ def main():
             v27_page.on('console', lambda m: v27_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
             v27_page.goto(base_url, wait_until='load')
             wait_app_ready(v27_page)
-            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v37' && IS_I18N.CACHE_VERSION === 'is-cache-v37'"),
+            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v38' && IS_I18N.CACHE_VERSION === 'is-cache-v38'"),
                   f"v31: i18n.js APP_VERSION·CACHE_VERSION 동기화: {v27_page.evaluate('() => [IS_I18N.APP_VERSION, IS_I18N.CACHE_VERSION]')}")
 
             # 4개국어(ko/en/ja/es) 번개전자 문구 — 키 존재·번역·보간 확인
@@ -6051,12 +6052,12 @@ def main():
                     hasTheme: /bgColor: '#141b29'/.test(ap) && /searchBgColor: '#0b0e14'/.test(ap) && /contentBgColor: '#141b29'/.test(ap) && /pageBgColor: '#0b0e14'/.test(ap) && /postcodeTextColor: '#ff6b81'/.test(ap) && /emphTextColor: '#38bdf8'/.test(ap) && /outlineColor: '#283244'/.test(ap),
                     oldSearch: /searchAddressUnified|address-search-input|address-quick-chip|ADDRESS_QUICK_QUERIES/.test(ap) || /address\\.searchPlaceholder/.test(ih),
                     dedupe: /dedupeAddressTokens/.test(ap),
-                    hasCache: /const CACHE_NAME = 'is-cache-v37'/.test(sw),
-                    appVersion: /const APP_VERSION = 'v37'/.test(ih) && /const CACHE_VERSION = 'is-cache-v37'/.test(ih)};
+                    hasCache: /const CACHE_NAME = 'is-cache-v38'/.test(sw),
+                    appVersion: /const APP_VERSION = 'v38'/.test(ih) && /const CACHE_VERSION = 'is-cache-v38'/.test(ih)};
         }""")
         check(v29_src['hasDaumUrl'] and v29_src['onDemand'] and v29_src['hasTheme'] and not v29_src['oldSearch']
               and v29_src['dedupe'] and v29_src['hasCache'] and v29_src['appVersion'],
-              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v37/i18n v37: {v29_src}")
+              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v38/i18n v38: {v29_src}")
 
         # 2) 주소 중복 토큰 제거 헬퍼 — '서울특별시 종로구 종로구' → '서울특별시 종로구'
         v29_dedupe = v29_page.evaluate("""() => {
@@ -6431,12 +6432,12 @@ def main():
             const ih = await (await fetch('i18n.js')).text();
             const sw = await (await fetch('sw.js')).text();
             return {
-                cacheV30: /const CACHE_NAME = 'is-cache-v37'/.test(sw),
+                cacheV30: /const CACHE_NAME = 'is-cache-v38'/.test(sw),
                 skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw),
                 claim: /self\\.clients\\.claim\\(\\)/.test(sw),
                 skipMsg: /SKIP_WAITING/.test(sw),
                 appUpdate: /reg\\.update\\(\\)/.test(ap) && /controllerchange/.test(ap) && /is-sw-reload-guard/.test(ap) && /updateViaCache/.test(ap),
-                appV30: /const APP_VERSION = 'v37'/.test(ih) && /const CACHE_VERSION = 'is-cache-v37'/.test(ih),
+                appV30: /const APP_VERSION = 'v38'/.test(ih) && /const CACHE_VERSION = 'is-cache-v38'/.test(ih),
                 hasCareerKey: /CAREER_STORAGE_KEY = 'careerState'/.test(ap),
                 noLegacyAdSalary: !/openRewardForWalletBonus|reward-wallet-bonus|wallet-bonus|야근 보너스/.test(ap),
                 noJobSelect: !/renderJobModal|confirm-job|open-jobs|job-layer|job-option/.test(ap),
@@ -6447,9 +6448,9 @@ def main():
             };
         }""")
         check(v30_src['cacheV30'] and v30_src['skipWaiting'] and v30_src['claim'] and v30_src['skipMsg'],
-              f"v31: sw.js is-cache-v37 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
+              f"v31: sw.js is-cache-v38 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
         check(v30_src['appUpdate'], 'v31: js/app.js 서비스 워커 자동 즉시 갱신 — register(updateViaCache:none) + reg.update() + controllerchange 1회 리로드 + sessionStorage 무한 리로드 가드')
-        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v37 / CACHE_VERSION is-cache-v37 · 커리어 별도 키 careerState')
+        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v38 / CACHE_VERSION is-cache-v38 · 커리어 별도 키 careerState')
         check(v30_src['noLegacyAdSalary'] and v30_src['noJobSelect'], 'v30: 구버전 광고 월급(야근 보너스 +500,000원) 완전 제거 · 자유 직업 선택(직업 모달·open-jobs·job-layer) 코드 제거')
         check(v30_src['noPaidSkip'] and v30_src['skipLegAd'] and v30_src['skipI18n'] and v30_src['skipI18nKoAd'],
               f"v30: 배송 추적 500원 차감 코드 0건 · 보상형 광고 건너뛰기(kind=skip-leg · 4개국어 '🎬 다음 구간 (광고) →' 문구) 유지: {[v30_src['noPaidSkip'], v30_src['skipLegAd'], v30_src['skipI18n'], v30_src['skipI18nKoAd']]}")
@@ -6979,15 +6980,15 @@ def main():
         v30sw_page = v30sw_ctx.new_page()
         v30sw_page.goto(base_url, wait_until='load')
         wait_app_ready(v30sw_page)
-        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v37')", timeout=12000)
+        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v38')", timeout=12000)
         v30sw = v30sw_page.evaluate("""async () => {
             const keys = await caches.keys();
             const reg = await navigator.serviceWorker.ready;
             const sw = await (await fetch('sw.js')).text();
             return {keys, active: !!reg.active, controlled: !!navigator.serviceWorker.controller, hasGuard: /is-sw-reload-guard/.test((await Promise.all((await (await fetch('src/modules.json')).json()).loadOrder.map((f) => fetch(f).then((r) => r.text())))).join(String.fromCharCode(10))), skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw), claim: /clients\\.claim\\(\\)/.test(sw)};
         }""")
-        check('is-cache-v37' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v37' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
-              f"v30: 서비스 워커 is-cache-v37 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
+        check('is-cache-v38' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v38' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
+              f"v30: 서비스 워커 is-cache-v38 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
         v30sw_ctx.close()
 
 
@@ -7339,8 +7340,8 @@ def main():
               f'v35: 개인정보처리방침 — 실제 외부 API 4종·저장 키·ADID/IDFA·AdMob 고지 노출 (누락 {miss_p[:4]} · {len(privacy35)}자)')
         v35_page.click('[data-testid="settings-toggle-terms"]'); v35_page.wait_for_timeout(260)
         terms35 = v35_page.inner_text('[data-testid="settings-terms-body"]')
-        check('이용약관' in terms35 and 'v37' in terms35 and '2026년 12월 26일' in terms35 and '버전 v27' not in terms35 and '직업 선택' not in terms35,
-              f'v35/v36: 이용약관 — 시행일 2026-12-26·v37 · 구버전(v27·직업 선택) 잔재 0 ({len(terms35)}자)')
+        check('이용약관' in terms35 and 'v38' in terms35 and '2026년 12월 28일' in terms35 and '버전 v27' not in terms35 and '직업 선택' not in terms35,
+              f'v35/v36: 이용약관 — 시행일 2026-12-28·v38 · 구버전(v27·직업 선택) 잔재 0 ({len(terms35)}자)')
         data_cell = v35_page.evaluate("""() => ({
             btn: (document.querySelector('[data-testid="settings-reset-btn"]') || {innerText: ''}).innerText.trim(),
             scope: (document.querySelector('[data-testid="settings-data-scope"]') || {innerText: ''}).innerText.trim(),
@@ -7348,8 +7349,8 @@ def main():
             cache: (document.querySelector('[data-testid="settings-cache-version"]') || {innerText: ''}).innerText.trim(),
         })""")
         check(data_cell['btn'] == '모든 데이터 초기화 (기록 삭제)' and '테마·언어 설정' in data_cell['scope'] and '라이트' in data_cell['scope']
-              and data_cell['version'] == 'v37' and data_cell['cache'] == 'is-cache-v37',
-              f"v35/v36: 설정 탭 데이터 초기화 버튼·범위 안내(테마·언어 포함)·버전 v37 표시: {data_cell['btn']!r}")
+              and data_cell['version'] == 'v38' and data_cell['cache'] == 'is-cache-v38',
+              f"v35/v36: 설정 탭 데이터 초기화 버튼·범위 안내(테마·언어 포함)·버전 v38 표시: {data_cell['btn']!r}")
         v35_audit_l = v35_page.evaluate(V35_AUDIT, V35_SELS)
         check(v35_audit_l == [], f'v35 라이트 설정/약관/개인정보 저대비 0건 (위반 {len(v35_audit_l)}건) {v35_audit_l[:3]}')
         v35_page.evaluate("document.querySelector('[data-testid=\"settings-accordion-privacy\"]').scrollIntoView({block:'start'})"); v35_page.wait_for_timeout(240)
@@ -8234,12 +8235,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일·주소 검색(Nominatim)만 허용(외부 우편번호·Daum 호스트 0): {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v37')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v38')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, galleryCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v37')) {
-                const c = await caches.open('is-cache-v37');
+            if (keys.includes('is-cache-v38')) {
+                const c = await caches.open('is-cache-v38');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.webp')).length;
@@ -8266,7 +8267,7 @@ def main():
                        'hasDelivery': bool(_s1.get('hasDelivery') or sw_info.get('hasDelivery')),
                        'hasLeaflet': bool(_s1.get('hasLeaflet') or sw_info.get('hasLeaflet')),
                        'controlled': bool(_s1.get('controlled') or sw_info.get('controlled'))}
-        check('is-cache-v37' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v35', 'is-cache-v34', 'is-cache-v33', 'is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v37 교체: {sw_info["keys"]}')
+        check('is-cache-v38' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v37', 'is-cache-v35', 'is-cache-v34', 'is-cache-v33', 'is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v37 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 모노옷장 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")

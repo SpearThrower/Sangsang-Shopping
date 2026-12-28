@@ -1,4 +1,4 @@
-# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v37
+# 🛍️ 상상 쇼핑 — 가상 멀티플랫폼 모바일 웹앱(PWA) v38
 
 > **본 앱의 모든 쇼핑몰·브랜드·결제는 가상 시뮬레이션입니다.**
 > 실제 결제·배송·계정·광고주와는 아무 관련이 없으며, 외부 URL 없이 로컬에서 완전히 동작합니다.
@@ -113,7 +113,7 @@ python3 -m http.server 8080
 - `390×844` 최적화, Pretendard Variable 로컬 번들, 모든 상품·광고·백화점·생성 상품 실사 사진 720×720 JPEG(159장)
 - 상품 상세 모달마다 카테고리별 세로형 상세 설명 이미지 `assets/details/{id}.webp` 159장(700px 폭 · 1595~2137px · JPEG q82) 첨부
 - 외부 네트워크 사용은 OSRM 라우팅 · OpenStreetMap 타일 · 주소 검색/좌표 확인 시 Daum 우편번호(카카오)와 OpenStreetMap Nominatim뿐
-- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v37`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
+- `manifest.json` + `sw.js` 서비스 워커 `is-cache-v38`(앱 셸·i18n.js·Leaflet·delivery·상품 사진·상세 설명 이미지·AI 라이프스타일/색상 갤러리 컷 런타임 캐시 · `catalog.json`은 네트워크 우선 + 오프라인 캐시 폴백)
 - v24: 하단 **설정** 탭(테마 라이트/다크/기기 설정 자동 · 언어 기기 언어 자동/한국어/English/日本語/Español · 앱 정보/이용약관/개인정보처리방침/오픈소스·라이선스·문의) · `i18n.js` 4개국어 자동 감지·즉시 전환 · `html[data-theme="dark"]` 다크 테마
 - v25: 고정 가상 배송지 제거 · 첫 실행 **배송지 등록** 모달(도로명/우편번호 **Daum Postcode embed** + OpenStreetMap Nominatim 폴백 검색 · 상세주소 · 정확한 좌표 미니맵 확인 · `localStorage.shippingAddress`) · 전국 물류 허브/지역거점 30곳 · 도착지 최근접 지역거점 경유 OSRM 실도로 경로 · 설정 탭 **배송지 관리** · 결제창/주문내역/배송 지도에 입력 주소 표시
 - v26: 상단 헤더 정렬 수정(브랜드 타이틀·부제 **왼쪽 정렬**·한 줄 고정·클리핑 0) · 우측 잔액 버튼에서 BALANCE 라벨·금액 텍스트 제거 → **상상페이 로고 SVG 아이콘 전용 원형 버튼**(aria-label에 잔액 유지) · **상상페이 잔액은 장바구니 탭 본문에서만**(로고 + 잔액 + 결제 가능/부족 배지) · 하단 탭 순서 **쇼핑·백화점·장바구니·주문내역·월급·지갑·설정**(지갑 탭이 오른쪽에서 두 번째)
@@ -374,12 +374,20 @@ python3 -m http.server 8080
 - **지도 날짜변경선 보정**: LAX·JFK→ICN처럼 태평양을 서쪽으로 건너는 대권 항로는 ±180° 절단 때문에 지도가 지구 전체 폭으로 맞춰져 아프리카·유럽이 비치던 문제를 고쳐, 태평양 중심의 연속 경도 프레임(한국 쪽 −360°)으로 마커·항로·경유지를 그린다.
 - **검증**: `tests/test_app.py` **1,454 checks passed / 0 failed**(3분할 `IS_TEST_SPLIT_PART` 누적 · 콘솔/페이지 에러 0 · 실패 요청 0 · v37 라이트/다크 대비 4.5:1 이상 · 가격 수학 불변식 129종·315몰×수량·11,512조합 오차 0건 · 주문 10건 시뮬레이션 7개국 7개 공항 분산·섹터 위반 0 · OSRM 실패 곡선 폴백 검증) · `tests/test_catalog.py` **178 checks passed / 0 failed** · 육지 검증: Natural Earth 50m·10m 육지 + 10m 호수 폴리곤으로 15개 허브×2섹터 0.5°×0.5km 격자 전수 + JS 랜덤 플랜 3,000건(6,000좌표) 수역 0건 · v37 스크린샷 `144-v37-cart-no-dup-discount.png` · `145-v37-overseas-route-eu.png` · `146-v37-overseas-route-us-jp.png` · `147-v37-overseas-route-jp.png`.
 
+### 34. v38 주간 카탈로그 개편 (2026년 12월 5주차) — 비전자 10% 교체 · 전자기기 70/20/10 개편
+
+- **비전자 10% 교체(6종)**: 패션·식품·리빙 풀 61종 중 6종을 판매 종료(`p7` 솔라클럽 캔버스 스니커즈 · `p28` 울버드 캐시미어 블렌드 머플러 · `p36` 버블팜 유기농 콤부차 · `p41` 카카오페어 무설탕 다크초콜릿 · `p48` 도자기공방 머그컵 4종 세트 · `p49` 아로마틱 소이 아로마 캔들)하고, 새 오리지널 가상 브랜드 6종(`p91` 버크로드 캔버스 스니커즈 · `p92` 헤이븐울 캐시미어 블렌드 머플러 · `p93` 발효정원 유기농 콤부차 12병 · `p94` 다크가든 무설탕 다크초콜릿 12개 · `p95` 흙빛공방 머그컵 4종 세트 · `p96` 촛불결 소이 아로마 캔들)으로 교체했다. 새 일반 상품 6종 중 1종(`p92`, 타임픽 단독)만 단독판매다.
+- **전자기기 70/20/10 개편(53종)**: 37종 유지 · **11종 차세대 업그레이드**(`elec1` 볼트코어 오리진 데스크탑 PC 2세대 · `elec3` 에어북 프로 16 2세대 · `elec4` 프로스트킹 900L 양문형 냉장고 2세대 · `elec5` 루멘시네 65인치 4K OLED TV 2세대 · `elec7` 워시플로우 세탁건조기 27kg 2세대 · `elec10` 픽셀볼트 32인치 4K 게이밍 모니터 2세대 · `elec11` 웨이브사운드 7.1.6 사운드바 2세대 · `elec13` 큐브미니 미니PC 2세대 · `elec14` 데이터하이브 6베이 NAS 2세대 · `elec17` 바리스타랩 에스프레소 머신 2세대 · `elec19` 스톰핏 무선 핸디스틱청소기 2세대, `generation: 2`) · **5종 신규 브랜드 교체**(`elec8`·`elec9`·`elec15`·`elec16`·`elec18` 판매 종료 → `elec31` 오브룸 스마트 의류관리기 · `elec32` 워터핀 스마트 제빙기 · `elec33` 루미가든 스마트 식물재배기 · `elec34` 크리스탈포그 무선 미스트 가습기 · `elec35` 밀로웍스 스마트 IH 압력밥솥 6인용). 번개전자 30종 중 단독판매 15종(50%) 유지.
+- **이미지 22종 갱신**: 신규·업그레이드 상품의 스튜디오 실사(720×720 WebP)는 업그레이드 모델에 기존 제품 사진을 참조 이미지로 넣어 디자인·색감을 계승했고, 라이프스타일 컷(`assets/gallery/{id}_life.webp` 720×720 WebP)과 카테고리별 상세 설명 이미지(`assets/details/{id}.webp` 700px 폭 WebP, 가상 브랜드 로고·무드 섹션 포함)를 함께 다시 만들었다.
+- **카탈로그 메타**: `catalog.json` meta `weekLabel` 2026년 12월 5주차 · `updatedAt` 2026-12-28 · `newItems`/`removedItems`/`upgradedItems` 추가 · `catalogVersion` v38 · `updatedBy` handoff-v38 · `data.js` FALLBACK_CATALOG 동기화 · `GEN_ITEMS` 템플릿 사진을 교체 상품으로 연결 · `tools/generate_details.py` 기간 표시 12월 5주차(12/28~1/3).
+- **버전**: `sw.js` 캐시 `is-cache-v38` · `i18n.js` APP_VERSION v38 / CACHE_VERSION is-cache-v38 · 법적 문서 12곳 시행일 2026-12-28·버전 v38 (4개국어) · `src/main.js`·`src/modules.json` v38 · `js/state.js` 폴백 메타 v38.
+
 
 ## 검증
 
 ```bash
 python3 work/imaginary-shopping/tests/test_app.py     # 전체 회귀 1,454 checks (Playwright · 5분 제한 환경은 IS_TEST_SPLIT_PART=1→2→RESUME_V29로 나눠 실행)
-python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 · v32 리브랜딩·v33 직구포트/리네임 · 모듈/WebP 검증 · v35 약관·아이콘 · v36 내부 로고 · v37 할인 표시·가격 수학·해외 직배송 정적 검사 178 checks
+python3 work/imaginary-shopping/tests/test_catalog.py # catalog.json 분리 · 로딩 · 주간 AI 파이프라인(mock/dry-run) · 브랜드 아이덴티티 · v32 리브랜딩·v33 직구포트/리네임 · 모듈/WebP 검증 · v35 약관·아이콘 · v36 내부 로고 · v37 할인 표시·가격 수학·해외 직배송 · v38 주간 카탈로그 개편 정적 검사 178 checks
 python3 work/imaginary-shopping/tools/ai_weekly_update.py --dry-run  # API 키 없이 파이프라인 목 검증(저장소 미변경)
 ```
 

@@ -311,7 +311,7 @@ def build_content(p, data, stem, photo):
             '에너지 등급·성능 지표는 가상 수치이며 실제 제품과 무관합니다.',
             '구성품·디자인은 제조사 사정에 따라 변경될 수 있습니다(가상).',
         ]
-        d.update(theme=theme, short=short, kicker=kicker, period='12월 4주차 · 12/21(월) ~ 12/27(일)',
+        d.update(theme=theme, short=short, kicker=kicker, period='12월 5주차 · 12/28(월) ~ 1/3(일)',
                  points=points, chips=chips, stat1=stat1, box_items=box_items, spec_rows=spec_rows,
                  cautions=cautions, shipping_line=ship_line, sale_big=sale_big, sale_small=sale_small,
                  platform_short=platform['name'])

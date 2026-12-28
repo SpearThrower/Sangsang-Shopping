@@ -621,10 +621,10 @@
     '패션': [
       { item: '오버핏 후드', shape: 'hoodie', photo: 'assets/products/p5.webp', min: 39000, max: 69000, tagline: '420g 헤비웨이트 · 남녀공용', tags: ['무료배송', '신제품'] },
       { item: '데님 자켓', shape: 'jacket', photo: 'assets/products/p6.webp', min: 59000, max: 99000, tagline: '빈티지 워싱 · 오버핏', tags: ['무료배송', '신제품'] },
-      { item: '캔버스 스니커즈', shape: 'sneaker', photo: 'assets/products/p7.webp', min: 39000, max: 79000, tagline: '쿠션 인솔 · 4계절', tags: ['무료배송', '신제품'] },
+      { item: '캔버스 스니커즈', shape: 'sneaker', photo: 'assets/products/p91.webp', min: 39000, max: 79000, tagline: '쿠션 인솔 · 4계절', tags: ['무료배송', '신제품'] },
       { item: '미니 크로스백', shape: 'bag', photo: 'assets/products/p8.webp', min: 29000, max: 59000, tagline: '데일리 나일론 · 3포켓', tags: ['무료배송', '신제품'] },
       { item: '클래식 트렌치코트', shape: 'trench', photo: 'assets/products/p27.webp', min: 79000, max: 159000, tagline: '방수 코튼 · 허리 벨트', tags: ['무료배송', '신제품'] },
-      { item: '캐시미어 블렌드 머플러', shape: 'scarf', photo: 'assets/products/p28.webp', min: 19900, max: 49000, tagline: '극세사 울 70% · 180cm', tags: ['무료배송', '신제품'] },
+      { item: '캐시미어 블렌드 머플러', shape: 'scarf', photo: 'assets/products/p92.webp', min: 19900, max: 49000, tagline: '극세사 울 70% · 180cm', tags: ['무료배송', '신제품'] },
       { item: '경량 패딩 점퍼', shape: 'padding', photo: 'assets/products/p29.webp', min: 59000, max: 129000, tagline: '덕다운 80% · 240g 초경량', tags: ['무료배송', '신제품'] },
       { item: '천연 레더 벨트', shape: 'belt', photo: 'assets/products/p30.webp', min: 15900, max: 39900, tagline: '이탈리안 소가죽 · 자동 버클', tags: ['무료배송', '신제품'] },
       { item: '편광 선글라스', shape: 'sunglasses', photo: 'assets/products/p31.webp', min: 19900, max: 59900, tagline: 'UV400 · 데일리 라운드', tags: ['무료배송', '신제품'] },
@@ -638,12 +638,12 @@
       { item: '콜드브루 원액', shape: 'bottle', photo: 'assets/products/p10.webp', min: 14900, max: 29900, tagline: '100% 아라비카 · 무가당', tags: ['무료배송', '신제품'] },
       { item: '저당 그래놀라', shape: 'granola', photo: 'assets/products/p11.webp', min: 12900, max: 24900, tagline: '당류 2g · 견과 듬뿍', tags: ['무료배송', '신제품'] },
       { item: '말차 라떼 믹스', shape: 'matcha', photo: 'assets/products/p12.webp', min: 11900, max: 22900, tagline: '제주 유기농 말차 · 개별포장', tags: ['무료배송', '신제품'] },
-      { item: '유기농 콤부차', shape: 'kombucha', photo: 'assets/products/p36.webp', min: 14900, max: 29900, tagline: '제로 슈거 · 120ml 12병', tags: ['무료배송', '신제품'] },
+      { item: '유기농 콤부차', shape: 'kombucha', photo: 'assets/products/p93.webp', min: 14900, max: 29900, tagline: '제로 슈거 · 120ml 12병', tags: ['무료배송', '신제품'] },
       { item: '아몬드 브리즈', shape: 'almondmilk', photo: 'assets/products/p37.webp', min: 11900, max: 24900, tagline: '고소한 아몬드 100% · 무첨가', tags: ['무료배송', '신제품'] },
       { item: '하루한봉 견과류', shape: 'nuts', photo: 'assets/products/p38.webp', min: 14900, max: 29900, tagline: '매일 한 봉 · 25g 30포', tags: ['무료배송', '신제품'] },
       { item: '드립백', shape: 'dripbag', photo: 'assets/products/p39.webp', min: 11900, max: 24900, tagline: '스페셜티 원두 · 10g 30봉', tags: ['무료배송', '신제품'] },
       { item: '유청 프로틴 쉐이크', shape: 'protein', photo: 'assets/products/p40.webp', min: 19900, max: 39900, tagline: '단백질 27g · 초코맛', tags: ['무료배송', '신제품'] },
-      { item: '무설탕 다크초콜릿', shape: 'darkchoco', photo: 'assets/products/p41.webp', min: 11900, max: 24900, tagline: '카카오 85% · 말토스 제로', tags: ['무료배송', '신제품'] },
+      { item: '무설탕 다크초콜릿', shape: 'darkchoco', photo: 'assets/products/p94.webp', min: 11900, max: 24900, tagline: '카카오 85% · 말토스 제로', tags: ['무료배송', '신제품'] },
       { item: '탄산수', shape: 'sparkling', photo: 'assets/products/p42.webp', min: 8900, max: 19900, tagline: '제로 칼로리 · 500ml 20병', tags: ['무료배송', '신제품'] },
       { item: '흑임자 라떼', shape: 'blacksesame', photo: 'assets/products/p43.webp', min: 9900, max: 19900, tagline: '국산 흑임자 35% · 무가당', tags: ['무료배송', '신제품'] }
     ],
@@ -657,8 +657,8 @@
       { item: '스탠드 선풍기', shape: 'fan', photo: 'assets/products/p45.webp', min: 39900, max: 89900, tagline: '무소음 BLDC · 12단 풍량', tags: ['무료배송', '신제품'] },
       { item: '물걸레 로봇청소기', shape: 'robotvacuum', photo: 'assets/products/p46.webp', min: 299000, max: 499000, tagline: '자동 물걸레 세척 · 5000Pa', tags: ['무료배송', '신제품'] },
       { item: '음파 전동 칫솔', shape: 'toothbrush', photo: 'assets/products/p47.webp', min: 19900, max: 49900, tagline: '분당 4만회 진동 · 무선 충전', tags: ['무료배송', '신제품'] },
-      { item: '머그컵 4종 세트', shape: 'mugset', photo: 'assets/products/p48.webp', min: 19900, max: 42900, tagline: '국내 도예가 제작 · 350ml', tags: ['무료배송', '신제품'] },
-      { item: '소이 아로마 캔들', shape: 'candle', photo: 'assets/products/p49.webp', min: 12900, max: 29900, tagline: '천연 소이왁스 · 50시간 연소', tags: ['무료배송', '신제품'] },
+      { item: '머그컵 4종 세트', shape: 'mugset', photo: 'assets/products/p95.webp', min: 19900, max: 42900, tagline: '국내 도예가 제작 · 350ml', tags: ['무료배송', '신제품'] },
+      { item: '소이 아로마 캔들', shape: 'candle', photo: 'assets/products/p96.webp', min: 12900, max: 29900, tagline: '천연 소이왁스 · 50시간 연소', tags: ['무료배송', '신제품'] },
       { item: '무선 핸디청소기', shape: 'handvac', photo: 'assets/products/p50.webp', min: 49900, max: 109000, tagline: '흡입력 15000Pa · 35분 사용', tags: ['무료배송', '신제품'] }
     ]
   };
@@ -821,12 +821,51 @@
   const FALLBACK_CATALOG = {
    "schemaVersion": 1,
    "meta": {
-    "weekLabel": "2026년 12월 4주차",
-    "updatedAt": "2026-12-26",
+    "weekLabel": "2026년 12월 5주차",
+    "updatedAt": "2026-12-28",
     "note": "기본 99 + 번개전자 30 = 129종 실사 카탈로그",
-    "catalogVersion": "v37",
-    "updatedBy": "handoff-v37",
-    "week": null
+    "catalogVersion": "v38",
+    "updatedBy": "handoff-v38",
+    "week": "2026-12-28",
+    "newItems": [
+     "p91",
+     "p92",
+     "p93",
+     "p94",
+     "p95",
+     "p96",
+     "elec31",
+     "elec32",
+     "elec33",
+     "elec34",
+     "elec35"
+    ],
+    "removedItems": [
+     "p7",
+     "p28",
+     "p36",
+     "p41",
+     "p48",
+     "p49",
+     "elec8",
+     "elec9",
+     "elec15",
+     "elec16",
+     "elec18"
+    ],
+    "upgradedItems": [
+     "elec1",
+     "elec3",
+     "elec4",
+     "elec5",
+     "elec7",
+     "elec10",
+     "elec11",
+     "elec13",
+     "elec14",
+     "elec17",
+     "elec19"
+    ]
    },
    "luxuryHouses": {
     "belluton": {
@@ -1340,40 +1379,6 @@
        "img": "assets/gallery/p6_color_ecru.webp",
        "swatch": "#e4dccb"
       }
-     ]
-    },
-    {
-     "id": "p7",
-     "photo": "assets/products/p7.webp",
-     "brand": "솔라클럽",
-     "name": "솔라클럽 캔버스 스니커즈",
-     "category": "패션",
-     "msrp": 99000,
-     "street": 59000,
-     "shape": "sneaker",
-     "palette": [
-      "#ef4444",
-      "#fecaca"
-     ],
-     "tagline": "쿠션 인솔 · 4계절 데일리",
-     "tags": [
-      "무료배송",
-      "발편한"
-     ],
-     "badge": "베스트",
-     "rating": 4.8,
-     "reviews": 1888,
-     "anchor": 1,
-     "gallery": [
-      "assets/products/p7.webp",
-      "assets/gallery/p7_life.webp"
-     ],
-     "colors": [],
-     "overseas": true,
-     "platforms": [
-      "alibana",
-      "12st",
-      "coupbang"
      ]
     },
     {
@@ -1984,34 +1989,6 @@
      "colors": []
     },
     {
-     "id": "p28",
-     "photo": "assets/products/p28.webp",
-     "brand": "울버드",
-     "name": "울버드 캐시미어 블렌드 머플러",
-     "category": "패션",
-     "msrp": 59000,
-     "street": 32900,
-     "shape": "scarf",
-     "palette": [
-      "#9f1239",
-      "#fecdd3"
-     ],
-     "tagline": "극세사 울 70% · 180cm",
-     "tags": [
-      "무료배송",
-      "겨울"
-     ],
-     "badge": "MD추천",
-     "rating": 4.8,
-     "reviews": 612,
-     "anchor": 0,
-     "gallery": [
-      "assets/products/p28.webp",
-      "assets/gallery/p28_life.webp"
-     ],
-     "colors": []
-    },
-    {
      "id": "p29",
      "photo": "assets/products/p29.webp",
      "brand": "모노옷장",
@@ -2250,34 +2227,6 @@
      "colors": []
     },
     {
-     "id": "p36",
-     "photo": "assets/products/p36.webp",
-     "brand": "버블팜",
-     "name": "버블팜 유기농 콤부차 12병",
-     "category": "식품",
-     "msrp": 36000,
-     "street": 22900,
-     "shape": "kombucha",
-     "palette": [
-      "#f59e0b",
-      "#fde68a"
-     ],
-     "tagline": "제로 슈거 · 120ml 12병",
-     "tags": [
-      "무료배송",
-      "12병"
-     ],
-     "badge": "베스트",
-     "rating": 4.7,
-     "reviews": 1012,
-     "anchor": 3,
-     "gallery": [
-      "assets/products/p36.webp",
-      "assets/gallery/p36_life.webp"
-     ],
-     "colors": []
-    },
-    {
      "id": "p37",
      "photo": "assets/products/p37.webp",
      "brand": "아몬드웨이",
@@ -2386,34 +2335,6 @@
      "gallery": [
       "assets/products/p40.webp",
       "assets/gallery/p40_life.webp"
-     ],
-     "colors": []
-    },
-    {
-     "id": "p41",
-     "photo": "assets/products/p41.webp",
-     "brand": "카카오페어",
-     "name": "카카오페어 무설탕 다크초콜릿 12개",
-     "category": "식품",
-     "msrp": 30000,
-     "street": 18900,
-     "shape": "darkchoco",
-     "palette": [
-      "#451a03",
-      "#d6b28a"
-     ],
-     "tagline": "카카오 85% · 말토스 제로",
-     "tags": [
-      "무료배송",
-      "무설탕"
-     ],
-     "badge": "다이어트",
-     "rating": 4.7,
-     "reviews": 902,
-     "anchor": 3,
-     "gallery": [
-      "assets/products/p41.webp",
-      "assets/gallery/p41_life.webp"
      ],
      "colors": []
     },
@@ -2597,62 +2518,6 @@
       "nava",
       "alibana"
      ]
-    },
-    {
-     "id": "p48",
-     "photo": "assets/products/p48.webp",
-     "brand": "도자기공방",
-     "name": "도자기공방 머그컵 4종 세트",
-     "category": "리빙",
-     "msrp": 59000,
-     "street": 34900,
-     "shape": "mugset",
-     "palette": [
-      "#f59e0b",
-      "#fef3c7"
-     ],
-     "tagline": "국내 도예가 제작 · 350ml",
-     "tags": [
-      "무료배송",
-      "4개 세트"
-     ],
-     "badge": "MD추천",
-     "rating": 4.8,
-     "reviews": 733,
-     "anchor": 0,
-     "gallery": [
-      "assets/products/p48.webp",
-      "assets/gallery/p48_life.webp"
-     ],
-     "colors": []
-    },
-    {
-     "id": "p49",
-     "photo": "assets/products/p49.webp",
-     "brand": "아로마틱",
-     "name": "아로마틱 소이 아로마 캔들",
-     "category": "리빙",
-     "msrp": 39000,
-     "street": 22900,
-     "shape": "candle",
-     "palette": [
-      "#d97706",
-      "#fef3c7"
-     ],
-     "tagline": "천연 소이왁스 · 50시간 연소",
-     "tags": [
-      "무료배송",
-      "소이왁스"
-     ],
-     "badge": "인기",
-     "rating": 4.7,
-     "reviews": 689,
-     "anchor": 1,
-     "gallery": [
-      "assets/products/p49.webp",
-      "assets/gallery/p49_life.webp"
-     ],
-     "colors": []
     },
     {
      "id": "p50",
@@ -4201,6 +4066,181 @@
       "assets/gallery/p90_life.webp"
      ],
      "colors": []
+    },
+    {
+     "id": "p91",
+     "photo": "assets/products/p91.webp",
+     "brand": "버크로드",
+     "name": "버크로드 캔버스 스니커즈",
+     "category": "패션",
+     "msrp": 109000,
+     "street": 69000,
+     "shape": "sneaker",
+     "palette": [
+      "#0f766e",
+      "#99f6e4"
+     ],
+     "tagline": "12온스 캔버스 · 쿠션 인솔",
+     "tags": [
+      "무료배송",
+      "신상"
+     ],
+     "badge": "신상",
+     "rating": 4.6,
+     "reviews": 312,
+     "anchor": 0,
+     "platforms": [
+      "alibana",
+      "12st",
+      "coupbang"
+     ],
+     "gallery": [
+      "assets/products/p91.webp",
+      "assets/gallery/p91_life.webp"
+     ],
+     "colors": [],
+     "overseas": true
+    },
+    {
+     "id": "p92",
+     "photo": "assets/products/p92.webp",
+     "brand": "헤이븐울",
+     "name": "헤이븐울 캐시미어 블렌드 머플러",
+     "category": "패션",
+     "msrp": 72000,
+     "street": 42900,
+     "shape": "scarf",
+     "palette": [
+      "#9a3412",
+      "#fed7aa"
+     ],
+     "tagline": "램스울 70% · 180cm",
+     "tags": [
+      "무료배송",
+      "신상"
+     ],
+     "badge": "신상",
+     "rating": 4.7,
+     "reviews": 208,
+     "anchor": 2,
+     "exclusivePlatform": "12st",
+     "gallery": [
+      "assets/products/p92.webp",
+      "assets/gallery/p92_life.webp"
+     ],
+     "colors": []
+    },
+    {
+     "id": "p93",
+     "photo": "assets/products/p93.webp",
+     "brand": "발효정원",
+     "name": "발효정원 유기농 콤부차 12병",
+     "category": "식품",
+     "msrp": 39000,
+     "street": 24900,
+     "shape": "kombucha",
+     "palette": [
+      "#ea580c",
+      "#ffedd5"
+     ],
+     "tagline": "제로 슈거 · 120ml 12병",
+     "tags": [
+      "무료배송",
+      "신상"
+     ],
+     "badge": "신상",
+     "rating": 4.6,
+     "reviews": 514,
+     "anchor": 1,
+     "gallery": [
+      "assets/products/p93.webp",
+      "assets/gallery/p93_life.webp"
+     ],
+     "colors": []
+    },
+    {
+     "id": "p94",
+     "photo": "assets/products/p94.webp",
+     "brand": "다크가든",
+     "name": "다크가든 무설탕 다크초콜릿 12개",
+     "category": "식품",
+     "msrp": 32000,
+     "street": 19900,
+     "shape": "darkchoco",
+     "palette": [
+      "#451a03",
+      "#d6b28a"
+     ],
+     "tagline": "카카오 85% · 말토스 제로",
+     "tags": [
+      "무료배송",
+      "신상"
+     ],
+     "badge": "신상",
+     "rating": 4.7,
+     "reviews": 376,
+     "anchor": 3,
+     "gallery": [
+      "assets/products/p94.webp",
+      "assets/gallery/p94_life.webp"
+     ],
+     "colors": []
+    },
+    {
+     "id": "p95",
+     "photo": "assets/products/p95.webp",
+     "brand": "흙빛공방",
+     "name": "흙빛공방 머그컵 4종 세트",
+     "category": "리빙",
+     "msrp": 62000,
+     "street": 36900,
+     "shape": "mugset",
+     "palette": [
+      "#b45309",
+      "#fef3c7"
+     ],
+     "tagline": "국내 도예가 제작 · 350ml",
+     "tags": [
+      "무료배송",
+      "신상"
+     ],
+     "badge": "신상",
+     "rating": 4.8,
+     "reviews": 289,
+     "anchor": 0,
+     "gallery": [
+      "assets/products/p95.webp",
+      "assets/gallery/p95_life.webp"
+     ],
+     "colors": []
+    },
+    {
+     "id": "p96",
+     "photo": "assets/products/p96.webp",
+     "brand": "촛불결",
+     "name": "촛불결 소이 아로마 캔들",
+     "category": "리빙",
+     "msrp": 42000,
+     "street": 25900,
+     "shape": "candle",
+     "palette": [
+      "#d97706",
+      "#fef3c7"
+     ],
+     "tagline": "천연 소이왁스 · 50시간 연소",
+     "tags": [
+      "무료배송",
+      "신상"
+     ],
+     "badge": "신상",
+     "rating": 4.6,
+     "reviews": 431,
+     "anchor": 4,
+     "gallery": [
+      "assets/products/p96.webp",
+      "assets/gallery/p96_life.webp"
+     ],
+     "colors": []
     }
    ],
    "elecSpecs": [
@@ -4208,22 +4248,22 @@
      "id": "elec1",
      "photo": "assets/products/elec1.webp",
      "brand": "볼트코어",
-     "name": "볼트코어 오리진 데스크탑 PC",
+     "name": "볼트코어 오리진 데스크탑 PC 2세대",
      "category": "가전",
-     "msrp": 1690000,
-     "street": 1290000,
-     "tagline": "16코어 CPU · RTX 그래픽 · 32GB DDR5",
+     "msrp": 1890000,
+     "street": 1390000,
+     "tagline": "24코어 CPU · RTX 차세대 그래픽 · 64GB DDR5",
      "specs": [
-      "16코어 CPU",
-      "32GB DDR5",
-      "1TB NVMe",
-      "RTX 그래픽"
+      "24코어 CPU",
+      "64GB DDR5",
+      "2TB NVMe",
+      "RTX 차세대 그래픽"
      ],
      "energy": "에너지 1등급",
-     "perf": "성능 9.4",
-     "badge": "베스트",
-     "rating": 4.8,
-     "reviews": 1204,
+     "perf": "성능 9.6",
+     "badge": "신상",
+     "rating": 4.9,
+     "reviews": 1287,
      "platforms": [
       "lightning",
       "coupbang",
@@ -4233,7 +4273,8 @@
       "assets/products/elec1.webp",
       "assets/gallery/elec1_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "generation": 2
     },
     {
      "id": "elec2",
@@ -4267,22 +4308,22 @@
      "id": "elec3",
      "photo": "assets/products/elec3.webp",
      "brand": "에어북",
-     "name": "에어북 프로 16 노트북",
+     "name": "에어북 프로 16 2세대",
      "category": "가전",
-     "msrp": 2090000,
-     "street": 1590000,
-     "tagline": "16인치 2.5K · 1.2kg 초경량 · 32시간 배터리",
+     "msrp": 2290000,
+     "street": 1690000,
+     "tagline": "16인치 3K 120Hz · 1.1kg 초경량 · 40시간 배터리",
      "specs": [
-      "16인치 2.5K",
-      "1.2kg 초경량",
+      "16인치 3K 120Hz",
+      "1.1kg 초경량",
       "32GB RAM",
-      "배터리 32시간"
+      "배터리 40시간"
      ],
      "energy": "에너지 1등급",
-     "perf": "성능 9.1",
-     "badge": "인기",
-     "rating": 4.8,
-     "reviews": 1533,
+     "perf": "성능 9.4",
+     "badge": "신상",
+     "rating": 4.9,
+     "reviews": 1602,
      "platforms": [
       "lightning",
       "nava",
@@ -4293,28 +4334,29 @@
       "assets/gallery/elec3_life.webp"
      ],
      "colors": [],
-     "overseas": true
+     "overseas": true,
+     "generation": 2
     },
     {
      "id": "elec4",
      "photo": "assets/products/elec4.webp",
      "brand": "프로스트킹",
-     "name": "프로스트킹 870L 양문형 냉장고",
+     "name": "프로스트킹 900L 양문형 냉장고 2세대",
      "category": "가전",
-     "msrp": 2890000,
-     "street": 2190000,
-     "tagline": "870L 대용량 · 도어쿨링 · 1등급",
+     "msrp": 3090000,
+     "street": 2290000,
+     "tagline": "900L 대용량 · AI 도어쿨링 · 1등급",
      "specs": [
-      "870L 대용량",
+      "900L 대용량",
       "4도어 양문형",
-      "도어쿨링",
+      "AI 도어쿨링",
       "정온 모드"
      ],
      "energy": "에너지 1등급",
-     "perf": "용량 9.2",
-     "badge": "베스트",
+     "perf": "용량 9.4",
+     "badge": "신상",
      "rating": 4.8,
-     "reviews": 2104,
+     "reviews": 2173,
      "platforms": [
       "lightning",
       "coupbang",
@@ -4324,35 +4366,37 @@
       "assets/products/elec4.webp",
       "assets/gallery/elec4_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "generation": 2
     },
     {
      "id": "elec5",
      "photo": "assets/products/elec5.webp",
      "brand": "루멘시네",
-     "name": "루멘시네 65인치 4K OLED TV",
+     "name": "루멘시네 65인치 4K OLED TV 2세대",
      "category": "가전",
-     "msrp": 4290000,
-     "street": 3290000,
-     "tagline": "65형 4K OLED · 144Hz · 돌비비전",
+     "msrp": 4590000,
+     "street": 3490000,
+     "tagline": "65형 4K OLED · 165Hz · 돌비비전 2",
      "specs": [
       "65인치 OLED",
-      "4K 144Hz",
-      "돌비비전",
-      "α11 AI 화질"
+      "4K 165Hz",
+      "돌비비전 2",
+      "α13 AI 화질"
      ],
      "energy": "에너지 1등급",
-     "perf": "화질 9.8",
-     "badge": "단독특가",
+     "perf": "화질 9.9",
+     "badge": "신상",
      "rating": 4.9,
-     "reviews": 987,
+     "reviews": 1021,
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
       "assets/products/elec5.webp",
       "assets/gallery/elec5_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "generation": 2
     },
     {
      "id": "elec6",
@@ -4410,137 +4454,80 @@
      "id": "elec7",
      "photo": "assets/products/elec7.webp",
      "brand": "워시플로우",
-     "name": "워시플로우 세탁건조기 25kg",
+     "name": "워시플로우 세탁건조기 27kg 2세대",
      "category": "가전",
-     "msrp": 3790000,
-     "street": 2890000,
-     "tagline": "인버터 히트펌프 · 25kg 세탁건조 일체형",
+     "msrp": 4090000,
+     "street": 3090000,
+     "tagline": "27kg 세탁 · 16kg 건조 · AI 코스",
      "specs": [
-      "25kg 세탁건조",
+      "27kg 세탁건조",
       "히트펌프 건조",
       "AI 코스",
       "스팀 살균"
      ],
      "energy": "에너지 1등급",
-     "perf": "용량 9.5",
-     "badge": "단독특가",
+     "perf": "용량 9.7",
+     "badge": "신상",
      "rating": 4.8,
-     "reviews": 743,
+     "reviews": 769,
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
       "assets/products/elec7.webp",
       "assets/gallery/elec7_life.webp"
      ],
-     "colors": []
-    },
-    {
-     "id": "elec8",
-     "photo": "assets/products/elec8.webp",
-     "brand": "아이스웨이",
-     "name": "아이스웨이 4Way 시스템 에어컨",
-     "category": "가전",
-     "msrp": 2590000,
-     "street": 1980000,
-     "tagline": "18평 4Way 천장형 · 무풍 냉방 · 1등급",
-     "specs": [
-      "18평 4Way",
-      "무풍 냉방",
-      "인버터 컴프레서",
-      "스마트 제어"
-     ],
-     "energy": "에너지 1등급",
-     "perf": "냉방 9.2",
-     "badge": "인기",
-     "rating": 4.7,
-     "reviews": 451,
-     "exclusivePlatform": "lightning",
-     "anchor": 0,
-     "gallery": [
-      "assets/products/elec8.webp",
-      "assets/gallery/elec8_life.webp"
-     ],
-     "colors": []
-    },
-    {
-     "id": "elec9",
-     "photo": "assets/products/elec9.webp",
-     "brand": "퓨어바람",
-     "name": "퓨어바람 공기청정기 80㎡",
-     "category": "가전",
-     "msrp": 1190000,
-     "street": 890000,
-     "tagline": "H13 헤파필터 · 80㎡ · 22dB 무소음",
-     "specs": [
-      "H13 헤파필터",
-      "80㎡ 커버",
-      "22dB 무소음",
-      "PM2.5 센서"
-     ],
-     "energy": "에너지 1등급",
-     "perf": "정화 9.0",
-     "badge": "베스트",
-     "rating": 4.8,
-     "reviews": 1320,
-     "platforms": [
-      "lightning",
-      "nava",
-      "12st"
-     ],
-     "gallery": [
-      "assets/products/elec9.webp",
-      "assets/gallery/elec9_life.webp"
-     ],
-     "colors": []
+     "colors": [],
+     "generation": 2
     },
     {
      "id": "elec10",
      "photo": "assets/products/elec10.webp",
      "brand": "픽셀볼트",
-     "name": "픽셀볼트 32인치 4K 게이밍 모니터",
+     "name": "픽셀볼트 32인치 4K 게이밍 모니터 2세대",
      "category": "가전",
-     "msrp": 1590000,
-     "street": 1190000,
-     "tagline": "4K 240Hz · 1ms · HDR600",
+     "msrp": 1790000,
+     "street": 1290000,
+     "tagline": "4K 260Hz · 0.5ms · HDR1000",
      "specs": [
       "32인치 4K",
-      "240Hz 주사율",
-      "1ms 응답",
-      "HDR600"
+      "260Hz 주사율",
+      "0.5ms 응답",
+      "HDR1000"
      ],
      "energy": "에너지 1등급",
-     "perf": "응답 9.7",
-     "badge": "단독특가",
+     "perf": "응답 9.9",
+     "badge": "신상",
      "rating": 4.9,
-     "reviews": 1109,
+     "reviews": 1154,
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
       "assets/products/elec10.webp",
       "assets/gallery/elec10_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "generation": 2
     },
     {
      "id": "elec11",
      "photo": "assets/products/elec11.webp",
      "brand": "웨이브사운드",
-     "name": "웨이브사운드 7.1.4 사운드바",
+     "name": "웨이브사운드 7.1.6 사운드바 2세대",
      "category": "가전",
-     "msrp": 1290000,
-     "street": 990000,
-     "tagline": "돌비 애트모스 · 무선 서브우퍼 포함",
+     "msrp": 1490000,
+     "street": 1090000,
+     "tagline": "7.1.6 채널 · 580W · 돌비 애트모스",
      "specs": [
-      "7.1.4 채널",
+      "7.1.6 채널",
+      "580W 출력",
       "돌비 애트모스",
-      "무선 서브우퍼",
       "HDMI 2.1"
      ],
      "energy": "에너지 2등급",
-     "perf": "사운드 9.4",
-     "badge": "인기",
+     "perf": "사운드 9.6",
+     "badge": "신상",
      "rating": 4.8,
-     "reviews": 634,
+     "reviews": 657,
      "platforms": [
       "lightning",
       "12st",
@@ -4551,7 +4538,8 @@
       "assets/gallery/elec11_life.webp"
      ],
      "colors": [],
-     "overseas": true
+     "overseas": true,
+     "generation": 2
     },
     {
      "id": "elec12",
@@ -4610,22 +4598,22 @@
      "id": "elec13",
      "photo": "assets/products/elec13.webp",
      "brand": "큐브미니",
-     "name": "큐브미니 미니PC 12세대",
+     "name": "큐브미니 미니PC 2세대",
      "category": "가전",
-     "msrp": 890000,
-     "street": 690000,
-     "tagline": "0.6L 초소형 · 16GB RAM · 512GB SSD",
+     "msrp": 990000,
+     "street": 749000,
+     "tagline": "0.5L 초소형 · 32GB RAM · 1TB SSD",
      "specs": [
-      "0.6L 초소형",
-      "16GB RAM",
-      "512GB SSD",
-      "4K 듀얼 출력"
+      "0.5L 초소형",
+      "32GB RAM",
+      "1TB SSD",
+      "4K 쿼드 출력"
      ],
      "energy": "에너지 1등급",
-     "perf": "성능 8.8",
-     "badge": "베스트",
-     "rating": 4.7,
-     "reviews": 842,
+     "perf": "성능 9.2",
+     "badge": "신상",
+     "rating": 4.8,
+     "reviews": 873,
      "platforms": [
       "lightning",
       "12st",
@@ -4635,115 +4623,58 @@
       "assets/products/elec13.webp",
       "assets/gallery/elec13_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "generation": 2
     },
     {
      "id": "elec14",
      "photo": "assets/products/elec14.webp",
      "brand": "데이터하이브",
-     "name": "데이터하이브 4베이 NAS",
+     "name": "데이터하이브 6베이 NAS 2세대",
      "category": "가전",
-     "msrp": 1190000,
-     "street": 890000,
-     "tagline": "4베이 · 최대 40TB · 2.5GbE 듀얼랜",
+     "msrp": 1390000,
+     "street": 990000,
+     "tagline": "6베이 · 최대 120TB · 2.5GbE 듀얼랜",
      "specs": [
-      "4베이 확장",
-      "최대 40TB",
+      "6베이 확장",
+      "최대 120TB",
       "2.5GbE 듀얼랜",
       "RAID 지원"
      ],
      "energy": "에너지 2등급",
-     "perf": "저장 9.1",
-     "badge": "단독특가",
+     "perf": "저장 9.3",
+     "badge": "신상",
      "rating": 4.8,
-     "reviews": 377,
+     "reviews": 391,
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
       "assets/products/elec14.webp",
       "assets/gallery/elec14_life.webp"
      ],
-     "colors": []
-    },
-    {
-     "id": "elec15",
-     "photo": "assets/products/elec15.webp",
-     "brand": "클린플레이트",
-     "name": "클린플레이트 식기세척기 14인용",
-     "category": "가전",
-     "msrp": 1690000,
-     "street": 1290000,
-     "tagline": "14인용 대용량 · 100℃ 스팀 살균 · 빌트인",
-     "specs": [
-      "14인용",
-      "100℃ 스팀 살균",
-      "자동 문열림 건조",
-      "빌트인 600mm"
-     ],
-     "energy": "에너지 1등급",
-     "perf": "세척 9.2",
-     "badge": "인기",
-     "rating": 4.8,
-     "reviews": 690,
-     "platforms": [
-      "lightning",
-      "coupbang",
-      "12st"
-     ],
-     "gallery": [
-      "assets/products/elec15.webp",
-      "assets/gallery/elec15_life.webp"
-     ],
-     "colors": []
-    },
-    {
-     "id": "elec16",
-     "photo": "assets/products/elec16.webp",
-     "brand": "셰프존",
-     "name": "셰프존 3구 인덕션",
-     "category": "가전",
-     "msrp": 1090000,
-     "street": 790000,
-     "tagline": "3구 인덕션 · 7,400W · 무도장 유리",
-     "specs": [
-      "3구 인덕션",
-      "총 7,400W",
-      "프리존 조리",
-      "무도장 유리"
-     ],
-     "energy": "에너지 1등급",
-     "perf": "화력 9.3",
-     "badge": "단독특가",
-     "rating": 4.8,
-     "reviews": 288,
-     "exclusivePlatform": "lightning",
-     "anchor": 0,
-     "gallery": [
-      "assets/products/elec16.webp",
-      "assets/gallery/elec16_life.webp"
-     ],
-     "colors": []
+     "colors": [],
+     "generation": 2
     },
     {
      "id": "elec17",
      "photo": "assets/products/elec17.webp",
      "brand": "바리스타랩",
-     "name": "바리스타랩 에스프레소 머신",
+     "name": "바리스타랩 에스프레소 머신 2세대",
      "category": "가전",
-     "msrp": 1190000,
-     "street": 890000,
-     "tagline": "15바 압력 · 자동 우유 거품 · 그라인더 일체형",
+     "msrp": 1390000,
+     "street": 990000,
+     "tagline": "19바 압력 · 듀얼 보일러 · 터치 디스플레이",
      "specs": [
-      "15바 이탈리아 펌프",
+      "19바 이탈리아 펌프",
       "자동 우유 거품",
       "그라인더 일체형",
-      "3초 예열"
+      "터치 디스플레이"
      ],
      "energy": "에너지 2등급",
-     "perf": "추출 9.4",
+     "perf": "추출 9.6",
      "badge": "신상",
-     "rating": 4.7,
-     "reviews": 401,
+     "rating": 4.8,
+     "reviews": 428,
      "platforms": [
       "lightning",
       "nava",
@@ -4754,63 +4685,37 @@
       "assets/gallery/elec17_life.webp"
      ],
      "colors": [],
-     "overseas": true
-    },
-    {
-     "id": "elec18",
-     "photo": "assets/products/elec18.webp",
-     "brand": "시네빔",
-     "name": "시네빔 4K 레이저 빔프로젝터",
-     "category": "가전",
-     "msrp": 2390000,
-     "street": 1790000,
-     "tagline": "4K 레이저 · 2,500안시 · 자동초점",
-     "specs": [
-      "4K 레이저",
-      "2,500안시",
-      "자동초점·키스톤",
-      "돌비 오디오"
-     ],
-     "energy": "에너지 1등급",
-     "perf": "밝기 9.5",
-     "badge": "단독특가",
-     "rating": 4.8,
-     "reviews": 319,
-     "exclusivePlatform": "lightning",
-     "anchor": 0,
-     "gallery": [
-      "assets/products/elec18.webp",
-      "assets/gallery/elec18_life.webp"
-     ],
-     "colors": []
+     "overseas": true,
+     "generation": 2
     },
     {
      "id": "elec19",
      "photo": "assets/products/elec19.webp",
      "brand": "스톰핏",
-     "name": "스톰핏 무선 핸디스틱청소기",
+     "name": "스톰핏 무선 핸디스틱청소기 2세대",
      "category": "가전",
-     "msrp": 990000,
-     "street": 690000,
-     "tagline": "흡입력 250W · 60분 사용 · 자동먼지비움",
+     "msrp": 1090000,
+     "street": 749000,
+     "tagline": "흡입력 280W · 70분 사용 · 자동먼지비움",
      "specs": [
-      "흡입력 250W",
-      "60분 사용",
+      "흡입력 280W",
+      "70분 사용",
       "자동먼지비움",
       "헤파필터"
      ],
      "energy": "에너지 1등급",
-     "perf": "흡입 9.4",
-     "badge": "단독특가",
+     "perf": "흡입 9.6",
+     "badge": "신상",
      "rating": 4.8,
-     "reviews": 964,
+     "reviews": 998,
      "exclusivePlatform": "lightning",
      "anchor": 0,
      "gallery": [
       "assets/products/elec19.webp",
       "assets/gallery/elec19_life.webp"
      ],
-     "colors": []
+     "colors": [],
+     "generation": 2
     },
     {
      "id": "elec20",
@@ -5139,6 +5044,154 @@
      "gallery": [
       "assets/products/elec30.webp",
       "assets/gallery/elec30_life.webp"
+     ],
+     "colors": []
+    },
+    {
+     "id": "elec31",
+     "photo": "assets/products/elec31.webp",
+     "brand": "오브룸",
+     "name": "오브룸 스마트 의류관리기",
+     "category": "가전",
+     "msrp": 1490000,
+     "street": 990000,
+     "tagline": "4벌 수용 · 스팀 살균 99.9%",
+     "specs": [
+      "4벌 수용",
+      "스팀 살균 99.9%",
+      "45분 쾌속 케어",
+      "38dB 저소음"
+     ],
+     "energy": "에너지 1등급",
+     "perf": "케어 9.2",
+     "badge": "신상",
+     "rating": 4.7,
+     "reviews": 412,
+     "exclusivePlatform": "lightning",
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec31.webp",
+      "assets/gallery/elec31_life.webp"
+     ],
+     "colors": []
+    },
+    {
+     "id": "elec32",
+     "photo": "assets/products/elec32.webp",
+     "brand": "워터핀",
+     "name": "워터핀 스마트 제빙기",
+     "category": "가전",
+     "msrp": 590000,
+     "street": 390000,
+     "tagline": "24시간 12kg 제빙 · 자동 세척",
+     "specs": [
+      "24시간 12kg 제빙",
+      "노터치 자동 세척",
+      "4.5L 물통",
+      "UV 살균"
+     ],
+     "energy": "에너지 1등급",
+     "perf": "제빙 9.1",
+     "badge": "신상",
+     "rating": 4.6,
+     "reviews": 287,
+     "exclusivePlatform": "lightning",
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec32.webp",
+      "assets/gallery/elec32_life.webp"
+     ],
+     "colors": []
+    },
+    {
+     "id": "elec33",
+     "photo": "assets/products/elec33.webp",
+     "brand": "루미가든",
+     "name": "루미가든 스마트 식물재배기",
+     "category": "가전",
+     "msrp": 490000,
+     "street": 319000,
+     "tagline": "12구 수경재배 · LED 생장등",
+     "specs": [
+      "12구 수경재배",
+      "LED 생장등 3단",
+      "자동 급수",
+      "앱 알림"
+     ],
+     "energy": "에너지 1등급",
+     "perf": "재배 9.0",
+     "badge": "신상",
+     "rating": 4.6,
+     "reviews": 198,
+     "exclusivePlatform": "lightning",
+     "anchor": 0,
+     "gallery": [
+      "assets/products/elec33.webp",
+      "assets/gallery/elec33_life.webp"
+     ],
+     "colors": []
+    },
+    {
+     "id": "elec34",
+     "photo": "assets/products/elec34.webp",
+     "brand": "크리스탈포그",
+     "name": "크리스탈포그 무선 미스트 가습기",
+     "category": "가전",
+     "msrp": 159000,
+     "street": 99000,
+     "tagline": "4.5L 대용량 · 40시간 가습",
+     "specs": [
+      "4.5L 대용량",
+      "40시간 가습",
+      "UV 무균수 살균",
+      "28dB 저소음"
+     ],
+     "energy": "에너지 1등급",
+     "perf": "가습 9.0",
+     "badge": "신상",
+     "rating": 4.7,
+     "reviews": 624,
+     "platforms": [
+      "lightning",
+      "coupbang",
+      "nava"
+     ],
+     "anchor": 1,
+     "gallery": [
+      "assets/products/elec34.webp",
+      "assets/gallery/elec34_life.webp"
+     ],
+     "colors": []
+    },
+    {
+     "id": "elec35",
+     "photo": "assets/products/elec35.webp",
+     "brand": "밀로웍스",
+     "name": "밀로웍스 스마트 IH 압력밥솥 6인용",
+     "category": "가전",
+     "msrp": 459000,
+     "street": 309000,
+     "tagline": "6인용 IH 압력 · 무세척 스팀",
+     "specs": [
+      "6인용 IH 압력",
+      "무세척 스팀 세정",
+      "12가지 쿠킹",
+      "예약 타이머"
+     ],
+     "energy": "에너지 1등급",
+     "perf": "조리 9.2",
+     "badge": "신상",
+     "rating": 4.7,
+     "reviews": 509,
+     "platforms": [
+      "lightning",
+      "12st",
+      "nava"
+     ],
+     "anchor": 2,
+     "gallery": [
+      "assets/products/elec35.webp",
+      "assets/gallery/elec35_life.webp"
      ],
      "colors": []
     }

@@ -96,9 +96,9 @@ def run_catalog_structure_tests():
           f"meta(weekLabel/updatedAt/note) 완비: {meta.get('weekLabel')} · {meta.get('updatedAt')} · {meta.get('note')}")
     # v31: 하드코딩된 구 스냅샷 날짜 대신 동적 스키마 검증(ISO 날짜 · 주차 라벨 · 최신 버전)
     import re as _re
-    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v37'
+    check(bool(_re.match(r'^\d{4}-\d{2}-\d{2}$', str(meta.get('updatedAt', '')))) and meta.get('catalogVersion') == 'v38'
           and bool(_re.search(r'\d{4}년\s*\d{1,2}월\s*\d{1,2}주차', str(meta.get('weekLabel', '')))),
-          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v37): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
+          f"v31: meta 동적 검증(ISO updatedAt · 주차 라벨 · catalogVersion v38): updatedAt={meta.get('updatedAt')} · {meta.get('weekLabel')} · {meta.get('catalogVersion')}")
 
     # v22/v31: 전 상품 gallery(>=2) · colors 스키마 + 이미지 파일 존재·720×720 WebP + AI 라이프스타일/색상 컷 수
     gal_missing, gal_bad_schema, gal_bad_img = [], [], []
@@ -162,7 +162,7 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v37';" in sw, 'sw.js CACHE_NAME is-cache-v37 · i18n.js 프리캐시')
+    check("const CACHE_NAME = 'is-cache-v38';" in sw, 'sw.js CACHE_NAME is-cache-v38 · i18n.js 프리캐시')
     check("'./i18n.js'" in sw, 'sw.js 프리캐시 목록에 i18n.js 포함(v24)')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
@@ -214,8 +214,8 @@ def run_data_js_fallback_tests():
     check('.jpg' not in open(CATALOG_PATH, encoding='utf-8').read() and '.webp' in data_src
           and _re.search(r'assets/products/[a-z0-9_]+\.jpg', data_src) is None and _re.search(r'assets/(products|gallery|details)/[a-z0-9_]+\.jpg', js_all) is None,
           'v31: catalog.json·data.js·js/*.js 경로 참조 전부 WebP(구 .jpg 잔여 0)')
-    check('is-cache-v37' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v37'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
-          'v31: i18n.js APP_VERSION v37 · CACHE_VERSION is-cache-v37 동기화')
+    check('is-cache-v38' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v38'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
+          'v31: i18n.js APP_VERSION v38 · CACHE_VERSION is-cache-v38 동기화')
 
 
 def run_loader_browser_tests():
@@ -248,7 +248,7 @@ def run_loader_browser_tests():
         check(cat_reqs and all(s == 200 for _, s in cat_reqs), f'catalog.json 요청 200 ({cat_reqs[:2]})')
         check(info['base'] == 99 and info['elec'] == 30 and info['ad'] == 4 and info['lux'] == 26, 'HTTP 로딩 상품 수 99/30/4/26')
         check(info['cards'] == 129 and not info['jobModal'] and info['career'], f"피드 카드 129종 렌더링 · v30 자유 직업 선택 모달 없음 · careerState 기본값 저장 ({info['cards']}, jobModal={info['jobModal']}, career={info['career']})")
-        check(info['meta'] == '2026년 12월 4주차', f"카탈로그 메타 표시: {info['meta']}")
+        check(info['meta'] == '2026년 12월 5주차', f"카탈로그 메타 표시: {info['meta']}")
         mod_reqs = [r for r in reqs if '/js/' in r[0]]
         check(len(mod_reqs) == 20 and all(s == 200 for _, s in mod_reqs), f'v31: js/*.js 모듈 20개 모두 200 로드 (실제 {len(mod_reqs)}개)')
         webp_info = page.evaluate("() => { const imgs = Array.from(document.querySelectorAll('img')); return { n: imgs.length, broken: imgs.filter(i => i.complete && i.naturalWidth === 0).length, first: (imgs[0] && imgs[0].getAttribute('src')) || '' }; }")
@@ -323,14 +323,15 @@ def run_unit_tests():
         check(len(base_after) == 99 and len(elec_after) == 35 and len(base_after) + len(elec_after) == 134,
               f'mock({date_str}) 갱신 후 수량: base {len(base_after)} · elec {len(elec_after)}')
         elec0 = {p['id']: p for p in catalog['elecSpecs'] + [x for x in catalog['baseSpecs'] if x['category'] == '테크']}
-        kept = [p for p in base_after + elec_after if p['id'] in elec0 and p.get('generation') is None]
         up_ids = {u['id'] for u in applied['upgrades']}
-        unchanged = [p for p in kept if p['id'] not in up_ids and p == elec0[p['id']]]
+        after_by_id = {p['id']: p for p in base_after + elec_after}
+        # v38: 카탈로그에 이미 차세대(generation) 상품이 있어도 동작하도록 절대값 대신 이번 mock 변경분 기준으로 검사
+        unchanged = [pid for pid in elec0 if pid not in up_ids and after_by_id.get(pid) == elec0[pid]]
         check(len(unchanged) == len(elec0) - plan['upgradeCount'],
               f'mock({date_str}) 전자기기 70% 유지: 변경 없음 {len(unchanged)}종 / 업그레이드 {len(up_ids)}종')
-        gen2 = [p for p in base_after + elec_after if p.get('generation')]
-        check(len(gen2) == plan['upgradeCount'] and all(p['generation'] == 2 for p in gen2),
-              f'mock({date_str}) 업그레이드 상품에 generation=2 부여({len(gen2)}종)')
+        gen_ok = [pid for pid in up_ids if after_by_id[pid].get('generation') == int(elec0[pid].get('generation') or 1) + 1]
+        check(len(gen_ok) == plan['upgradeCount'] and all(after_by_id[pid].get('generation') >= 2 for pid in up_ids),
+              f'mock({date_str}) 업그레이드 상품에 generation +1 부여({len(gen_ok)}종)')
 
     # 규칙 위반 거부
     import datetime as dt
@@ -374,7 +375,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v37' and new == 'is-cache-v38' and "const CACHE_NAME = 'is-cache-v38';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v38' and new == 'is-cache-v39' and "const CACHE_NAME = 'is-cache-v39';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')
@@ -615,10 +616,10 @@ def run_rebrand_tests():
     ots_names = [p['name'] for p in catalog['baseSpecs'] if p.get('brand') == '모노옷장']
     check(len(ots_names) == 15 and all(n.startswith('모노옷장 ') for n in ots_names),
           f'v32: 모노옷장 의류 15종 brand·상품명 접두어 교체 ({len(ots_names)}종)')
-    check("const CACHE_NAME = 'is-cache-v37';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-          and catalog['meta']['catalogVersion'] == 'v37' and catalog['meta']['updatedBy'] == 'handoff-v37'
-          and catalog['meta']['updatedAt'] == '2026-12-26',
-          'v32: sw.js is-cache-v37 · catalog meta v37 / handoff-v37 · updatedAt 2026-12-26')
+    check("const CACHE_NAME = 'is-cache-v38';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+          and catalog['meta']['catalogVersion'] == 'v38' and catalog['meta']['updatedBy'] == 'handoff-v38'
+          and catalog['meta']['updatedAt'] == '2026-12-28',
+          'v32: sw.js is-cache-v38 · catalog meta v38 / handoff-v38 · updatedAt 2026-12-28')
     monos = [h[k]['monogram'] for k in ('belluton', 'chanelia', 'guccio', 'hermiss', 'bangolson', 'laduel')]
     check(len(set(monos)) == 6, f'v32: 새 명품관 6곳 모노그램 서로 중복 없음 {monos}')
 
@@ -738,9 +739,9 @@ def run_v35_tests():
 
     catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
     check(catalog['luxuryZones']['boutique']['sub'] == '4개 오리지널 메종'
-          and catalog['meta']['catalogVersion'] == 'v37' and catalog['meta']['updatedBy'] == 'handoff-v37'
-          and catalog['meta']['updatedAt'] == '2026-12-26',
-          f"v35/v36: catalog.json luxuryZones.boutique.sub '{catalog['luxuryZones']['boutique']['sub']}' · meta v37/handoff-v37/2026-12-26")
+          and catalog['meta']['catalogVersion'] == 'v38' and catalog['meta']['updatedBy'] == 'handoff-v38'
+          and catalog['meta']['updatedAt'] == '2026-12-28',
+          f"v35/v36: catalog.json luxuryZones.boutique.sub '{catalog['luxuryZones']['boutique']['sub']}' · meta v38/handoff-v38/2026-12-28")
 
     ih = open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read()
     check(ih.count("'dept.zone.boutique.sub':") == 4 and "'dept.zone.boutique.sub': '4개 오리지널 메종'" in ih
@@ -761,9 +762,9 @@ def run_v35_tests():
             '모든 데이터 초기화', '가상 데이터 초기화']
     miss = [k for k in need if k not in legal_block]
     check(miss == [], f'v35: 약관·개인정보처리방침에 실제 외부 API·저장 키·ADID/IDFA·AdMob 고지 (누락 {miss[:5]})')
-    check(legal_block.count('v37') == 16 and 'v36' not in legal_block and 'v35' not in legal_block and 'v27' not in legal_block and 'is-cache-v27' not in legal_block
+    check(legal_block.count('v38') == 16 and 'v37' not in legal_block and 'v36' not in legal_block and 'v35' not in legal_block and 'v27' not in legal_block and 'is-cache-v27' not in legal_block
           and '직업 선택' not in legal_block and '직업·테마' not in legal_block,
-          f"v35/v36: 법적 문서 12곳 시행일·버전 v37 일괄 갱신 · 구버전 v27·직업 선택 잔재 0 (v37 {legal_block.count('v37')}회)")
+          f"v35/v36: 법적 문서 12곳 시행일·버전 v38 일괄 갱신 · 구버전 v27·직업 선택 잔재 0 (v38 {legal_block.count('v38')}회)")
 
     ads_js = open(os.path.join(ROOT, 'js', 'ads.js'), encoding='utf-8').read()
     check(ads_js.count("t('ad.aria')") == 3 and '광고 안내(ⓘ) 버튼' in ads_js and 'ADID/IDFA' in ads_js,
@@ -781,7 +782,7 @@ def run_v35_tests():
                './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/share-thumbnail.png']
     miss_sw = [x for x in need_sw if f"'{x}'" not in sw]
     check(miss_sw == [], f'v35: sw.js 프리캐시에 app-ads.txt·새 아이콘 전부 포함 (누락 {miss_sw})')
-    check("const CACHE_NAME = 'is-cache-v37';" in sw, 'v35/v36: sw.js CACHE_NAME is-cache-v37')
+    check("const CACHE_NAME = 'is-cache-v38';" in sw, 'v35/v36: sw.js CACHE_NAME is-cache-v38')
 
     icon_svg = open(os.path.join(ROOT, 'icons', 'icon.svg'), encoding='utf-8').read()
     svg_paths = re.findall(r'<path d="M[^"]+"', icon_svg)
@@ -858,8 +859,8 @@ def run_v36_tests():
           'v36: 다크 모드 로고 배지·부제·설정 앱 정보 로고 스타일 존재')
     st = open(os.path.join(ROOT, 'js', 'settings-ui.js'), encoding='utf-8').read()
     check('data-testid="settings-app-brand"' in st and 'brandMarkSvg()' in st
-          and "'v37'" in st and "'is-cache-v37'" in st
-          and "|| 'v36'" not in st and "|| 'is-cache-v36'" not in st,
+          and "'v38'" in st and "'is-cache-v38'" in st
+          and "|| 'v37'" not in st and "|| 'is-cache-v37'" not in st,
           'v36: 설정 탭 앱 정보 카드 상단에 앱 로고(settings-app-brand) · 버전 폴백 v37')
     # 개별 입점 몰 로고·하단 탭 쇼핑(장바구니) 아이콘은 건드리지 않음
     data_src = open(os.path.join(ROOT, 'data.js'), encoding='utf-8').read()
@@ -875,25 +876,25 @@ def run_v36_tests():
     catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
     src_main = open(os.path.join(ROOT, 'src', 'main.js'), encoding='utf-8').read()
     src_mods = json.load(open(os.path.join(ROOT, 'src', 'modules.json'), encoding='utf-8'))
-    check("const APP_VERSION = 'v37';" in ih and "const CACHE_VERSION = 'is-cache-v37';" in ih
-          and "const CACHE_NAME = 'is-cache-v37';" in sw and '/* v37:' in sw,
-          'v36: sw.js is-cache-v37 · i18n APP_VERSION v37 / CACHE_VERSION is-cache-v37')
-    check(catalog['meta']['catalogVersion'] == 'v37' and catalog['meta']['updatedBy'] == 'handoff-v37'
-          and catalog['meta']['updatedAt'] == '2026-12-26'
-          and "APP_VERSION = 'v37'" in src_main and src_mods.get('version') == 'v37',
-          f"v36/v37: catalog meta v37/handoff-v37/2026-12-26 · src/main.js·modules.json v37 (updatedAt {catalog['meta']['updatedAt']})")
+    check("const APP_VERSION = 'v38';" in ih and "const CACHE_VERSION = 'is-cache-v38';" in ih
+          and "const CACHE_NAME = 'is-cache-v38';" in sw and '/* v38:' in sw,
+          'v36: sw.js is-cache-v38 · i18n APP_VERSION v38 / CACHE_VERSION is-cache-v38')
+    check(catalog['meta']['catalogVersion'] == 'v38' and catalog['meta']['updatedBy'] == 'handoff-v38'
+          and catalog['meta']['updatedAt'] == '2026-12-28'
+          and "APP_VERSION = 'v38'" in src_main and src_mods.get('version') == 'v38',
+          f"v36/v37: catalog meta v38/handoff-v38/2026-12-28 · src/main.js·modules.json v38 (updatedAt {catalog['meta']['updatedAt']})")
     a = ih.index('  const LEGAL = {')
     b = ih.index('  /* ---------- 언어 감지 / 저장 ---------- */')
     legal_block = ih[a:b]
-    check(legal_block.count('v37') == 16 and 'v36' not in legal_block and 'v35' not in legal_block
-          and legal_block.count('시행일 2026년 12월 26일 · 버전 v37') == 2
-          and legal_block.count('Effective December 26, 2026 · Version v37') == 2
-          and legal_block.count('施行日 2026年12月26日 · バージョン v37') == 2
-          and legal_block.count('26 de diciembre de 2026 · Versión v37') == 2,
-          f"v36: 법적 문서 12곳 시행일 2026-12-26·버전 v36 4개국어 일괄 갱신 (v37 {legal_block.count('v37')}회)")
+    check(legal_block.count('v38') == 16 and 'v37' not in legal_block and 'v36' not in legal_block and 'v35' not in legal_block
+          and legal_block.count('시행일 2026년 12월 28일 · 버전 v38') == 2
+          and legal_block.count('Effective December 28, 2026 · Version v38') == 2
+          and legal_block.count('施行日 2026年12月28日 · バージョン v38') == 2
+          and legal_block.count('28 de diciembre de 2026 · Versión v38') == 2,
+          f"v36: 법적 문서 12곳 시행일 2026-12-28·버전 v38 4개국어 일괄 갱신 (v38 {legal_block.count('v38')}회)")
     readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
-    check('v37' in readme.splitlines()[0] and 'is-cache-v37' in readme and '### 33. v37' in readme,
-          'v36/v37: README 제목·캐시 버전·v37 변경 요약 갱신')
+    check('v38' in readme.splitlines()[0] and 'is-cache-v38' in readme and '### 34. v38' in readme,
+          'v36/v37: README 제목·캐시 버전·v38 변경 요약 갱신')
 
 
 
@@ -962,6 +963,73 @@ def run_v37_tests():
           'v37: 해외 랜덤 외곽 구간은 OSRM 실시간 + 곡선 폴백(사전계산 목록 제외)')
 
 
+def run_v38_tests():
+    print('\n[13] v38 주간 카탈로그 개편(2026년 12월 5주차) — 비전자 10% 교체 · 전자기기 70/20/10 · 메타/이미지')
+    catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
+    meta = catalog['meta']
+    check(meta.get('weekLabel') == '2026년 12월 5주차' and meta.get('updatedAt') == '2026-12-28'
+          and meta.get('catalogVersion') == 'v38' and meta.get('updatedBy') == 'handoff-v38',
+          f"v38: meta weekLabel '{meta.get('weekLabel')}' · updatedAt {meta.get('updatedAt')} · {meta.get('catalogVersion')}/{meta.get('updatedBy')}")
+    new_ids = meta.get('newItems') or []
+    rem_ids = meta.get('removedItems') or []
+    up_ids = meta.get('upgradedItems') or []
+    check(len(new_ids) == 11 and len(rem_ids) == 11 and len(up_ids) == 11,
+          f"v38: CATALOG_META newItems {len(new_ids)} · removedItems {len(rem_ids)} · upgradedItems {len(up_ids)}")
+    base, elec = catalog['baseSpecs'], catalog['elecSpecs']
+    by_id = {p['id']: p for p in base + elec}
+    check(all(i not in by_id for i in rem_ids) and all(i in by_id for i in new_ids + up_ids),
+          'v38: 판매 종료 ID 카탈로그에서 제거 · 신규·업그레이드 ID 존재')
+    # 비전자 10% (풀 61종 중 6종 ≈ 9.8%) · 전자기기 70/20/10 (풀 53종: 유지 37 · 업그레이드 11 ≈ 20.8% · 신규 5 ≈ 9.4%)
+    non_elec_pool = [p for p in base if p.get('category') in ('패션', '식품', '리빙') and p.get('brand') != '모노옷장']
+    elec_pool = [p for p in base if p.get('category') == '테크'] + [p for p in elec if p.get('category') == '가전']
+    gen2 = [p for p in base + elec if p.get('generation') == 2]
+    elec_new = [i for i in new_ids if by_id[i].get('category') == '가전']
+    non_elec_new = [i for i in new_ids if by_id[i].get('category') in ('패션', '식품', '리빙')]
+    check(len(non_elec_pool) == 61 and len(non_elec_new) == 6 and abs(6 / 61 - 0.10) <= 0.02,
+          f'v38: 비전자 풀 61종 중 6종({6 / 61:.1%}) 새 브랜드로 교체')
+    check(len(elec_pool) == 53 and len(elec_new) == 5 and len(gen2) == 11
+          and abs(11 / 53 - 0.20) <= 0.02 and abs(5 / 53 - 0.10) <= 0.02
+          and 53 - 11 - 5 == 37,
+          f'v38: 전자기기 풀 53종 — 유지 37(69.8%) · 업그레이드 11({11 / 53:.1%}) · 신규 5({5 / 53:.1%})')
+    gen_excl = [i for i in non_elec_new if by_id[i].get('exclusivePlatform') in ('coupbang', 'nava', '12st')]
+    elec_excl_new = [i for i in elec_new if by_id[i].get('exclusivePlatform') == 'lightning']
+    lightning_excl = sum(1 for p in elec if p.get('exclusivePlatform') == 'lightning')
+    check(len(gen_excl) == 1 and len(elec_excl_new) == 3 and lightning_excl == 15 and len(elec) == 30,
+          f'v38: 단독판매 비율 — 일반 신규 1/6({gen_excl}) · 신규 가전 단독 3/5({elec_excl_new}) · 번개전자 단독 15/30 {lightning_excl}/30')
+    check(all(by_id[i].get('name', '').startswith(by_id[i]['brand'] + ' ') for i in new_ids + up_ids),
+          'v38: 신규·업그레이드 상품명이 브랜드 접두 형식 유지')
+    check(all(any(k in by_id[i]['name'] for k in ('2세대',)) for i in up_ids),
+          f"v38: 업그레이드 11종 모델명 2세대 표기 — {[by_id[i]['name'] for i in up_ids][:3]}")
+    used_before = {p['brand'] for p in catalog['luxurySpecs']} | {h['name'] for h in catalog['luxuryHouses'].values()}
+    new_brands = [by_id[i]['brand'] for i in new_ids]
+    check(len(set(new_brands)) == 11 and not any(b in used_before for b in new_brands),
+          f'v38: 신규 브랜드 11개 모두 1브랜드 1상품 · 백화점 하우스 비충돌: {new_brands}')
+    # 이미지 자산: 신규·업그레이드 22종 상품 720×720 WebP · 라이프스타일 2번째 컷 · 상세 700px WebP
+    img_bad = []
+    for i in new_ids + up_ids:
+        p = by_id[i]
+        for src, kind in ((p['photo'], 'product'), (f'assets/gallery/{i}_life.webp', 'life'), (f'assets/details/{i}.webp', 'detail')):
+            fp = os.path.join(ROOT, src)
+            if not os.path.isfile(fp):
+                img_bad.append((i, kind, 'missing')); continue
+            with Image.open(fp) as im:
+                if kind != 'detail' and (im.size != (720, 720) or im.format != 'WEBP'):
+                    img_bad.append((i, kind, im.size, im.format))
+                if kind == 'detail' and (im.width != 700 or im.format != 'WEBP'):
+                    img_bad.append((i, kind, im.size, im.format))
+    check(img_bad == [], f'v38: 신규·업그레이드 22종 실사(720²)·라이프스타일(720²)·상세(700px) WebP 존재 (문제 {img_bad[:3]})')
+    ret_left = [i for i in rem_ids for sub in ('products', 'details') if os.path.isfile(os.path.join(ROOT, 'assets', sub, f'{i}.webp'))]
+    ret_left += [i for i in rem_ids if os.path.isfile(os.path.join(ROOT, 'assets', 'gallery', f'{i}_life.webp'))]
+    check(ret_left == [], f'v38: 판매 종료 11종 이미지 자산 정리 (남은 것 {ret_left[:3]})')
+    data_src = open(os.path.join(ROOT, 'data.js'), encoding='utf-8').read()
+    check(all(f'assets/products/{i}.webp' in data_src for i in new_ids) and
+          all(f"assets/products/{i}.webp" not in data_src for i in rem_ids),
+          'v38: data.js GEN_ITEMS·폴백이 교체 상품 사진을 참조하고 종료 상품 사진 참조 0')
+    check('12월 5주차' in open(os.path.join(ROOT, 'js', 'state.js'), encoding='utf-8').read()
+          and "period='12월 5주차 · 12/28(월) ~ 1/3(일)'" in open(os.path.join(ROOT, 'tools', 'generate_details.py'), encoding='utf-8').read(),
+          'v38: js/state.js 폴백 메타·generate_details.py 기간 표시 12월 5주차')
+
+
 def main():
     print(f'[catalog tests] root={ROOT}')
     run_catalog_structure_tests()
@@ -976,6 +1044,7 @@ def main():
     run_v35_tests()
     run_v36_tests()
     run_v37_tests()
+    run_v38_tests()
     passed = len(results) - len(failures)
     print(f'\n[catalog tests RESULT] {passed} passed / {len(failures)} failed')
     if failures:

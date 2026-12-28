@@ -13,9 +13,9 @@ let BASE_PRODUCTS = [], ELEC_PRODUCTS = [], AD_UNITS = [], LUXURY_PRODUCTS = [];
 let LUXURY_HOUSES = {}, LUXURY_HOUSE_ORDER = [], GOURMET_BRAND_ORDER = [], TECH_BRAND_ORDER = [], LUXURY_BRAND_ORDER = [], LUXURY_ZONES = {}, VIP_TIERS = [];
 
 let CATALOG_META = IS.CATALOG_META || {
-  weekLabel: '2026년 12월 4주차',
-  updatedAt: '2026-12-21',
-  note: '기본 50 + 번개전자 20 = 70종 실사 카탈로그'
+  weekLabel: '2026년 12월 5주차',
+  updatedAt: '2026-12-28',
+  note: '기본 99 + 번개전자 30 = 129종 실사 카탈로그'
 };
 
 /* 엔진 상수·함수(카탈로그와 무관하게 즉시 사용 가능) */
