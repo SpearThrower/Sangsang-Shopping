@@ -1,5 +1,5 @@
 {
-  "version": "v38",
+  "version": "v39",
   "phase": "Phase 1 — 코드·구조 정비(모듈 분리 · 잔재 제거 · WebP)",
   "runtime": "정적 GitHub Pages(빌드 스텝 없음) — 루트 index.html이 아래 loadOrder 순서로 클래식 스크립트를 로드하고, 전역 렉시컬 스코프를 공유합니다(구 app.js IIFE 스코프와 동일). file:// 내장 폴백 로딩도 유지됩니다.",
   "entry": "js/app.js",
@@ -30,7 +30,7 @@
       "name": "state",
       "file": "js/state.js",
       "role": "공유 상태·로컬스토리지(state/persist)·카탈로그 바인딩·공통 헬퍼",
-      "lines": 524,
+      "lines": 526,
       "dependsOn": [
         "sales"
       ]
@@ -39,7 +39,7 @@
       "name": "pricing",
       "file": "js/pricing.js",
       "role": "쿠폰 엔진·offerQuote 단일 가격 계산·VIP 등급/가격·쿠폰 발급 액션",
-      "lines": 446,
+      "lines": 447,
       "dependsOn": [
         "cart",
         "detail-ui",
@@ -59,8 +59,8 @@
     {
       "name": "wallet",
       "file": "js/wallet.js",
-      "role": "상상페이 지갑·가상 출근(출석체크)·커리어 21단계 레벨업(별도 키 careerState)",
-      "lines": 300,
+      "role": "마이쇼핑 계정정보 섹션(프로필·잔액·커리어 요약 + 펼침 상세) · 상상페이 지갑 · 가상 출근/커리어 21단계",
+      "lines": 352,
       "dependsOn": [
         "ads",
         "shell",
@@ -95,8 +95,8 @@
     {
       "name": "shell",
       "file": "js/shell.js",
-      "role": "앱 셸·헤더/하단 내비·레이어/토스트/컨페티·테마(라이트/다크)·언어 전환",
-      "lines": 315,
+      "role": "앱 셸 · 헤더/하단 3탭 내비 · 마이쇼핑 화면 조합(renderMy) · 레이어/토스트/컨페티 · 테마(라이트/다크) · 언어 전환",
+      "lines": 342,
       "dependsOn": [
         "address",
         "ads",
@@ -113,8 +113,8 @@
     {
       "name": "mall-ui",
       "file": "js/mall-ui.js",
-      "role": "개별 쇼핑몰 페이지(새빵·풀마켓·타임픽·모노옷장·직구포트·번개전자)·검색·이벤트 페이지",
-      "lines": 504,
+      "role": "메인 상단 바(플랫폼 스트립 + 메종 백화점 버튼) · 개별 쇼핑몰 페이지 · 검색 · 이벤트 페이지",
+      "lines": 507,
       "dependsOn": [
         "cart",
         "catalog-ui",
@@ -184,8 +184,8 @@
     {
       "name": "orders",
       "file": "js/orders.js",
-      "role": "주문내역 카드·실시간 배송 추적 진입·주문 상태 틱",
-      "lines": 116,
+      "role": "마이쇼핑 주문내역 섹션 — 주문 카드·배송 추적 진입·주문 상태 틱",
+      "lines": 122,
       "dependsOn": [
         "pricing",
         "shell",
@@ -208,8 +208,8 @@
     {
       "name": "settings-ui",
       "file": "js/settings-ui.js",
-      "role": "설정 탭(앱 정보·약관·개인정보·라이선스·테마·언어·배송지)",
-      "lines": 163,
+      "role": "마이쇼핑 설정 섹션(테마·언어·배송지·데이터 초기화 2단계 모달) · 정보 및 약관 중첩 패널(앱 정보/약관/개인정보/라이선스)",
+      "lines": 180,
       "dependsOn": [
         "address",
         "shell",
@@ -234,7 +234,7 @@
       "name": "delivery-ui",
       "file": "js/delivery-ui.js",
       "role": "실시간 배송 추적 지도/타임라인·배속·광고 건너뛰기·정차 대기",
-      "lines": 509,
+      "lines": 533,
       "dependsOn": [
         "address",
         "ads",
@@ -260,7 +260,7 @@
       "name": "actions",
       "file": "js/actions.js",
       "role": "이벤트 위임 디스패처(handleAction) — 모든 [data-action] 라우팅",
-      "lines": 573,
+      "lines": 579,
       "dependsOn": [
         "address",
         "ads",

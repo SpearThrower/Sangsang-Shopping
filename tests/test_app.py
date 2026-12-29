@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""상상 쇼핑 모바일 웹앱(PWA) v38 — Playwright(390×844) 전체 검증 + 스크린샷 147장.
+"""상상 쇼핑 모바일 웹앱(PWA) v39 — Playwright(390×844) 전체 검증 + 스크린샷 147장.
 
-v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v38.
+v31 Phase 1: 거대 app.js → js/*.js 20개 모듈 분리 · 구 자유 직업 선택(JOBS) 잔재 제거 · 이미지 491장 WebP 전환 · is-cache-v39.
 v35: 약관·배너 정리(광고 안내 라벨·4개 오리지널 메종) · 설정 탭 모든 데이터 초기화 2단계 모달 · app-ads.txt · ㅅ 3개 삼각형 새 앱 아이콘.
 v36: 내부 메인 브랜드 로고를 새 앱 아이콘(ㅅ 3개 삼각형 #0B2A6B/화이트)으로 교체 — 상단 헤더 · 설정 탭 앱 정보 카드 · 라이트 #E2E8F0 1px 보더/다크 흰 배지.
 v37: 할인 중복 표시 제거(쿠폰 1장은 개별 줄만 · 2장 이상만 총 할인 합계 소계) · 가격 수학 불변식 자동 검증 · 해외 직배송 11개국 15개 국제공항 + 외곽 랜덤 납품업체·물류창고 · 스크린샷 144~147.
 v38: 주간 카탈로그 개편(2026년 12월 5주차) — 비전자 6종 교체 · 전자기기 11종 차세대 업그레이드 · 신규 가전 5종 · is-cache-v38.
+v39: UI 개편 — 메종 백화점 하단 탭 제거 → 메인 상단 바 고정 버튼 · 하단 3탭(쇼핑/장바구니/마이쇼핑) · 마이쇼핑 통합(계정정보 → 주문내역 → 설정 · 정보 및 약관은 설정 안 중첩) · is-cache-v39.
 소스 문자열 검증은 src/modules.json loadOrder 모듈을 합쳐서 검사합니다.
 
 검증 범위
@@ -191,7 +192,7 @@ v30 추가 검증 (가상 출근·커리어 21단계 레벨업 지갑 · 월급 
  92) 출석 30점 자동 승진 + 초과분 이월 · 승진 시 새 직업 월급 즉시 1회 지급('승진 월급 · {새 직업명}') · 월급은 한 달 1회(lastMonthlyPayMonth YYYY-MM) · 다음 달 재수령
  93) 광고 야근(kind=work-overtime) 5초 완주 → 출석 점수 +5점만(돈 0원) · 중도 닫기 지급 없음 · 승진 시 승진 월급만 정상 지급
  94) 주문내역 '실시간 배송 추적' 버튼(제목+국내/해외·OSRM·배속+열기 →) 라이트/다크 대비 4.5:1 이상 · 해외 직배송 배너 포함
- 95) 서비스 워커 is-cache-v38 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
+ 95) 서비스 워커 is-cache-v39 · skipWaiting/clients.claim/SKIP_WAITING · reg.update()/controllerchange 1회 리로드 가드 · 배송 추적 500원 차감 0건 · 보상형 광고 건너뛰기 유지 · v30 스크린샷 107~110
 
 참고: 실행 시간이 긴 회귀는 env로 나눠 실행할 수 있습니다.
   IS_TEST_SPLIT_PART=1 IS_TEST_SPLIT_STATE=tests/_split_state.json python3 tests/test_app.py
@@ -355,11 +356,58 @@ def open_platform(page, pid):
     if pid == 'all':
         page.locator('[data-testid="platform-chip-all"]').click()
     elif pid == 'dept':
-        page.locator('[data-testid="platform-chip-dept"]').click()
+        page.locator('[data-testid="top-tab-dept"]').click()
     elif pid == 'lightning':
         page.locator('[data-testid="platform-chip-lightning"]').click()
     else:
         page.locator(f'[data-testid="platform-chip"][data-pid="{pid}"]').click()
+    page.wait_for_timeout(180)
+
+
+def open_dept(page):
+    """v39: 메종 백화점 — 포털로 복원한 뒤 메인 상단 바의 메종 백화점 버튼(top-tab-dept) 클릭."""
+    if page.locator('[data-testid="mall-header"]').count() > 0:
+        page.locator('[data-testid="back-to-portal"]').first.click()
+        page.wait_for_timeout(200)
+    page.locator('[data-testid="top-tab-dept"]').click()
+    page.wait_for_timeout(180)
+
+
+def open_my_account(page, timeout=5000):
+    """v39: 마이쇼핑 탭 → 계정정보 상세(커리어·지갑) 펼침 → wallet-screen."""
+    page.locator('[data-testid="nav-my"]').click()
+    page.wait_for_selector('[data-testid="my-screen"]', timeout=timeout)
+    page.wait_for_timeout(100)
+    if page.locator('[data-testid="wallet-screen"]').count() == 0:
+        page.locator('[data-testid="my-account-toggle"]').click()
+    page.wait_for_selector('[data-testid="wallet-screen"]', timeout=timeout)
+
+
+def open_my_settings(page, timeout=5000):
+    """v39: 마이쇼핑 탭 → 최하단 설정 섹션으로 스크롤."""
+    page.locator('[data-testid="nav-my"]').click()
+    page.wait_for_selector('[data-testid="settings-screen"]', timeout=timeout)
+    page.wait_for_timeout(80)
+    page.evaluate("document.querySelector('[data-testid=\"my-section-settings\"]').scrollIntoView({block:'start'})")
+    page.wait_for_timeout(100)
+
+
+def open_my_orders(page, timeout=5000):
+    """v39: 마이쇼핑 탭 → 중간 주문내역 섹션으로 스크롤."""
+    page.locator('[data-testid="nav-my"]').click()
+    page.wait_for_selector('[data-testid="my-section-orders"]', timeout=timeout)
+    page.wait_for_timeout(80)
+    page.evaluate("document.querySelector('[data-testid=\"my-section-orders\"]').scrollIntoView({block:'start'})")
+    page.wait_for_timeout(100)
+
+
+def open_my_legal(page, timeout=4000):
+    """v39: 설정 안 '정보 및 약관' 진입 행 → 중첩 패널 펼치기."""
+    if page.locator('[data-testid="settings-legal-panel"]:not([hidden])').count() == 0:
+        page.locator('[data-testid="settings-legal-entry"]').scroll_into_view_if_needed()
+        page.wait_for_timeout(80)
+        page.locator('[data-testid="settings-legal-entry"]').click()
+    page.wait_for_selector('[data-testid="settings-legal-panel"]:not([hidden])', timeout=timeout)
     page.wait_for_timeout(180)
 
 
@@ -450,7 +498,7 @@ def main():
 
         if _split_part != '2':
             # ------------------------------------------------------------
-            print('\n[1] v30 첫 실행 · 자유 직업 선택 제거 · 커리어 Lv.1 기본값 · 하단 내비게이션 6탭')
+            print('\n[1] v30/v39 첫 실행 · 자유 직업 선택 제거 · 커리어 Lv.1 기본값 · 하단 내비게이션 3탭 · 상단 메종 백화점 버튼')
             page.goto(base_url, wait_until='load')
             page.wait_for_selector('[data-testid="product-grid"]', timeout=8000)
             page.wait_for_timeout(320)
@@ -468,10 +516,11 @@ def main():
                   'v17: 쇼핑 화면 하단 고정 검은 고지 띠 제거 (월급·지갑 탭 하단 안내로 이동)')
 
             nav_items = page.locator('.nav-item')
-            check(nav_items.count() == 6, '하단 내비게이션 바 6탭 구성(v24: 설정 추가)')
+            check(nav_items.count() == 3, 'v39: 하단 내비게이션 바 3탭 구성(쇼핑·장바구니·마이쇼핑)')
             nav_texts = [t.replace('\n', ' ') for t in nav_items.all_inner_texts()]
-            check(nav_texts == ['쇼핑', '🏛️ 백화점', '🛒 장바구니', '주문내역', '월급·지갑', '설정'], f'v26: 6탭 라벨 순서(지갑 탭이 오른쪽에서 두 번째): {nav_texts}')
-            check(page.locator('[data-testid="nav-settings"]').count() == 1, 'v24: 하단 설정 탭 버튼 존재')
+            check(nav_texts == ['쇼핑', '🛒 장바구니', '마이쇼핑'], f'v39: 3탭 라벨 순서(쇼핑·장바구니·마이쇼핑): {nav_texts}')
+            check(page.locator('[data-testid="nav-my"]').count() == 1 and page.locator('[data-testid="nav-dept"], [data-testid="nav-orders"], [data-testid="nav-wallet"], [data-testid="nav-settings"]').count() == 0,
+                  'v39: 하단 탭에서 백화점·주문내역·월급·지갑·설정 제거 → 마이쇼핑 탭 하나로 통합')
             nav_metrics = page.evaluate("""() => {
                 const nav = document.querySelector('.bottom-nav');
                 const items = Array.from(nav.querySelectorAll('.nav-item'));
@@ -484,9 +533,21 @@ def main():
             }""")
             check(nav_metrics['navOverflow'] <= 1, f'하단바 가로 넘침 없음 (overflow={nav_metrics["navOverflow"]}px)')
             check(all(i['sw'] <= i['cw'] + 1 and i['ws'] == 'nowrap' for i in nav_metrics['items']),
-                  f'6개 탭 라벨 줄바꿈/잘림 없음: {[(i["text"], i["sw"], i["cw"]) for i in nav_metrics["items"]]}')
-            check(page.locator('[data-testid="nav-dept"]').count() == 1 and page.locator('[data-testid="nav-cart"]').count() == 1 and page.locator('[data-testid="nav-orders"]').count() == 1,
-                  '백화점 · 장바구니 · 주문내역 탭 버튼 존재')
+                  f'3개 탭 라벨 줄바꿈/잘림 없음: {[(i["text"], i["sw"], i["cw"]) for i in nav_metrics["items"]]}')
+            check(page.locator('[data-testid="nav-cart"]').count() == 1 and page.locator('[data-testid="nav-shop"]').count() == 1,
+                  '쇼핑 · 장바구니 · 마이쇼핑 탭 버튼 존재')
+            top_dept_geo = page.evaluate("""() => {
+                const b = document.querySelector('[data-testid="main-top-bar"] [data-testid="top-tab-dept"]');
+                if (!b) return null;
+                const r = b.getBoundingClientRect();
+                const bar = document.querySelector('[data-testid="main-top-bar"]').getBoundingClientRect();
+                return {text: b.innerText.trim(), inBottom: !!b.closest('#bottom-nav'), inTopBar: !!b.closest('[data-testid="main-top-bar"]'),
+                        h: Math.round(r.height), w: Math.round(r.width), r: Math.round(r.right), t: Math.round(r.top), barTop: Math.round(bar.top),
+                        overflow: b.scrollWidth - b.clientWidth, stripChips: document.querySelectorAll('[data-testid="platform-strip"] .platform-chip').length};
+            }""")
+            check(top_dept_geo is not None and top_dept_geo['inTopBar'] and not top_dept_geo['inBottom'] and '메종 백화점' in top_dept_geo['text']
+                  and top_dept_geo['overflow'] <= 1 and top_dept_geo['h'] >= 30 and top_dept_geo['r'] <= 390 - 8 and top_dept_geo['stripChips'] == 7,
+                  f'v39: 메종 백화점 버튼은 하단 내비게이션이 아닌 메인 상단 바 우측 고정 버튼(플랫폼 스트립 7칩) — {top_dept_geo}')
 
             # ------------------------------------------------------------
             print('\n[2] 데이터 불변식 (입점 분포 · 단독판매 · 번개전자 · 모노옷장 · 백화점 · 배달비 · 월 테마)')
@@ -898,7 +959,8 @@ def main():
                     check(page.locator('[data-testid="luxury-card"] .lux-star').count() == 0 and page.locator('[data-testid="luxury-card"] [data-testid="card-rating"]').count() == 0
                           and all('★' not in t and '리뷰' not in t for t in page.locator('[data-testid="luxury-card"]').all_inner_texts()),
                           'dept: 백화점 카드에 별점·리뷰 표시 0건 (완전 제외)')
-                    check('active' in page.locator('[data-testid="nav-dept"]').get_attribute('class'), 'dept: 하단 🏛️ 백화점 탭 활성화')
+                    check('active' in page.locator('[data-testid="nav-shop"]').get_attribute('class') and page.locator('[data-testid="back-to-portal"]').count() == 1,
+                          'dept/v39: 메종 백화점 화면 — 하단 쇼핑 탭 활성 · ← 상상 포털 복귀 버튼')
                 else:
                     expected_layout = layout_expect[pid]
                     plist = page.locator('[data-testid="product-list"]')
@@ -1343,7 +1405,7 @@ def main():
 
             # ------------------------------------------------------------
             print('\n[9] 백화점 VIP · 브랜드관 10곳 별도 UI · 브랜드별 취급 카테고리 · 명품 배달비')
-            page.locator('[data-testid="nav-dept"]').click()
+            open_dept(page)
             page.wait_for_timeout(350)
             check(page.locator('[data-testid="boutique-screen"]').count() == 1 and page.locator('[data-testid="vip-card"]').count() == 1, '🏛️ 백화점 탭 → 메종 상상 백화점 즉시 진입')
             check(page.locator('[data-testid="vip-tier"]').inner_text() == 'CLASSIC' and page.inner_text('[data-testid="vip-spent-balance"]') == '0원', 'VIP 초기 등급 CLASSIC · 누적 실적 0원')
@@ -1791,7 +1853,7 @@ def main():
 
             # ------------------------------------------------------------
             print('\n[12] 월급·지갑 · 급여명세서 · 직업 변경 · 새로고침 영속성 · 잔액 부족')
-            page.locator('[data-testid="nav-wallet"]').click()
+            open_my_account(page)
             page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
             page.wait_for_timeout(290)
             check(page.inner_text('[data-testid="net-salary"]') == '1,650,000원' and page.inner_text('[data-testid="gross-salary"]') == '1,650,000원'
@@ -1834,7 +1896,11 @@ def main():
             page.wait_for_timeout(400)
             check(page.locator('#job-layer.active').count() == 0, '새로고침 후 온보딩 모달 재등장 없음')
             check(page.locator('[data-testid="product-card"]').count() == 130, '새로고침 후 생성 상품 포함 130종 유지')
-            check(page.locator('[data-testid="nav-cart"] .nav-badge').inner_text() == '1' and page.locator('[data-testid="nav-orders"] .nav-badge').inner_text() == '5', '새로고침 후 장바구니 배지 1 · 주문내역 배지 5 유지')
+            cart_badge_after_reload = page.locator('[data-testid="nav-cart"] .nav-badge').inner_text()
+            open_my_orders(page)
+            my_orders_count_after_reload = page.inner_text('[data-testid="orders-count"]')
+            check(cart_badge_after_reload == '1' and my_orders_count_after_reload.startswith('5건') and page.locator('[data-testid="order-card"]').count() == 5,
+                  f'v39: 새로고침 후 장바구니 배지 1 · 마이쇼핑 주문내역 섹션 5건(주문 카드 5) 유지: {my_orders_count_after_reload!r}')
             saved = read_saved(page)
             check(len(saved['orders']) == 5 and len(saved['generated']) == 1 and saved['month'] == 2 and saved['eventMonth'] == 11 and len(saved['claimedCoupons']) == 6,
                   '새로고침 후 주문 5 · 생성 상품 1 · 2개월차 · 이벤트 11월 · 발급 쿠폰 6건 유지')
@@ -2218,7 +2284,7 @@ def main():
             close_detail(page)
 
             # --- 백화점(dept)은 리뷰·별점 완전 제외 ---
-            page.locator('[data-testid="nav-dept"]').click()
+            open_dept(page)
             page.wait_for_timeout(360)
             wait_toasts_clear(page)
             page.evaluate("document.getElementById('main').scrollTop = 0")
@@ -2471,7 +2537,7 @@ def main():
             close_detail(page)
 
             # --- 보상형 2) v30: 구버전 '광고 보고 월급/야근 보너스' 버튼 제거 · 광고 야근은 출석 점수 +5점만 ---
-            page.locator('[data-testid="nav-wallet"]').click()
+            open_my_account(page)
             page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
             page.wait_for_timeout(360)
             check(page.locator('[data-testid="reward-bonus-btn"], [data-testid="reward-bonus-card"]').count() == 0
@@ -2504,7 +2570,7 @@ def main():
             shots_to_verify.append(shot33)
 
             # --- 보상형 3) 배송 지도: 20배속 기본 잠금 → 광고 해금 ---
-            page.locator('[data-testid="nav-orders"]').click()
+            open_my_orders(page)
             page.wait_for_selector('[data-testid="order-card"]', timeout=5000)
             page.wait_for_timeout(360)
             page.locator('[data-testid="track-btn"]').first.click()
@@ -2699,7 +2765,7 @@ def main():
             check_desc('ad1')
             close_detail(page)
 
-            page.locator('[data-testid="nav-dept"]').click(); page.wait_for_timeout(320)
+            open_dept(page); page.wait_for_timeout(320)
             open_luxury_detail(page, 'lux_food1')
             st = check_desc('lux_food1', '39-detail-desc-gourmet.png', luxury=True)
             check('luxury-perks' in st['prevClass'] or st['prevId'] == 'luxury-perks', f"백화점 고메상품: VIP 혜택 아래에 상세 설명 배치 (이전 형제: {st['prevClass']})")
@@ -4294,7 +4360,7 @@ def main():
             page.wait_for_timeout(200)
             v22_life_slide2('p72', '76-v22-life-p72.png')
             v22_life_slide2('elec13', '78-v22-life-elec13.png')
-            page.locator('[data-testid="nav-dept"]').click()
+            open_dept(page)
             page.wait_for_timeout(360)
             v22_life_slide2('lux_food5', '77-v22-life-lux-food5.png', luxury=True)
             v22_life_slide2('lux1', '79-v22-life-lux1.png', luxury=True)
@@ -4738,7 +4804,7 @@ def main():
             v23_page.reload(wait_until='load')
             v23_page.wait_for_timeout(520)
             after_reload = read_saved(v23_page)['orders'][0]['delivery']
-            v23_page.locator('[data-testid="nav-orders"]').click()
+            open_my_orders(v23_page)
             v23_page.wait_for_selector('[data-testid="order-card"]', timeout=5000)
             v23_page.wait_for_timeout(240)
             v23_page.locator('[data-testid="track-btn"]').first.click()
@@ -4764,7 +4830,7 @@ def main():
             }""")
             v23_page.reload(wait_until='load')
             v23_page.wait_for_timeout(500)
-            v23_page.locator('[data-testid="nav-orders"]').click()
+            open_my_orders(v23_page)
             v23_page.wait_for_selector('[data-testid="order-card"]', timeout=5000)
             v23_page.wait_for_timeout(240)
             v23_page.locator('[data-testid="track-btn"]').first.click()
@@ -4801,10 +4867,22 @@ def main():
             check(v24_page.evaluate("localStorage.getItem('imaginary-shopping-lang')") is None, 'v24: 수동 언어 기록 없음(자동 감지 상태) — localStorage 기록은 수동 선택 시에만 저장')
             wait_toasts_clear(v24_page)
 
-            check(v24_page.locator('[data-testid="nav-settings"]').count() == 1, 'v24: 하단 내비게이션에 설정 버튼 존재')
-            v24_page.click('[data-testid="nav-settings"]')
+            check(v24_page.locator('[data-testid="nav-my"]').count() == 1 and v24_page.locator('[data-testid="nav-settings"]').count() == 0, 'v39: 설정은 하단 탭이 아니라 마이쇼핑 탭 안(아래 섹션)')
+            open_my_settings(v24_page)
             v24_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000)
             v24_page.wait_for_timeout(320)
+            my_order_v24 = v24_page.evaluate("""() => Array.from(document.querySelectorAll('[data-testid=\"my-screen\"] [data-my-section]')).map((e) => e.getAttribute('data-my-section'))""")
+            check(my_order_v24 == ['account', 'orders', 'settings'], f'v39: 마이쇼핑 DOM 순서 계정정보 → 주문내역 → 설정: {my_order_v24}')
+            my_tops_v24 = v24_page.evaluate("""() => { const m = document.getElementById('main'); const o = {}; for (const e of document.querySelectorAll('[data-testid=\"my-screen\"] [data-my-section]')) o[e.getAttribute('data-my-section')] = Math.round(e.getBoundingClientRect().top + m.scrollTop); return o; }""")
+            check(my_tops_v24['account'] < my_tops_v24['orders'] < my_tops_v24['settings'],
+                  f'v39: 마이쇼핑 수직 배치 — 계정정보({my_tops_v24["account"]}px) → 주문내역({my_tops_v24["orders"]}px) → 설정({my_tops_v24["settings"]}px)')
+            check(not v24_page.locator('[data-testid="settings-legal-panel"]').is_visible() and not v24_page.locator('[data-testid="settings-app-info"]').is_visible()
+                  and v24_page.locator('[data-testid="settings-legal-entry"]').is_visible(),
+                  'v39: 설정 안 정보 및 약관은 진입 행 뒤로 중첩(기본 접힘) — 앱 정보·약관 본문이 설정 기본 화면·마이쇼핑 최상위에 바로 노출되지 않음')
+            open_my_legal(v24_page)
+            v39_nested = v24_page.evaluate("""() => { const screen = document.querySelector('[data-testid="settings-screen"]'); const card = document.querySelector('[data-testid="settings-legal-card"]'); const panel = document.querySelector('[data-testid="settings-legal-panel"]'); const info = document.querySelector('[data-testid="settings-app-info"]'); const terms = document.querySelector('[data-testid="settings-terms-body"]'); const privacy = document.querySelector('[data-testid="settings-privacy-body"]'); return { inSettings: !!(card && card.closest('[data-testid="settings-screen"]') === screen && panel && panel.closest('[data-testid="settings-legal-card"]') === card), infoInPanel: !!(info && panel && panel.contains(info)), termsInPanel: !!(terms && panel && panel.contains(terms)), privacyInPanel: !!(privacy && panel && panel.contains(privacy)), notInAccount: !!(card && !card.closest('[data-testid="my-section-account"]')), notInOrders: !!(card && !card.closest('[data-testid="my-section-orders"]')) }; }""")
+            check(v39_nested['inSettings'] and v39_nested['infoInPanel'] and v39_nested['termsInPanel'] and v39_nested['privacyInPanel'] and v39_nested['notInAccount'] and v39_nested['notInOrders'],
+                  f'v39: 앱 정보·이용약관·개인정보처리방침·라이선스는 설정 안 정보 및 약관 패널에 중첩(계정·주문 섹션에 없음) — {v39_nested}')
             check(v24_page.inner_text('[data-testid="settings-title"]') == '⚙️ 설정' and v24_page.locator('[data-testid="settings-theme-card"]').count() == 1 and v24_page.locator('[data-testid="settings-language-card"]').count() == 1 and v24_page.locator('[data-testid="settings-legal-card"]').count() == 1,
                   'v24: 설정 탭 — 테마·언어·앱 정보/약관 섹션 표시')
             check(all(v24_page.locator(f'[data-testid="theme-option-{m}"]').count() == 1 for m in ('light', 'dark', 'system')), 'v24: 테마 옵션 3종(라이트/다크/기기 설정 자동)')
@@ -4816,9 +4894,9 @@ def main():
 
             info = v24_page.inner_text('[data-testid="settings-app-info"]')
             notice = v24_page.inner_text('[data-testid="settings-about-notice"]')
-            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v38' in info and 'is-cache-v38' in info
+            check(v24_page.locator('[data-testid="settings-panel-info"]').is_visible() and '상상 쇼핑' in info and 'Sangsang Shopping' in info and 'v39' in info and 'is-cache-v39' in info
                   and '100% 가상' in info and '가상 플랫폼' in info and 'localStorage' in info,
-                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v38·캐시 is-cache-v38·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
+                  f'v24/v31: 앱 정보 — 앱 이름(상상 쇼핑/Sangsang Shopping)·버전 v39·캐시 is-cache-v39·가상 플랫폼·저장 위치: {info.replace(chr(10), " | ")[:120]}')
             check('실제 금전 결제' in notice and '가상' in notice and '배송' in notice and '상상페이' in notice, 'v24: 앱 정보 — 실제 금전 결제·배송 없음 가상 시뮬레이션 안내(가상 플랫폼·결제·배송)')
             v24_page.click('[data-testid="settings-toggle-terms"]'); v24_page.wait_for_timeout(260)
             terms = v24_page.inner_text('[data-testid="settings-terms-body"]')
@@ -4839,7 +4917,7 @@ def main():
                   'v24: 아코디언 토글 닫힘 동작')
             wait_toasts_clear(v24_page); v24_page.wait_for_timeout(180)
             shot83 = os.path.join(SHOTS, '83-v24-settings-light.png')
-            v24_page.evaluate("document.getElementById('main').scrollTop = 0")
+            v24_page.evaluate("document.querySelector('[data-testid=\"my-section-settings\"]').scrollIntoView({block:'start'})")
             v24_page.wait_for_timeout(160)
             v24_page.screenshot(path=shot83); shots_to_verify.append(shot83)
 
@@ -4878,7 +4956,7 @@ def main():
             v24_page.reload(wait_until='load'); v24_page.wait_for_timeout(520)
             check(v24_page.evaluate("document.documentElement.dataset.theme") == 'dark' and v24_page.evaluate("document.documentElement.dataset.themeMode") == 'dark',
                   'v24: 새로고침 후에도 다크 테마 유지(html data-theme=dark)')
-            v24_page.click('[data-testid="nav-settings"]'); v24_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v24_page.wait_for_timeout(260)
+            open_my_settings(v24_page); v24_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v24_page.wait_for_timeout(260)
             check(v24_page.get_attribute('[data-testid="theme-option-dark"]', 'aria-pressed') == 'true', 'v24: 새로고침 후 설정 탭의 다크 버튼 활성 유지')
             v24_page.click('[data-testid="theme-option-system"]'); v24_page.wait_for_timeout(240)
             check(v24_page.evaluate("document.documentElement.dataset.themeMode") == 'system' and v24_page.evaluate("document.documentElement.dataset.theme") == 'light', 'v24: 기기 설정 자동 선택 — 시스템 라이트면 data-theme=light')
@@ -4893,13 +4971,14 @@ def main():
             v24_page.click('[data-testid="lang-option-en"]'); v24_page.wait_for_timeout(420)
             check(v24_page.evaluate("window.__v24Marker") == 'same-document' and v24_page.evaluate("document.documentElement.lang") == 'en', 'v24: English 선택 즉시 전환(새로고침 없음) · html lang="en"')
             check(v24_page.inner_text('[data-testid="settings-title"]') == '⚙️ Settings' and 'Theme' in v24_page.inner_text('[data-testid="settings-theme-card"]') and 'Language' in v24_page.inner_text('[data-testid="settings-language-card"]')
-                  and 'About & Legal' in v24_page.inner_text('[data-testid="settings-legal-card"]') and 'App info' in v24_page.inner_text('[data-testid="settings-legal-card"]')
+                  and 'Info & Terms' in v24_page.inner_text('[data-testid="settings-legal-card"]') and 'App info' in v24_page.inner_text('[data-testid="settings-legal-card"]')
                   and v24_page.evaluate("localStorage.getItem('imaginary-shopping-lang')") == 'en',
                   f"v24: 설정 탭 전체가 English로 즉시 전환·수동 선택 저장: title={v24_page.inner_text('[data-testid=\"settings-title\"]')!r}")
             check(v24_page.evaluate("document.documentElement.dataset.theme") == 'dark' and v24_page.get_attribute('[data-testid="theme-option-dark"]', 'aria-pressed') == 'true', 'v24: 언어 전환 후에도 다크 테마 유지')
             wait_toasts_clear(v24_page); v24_page.wait_for_timeout(200)
             v24_page.evaluate("document.getElementById('main').scrollTop = 0"); v24_page.wait_for_timeout(180)
             shot84 = os.path.join(SHOTS, '84-v24-settings-dark-en.png')
+            v24_page.evaluate("document.querySelector('[data-testid=\"my-section-settings\"]').scrollIntoView({block:'start'})"); v24_page.wait_for_timeout(160)
             v24_page.screenshot(path=shot84); shots_to_verify.append(shot84)
 
             # English UI 범위: 포털·상세·장바구니·결제창
@@ -4914,7 +4993,7 @@ def main():
                   f"v24 EN: 헤더·플랫폼 칩·카테고리 칩 전환: brand={en_meta['brand']!r} platform={en_plat!r} cats={en_chips}")
             check(en_meta['sort'] == 'Sales High to low' and 'native ads' in en_meta['footer'] and 'virtual data' in en_meta['footer'] and en_meta['price'].endswith('KRW~') and '원' not in en_meta['price'],
                   f"v24 EN: 정렬 드롭다운·피드 안내·통화 단위(KRW) 전환: sort={en_meta['sort']!r} price={en_meta['price']!r}")
-            check(en_meta['wallet'].startswith('Sangsang Pay balance ') and 'KRW' in en_meta['wallet'] and en_meta['nav'] == ['Shop', '🏛️ Dept.', '🛒 Cart', 'Orders', 'Wallet', 'Settings'], f"v24/v26 EN: 헤더 지갑 버튼 aria-label·하단 6탭 라벨 전환: {en_meta['wallet']!r} / {en_meta['nav']}")
+            check(en_meta['wallet'].startswith('Sangsang Pay balance ') and 'KRW' in en_meta['wallet'] and en_meta['nav'] == ['Shop', '🛒 Cart', 'My Shopping'], f"v24/v39 EN: 헤더 지갑 버튼 aria-label·하단 3탭 라벨 전환: {en_meta['wallet']!r} / {en_meta['nav']}")
             v24_page.locator('[data-testid="product-grid"] [data-testid="product-card"][data-id="p9"] .card-title').first.click()
             v24_page.wait_for_selector('#detail-layer.active [data-testid="detail-sheet"]', timeout=5000); v24_page.wait_for_timeout(420)
             en_det = v24_page.evaluate("""() => ({title: document.querySelector('#detail-layer .detail-header-title').innerText.trim(),
@@ -4943,7 +5022,7 @@ def main():
             check('empty' in v24_page.inner_text('[data-testid="cart-empty"]').lower(), 'v24 EN: 장바구니 비움(빈 상태 문구도 English)')
 
             # 언어 전환: en → ja (다크 메인 화면 스크린샷)
-            v24_page.click('[data-testid="nav-settings"]'); v24_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v24_page.wait_for_timeout(260)
+            open_my_settings(v24_page); v24_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v24_page.wait_for_timeout(260)
             v24_page.click('[data-testid="lang-option-ja"]'); v24_page.wait_for_timeout(420)
             check(v24_page.evaluate("document.documentElement.lang") == 'ja' and v24_page.inner_text('[data-testid="settings-title"]') == '⚙️ 設定', 'v24: 日本語 선택 즉시 전환 · html lang="ja" · 설정 제목 設定')
             v24_page.click('[data-testid="nav-shop"]'); v24_page.wait_for_timeout(420)
@@ -4955,7 +5034,7 @@ def main():
             check(ja['brand'] == 'サンサンショッピング' and ja['sub'] == '仮想マルチプラットフォーム' and 'すべて' in ja['all'] and ja['cats'] == ['すべて', 'テック', 'ファッション', '食品', 'リビング', '家電'],
                   f"v24 JA: 헤더·플랫폼/카테고리 칩 전환: {ja['brand']!r} / {ja['cats']}")
             check(ja['sort'] == '販売量 高い順' and '仮想データ' in ja['footer'] and 'ネイティブ広告' in ja['footer'] and ja['price'].endswith('ウォン~') and '원' not in ja['price']
-                  and ja['nav'] == ['ショップ', '🏛️ 百貨店', '🛒 カート', '注文履歴', '給料・財布', '設定'] and 'サンサンショッピング' in ja['ad'],
+                  and ja['nav'] == ['ショップ', '🛒 カート', 'マイショッピング'] and 'サンサンショッピング' in ja['ad'],
                   f"v24 JA: 정렬·피드 안내·통화 단위(ウォン)·하단 탭·하단 광고 문구 전환: sort={ja['sort']!r} price={ja['price']!r} ad={ja['ad']!r}")
             wait_toasts_clear(v24_page); v24_page.wait_for_timeout(200)
             v24_page.evaluate("document.getElementById('main').scrollTop = 0"); v24_page.wait_for_timeout(180)
@@ -4970,9 +5049,10 @@ def main():
             v24_page.locator('.detail-header [data-action="close-detail"]').first.click(); v24_page.wait_for_timeout(380)
 
             # 언어 전환: ja → es (약관 스크린샷)
-            v24_page.click('[data-testid="nav-settings"]'); v24_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v24_page.wait_for_timeout(240)
+            open_my_settings(v24_page); v24_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v24_page.wait_for_timeout(240)
             v24_page.click('[data-testid="lang-option-es"]'); v24_page.wait_for_timeout(420)
             check(v24_page.evaluate("document.documentElement.lang") == 'es' and v24_page.inner_text('[data-testid="settings-title"]') == '⚙️ Ajustes', 'v24: Español 선택 즉시 전환 · html lang="es" · 설정 제목 Ajustes')
+            open_my_legal(v24_page)
             v24_page.click('[data-testid="settings-toggle-terms"]'); v24_page.wait_for_timeout(280)
             es_terms = v24_page.inner_text('[data-testid="settings-terms-body"]')
             check('Términos de servicio' in es_terms and 'simulación' in es_terms and 'pago' in es_terms and len(es_terms) > 300, f'v24 ES: 이용약관 본문이 Español로 전환({len(es_terms)}자)')
@@ -4985,11 +5065,11 @@ def main():
                 sort: document.querySelector('[data-testid="sort-toggle-label"]').innerText.trim(), footer: document.querySelector('.feed-footer-note').innerText,
                 price: document.querySelector('[data-testid="product-card"] .price').innerText.trim(), nav: Array.from(document.querySelectorAll('.nav-item .nav-label')).map(e => e.innerText.trim())})""")
             check(es['cats'] == ['Todo', 'Tecnología', 'Moda', 'Comida', 'Hogar', 'Electrodomésticos'] and es['sort'] == 'Ventas Mayor a menor' and 'datos virtuales' in es['footer']
-                  and es['price'].endswith('KRW~') and es['nav'] == ['Tienda', '🏛️ Almacén', '🛒 Carrito', 'Pedidos', 'Salario', 'Ajustes'],
+                  and es['price'].endswith('KRW~') and es['nav'] == ['Tienda', '🛒 Carrito', 'Mi compras'],
                   f"v24 ES: 카테고리 칩·정렬·피드 안내·통화 단위·하단 탭 전환: sort={es['sort']!r} nav={es['nav']}")
 
             # es → ko 수동 전환 · 기기 언어 자동 초기화
-            v24_page.click('[data-testid="nav-settings"]'); v24_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v24_page.wait_for_timeout(240)
+            open_my_settings(v24_page); v24_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v24_page.wait_for_timeout(240)
             v24_page.click('[data-testid="lang-option-ko"]'); v24_page.wait_for_timeout(420)
             check(v24_page.evaluate("document.documentElement.lang") == 'ko' and v24_page.inner_text('[data-testid="settings-title"]') == '⚙️ 설정' and v24_page.evaluate("localStorage.getItem('imaginary-shopping-lang')") == 'ko',
                   'v24: 한국어 수동 선택 즉시 전환 · localStorage 수동 선택 기록 ko')
@@ -5026,9 +5106,9 @@ def main():
                 a_page.wait_for_selector('[data-testid="product-grid"]', timeout=8000)
                 a_page.wait_for_timeout(220)
                 got = a_page.evaluate("({lang: document.documentElement.lang, htmlLang: document.documentElement.getAttribute('lang'), stored: localStorage.getItem('imaginary-shopping-lang'), nav: document.querySelector('[data-testid=\"nav-shop\"] .nav-label').innerText.trim(), title: document.title})")
-                a_page.click('[data-testid="nav-wallet"]'); a_page.wait_for_selector('[data-testid="career-name"]', timeout=5000); a_page.wait_for_timeout(200)
+                open_my_account(a_page); a_page.wait_for_selector('[data-testid="career-name"]', timeout=5000); a_page.wait_for_timeout(200)
                 jtitle = a_page.inner_text('[data-testid="career-name"]')
-                a_page.click('[data-testid="nav-settings"]'); a_page.wait_for_timeout(320)
+                open_my_settings(a_page); a_page.wait_for_timeout(320)
                 st = a_page.evaluate("({title: document.querySelector('[data-testid=\"settings-title\"]').innerText.trim(), autoOn: document.querySelector('[data-testid=\"lang-option-auto\"]').getAttribute('aria-pressed'), optCount: document.querySelectorAll('.lang-seg .seg-btn').length})")
                 auto_results.append({'loc': loc_tag, 'exp': exp_lang, 'lang': got['lang'], 'nav': got['nav'], 'stTitle': st['title'], 'stored': got['stored'], 'autoOn': st['autoOn'], 'err': a_err})
                 check(got['lang'] == exp_lang and got['htmlLang'] == exp_lang and got['stored'] is None and got['nav'] == exp_nav and st['title'] == exp_title and st['autoOn'] == 'true' and st['optCount'] == 5 and jtitle == exp_job and not a_err,
@@ -5152,7 +5232,7 @@ def main():
             v25_page.reload(wait_until='load'); v25_page.wait_for_timeout(620)
             check(v25_page.locator('#addr-layer.active').count() == 0 and read_saved(v25_page)['shippingAddress']['roadAddress'] == '부산광역시 해운대구 해운대로 620',
                   'v25: 새로고침 후 배송지 유지 · 온보딩 모달 재표시 없음')
-            v25_page.click('[data-testid="nav-settings"]'); v25_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v25_page.wait_for_timeout(320)
+            open_my_settings(v25_page); v25_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v25_page.wait_for_timeout(320)
             v25_set_card = v25_page.inner_text('[data-testid="settings-address-card"]').replace('\n', ' | ')
             check('배송지 관리' in v25_set_card and '부산광역시 해운대구 해운대로 620' in v25_set_card and '101동 1203호' in v25_set_card
                   and v25_page.locator('[data-testid="settings-address-edit-btn"]').count() == 1,
@@ -5212,7 +5292,7 @@ def main():
             v25_page.click('.track-header [data-action="close-track"]'); layer_closed(v25_page, 'track-layer'); v25_page.wait_for_timeout(260)
 
             # 설정 탭 다크 테마 + 배송지 카드 (스크린샷 90)
-            v25_page.click('[data-testid="nav-settings"]'); v25_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v25_page.wait_for_timeout(260)
+            open_my_settings(v25_page); v25_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v25_page.wait_for_timeout(260)
             v25_page.click('[data-testid="theme-option-dark"]'); v25_page.wait_for_timeout(320)
             wait_toasts_clear(v25_page); v25_page.evaluate("document.getElementById('main').scrollTop = 0"); v25_page.wait_for_timeout(200)
             v25_addr_card_bg = v25_page.evaluate("getComputedStyle(document.querySelector('[data-testid=\"settings-address-card\"]')).backgroundColor")
@@ -5241,7 +5321,7 @@ def main():
                   and v25_gang['sido'] == '강원특별자치도' and v25_gang['detailAddress'] == '2층' and v25_gang['zonecode'] == '25538'
                   and abs(v25_gang['lat'] - 37.75188) < 0.001 and abs(v25_gang['lng'] - 128.89254) < 0.001,
                   f"v25: 강릉 주소(경강로 2050) 검색·시군구 정규화·상세주소 저장: {gang_cand[:70]} → sigungu={v25_gang['sigungu']}, sido={v25_gang['sido']}, lat={v25_gang['lat']}, lng={v25_gang['lng']}")
-            v25_page.locator('[data-testid="nav-orders"]').click(); v25_page.wait_for_selector('[data-testid="order-card"]', timeout=5000); v25_page.wait_for_timeout(300)
+            open_my_orders(v25_page); v25_page.wait_for_selector('[data-testid="order-card"]', timeout=5000); v25_page.wait_for_timeout(300)
             ord_addr = v25_page.inner_text('[data-testid="dest-setting"]').replace('\n', ' | ')
             check('강원특별자치도 강릉시 경강로 2050' in ord_addr and '2층' in ord_addr and v25_page.locator('[data-testid="orders-address-edit-btn"]').count() == 1,
                   f'v25: 주문내역 배송지 카드도 변경된 주소로 갱신: {ord_addr[:90]}')
@@ -5284,7 +5364,7 @@ def main():
                   f"v25: 도착지가 메인 허브와 가까우면(대전 유성구) 중복 경유 생략 — {v25_merge['nodes']}")
 
             # 다크 테마 + English / 日本語 주소 등록·수정 화면 호환
-            v25_page.click('[data-testid="nav-settings"]'); v25_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v25_page.wait_for_timeout(240)
+            open_my_settings(v25_page); v25_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v25_page.wait_for_timeout(240)
             v25_page.click('[data-testid="lang-option-en"]'); v25_page.wait_for_timeout(420)
             en_addr_card = v25_page.inner_text('[data-testid="settings-address-card"]').replace('\n', ' | ')
             check('Delivery address' in en_addr_card and 'Registered' in en_addr_card and '강원특별자치도 강릉시 경강로 2050' in en_addr_card
@@ -5328,10 +5408,10 @@ def main():
             V26_NAMES = {'ko': '상상 쇼핑', 'en': 'Sangsang Shopping', 'ja': 'サンサンショッピング', 'es': 'Sangsang Shopping'}
             V26_SUBS = {'ko': '가상 멀티플랫폼', 'en': 'Virtual Multi-Platform', 'ja': '仮想マルチプラットフォーム', 'es': 'Multiplataforma virtual'}
             V26_NAV = {
-                'ko': ['쇼핑', '🏛️ 백화점', '🛒 장바구니', '주문내역', '월급·지갑', '설정'],
-                'en': ['Shop', '🏛️ Dept.', '🛒 Cart', 'Orders', 'Wallet', 'Settings'],
-                'ja': ['ショップ', '🏛️ 百貨店', '🛒 カート', '注文履歴', '給料・財布', '設定'],
-                'es': ['Tienda', '🏛️ Almacén', '🛒 Carrito', 'Pedidos', 'Salario', 'Ajustes'],
+                'ko': ['쇼핑', '🛒 장바구니', '마이쇼핑'],
+                'en': ['Shop', '🛒 Cart', 'My Shopping'],
+                'ja': ['ショップ', '🛒 カート', 'マイショッピング'],
+                'es': ['Tienda', '🛒 Carrito', 'Mi compras'],
             }
             V26_ARIA = {
                 'ko': '상상페이 잔액 3,117,200원',
@@ -5388,7 +5468,7 @@ def main():
                 v26_page.on('console', lambda m, _err=v26_err: _err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
                 v26_page.goto(base_url, wait_until='load')
                 wait_app_ready(v26_page)
-                v26_page.click('[data-testid="nav-settings"]'); v26_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26_page.wait_for_timeout(120)
+                open_my_settings(v26_page); v26_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26_page.wait_for_timeout(120)
                 if lang != 'ko':
                     v26_page.click(f'[data-testid="lang-option-{lang}"]'); v26_page.wait_for_timeout(200)
                 if theme == 'dark':
@@ -5416,23 +5496,23 @@ def main():
                       f"v26 헤더 {tag}: 상단 헤더 가시 텍스트에 BALANCE/잔액/残高/Saldo·금액 숫자 0 — {hdr['headerText'].replace(chr(10), ' | ')!r}")
                 check(hdr['gapBrandGen'] >= -0.5 and hdr['gapGenChip'] >= -0.5 and hdr['gapGenChip'] >= 0,
                       f"v26 헤더 {tag}: 요소 겹침 0 — brand→✨ {hdr['gapBrandGen']:.1f}px · ✨→잔액 아이콘 {hdr['gapGenChip']:.1f}px")
-                check(hdr['nav'] == V26_NAV[lang] and hdr['navIds'] == ['nav-shop', 'nav-dept', 'nav-cart', 'nav-orders', 'nav-wallet', 'nav-settings'],
-                      f"v26 하단 탭 순서 {tag}: {hdr['nav']} (지갑 탭이 오른쪽에서 두 번째 = 설정 바로 왼쪽)")
+                check(hdr['nav'] == V26_NAV[lang] and hdr['navIds'] == ['nav-shop', 'nav-cart', 'nav-my'],
+                      f"v39 하단 3탭 순서 {tag}: {hdr['nav']} (쇼핑·장바구니·마이쇼핑)")
                 shot_name = V26_SHOTS.get((vp, lang, theme))
                 if shot_name:
                     wait_toasts_clear(v26_page); v26_page.wait_for_timeout(140)
                     shot_path = os.path.join(SHOTS, shot_name)
                     v26_page.screenshot(path=shot_path); shots_to_verify.append(shot_path)
                 if (vp, lang, theme) == (390, 'ko', 'light'):
-                    # 헤더 잔액 아이콘 버튼 클릭 → 지갑 탭 이동(기존 클릭 동작 유지)
+                    # 헤더 잔액 아이콘 버튼 클릭 → 마이쇼핑(계정정보 상세 펼침) 이동
                     v26_page.click('[data-testid="wallet-chip"]'); v26_page.wait_for_timeout(300)
-                    check('active' in (v26_page.get_attribute('[data-testid="nav-wallet"]', 'class') or '')
-                          and v26_page.locator('[data-testid="wallet-balance"]').count() == 1
+                    check('active' in (v26_page.get_attribute('[data-testid="nav-my"]', 'class') or '')
+                          and v26_page.locator('[data-testid="wallet-screen"]').count() == 1
                           and v26_page.inner_text('[data-testid="wallet-balance"]') == '3,117,200원'
                           and v26_page.evaluate("document.querySelectorAll('#app-header svg.pay-logo').length") == 1,
-                          'v26: 헤더 잔액 아이콘 버튼 클릭 → 월급·지갑 탭 이동 · 지갑 화면 잔액 표시(기존 클릭 동작 유지)')
+                          'v39: 헤더 잔액 아이콘 버튼 클릭 → 마이쇼핑 탭 이동 · 계정정보 상세(지갑) 펼침 · 잔액 표시(기존 클릭 동작 유지)')
                     check('3,117,200' not in v26_page.inner_text('#app-header'),
-                          'v26: 월급·지갑 탭에서도 상단 헤더에는 금액 텍스트 없음')
+                          'v39: 마이쇼핑에서도 상단 헤더에는 금액 텍스트 없음')
                 check(not v26_err, f'v26 헤더 {tag}: 콘솔/페이지 에러 0건: {v26_err[:2]}')
                 v26_ctx.close()
 
@@ -5443,7 +5523,7 @@ def main():
                 w430_page = w430_ctx.new_page()
                 w430_page.goto(base_url, wait_until='load')
                 wait_app_ready(w430_page)
-                w430_page.click('[data-testid="nav-settings"]'); w430_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); w430_page.wait_for_timeout(120)
+                open_my_settings(w430_page); w430_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); w430_page.wait_for_timeout(120)
                 w430_page.click(f'[data-testid="lang-option-{lang430}"]'); w430_page.wait_for_timeout(200)
                 if theme430 == 'dark':
                     w430_page.click('[data-testid="theme-option-dark"]'); w430_page.wait_for_timeout(160)
@@ -5502,10 +5582,10 @@ def main():
                   'v26 장바구니 탭에서도 상단 헤더는 로고 아이콘만(금액 텍스트 0) — 금액은 장바구니 본문에만 표시')
 
             # 2) 다크 테마 장바구니 잔액 카드 + 스크린샷 95
-            v26c_page.click('[data-testid="nav-settings"]'); v26c_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26c_page.wait_for_timeout(180)
+            open_my_settings(v26c_page); v26c_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26c_page.wait_for_timeout(180)
             v26c_page.click('[data-testid="theme-option-dark"]'); v26c_page.wait_for_timeout(220)
-            check('3,117,200' not in v26c_page.inner_text('#app') and '잔액' not in v26c_page.inner_text('[data-testid="settings-screen"]'),
-                  'v26 설정 탭: 상상페이 잔액 금액·잔액 문구 노출 0')
+            check('잔액' not in v26c_page.inner_text('[data-testid="settings-screen"]') and '3,117,200' not in v26c_page.inner_text('[data-testid="settings-screen"]'),
+                  'v39 설정 섹션: 상상페이 잔액 금액·잔액 문구 노출 0 (잔액은 마이쇼핑 최상단 계정정보에만)')
             v26c_page.click('[data-testid="nav-cart"]'); v26c_page.wait_for_timeout(340)
             v26c_dark = v26c_page.evaluate(v26c_cart_js)
             check(v26c_page.evaluate("document.documentElement.dataset.theme") == 'dark' and v26c_dark is not None
@@ -5516,7 +5596,7 @@ def main():
             v26c_page.screenshot(path=shot95); shots_to_verify.append(shot95)
 
             # 3) English(가장 긴 라벨) 390px·360px 에서도 잔액 카드 한 줄·넘침 0
-            v26c_page.click('[data-testid="nav-settings"]'); v26c_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26c_page.wait_for_timeout(160)
+            open_my_settings(v26c_page); v26c_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26c_page.wait_for_timeout(160)
             v26c_page.click('[data-testid="lang-option-en"]'); v26c_page.wait_for_timeout(220)
             v26c_page.click('[data-testid="nav-cart"]'); v26c_page.wait_for_timeout(320)
             v26c_en390 = v26c_page.evaluate(v26c_cart_js)
@@ -5527,23 +5607,28 @@ def main():
                   and 'Pay balance' in v26c_en360['text'] and '3,117,200 KRW' in v26c_en360['text'],
                   f"v26 장바구니 EN 390/360: 잔액 카드 한 줄 넘침 0 — 390 {v26c_en390['text']} · 360 {v26c_en360['text']}")
             v26c_page.set_viewport_size({'width': 390, 'height': 844}); v26c_page.wait_for_timeout(160)
-            v26c_page.click('[data-testid="nav-settings"]'); v26c_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26c_page.wait_for_timeout(140)
+            open_my_settings(v26c_page); v26c_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26c_page.wait_for_timeout(140)
             v26c_page.click('[data-testid="lang-option-ko"]'); v26c_page.wait_for_timeout(200)
             v26c_page.click('[data-testid="nav-shop"]'); v26c_page.wait_for_timeout(260)
 
-            # 4) 다른 탭(쇼핑·백화점·주문내역·설정)에는 상상페이 잔액 금액이 보이지 않음 · 지갑 탭 본문은 유지
+            # 4) v39: 상상페이 잔액은 마이쇼핑 계정정보(최상단)·장바구니 잔액 카드에서만 — 쇼핑·메종 백화점·주문내역 섹션·설정 섹션 본문에는 0
             v26_leak = {}
             v26_leak['shop'] = '3,117,200' in v26c_page.inner_text('#app')
-            v26c_page.locator('[data-testid="nav-dept"]').click(); v26c_page.wait_for_timeout(300)
+            open_dept(v26c_page); v26c_page.wait_for_timeout(300)
             v26_leak['dept'] = '3,117,200' in v26c_page.inner_text('#app')
-            v26c_page.locator('[data-testid="nav-orders"]').click(); v26c_page.wait_for_timeout(300)
-            v26_leak['orders'] = '3,117,200' in v26c_page.inner_text('#app')
-            v26c_page.click('[data-testid="nav-settings"]'); v26c_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v26c_page.wait_for_timeout(200)
-            v26_leak['settings'] = '3,117,200' in v26c_page.inner_text('#app')
-            v26c_page.click('[data-testid="nav-wallet"]'); v26c_page.wait_for_timeout(300)
+            open_my_orders(v26c_page); v26c_page.wait_for_timeout(300)
+            v26_leak['my_orders_section'] = '3,117,200' in v26c_page.inner_text('[data-testid="my-section-orders"]')
+            v26c_page.locator('[data-testid="nav-my"]').click(); v26c_page.wait_for_timeout(300)
+            v26_leak['settings_section'] = ('3,117,200' in v26c_page.inner_text('[data-testid="settings-screen"]') or '잔액' in v26c_page.inner_text('[data-testid="settings-screen"]'))
+            v26_leak['my_account_top'] = '3,117,200' in v26c_page.inner_text('[data-testid="my-section-account"]')
+            v26_my_sections = v26c_page.evaluate("() => Array.from(document.querySelectorAll('[data-testid=\"my-screen\"] [data-my-section]')).map((e) => e.getAttribute('data-my-section'))")
+            check(not v26_leak['shop'] and not v26_leak['dept'] and not v26_leak['my_orders_section'] and not v26_leak['settings_section']
+                  and v26_leak['my_account_top'] and v26_my_sections == ['account', 'orders', 'settings']
+                  and v26c_page.locator('[data-testid="wallet-chip"] svg.pay-logo').count() == 1,
+                  f"v39: 쇼핑·메종 백화점·주문내역 섹션·설정 섹션에 상상페이 잔액 0 · 마이쇼핑 계정정보(최상단)에만 잔액 표시 · 순서 {v26_my_sections} (노출 {v26_leak}) · 헤더는 아이콘만")
+            open_my_account(v26c_page); v26c_page.wait_for_timeout(300)
             v26_wallet_txt = v26c_page.inner_text('[data-testid="wallet-balance"]')
-            check(not any(v26_leak.values()) and v26_wallet_txt == '3,117,200원' and v26c_page.locator('[data-testid="wallet-chip"] svg.pay-logo').count() == 1,
-                  f"v26: 쇼핑·백화점·주문내역·설정 탭에 상상페이 잔액 금액 0 (탭별 노출 {v26_leak}) · 지갑 탭 본문 잔액 {v26_wallet_txt} 유지 · 헤더는 아이콘만")
+            check(v26_wallet_txt == '3,117,200원', f'v39: 마이쇼핑 계정정보 상세 펼침 — 지갑 잔액 {v26_wallet_txt} 유지')
 
             # 5) 잔액 부족 시 장바구니 잔액 카드가 '부족' 배지로 연동
             v26c_page.evaluate("""() => { const k = 'imaginary-shopping-v1'; const s = JSON.parse(localStorage.getItem(k) || '{}'); s.balance = 1000; localStorage.setItem(k, JSON.stringify(s)); }""")
@@ -5571,7 +5656,7 @@ def main():
             v27_page.on('console', lambda m: v27_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
             v27_page.goto(base_url, wait_until='load')
             wait_app_ready(v27_page)
-            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v38' && IS_I18N.CACHE_VERSION === 'is-cache-v38'"),
+            check(v27_page.evaluate("() => IS_I18N && IS_I18N.APP_VERSION === 'v39' && IS_I18N.CACHE_VERSION === 'is-cache-v39'"),
                   f"v31: i18n.js APP_VERSION·CACHE_VERSION 동기화: {v27_page.evaluate('() => [IS_I18N.APP_VERSION, IS_I18N.CACHE_VERSION]')}")
 
             # 4개국어(ko/en/ja/es) 번개전자 문구 — 키 존재·번역·보간 확인
@@ -5912,7 +5997,7 @@ def main():
                   f"v27: 카드 제목·가격·구매하기 버튼 클릭 → 각각 번개전자 판매 페이지({first_id}) 이동: {click_results}")
 
             # 8) 다크 테마 — 딥 네이비 카드 · 톤 다운 틸 보더 · 구매하기 반전 고대비 · 스크린샷 97
-            v27_page.click('[data-testid="nav-settings"]'); v27_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v27_page.wait_for_timeout(180)
+            open_my_settings(v27_page); v27_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v27_page.wait_for_timeout(180)
             v27_page.click('[data-testid="theme-option-dark"]'); v27_page.wait_for_timeout(220)
             v27_page.click('[data-testid="nav-shop"]'); v27_page.wait_for_timeout(280)
             v27_page.locator('[data-testid="platform-chip-lightning"]').click(); v27_page.wait_for_timeout(420)
@@ -5954,7 +6039,7 @@ def main():
             v27_page.screenshot(path=shot97); shots_to_verify.append(shot97)
 
             # 9) English UI 확인 후 한국어 복귀
-            v27_page.click('[data-testid="nav-settings"]'); v27_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v27_page.wait_for_timeout(160)
+            open_my_settings(v27_page); v27_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v27_page.wait_for_timeout(160)
             v27_page.click('[data-testid="lang-option-en"]'); v27_page.wait_for_timeout(240)
             v27_page.click('[data-testid="theme-option-light"]'); v27_page.wait_for_timeout(220)
             v27_page.click('[data-testid="nav-shop"]'); v27_page.wait_for_timeout(300)
@@ -5963,7 +6048,7 @@ def main():
             en = v27_page.evaluate("""() => { const c = document.querySelector('[data-testid="product-list"] .lc-card'); return {buy: c.querySelector('[data-testid="lc-buy-btn"]').innerText.trim(), max: c.querySelector('.lc-benefit-label').innerText.trim(), filter: document.querySelector('[data-testid="lc-filter-btn"]').innerText.trim(), price: c.querySelector('[data-testid="lc-price"]').innerText.trim(), label: c.querySelector('[data-testid="lc-label"]').innerText.trim(), perks: c.querySelector('.lc-perks').innerText.split(String.fromCharCode(10)).join(' | '), tabs: Array.from(document.querySelectorAll('.lc-cat-tab')).map(t => t.innerText.trim())}; }""")
             check(en['buy'] == 'Buy now' and en['max'] == 'Best price' and en['filter'] == 'Filter' and 'KRW' in en['price'] and en['label'] in ('Popular', 'Best', 'New', 'Exclusive deal', 'Recommended') and 'P' in en['perks'] and len(en['tabs']) == 2,
                   f"v27: English UI — 필터 '{en['filter']}' · 최대 혜택가 '{en['max']}' · 구매하기 '{en['buy']}' · 가격 '{en['price']}' · 라벨 '{en['label']}' · 혜택 '{en['perks']}' · 탭 {en['tabs']}")
-            v27_page.click('[data-testid="nav-settings"]'); v27_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v27_page.wait_for_timeout(160)
+            open_my_settings(v27_page); v27_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v27_page.wait_for_timeout(160)
             v27_page.click('[data-testid="lang-option-ko"]'); v27_page.wait_for_timeout(240)
             v27_page.click('[data-testid="nav-shop"]'); v27_page.wait_for_timeout(280)
 
@@ -6004,7 +6089,7 @@ def main():
                   f"v27: 번개전자 공유 상품도 풀마켓 카드에서는 기존처럼 상품명·가격 표시(변경은 번개전자 몰 전용): {v27_leak}")
 
             v27_page.locator('[data-testid="back-to-portal"]').click(); v27_page.wait_for_timeout(260)
-            v27_page.locator('[data-testid="platform-chip-dept"]').click(); v27_page.wait_for_timeout(380)
+            v27_page.locator('[data-testid="top-tab-dept"]').click(); v27_page.wait_for_timeout(380)
             dept_probe = v27_page.evaluate("""() => { const cards = Array.from(document.querySelectorAll('[data-testid="luxury-card"]')); return {cards: cards.length, textCards: cards.filter(c => c.querySelector('.lux-price') && c.innerText.trim() !== '').length}; }""")
             check(dept_probe['cards'] == 26 and dept_probe['textCards'] == 26,
                   f"v27: 백화점 럭셔리 카드 무영향 — 26종 전부 기존 가격·텍스트 유지: {dept_probe}")
@@ -6052,12 +6137,12 @@ def main():
                     hasTheme: /bgColor: '#141b29'/.test(ap) && /searchBgColor: '#0b0e14'/.test(ap) && /contentBgColor: '#141b29'/.test(ap) && /pageBgColor: '#0b0e14'/.test(ap) && /postcodeTextColor: '#ff6b81'/.test(ap) && /emphTextColor: '#38bdf8'/.test(ap) && /outlineColor: '#283244'/.test(ap),
                     oldSearch: /searchAddressUnified|address-search-input|address-quick-chip|ADDRESS_QUICK_QUERIES/.test(ap) || /address\\.searchPlaceholder/.test(ih),
                     dedupe: /dedupeAddressTokens/.test(ap),
-                    hasCache: /const CACHE_NAME = 'is-cache-v38'/.test(sw),
-                    appVersion: /const APP_VERSION = 'v38'/.test(ih) && /const CACHE_VERSION = 'is-cache-v38'/.test(ih)};
+                    hasCache: /const CACHE_NAME = 'is-cache-v39'/.test(sw),
+                    appVersion: /const APP_VERSION = 'v39'/.test(ih) && /const CACHE_VERSION = 'is-cache-v39'/.test(ih)};
         }""")
         check(v29_src['hasDaumUrl'] and v29_src['onDemand'] and v29_src['hasTheme'] and not v29_src['oldSearch']
               and v29_src['dedupe'] and v29_src['hasCache'] and v29_src['appVersion'],
-              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v38/i18n v38: {v29_src}")
+              f"v29/v30: 소스 — Daum Postcode 지연 로드·다크 theme 옵션·중복 토큰 제거 · 기존 Nominatim 검색 UI 코드 제거 · sw is-cache-v39/i18n v38: {v29_src}")
 
         # 2) 주소 중복 토큰 제거 헬퍼 — '서울특별시 종로구 종로구' → '서울특별시 종로구'
         v29_dedupe = v29_page.evaluate("""() => {
@@ -6095,7 +6180,7 @@ def main():
 
         # 4) 다크 모드 + 단일 [주소 찾기] 버튼 화면 (스크린샷 105)
         v29_page.click('[data-testid="address-skip-btn"]'); layer_closed(v29_page, 'addr-layer'); v29_page.wait_for_timeout(240)
-        v29_page.click('[data-testid="nav-settings"]'); v29_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v29_page.wait_for_timeout(280)
+        open_my_settings(v29_page); v29_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000); v29_page.wait_for_timeout(280)
         v29_page.click('[data-testid="theme-option-dark"]'); v29_page.wait_for_timeout(300)
         v29_page.click('[data-testid="settings-address-edit-btn"]')
         v29_page.wait_for_selector('#addr-layer.active [data-testid="address-modal"]', timeout=4000); v29_page.wait_for_timeout(320)
@@ -6319,7 +6404,7 @@ def main():
         check(v29_done['disabled'] and v29_done['done'] == 'true' and v29_done['text'] == '🏠 배송 완료' and v29_done['pct'] == '100%' and v29_done['note'] == '',
               f"v29: 배송 완료(100%) → '다음 구간' 버튼 비활성 유지({v29_done['text']!r} · disabled={v29_done['disabled']} · 진행률 {v29_done['pct']})")
         v29_page.click('.track-header [data-action="close-track"]'); layer_closed(v29_page, 'track-layer'); v29_page.wait_for_timeout(280)
-        v29_page.locator('[data-testid="nav-wallet"]').click(); v29_page.wait_for_timeout(360)
+        open_my_account(v29_page); v29_page.wait_for_timeout(360)
         v29_final = read_saved(v29_page)
         v29_skip_hist = [h for h in v29_final['walletHistory'] if h.get('type') == 'delivery-skip']
         v29_bal_txt = v29_page.inner_text('[data-testid="wallet-balance"]')
@@ -6338,7 +6423,7 @@ def main():
             localStorage.setItem(k, JSON.stringify(s));
         }""")
         v29_page.reload(wait_until='load'); v29_page.wait_for_timeout(560)
-        v29_page.locator('[data-testid="nav-orders"]').click(); v29_page.wait_for_selector('[data-testid="order-card"]', timeout=5000); v29_page.wait_for_timeout(280)
+        open_my_orders(v29_page); v29_page.wait_for_selector('[data-testid="order-card"]', timeout=5000); v29_page.wait_for_timeout(280)
         v29_page.locator('[data-testid="track-btn"]').first.click()
         v29_page.wait_for_selector('#track-layer.active [data-testid="track-sheet"]:not([data-loading])', timeout=30000); v29_page.wait_for_timeout(620)
         v29_zero_disabled = v29_page.locator('[data-testid="track-next-btn"]').is_disabled()
@@ -6352,7 +6437,7 @@ def main():
               and len([h for h in v29_zero_after['walletHistory'] if h.get('type') == 'delivery-skip']) == 1,
               f"v29: 잔액 0원에서 광고 시청 완료 → 다음 구간 이동({v29_zero_prog0:.3f} → {v29_zero_after['orders'][0]['delivery']['progress']:.3f}) · 잔액 0원 유지")
         v29_page.click('.track-header [data-action="close-track"]'); layer_closed(v29_page, 'track-layer'); v29_page.wait_for_timeout(280)
-        v29_page.locator('[data-testid="nav-wallet"]').click(); v29_page.wait_for_timeout(360)
+        open_my_account(v29_page); v29_page.wait_for_timeout(360)
         v29_hist_row = v29_page.locator('[data-testid="wallet-history-item"][data-type="delivery-skip"]').first.inner_text().replace('\n', ' | ')
         check('배송 구간 건너뛰기' in v29_hist_row and '-500원' in v29_hist_row,
               f"v29: 과거 delivery-skip 거래내역 표시 호환(🚚 '배송 구간 건너뛰기 -500원'): {v29_hist_row[:90]}")
@@ -6432,12 +6517,12 @@ def main():
             const ih = await (await fetch('i18n.js')).text();
             const sw = await (await fetch('sw.js')).text();
             return {
-                cacheV30: /const CACHE_NAME = 'is-cache-v38'/.test(sw),
+                cacheV30: /const CACHE_NAME = 'is-cache-v39'/.test(sw),
                 skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw),
                 claim: /self\\.clients\\.claim\\(\\)/.test(sw),
                 skipMsg: /SKIP_WAITING/.test(sw),
                 appUpdate: /reg\\.update\\(\\)/.test(ap) && /controllerchange/.test(ap) && /is-sw-reload-guard/.test(ap) && /updateViaCache/.test(ap),
-                appV30: /const APP_VERSION = 'v38'/.test(ih) && /const CACHE_VERSION = 'is-cache-v38'/.test(ih),
+                appV30: /const APP_VERSION = 'v39'/.test(ih) && /const CACHE_VERSION = 'is-cache-v39'/.test(ih),
                 hasCareerKey: /CAREER_STORAGE_KEY = 'careerState'/.test(ap),
                 noLegacyAdSalary: !/openRewardForWalletBonus|reward-wallet-bonus|wallet-bonus|야근 보너스/.test(ap),
                 noJobSelect: !/renderJobModal|confirm-job|open-jobs|job-layer|job-option/.test(ap),
@@ -6448,9 +6533,9 @@ def main():
             };
         }""")
         check(v30_src['cacheV30'] and v30_src['skipWaiting'] and v30_src['claim'] and v30_src['skipMsg'],
-              f"v31: sw.js is-cache-v38 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
+              f"v31: sw.js is-cache-v39 · self.skipWaiting() · clients.claim() · SKIP_WAITING 메시지: {v30_src}")
         check(v30_src['appUpdate'], 'v31: js/app.js 서비스 워커 자동 즉시 갱신 — register(updateViaCache:none) + reg.update() + controllerchange 1회 리로드 + sessionStorage 무한 리로드 가드')
-        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v38 / CACHE_VERSION is-cache-v38 · 커리어 별도 키 careerState')
+        check(v30_src['appV30'] and v30_src['hasCareerKey'], 'v31: i18n APP_VERSION v38 / CACHE_VERSION is-cache-v39 · 커리어 별도 키 careerState')
         check(v30_src['noLegacyAdSalary'] and v30_src['noJobSelect'], 'v30: 구버전 광고 월급(야근 보너스 +500,000원) 완전 제거 · 자유 직업 선택(직업 모달·open-jobs·job-layer) 코드 제거')
         check(v30_src['noPaidSkip'] and v30_src['skipLegAd'] and v30_src['skipI18n'] and v30_src['skipI18nKoAd'],
               f"v30: 배송 추적 500원 차감 코드 0건 · 보상형 광고 건너뛰기(kind=skip-leg · 4개국어 '🎬 다음 구간 (광고) →' 문구) 유지: {[v30_src['noPaidSkip'], v30_src['skipLegAd'], v30_src['skipI18n'], v30_src['skipI18nKoAd']]}")
@@ -6506,7 +6591,7 @@ def main():
               f"v34: 월급 기준 안내 문구 4개국어(세후·월세 제외 / 상위 직급 배당·투자·임대 포함) — ko: {v30_i18n_ui['ko']['career.salaryBasis']} / {v30_i18n_ui['ko']['career.salaryBasisHigh']}")
 
         # 3) 지갑 탭 상단 출근 카드 · 자유 직업 선택 제거 · 커리어 계급도 아코디언 (라이트)
-        v30_page.locator('[data-testid="nav-wallet"]').click()
+        open_my_account(v30_page)
         v30_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
         v30_page.wait_for_timeout(450)
         w30 = v30_page.evaluate("""() => {
@@ -6594,12 +6679,12 @@ def main():
         shots_to_verify.append(shot109)
 
         # 4) 다크 모드 지갑 상단 출근 카드 대비 + 스크린샷 108
-        v30_page.locator('[data-testid="nav-settings"]').click()
+        open_my_settings(v30_page)
         v30_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000)
         v30_page.wait_for_timeout(200)
         v30_page.click('[data-testid="theme-option-dark"]')
         v30_page.wait_for_timeout(260)
-        v30_page.locator('[data-testid="nav-wallet"]').click()
+        open_my_account(v30_page)
         v30_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
         v30_page.wait_for_timeout(420)
         v30_dark = v30_page.evaluate("""() => {
@@ -6639,7 +6724,7 @@ def main():
         v30w_page.on('console', lambda m: v30w_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
         v30w_page.goto(base_url, wait_until='load')
         wait_app_ready(v30w_page)
-        v30w_page.locator('[data-testid="nav-wallet"]').click()
+        open_my_account(v30w_page)
         v30w_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
         v30w_page.wait_for_timeout(420)
         v30w_today = v30w_page.evaluate("IS.careerHelpers.todayDateStr()")
@@ -6718,7 +6803,7 @@ def main():
         }""")
         v30l_page.reload(wait_until='load')
         wait_app_ready(v30l_page)
-        v30l_page.locator('[data-testid="nav-wallet"]').click()
+        open_my_account(v30l_page)
         v30l_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
         v30l_page.wait_for_timeout(420)
         wait_toasts_clear(v30l_page)
@@ -6756,7 +6841,7 @@ def main():
         check(v30l_dup['balance'] == v30l_ms['saved']['balance'] and v30l_dup['month'] == 2, 'v30: 같은 달 월급 중복 수령 차단 — 잔액·월차 변동 없음')
         v30l_page.reload(wait_until='load')
         wait_app_ready(v30l_page)
-        v30l_page.locator('[data-testid="nav-wallet"]').click()
+        open_my_account(v30l_page)
         v30l_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
         v30l_page.wait_for_timeout(380)
         v30l_reload = v30l_page.evaluate("""() => ({disabled: document.querySelector('[data-testid="receive-salary-btn"]').disabled, btn: document.querySelector('[data-testid="receive-salary-btn"]').innerText.trim(), saved: JSON.parse(localStorage.getItem('imaginary-shopping-v1'))})""")
@@ -6766,7 +6851,7 @@ def main():
         v30l_page.evaluate("""() => { const c = JSON.parse(localStorage.getItem('careerState')); c.lastMonthlyPayMonth = '2000-01'; localStorage.setItem('careerState', JSON.stringify(c)); }""")
         v30l_page.reload(wait_until='load')
         wait_app_ready(v30l_page)
-        v30l_page.locator('[data-testid="nav-wallet"]').click()
+        open_my_account(v30l_page)
         v30l_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
         v30l_page.wait_for_timeout(380)
         v30l_enabled = v30l_page.evaluate("({disabled: document.querySelector('[data-testid=\"receive-salary-btn\"]').disabled, btn: document.querySelector('[data-testid=\"receive-salary-btn\"]').innerText.trim()})")
@@ -6787,7 +6872,7 @@ def main():
         }""", v30l_yest)
         v30l_page.reload(wait_until='load')
         wait_app_ready(v30l_page)
-        v30l_page.locator('[data-testid="nav-wallet"]').click()
+        open_my_account(v30l_page)
         v30l_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
         v30l_page.wait_for_timeout(420)
         v30l_pre = v30l_page.evaluate("""() => ({career: JSON.parse(localStorage.getItem('careerState')), btn: document.querySelector('[data-testid="work-clock-in-btn"]').innerText.trim(), streak: document.querySelector('[data-testid="career-streak"]').innerText.trim()})""")
@@ -6838,7 +6923,7 @@ def main():
         v30a_page.reload(wait_until='load')
         v30a_page.wait_for_selector('[data-testid="product-grid"]', timeout=8000)
         v30a_page.wait_for_timeout(900)
-        v30a_page.locator('[data-testid="nav-wallet"]').click()
+        open_my_account(v30a_page)
         v30a_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
         v30a_page.wait_for_timeout(420)
         v30a_abs = v30a_page.evaluate("""() => ({career: JSON.parse(localStorage.getItem('careerState')),
@@ -6855,7 +6940,7 @@ def main():
         # 같은 날 새로고침 반복 — 중복 감점 없음
         v30a_page.reload(wait_until='load')
         wait_app_ready(v30a_page)
-        v30a_page.locator('[data-testid="nav-wallet"]').click()
+        open_my_account(v30a_page)
         v30a_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
         v30a_page.wait_for_timeout(380)
         v30a_again = v30a_page.evaluate("JSON.parse(localStorage.getItem('careerState'))")
@@ -6929,12 +7014,12 @@ def main():
               f"v30 라이트: 배송 추적 버튼 대비 — 제목 {v30b_light['title']['contrast']:.2f}:1 · 보조 {v30b_light['sub']['contrast']:.2f}:1 · 열기 {v30b_light['arrow']['contrast']:.2f}:1")
 
         # 다크 모드 전환 후 대비 측정 (흰 배경+흰 글씨 버그 수정 확인)
-        v30b_page.locator('[data-testid="nav-settings"]').click()
+        open_my_settings(v30b_page)
         v30b_page.wait_for_selector('[data-testid="settings-screen"]', timeout=4000)
         v30b_page.wait_for_timeout(200)
         v30b_page.click('[data-testid="theme-option-dark"]')
         v30b_page.wait_for_timeout(260)
-        v30b_page.locator('[data-testid="nav-orders"]').click()
+        open_my_orders(v30b_page)
         v30b_page.wait_for_selector('[data-testid="order-card"]', timeout=5000)
         v30b_page.wait_for_timeout(420)
         v30b_dark = v30_banner_contrast(v30b_page)
@@ -6980,15 +7065,15 @@ def main():
         v30sw_page = v30sw_ctx.new_page()
         v30sw_page.goto(base_url, wait_until='load')
         wait_app_ready(v30sw_page)
-        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v38')", timeout=12000)
+        v30sw_page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v39')", timeout=12000)
         v30sw = v30sw_page.evaluate("""async () => {
             const keys = await caches.keys();
             const reg = await navigator.serviceWorker.ready;
             const sw = await (await fetch('sw.js')).text();
             return {keys, active: !!reg.active, controlled: !!navigator.serviceWorker.controller, hasGuard: /is-sw-reload-guard/.test((await Promise.all((await (await fetch('src/modules.json')).json()).loadOrder.map((f) => fetch(f).then((r) => r.text())))).join(String.fromCharCode(10))), skipWaiting: /self\\.skipWaiting\\(\\)/.test(sw), claim: /clients\\.claim\\(\\)/.test(sw)};
         }""")
-        check('is-cache-v38' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v38' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
-              f"v30: 서비스 워커 is-cache-v38 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
+        check('is-cache-v39' in v30sw['keys'] and not any(k.startswith('is-cache-v') and k != 'is-cache-v39' for k in v30sw['keys']) and v30sw['active'] and v30sw['controlled'] and v30sw['hasGuard'] and v30sw['skipWaiting'] and v30sw['claim'],
+              f"v30: 서비스 워커 is-cache-v39 활성·제어 중 · skipWaiting/clients.claim · controllerchange 리로드 가드: {v30sw}")
         v30sw_ctx.close()
 
 
@@ -7046,7 +7131,7 @@ def main():
         v34_malls = [('coupbang', '새빵'), ('nava', '풀마켓'), ('12st', '타임픽'), ('otsinsa', '모노옷장'), ('alibana', '직구포트'), ('dept', '메종 상상 백화점'), ('lightning', '번개전자')]
         for pid, kname in v34_malls:
             if pid == 'dept':
-                v34_page.locator('[data-testid="nav-dept"]').click()
+                open_dept(v34_page)
             else:
                 v34_page.locator('[data-testid="back-to-portal"]').first.click() if v34_page.locator('[data-testid="back-to-portal"]').count() else None
                 v34_page.wait_for_timeout(220)
@@ -7081,10 +7166,17 @@ def main():
         v34_check_contrast('detail:bottom')
         v34_page.locator('#detail-layer .icon-btn[data-action="close-detail"]').first.click()
         v34_page.wait_for_timeout(280)
-        for tab, lbl in (('cart', 'cart'), ('orders', 'orders'), ('wallet', 'wallet'), ('settings', 'settings')):
-            v34_page.locator(f'[data-testid="nav-{tab}"]').click()
-            v34_page.wait_for_timeout(320); v34_settle(180)
-            v34_check_contrast(lbl)
+        v34_page.locator('[data-testid="nav-cart"]').click()
+        v34_page.wait_for_timeout(320); v34_settle(180)
+        v34_check_contrast('cart')
+        open_my_orders(v34_page); v34_page.wait_for_timeout(320); v34_settle(180)
+        v34_check_contrast('my_orders')
+        open_my_account(v34_page); v34_page.wait_for_timeout(320); v34_settle(180)
+        v34_check_contrast('wallet')
+        open_my_settings(v34_page); v34_page.wait_for_timeout(320); v34_settle(180)
+        v34_check_contrast('settings')
+        open_my_legal(v34_page); v34_page.wait_for_timeout(320); v34_settle(180)
+        v34_check_contrast('settings_legal')
         v34_total = sum(len(v) for v in v34_violations.values())
         check(v34_total == 0, f'v34: 다크 모드 전 화면 실효 배경 WCAG 대비 감사 — {len(v34_violations)}개 화면/상태 저대비 0건')
         check(not v34_err, f'v34 다크 감사 컨텍스트 콘솔/페이지 에러 0건: {v34_err[:3]}')
@@ -7115,7 +7207,7 @@ def main():
         v34_settle(420)
         v34_shot('129-v34-jikguport-dark-fixed.png')
         # 132 지갑/커리어 다크 — 새 월급(1,650,000원) + 기준 문구
-        v34_page.locator('[data-testid="nav-wallet"]').click()
+        open_my_account(v34_page)
         v34_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
         v34_settle(360)
         v34_page.evaluate("document.getElementById('main').scrollTop = 0")
@@ -7125,7 +7217,7 @@ def main():
               f"v34: 지갑 다크 — 새 월급 표기 {w34_sal}")
         v34_shot('132-v34-wallet-salaries-dark.png')
         # 131 라이트 모드 풀마켓 회귀 확인
-        v34_page.locator('[data-testid="nav-settings"]').click(); v34_page.wait_for_timeout(300)
+        open_my_settings(v34_page); v34_page.wait_for_timeout(300)
         v34_page.click('[data-testid="theme-option-light"]'); v34_page.wait_for_timeout(240)
         v34_page.locator('[data-testid="nav-shop"]').click(); v34_page.wait_for_timeout(240)
         v34_page.locator('[data-testid="platform-chip"][data-pid="nava"]').click()
@@ -7139,7 +7231,7 @@ def main():
         v34_page.evaluate("() => { localStorage.setItem('careerState', JSON.stringify({level: 21, score: 0, streak: 0, lastWorkDate: null, lastAccountedDate: null, lastPenaltyDate: null, lastPenalty: null, lastMonthlyPayMonth: null, totalScore: 630, totalWorkDays: 630, overtimeDays: 0})); }")
         v34_page.reload(wait_until='load')
         wait_app_ready(v34_page)
-        v34_page.locator('[data-testid="nav-wallet"]').click()
+        open_my_account(v34_page)
         v34_page.wait_for_selector('[data-testid="wallet-screen"]', timeout=5000)
         v34_settle(320)
         v34_page.locator('[data-testid="career-ladder-toggle"]').click(); v34_page.wait_for_timeout(260)
@@ -7307,7 +7399,7 @@ def main():
         v35_shot(v35_page, '133-v35-main-ad-banner.png')
 
         # 134 백화점: 4개 오리지널 메종 (4개국어)
-        v35_page.locator('[data-testid="nav-dept"]').click()
+        open_dept(v35_page)
         v35_page.wait_for_selector('[data-testid="boutique-screen"]', timeout=6000)
         v35_page.wait_for_timeout(320)
         sub_ko = v35_page.inner_text('[data-testid="luxury-zone-sub-boutique"]').strip()
@@ -7327,9 +7419,10 @@ def main():
         v35_shot(v35_page, '134-v35-boutique-original-maisons.png')
 
         # 설정 탭: 보강된 개인정보처리방침 · 데이터 초기화 카드
-        v35_page.locator('[data-testid="nav-settings"]').click()
+        open_my_settings(v35_page)
         v35_page.wait_for_selector('[data-testid="settings-screen"]', timeout=5000)
         v35_page.wait_for_timeout(320)
+        open_my_legal(v35_page)
         v35_page.click('[data-testid="settings-toggle-privacy"]'); v35_page.wait_for_timeout(260)
         privacy35 = v35_page.inner_text('[data-testid="settings-privacy-body"]')
         need_p = ['개인정보처리방침', 'Daum', '카카오', 't1.daumcdn.net', 'Nominatim', 'nominatim.openstreetmap.org', 'OSRM', 'router.project-osrm.org',
@@ -7340,8 +7433,8 @@ def main():
               f'v35: 개인정보처리방침 — 실제 외부 API 4종·저장 키·ADID/IDFA·AdMob 고지 노출 (누락 {miss_p[:4]} · {len(privacy35)}자)')
         v35_page.click('[data-testid="settings-toggle-terms"]'); v35_page.wait_for_timeout(260)
         terms35 = v35_page.inner_text('[data-testid="settings-terms-body"]')
-        check('이용약관' in terms35 and 'v38' in terms35 and '2026년 12월 28일' in terms35 and '버전 v27' not in terms35 and '직업 선택' not in terms35,
-              f'v35/v36: 이용약관 — 시행일 2026-12-28·v38 · 구버전(v27·직업 선택) 잔재 0 ({len(terms35)}자)')
+        check('이용약관' in terms35 and 'v39' in terms35 and '2026년 12월 30일' in terms35 and '버전 v27' not in terms35 and '직업 선택' not in terms35,
+              f'v35/v36: 이용약관 — 시행일 2026-12-30·v39 · 구버전(v27·직업 선택) 잔재 0 ({len(terms35)}자)')
         data_cell = v35_page.evaluate("""() => ({
             btn: (document.querySelector('[data-testid="settings-reset-btn"]') || {innerText: ''}).innerText.trim(),
             scope: (document.querySelector('[data-testid="settings-data-scope"]') || {innerText: ''}).innerText.trim(),
@@ -7349,8 +7442,8 @@ def main():
             cache: (document.querySelector('[data-testid="settings-cache-version"]') || {innerText: ''}).innerText.trim(),
         })""")
         check(data_cell['btn'] == '모든 데이터 초기화 (기록 삭제)' and '테마·언어 설정' in data_cell['scope'] and '라이트' in data_cell['scope']
-              and data_cell['version'] == 'v38' and data_cell['cache'] == 'is-cache-v38',
-              f"v35/v36: 설정 탭 데이터 초기화 버튼·범위 안내(테마·언어 포함)·버전 v38 표시: {data_cell['btn']!r}")
+              and data_cell['version'] == 'v39' and data_cell['cache'] == 'is-cache-v39',
+              f"v35/v36: 설정 탭 데이터 초기화 버튼·범위 안내(테마·언어 포함)·버전 v39 표시: {data_cell['btn']!r}")
         v35_audit_l = v35_page.evaluate(V35_AUDIT, V35_SELS)
         check(v35_audit_l == [], f'v35 라이트 설정/약관/개인정보 저대비 0건 (위반 {len(v35_audit_l)}건) {v35_audit_l[:3]}')
         v35_page.evaluate("document.querySelector('[data-testid=\"settings-accordion-privacy\"]').scrollIntoView({block:'start'})"); v35_page.wait_for_timeout(240)
@@ -7470,10 +7563,11 @@ def main():
         v35d_page.on('console', lambda m: v35d_err.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
         v35d_page.goto(base_url, wait_until='load')
         wait_app_ready(v35d_page); wait_toasts_clear(v35d_page)
-        v35d_page.locator('[data-testid="nav-settings"]').click()
+        open_my_settings(v35d_page)
         v35d_page.wait_for_selector('[data-testid="settings-screen"]', timeout=5000)
         v35d_page.wait_for_timeout(340)
         check(v35d_page.evaluate("document.documentElement.dataset.theme") == 'dark', 'v35: 다크 모드 컨텍스트 확인')
+        open_my_legal(v35d_page)
         v35d_page.click('[data-testid="settings-toggle-privacy"]'); v35d_page.wait_for_timeout(280)
         ad_dark1 = v35d_page.evaluate(V35_AUDIT, V35_SELS)
         check(ad_dark1 == [], f'v35 다크 설정/개인정보/초기화 버튼 저대비 0건 (위반 {len(ad_dark1)}건) {ad_dark1[:3]}')
@@ -7575,10 +7669,11 @@ def main():
         check(v36_audit_l == [], f'v36 라이트 헤더 브랜드 텍스트 저대비 0건 (위반 {len(v36_audit_l)}건) {v36_audit_l[:3]}')
         v36_shot(v36_page, '141-v36-main-logo-light.png')
 
-        # 설정 탭 앱 정보 카드 로고 (라이트)
-        v36_page.locator('[data-testid="nav-settings"]').click()
+        # 설정 탭 앱 정보 카드 로고 (라이트) — v39: 설정 안 '정보 및 약관' 패널 → 앱 정보 아코디언
+        open_my_settings(v36_page)
         v36_page.wait_for_selector('[data-testid="settings-screen"]', timeout=5000)
         v36_page.wait_for_timeout(320)
+        open_my_legal(v36_page)
         set36_l = v36_page.evaluate("""() => {
             const box = document.querySelector('[data-testid="settings-app-brand"]');
             if (!box) return { exists: false };
@@ -7634,9 +7729,10 @@ def main():
               f'v36 다크: 로고 대비 {d36_ratio}:1 · 헤더 브랜드 텍스트 저대비 {len(d36_audit)}건 {d36_audit[:2]}')
         v36_shot(v36d_page, '142-v36-main-logo-dark.png')
 
-        v36d_page.locator('[data-testid="nav-settings"]').click()
+        open_my_settings(v36d_page)
         v36d_page.wait_for_selector('[data-testid="settings-screen"]', timeout=5000)
         v36d_page.wait_for_timeout(340)
+        open_my_legal(v36d_page)
         v36d_page.evaluate("document.querySelector('[data-testid=\"settings-accordion-info\"]').scrollIntoView({block:'start'})"); v36d_page.wait_for_timeout(260)
         set36_d = v36d_page.evaluate("""() => {
             const box = document.querySelector('[data-testid="settings-app-brand"]');
@@ -8074,7 +8170,7 @@ def main():
         v37_route_summaries = {}
         for tag, shot_name in [('eu', '145-v37-overseas-route-eu.png'), ('us', '146-v37-overseas-route-us-jp.png'), ('jp', '147-v37-overseas-route-jp.png')]:
             mk = next(m for m in inject if m.get('tag') == tag)
-            v37d_page.locator('[data-testid="nav-orders"]').click()
+            open_my_orders(v37d_page)
             v37d_page.wait_for_selector('[data-testid="order-card"]', timeout=5000)
             v37d_page.wait_for_timeout(320)
             v37d_page.locator(f'[data-testid="track-btn"][data-id="{mk["id"]}"]').click()
@@ -8235,12 +8331,12 @@ def main():
             ext_hosts[h] = ext_hosts.get(h, 0) + 1
         check(set(ext_hosts).issubset(allowed_hosts), f'외부 요청은 OSRM 라우팅·OSM 타일·주소 검색(Nominatim)만 허용(외부 우편번호·Daum 호스트 0): {ext_hosts}')
 
-        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v38')", timeout=8000)
+        page.wait_for_function("async () => (await caches.keys()).includes('is-cache-v39')", timeout=8000)
         sw_info = page.evaluate("""async () => {
             const keys = await caches.keys();
             let photoCount = 0, detailCount = 0, galleryCount = 0, total = 0, hasDelivery = false, hasLeaflet = false, hasElec = 0, hasLux = 0, hasOts = 0;
-            if (keys.includes('is-cache-v38')) {
-                const c = await caches.open('is-cache-v38');
+            if (keys.includes('is-cache-v39')) {
+                const c = await caches.open('is-cache-v39');
                 const reqs = await c.keys();
                 total = reqs.length;
                 photoCount = reqs.filter(r => r.url.includes('/assets/products/') && r.url.endsWith('.webp')).length;
@@ -8267,7 +8363,7 @@ def main():
                        'hasDelivery': bool(_s1.get('hasDelivery') or sw_info.get('hasDelivery')),
                        'hasLeaflet': bool(_s1.get('hasLeaflet') or sw_info.get('hasLeaflet')),
                        'controlled': bool(_s1.get('controlled') or sw_info.get('controlled'))}
-        check('is-cache-v38' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v37', 'is-cache-v35', 'is-cache-v34', 'is-cache-v33', 'is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v37 교체: {sw_info["keys"]}')
+        check('is-cache-v39' in sw_info['keys'] and not any(k in sw_info['keys'] for k in ('is-cache-v37', 'is-cache-v35', 'is-cache-v34', 'is-cache-v33', 'is-cache-v30', 'is-cache-v29', 'is-cache-v28', 'is-cache-v27', 'is-cache-v26', 'is-cache-v25', 'is-cache-v24', 'is-cache-v23', 'is-cache-v22', 'is-cache-v21', 'is-cache-v20', 'is-cache-v19', 'is-cache-v18', 'is-cache-v17', 'is-cache-v16', 'is-cache-v15', 'is-cache-v14', 'is-cache-v13', 'is-cache-v12', 'is-cache-v11', 'is-cache-v10', 'is-cache-v9', 'is-cache-v8', 'is-cache-v7', 'is-cache-v6', 'is-cache-v5', 'is-cache-v4', 'is-cache-v3')), f'서비스 워커 캐시 is-cache-v37 교체: {sw_info["keys"]}')
         check(sw_info['hasDelivery'] and sw_info['hasLeaflet'], 'delivery.js·delivery-data.js·Leaflet 자산 SW 캐시 포함')
         check(sw_info['photoCount'] >= 40 and sw_info['hasElec'] >= 5 and sw_info['hasOts'] >= 1 and sw_info['hasLux'] >= 1,
               f"상품 사진 런타임 캐시 {sw_info['photoCount']}장(번개전자 {sw_info['hasElec']} · 모노옷장 {sw_info['hasOts']} · 백화점 {sw_info['hasLux']}) · 전체 {sw_info['total']}항목")

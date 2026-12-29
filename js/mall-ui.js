@@ -15,21 +15,24 @@ let lcSuppressClick = null;
    ============================================================ */
 function platformStripHtml() {
   const ap = state.activePlatform;
-  return `<div class="platform-strip" data-testid="platform-strip">
-      <button class="platform-chip ${ap === 'all' ? 'active' : ''}" data-action="select-platform" data-pid="all" data-testid="platform-chip-all">
-        <span class="all-star">✦</span>${t('platform.all')}
-      </button>
-      ${PLATFORM_ORDER.map((id) => {
-        const p = PLATFORMS[id];
-        return `<button class="platform-chip ${ap === id ? 'active' : ''}" data-action="select-platform" data-pid="${id}" data-testid="platform-chip" style="--pc:${p.color};--pcs:${p.soft};--pcd:${p.dark}">
-          ${platformLogoSvg(id, 18)}<span>${platformName(id)}</span>
-        </button>`;
-      }).join('')}
-      <button class="platform-chip dept-chip ${ap === 'dept' ? 'active' : ''}" data-action="select-platform" data-pid="dept" data-testid="platform-chip-dept" style="--pc:#c8a253;--pcs:#1c1c1f;--pcd:#f3e4b3">
-        ${platformLogoSvg('dept', 18)}<span>${t('platform.deptChip')}</span>
-      </button>
-      <button class="platform-chip lightning-chip ${ap === 'lightning' ? 'active' : ''}" data-action="select-platform" data-pid="lightning" data-testid="platform-chip-lightning" style="--pc:#2563eb;--pcs:#eff6ff;--pcd:#1d4ed8">
-        ${platformLogoSvg('lightning', 18)}<span>${t('platform.lightningChip')}</span>
+  /* v39: 메종 백화점은 하단 탭에서 빠져 메인 상단 바 우측의 고정 버튼으로 분리(골드 럭셔리 버튼, 스트립과 함께 상단 바에 고정) */
+  return `<div class="platform-topbar" data-testid="main-top-bar">
+      <div class="platform-strip" data-testid="platform-strip">
+        <button class="platform-chip ${ap === 'all' ? 'active' : ''}" data-action="select-platform" data-pid="all" data-testid="platform-chip-all">
+          <span class="all-star">✦</span>${t('platform.all')}
+        </button>
+        ${PLATFORM_ORDER.map((id) => {
+          const p = PLATFORMS[id];
+          return `<button class="platform-chip ${ap === id ? 'active' : ''}" data-action="select-platform" data-pid="${id}" data-testid="platform-chip" style="--pc:${p.color};--pcs:${p.soft};--pcd:${p.dark}">
+            ${platformLogoSvg(id, 18)}<span>${platformName(id)}</span>
+          </button>`;
+        }).join('')}
+        <button class="platform-chip lightning-chip ${ap === 'lightning' ? 'active' : ''}" data-action="select-platform" data-pid="lightning" data-testid="platform-chip-lightning" style="--pc:#2563eb;--pcs:#eff6ff;--pcd:#1d4ed8">
+          ${platformLogoSvg('lightning', 18)}<span>${t('platform.lightningChip')}</span>
+        </button>
+      </div>
+      <button type="button" class="platform-chip dept-chip top-dept-btn ${ap === 'dept' ? 'active' : ''}" data-action="select-platform" data-pid="dept" data-testid="top-tab-dept" aria-label="${t('topbar.deptAria')}">
+        ${platformLogoSvg('dept', 18)}<span>${t('topbar.dept')}</span>
       </button>
     </div>`;
 }

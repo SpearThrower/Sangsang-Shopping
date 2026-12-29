@@ -538,6 +538,12 @@ function handleAction(action, target, event) {
       }
       break;
     }
+    /* v39: 마이쇼핑 계정정보 — 커리어·지갑 상세 펼침/접힘 */
+    case 'toggle-my-account': {
+      state.myAccountOpen = !state.myAccountOpen;
+      refreshMainKeepScroll();
+      break;
+    }
     /* ---- v35: 설정 탭 모든 데이터 초기화 (2단계 확인) ---- */
     case 'open-reset-modal':
       openResetModal();

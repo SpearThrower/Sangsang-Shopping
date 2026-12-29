@@ -82,11 +82,11 @@ function orderAddressCardHtml() {
     </section>`;
 }
 
-function renderOrders() {
+function ordersScreenHtml() {
   if (!state.orders.length) {
-    mainEl.innerHTML = `
+    return `
         <section class="orders-screen" data-testid="orders-screen">
-          <div class="orders-head"><h2>${t('orders.title')}</h2><span>${t('orders.countEmpty')}</span></div>
+          <div class="orders-head"><h2>${t('orders.title')}</h2><span data-testid="orders-count">${t('orders.countEmpty')}</span></div>
           ${orderAddressCardHtml()}
           <div class="empty-state">
             <div class="empty-emoji">🧾</div>
@@ -95,18 +95,24 @@ function renderOrders() {
             <button class="primary-btn" data-action="go-shop">${t('orders.goShop')}</button>
           </div>
         </section>`;
-    return;
   }
-  mainEl.innerHTML = `
+  return `
       <section class="orders-screen" data-testid="orders-screen">
-        <div class="orders-head"><h2>${t('orders.title')}</h2><span>${t('orders.count', { n: state.orders.length })}</span></div>
+        <div class="orders-head"><h2>${t('orders.title')}</h2><span data-testid="orders-count">${t('orders.count', { n: state.orders.length })}</span></div>
         ${orderAddressCardHtml()}
         ${state.orders.map(orderCardHtml).join('')}
       </section>`;
 }
 
+/* v39: 마이쇼핑 중간 섹션 — 주문내역 */
+function ordersSectionHtml() {
+  return `<section class="my-section my-orders-section" data-testid="my-section-orders" data-my-section="orders">
+      ${ordersScreenHtml()}
+    </section>`;
+}
+
 function tickOrders() {
-  if (state.tab !== 'orders' || !state.orders.length) return;
+  if (state.tab !== 'my' || !state.orders.length) return;
   if (state.detail || state.pay || state.vipPay || state.tracking || state.adInfo) return;
   const sig = state.orders.map((o) => orderStage(o)).join(',');
   if (sig !== lastStageSig) {
