@@ -123,9 +123,61 @@ function applyWorkOvertimeReward() {
 }
 
 /* ============================================================
-   WALLET / SALARY TAB
+   v39: MY SHOPPING — 계정정보 섹션(최상단)
+   프로필 요약 + 상상페이 잔액·커리어 요약 카드 → 펼치면 기존 커리어·지갑 전체 화면(wallet-screen)
    ============================================================ */
-function renderWallet() {
+function myAccountSectionHtml() {
+  const c = state.career;
+  const entry = careerEntry();
+  const jobName = careerJobName(entry);
+  const salary = careerSalaryForLevel(c.level);
+  const ratio = salary > 0 ? Math.min(999, Math.round((state.spentThisMonth / salary) * 100)) : 0;
+  const today = todayDateStr();
+  const workedToday = c.lastWorkDate === today;
+  const isMax = c.level >= CAREER_MAX_LEVEL;
+  const pct = isMax ? 100 : Math.min(100, Math.round((c.score / CAREER_POINTS_PER_LEVEL) * 100));
+  const open = !!state.myAccountOpen;
+  return `<section class="my-section my-account-section" data-testid="my-section-account" data-my-section="account">
+      <div class="my-section-head" data-testid="my-account-head">
+        <h2>${t('my.account')}</h2><span>${t('my.accountSub')}</span>
+      </div>
+      <div class="my-profile-card" data-testid="my-profile-card">
+        <div class="mpc-top">
+          <span class="mpc-avatar" aria-hidden="true">${brandMarkSvg()}</span>
+          <div class="mpc-id">
+            <strong class="mpc-name" data-testid="my-profile-name">${t('my.profileName')}</strong>
+            <span class="mpc-sub" data-testid="my-profile-job">Lv.${c.level} ${escHtml(jobName)} · ${workedToday ? t('career.todayDone') : t('career.todayPending')}</span>
+          </div>
+          <span class="mpc-level" data-testid="my-profile-level">Lv.${c.level}</span>
+        </div>
+        <div class="mpc-wallet" data-testid="my-wallet-summary">
+          <div class="mpc-bal-row">
+            <span class="mpc-bal-label">${t('my.balanceLabel')}</span>
+            <strong class="mpc-balance" data-testid="my-balance">${won(state.balance)}</strong>
+          </div>
+          <div class="mpc-meta-row">
+            <span>${t('my.salaryThisMonth', { amount: won(salary) })}</span>
+            <span data-testid="my-spent-pct">${t('my.spentPct', { pct: ratio })}</span>
+          </div>
+          <div class="wc-bar"><i style="width:${Math.min(100, ratio)}%"></i></div>
+          <div class="mpc-stats">
+            <span data-testid="my-streak">${t('career.streak', { n: c.streak })}</span>
+            <span data-testid="my-score">${t('career.scorePct', { score: c.score, max: CAREER_POINTS_PER_LEVEL, pct }, `${c.score} / ${CAREER_POINTS_PER_LEVEL}점 · ${pct}%`)}</span>
+          </div>
+        </div>
+        <button type="button" class="my-account-toggle ${open ? 'open' : ''}" data-action="toggle-my-account" data-testid="my-account-toggle" aria-expanded="${open ? 'true' : 'false'}">
+          <span class="mat-label">${open ? t('my.detailHide') : t('my.detailShow')}</span>
+          <span class="mat-arrow" aria-hidden="true">${open ? '▴' : '▾'}</span>
+        </button>
+      </div>
+      ${open ? `<div class="my-account-detail" data-testid="my-account-detail">${walletScreenHtml()}</div>` : ''}
+    </section>`;
+}
+
+/* ============================================================
+   WALLET / SALARY (마이쇼핑 계정정보 안 · 펼침 상세)
+   ============================================================ */
+function walletScreenHtml() {
   const c = state.career;
   const entry = careerEntry();
   const jobName = careerJobName(entry);
@@ -151,7 +203,7 @@ function renderWallet() {
     : t('career.payslipBasis', null, '가상 커리어 월급은 실제 한국의 세후 근로소득에서 월세·주거비를 뺀 평균 가처분 소득을 바탕으로 한 가상 금액이에요.');
   const histIcon = (type) => type === 'salary' || type === 'promotion' ? '💸' : type === 'work' ? '🪪' : type === 'overtime' ? '🌙' : type === 'bonus' ? '🎬' : type === 'delivery-skip' ? '🚚' : '💳';
 
-  mainEl.innerHTML = `
+  return `
       <section class="wallet-screen" data-testid="wallet-screen">
         <section class="career-card" data-testid="career-card" data-level="${c.level}" data-score="${c.score}" data-streak="${c.streak}" data-worked-today="${workedToday}" data-paid-month="${paidThisMonth}">
           <div class="cc-top">
@@ -284,11 +336,11 @@ function receiveSalary() {
 function handleReset() {
   if (!state.resetArmed) {
     state.resetArmed = true;
-    if (state.tab === 'wallet') renderWallet();
+    if (state.tab === 'my') refreshMainKeepScroll();
     setTimeout(() => {
       if (state.resetArmed) {
         state.resetArmed = false;
-        if (state.tab === 'wallet') renderWallet();
+        if (state.tab === 'my') refreshMainKeepScroll();
       }
     }, 4000);
     return;

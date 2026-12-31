@@ -1,15 +1,16 @@
 /* ============================================================
    상상 쇼핑 — js/settings-ui.js
-   설정 탭(앱 정보·약관·개인정보·라이선스·테마·언어·배송지·데이터 초기화)
+   마이쇼핑 아래 설정 섹션(테마·언어·배송지·데이터 초기화 · 정보 및 약관 중첩 패널)
    (v31 Phase 1: app.js에서 역할별로 분리한 클래식 스크립트 · index.html 로드 순서 공유 · 'use strict')
    ============================================================ */
 'use strict';
 
 /* ============================================================
-   v24: SETTINGS TAB — 테마 · 언어 · 앱 정보/약관
+   v24: SETTINGS — 테마 · 언어 · 앱 정보/약관
    v35: 데이터 초기화 카드 + 2단계 확인 모달(계정·기록 삭제 요건)
    v37: 할인 중복 표시 제거 · 해외 직배송 11개국 · 앱 정보 버전/캐시 폴백 v37
    v38: 주간 카탈로그 개편(2026년 12월 5주차 · is-cache-v38)
+   v39: 마이쇼핑 탭 통합 — 설정은 마이쇼핑 최하단 섹션, 앱 정보·약관·라이선스는 설정 안 '정보 및 약관' 패널로 중첩
    v36: 앱 정보 카드 상단에 앱 메인 로고(icons/icon.svg · ㅅ 3개 삼각형) 배지 추가
    ============================================================ */
 function settingsAccordionHtml(key, title, bodyHtml) {
@@ -22,7 +23,7 @@ function settingsAccordionHtml(key, title, bodyHtml) {
     </div>`;
 }
 
-function renderSettings() {
+function settingsScreenHtml() {
   const theme = THEME_MODES.includes(state.theme) ? state.theme : 'light';
   const pref = (I18N && I18N.getPref) ? I18N.getPref() : 'auto';
   const currentLang = curLang();
@@ -40,8 +41,8 @@ function renderSettings() {
       </div>
       <dl class="settings-info-list" data-testid="settings-app-info">
         <div><dt>${t('settings.infoName')}</dt><dd data-testid="settings-app-name">${appNameLine}</dd></div>
-        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v38'}</dd></div>
-        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v38'}</dd></div>
+        <div><dt>${t('settings.infoVersion')}</dt><dd data-testid="settings-version">${(I18N && I18N.APP_VERSION) || 'v39'}</dd></div>
+        <div><dt>${t('settings.infoCache')}</dt><dd data-testid="settings-cache-version">${(I18N && I18N.CACHE_VERSION) || 'is-cache-v39'}</dd></div>
         <div><dt>${t('settings.infoMode')}</dt><dd>${t('settings.infoModeVal')}</dd></div>
         <div><dt>${t('settings.infoPlatform')}</dt><dd>${t('settings.infoPlatformVal')}</dd></div>
         <div><dt>${t('settings.infoStorage')}</dt><dd>${t('settings.infoStorageVal')}</dd></div>
@@ -53,7 +54,8 @@ function renderSettings() {
     settingsAccordionHtml('privacy', `🔒 ${t('settings.acc.privacy')}`, `<div class="legal-body" data-testid="settings-privacy-body">${I18N ? I18N.legal('privacy') : ''}</div>`),
     settingsAccordionHtml('licenses', `🧩 ${t('settings.acc.licenses')}`, `<div class="legal-body" data-testid="settings-licenses-body">${I18N ? I18N.legal('licenses') : ''}</div>`)
   ].join('');
-  mainEl.innerHTML = `
+  const legalOpen = !!(state.settingsOpen && state.settingsOpen.legal);
+  return `
       <section class="settings-screen" data-testid="settings-screen" data-theme-mode="${theme}" data-lang="${currentLang}">
         <div class="settings-head">
           <h2 data-testid="settings-title">⚙️ ${t('settings.title')}</h2>
@@ -80,11 +82,24 @@ function renderSettings() {
           <p class="settings-data-scope" data-testid="settings-data-scope">${t('settings.dataScope')}</p>
         </section>
         <section class="settings-card settings-legal" data-testid="settings-legal-card">
-          <div class="settings-card-head"><h3>${t('settings.legalTitle')}</h3></div>
-          <div class="settings-accordions">${accordions}</div>
+          <button type="button" class="legal-entry-row ${legalOpen ? 'open' : ''}" data-action="toggle-settings-section" data-section="legal" data-testid="settings-legal-entry" aria-expanded="${legalOpen ? 'true' : 'false'}" aria-controls="settings-legal-panel">
+            <span class="ler-ico" aria-hidden="true">📑</span>
+            <span class="ler-text"><strong>${t('settings.legalEntry')}</strong><small>${t('settings.legalEntrySub')}</small></span>
+            <span class="sa-arrow" aria-hidden="true">${legalOpen ? '▴' : '▾'}</span>
+          </button>
+          <div class="legal-entry-panel" id="settings-legal-panel" data-testid="settings-legal-panel" ${legalOpen ? '' : 'hidden'}>
+            <div class="settings-accordions">${accordions}</div>
+          </div>
         </section>
-        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v38', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v38' })}</p>
+        <p class="settings-foot" data-testid="settings-footer">${t('settings.footer', { version: (I18N && I18N.APP_VERSION) || 'v39', cache: (I18N && I18N.CACHE_VERSION) || 'is-cache-v39' })}</p>
       </section>`;
+}
+
+/* v39: 마이쇼핑 최하단 설정 섹션 (정보 및 약관은 설정 안에 중첩) */
+function settingsSectionHtml() {
+  return `<section class="my-section my-settings-section" data-testid="my-section-settings" data-my-section="settings">
+      ${settingsScreenHtml()}
+    </section>`;
 }
 
 /* ---------- v35: 모든 데이터 초기화 (2단계 확인 모달) ---------- */

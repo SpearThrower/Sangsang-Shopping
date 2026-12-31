@@ -152,7 +152,9 @@ const state = {
   colorPick: {},
   /* v24: 다크 테마(light·dark·system) · 설정 탭 아코디언 열림 상태 */
   theme: 'light',
-  settingsOpen: { info: true },
+  /* v39: 정보 및 약관 패널은 기본 접힘(설정 안), 마이쇼핑 계정정보 상세(커리어·지갑)도 기본 접힘 */
+  settingsOpen: { info: true, legal: false },
+  myAccountOpen: false,
   /* v25: 배송지 등록/관리 모달 초안·재개 동작 (ephemeral) */
   addressModal: null,
   /* v35: 설정 탭 모든 데이터 초기화 2단계 확인 모달 (ephemeral) */

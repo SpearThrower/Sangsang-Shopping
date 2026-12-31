@@ -162,7 +162,7 @@ def run_data_js_fallback_tests():
     check(fallback == catalog, 'FALLBACK_CATALOG == catalog.json (폴백 스냅샷 동기화 상태)')
     check('fetch(\'catalog.json\'' in src and '__IS_CATALOG_OVERRIDE__' in src, 'data.js가 catalog.json fetch · 오버라이드 주입 지원')
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const CACHE_NAME = 'is-cache-v38';" in sw, 'sw.js CACHE_NAME is-cache-v38 · i18n.js 프리캐시')
+    check("const CACHE_NAME = 'is-cache-v39';" in sw, 'sw.js CACHE_NAME is-cache-v39 · i18n.js 프리캐시')
     check("'./i18n.js'" in sw, 'sw.js 프리캐시 목록에 i18n.js 포함(v24)')
     check("'./catalog.json'" in sw and 'catalogNetworkFirst' in sw and "endsWith('/catalog.json')" in sw,
           'sw.js catalog.json 네트워크 우선(network-first) 전략 + 앱 셸 목록 포함')
@@ -214,8 +214,8 @@ def run_data_js_fallback_tests():
     check('.jpg' not in open(CATALOG_PATH, encoding='utf-8').read() and '.webp' in data_src
           and _re.search(r'assets/products/[a-z0-9_]+\.jpg', data_src) is None and _re.search(r'assets/(products|gallery|details)/[a-z0-9_]+\.jpg', js_all) is None,
           'v31: catalog.json·data.js·js/*.js 경로 참조 전부 WebP(구 .jpg 잔여 0)')
-    check('is-cache-v38' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v38'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
-          'v31: i18n.js APP_VERSION v38 · CACHE_VERSION is-cache-v38 동기화')
+    check('is-cache-v39' in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read() and "APP_VERSION = 'v39'" in open(os.path.join(ROOT, 'i18n.js'), encoding='utf-8').read(),
+          'v31: i18n.js APP_VERSION v39 · CACHE_VERSION is-cache-v39 동기화')
 
 
 def run_loader_browser_tests():
@@ -375,7 +375,7 @@ def run_file_op_tests():
         shutil.copy(os.path.join(ROOT, 'sw.js'), swp)
         old, new = aiw.bump_sw_cache(swp, note='테스트 범프')
         swt = open(swp, encoding='utf-8').read()
-        check(old == 'is-cache-v38' and new == 'is-cache-v39' and "const CACHE_NAME = 'is-cache-v39';" in swt and '테스트 범프' in swt,
+        check(old == 'is-cache-v39' and new == 'is-cache-v40' and "const CACHE_NAME = 'is-cache-v40';" in swt and '테스트 범프' in swt,
               f'bump_sw_cache: {old} → {new}')
         # clean_unused_images
         fake = os.path.join(tmp, 'repo')
@@ -616,10 +616,10 @@ def run_rebrand_tests():
     ots_names = [p['name'] for p in catalog['baseSpecs'] if p.get('brand') == '모노옷장']
     check(len(ots_names) == 15 and all(n.startswith('모노옷장 ') for n in ots_names),
           f'v32: 모노옷장 의류 15종 brand·상품명 접두어 교체 ({len(ots_names)}종)')
-    check("const CACHE_NAME = 'is-cache-v38';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+    check("const CACHE_NAME = 'is-cache-v39';" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
           and catalog['meta']['catalogVersion'] == 'v38' and catalog['meta']['updatedBy'] == 'handoff-v38'
           and catalog['meta']['updatedAt'] == '2026-12-28',
-          'v32: sw.js is-cache-v38 · catalog meta v38 / handoff-v38 · updatedAt 2026-12-28')
+          'v32: sw.js is-cache-v39 · catalog meta v38 / handoff-v38 · updatedAt 2026-12-28')
     monos = [h[k]['monogram'] for k in ('belluton', 'chanelia', 'guccio', 'hermiss', 'bangolson', 'laduel')]
     check(len(set(monos)) == 6, f'v32: 새 명품관 6곳 모노그램 서로 중복 없음 {monos}')
 
@@ -762,9 +762,9 @@ def run_v35_tests():
             '모든 데이터 초기화', '가상 데이터 초기화']
     miss = [k for k in need if k not in legal_block]
     check(miss == [], f'v35: 약관·개인정보처리방침에 실제 외부 API·저장 키·ADID/IDFA·AdMob 고지 (누락 {miss[:5]})')
-    check(legal_block.count('v38') == 16 and 'v37' not in legal_block and 'v36' not in legal_block and 'v35' not in legal_block and 'v27' not in legal_block and 'is-cache-v27' not in legal_block
+    check(legal_block.count('v39') == 16 and 'v38' not in legal_block and 'v37' not in legal_block and 'v36' not in legal_block and 'v35' not in legal_block and 'v27' not in legal_block and 'is-cache-v27' not in legal_block
           and '직업 선택' not in legal_block and '직업·테마' not in legal_block,
-          f"v35/v36: 법적 문서 12곳 시행일·버전 v38 일괄 갱신 · 구버전 v27·직업 선택 잔재 0 (v38 {legal_block.count('v38')}회)")
+          f"v35/v36: 법적 문서 12곳 시행일·버전 v39 일괄 갱신 · 구버전 v27·직업 선택 잔재 0 (v39 {legal_block.count('v39')}회)")
 
     ads_js = open(os.path.join(ROOT, 'js', 'ads.js'), encoding='utf-8').read()
     check(ads_js.count("t('ad.aria')") == 3 and '광고 안내(ⓘ) 버튼' in ads_js and 'ADID/IDFA' in ads_js,
@@ -782,7 +782,7 @@ def run_v35_tests():
                './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/share-thumbnail.png']
     miss_sw = [x for x in need_sw if f"'{x}'" not in sw]
     check(miss_sw == [], f'v35: sw.js 프리캐시에 app-ads.txt·새 아이콘 전부 포함 (누락 {miss_sw})')
-    check("const CACHE_NAME = 'is-cache-v38';" in sw, 'v35/v36: sw.js CACHE_NAME is-cache-v38')
+    check("const CACHE_NAME = 'is-cache-v39';" in sw, 'v35/v36: sw.js CACHE_NAME is-cache-v39')
 
     icon_svg = open(os.path.join(ROOT, 'icons', 'icon.svg'), encoding='utf-8').read()
     svg_paths = re.findall(r'<path d="M[^"]+"', icon_svg)
@@ -859,7 +859,7 @@ def run_v36_tests():
           'v36: 다크 모드 로고 배지·부제·설정 앱 정보 로고 스타일 존재')
     st = open(os.path.join(ROOT, 'js', 'settings-ui.js'), encoding='utf-8').read()
     check('data-testid="settings-app-brand"' in st and 'brandMarkSvg()' in st
-          and "'v38'" in st and "'is-cache-v38'" in st
+          and "'v39'" in st and "'is-cache-v39'" in st
           and "|| 'v37'" not in st and "|| 'is-cache-v37'" not in st,
           'v36: 설정 탭 앱 정보 카드 상단에 앱 로고(settings-app-brand) · 버전 폴백 v37')
     # 개별 입점 몰 로고·하단 탭 쇼핑(장바구니) 아이콘은 건드리지 않음
@@ -876,25 +876,25 @@ def run_v36_tests():
     catalog = json.load(open(CATALOG_PATH, encoding='utf-8'))
     src_main = open(os.path.join(ROOT, 'src', 'main.js'), encoding='utf-8').read()
     src_mods = json.load(open(os.path.join(ROOT, 'src', 'modules.json'), encoding='utf-8'))
-    check("const APP_VERSION = 'v38';" in ih and "const CACHE_VERSION = 'is-cache-v38';" in ih
-          and "const CACHE_NAME = 'is-cache-v38';" in sw and '/* v38:' in sw,
-          'v36: sw.js is-cache-v38 · i18n APP_VERSION v38 / CACHE_VERSION is-cache-v38')
+    check("const APP_VERSION = 'v39';" in ih and "const CACHE_VERSION = 'is-cache-v39';" in ih
+          and "const CACHE_NAME = 'is-cache-v39';" in sw and '/* v39:' in sw,
+          'v36: sw.js is-cache-v39 · i18n APP_VERSION v39 / CACHE_VERSION is-cache-v39')
     check(catalog['meta']['catalogVersion'] == 'v38' and catalog['meta']['updatedBy'] == 'handoff-v38'
           and catalog['meta']['updatedAt'] == '2026-12-28'
-          and "APP_VERSION = 'v38'" in src_main and src_mods.get('version') == 'v38',
-          f"v36/v37: catalog meta v38/handoff-v38/2026-12-28 · src/main.js·modules.json v38 (updatedAt {catalog['meta']['updatedAt']})")
+          and "APP_VERSION = 'v39'" in src_main and src_mods.get('version') == 'v39',
+          f"v36/v37: catalog meta v38/handoff-v38/2026-12-28 · src/main.js·modules.json v39 (updatedAt {catalog['meta']['updatedAt']})")
     a = ih.index('  const LEGAL = {')
     b = ih.index('  /* ---------- 언어 감지 / 저장 ---------- */')
     legal_block = ih[a:b]
-    check(legal_block.count('v38') == 16 and 'v37' not in legal_block and 'v36' not in legal_block and 'v35' not in legal_block
-          and legal_block.count('시행일 2026년 12월 28일 · 버전 v38') == 2
-          and legal_block.count('Effective December 28, 2026 · Version v38') == 2
-          and legal_block.count('施行日 2026年12月28日 · バージョン v38') == 2
-          and legal_block.count('28 de diciembre de 2026 · Versión v38') == 2,
-          f"v36: 법적 문서 12곳 시행일 2026-12-28·버전 v38 4개국어 일괄 갱신 (v38 {legal_block.count('v38')}회)")
+    check(legal_block.count('v39') == 16 and 'v38' not in legal_block and 'v37' not in legal_block and 'v36' not in legal_block and 'v35' not in legal_block
+          and legal_block.count('시행일 2026년 12월 30일 · 버전 v39') == 2
+          and legal_block.count('Effective December 30, 2026 · Version v39') == 2
+          and legal_block.count('施行日 2026年12月30日 · バージョン v39') == 2
+          and legal_block.count('30 de diciembre de 2026 · Versión v39') == 2,
+          f"v36: 법적 문서 12곳 시행일 2026-12-30·버전 v39 4개국어 일괄 갱신 (v39 {legal_block.count('v39')}회)")
     readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
-    check('v38' in readme.splitlines()[0] and 'is-cache-v38' in readme and '### 34. v38' in readme,
-          'v36/v37: README 제목·캐시 버전·v38 변경 요약 갱신')
+    check('v39' in readme.splitlines()[0] and 'is-cache-v39' in readme and '### 35. v39' in readme,
+          'v36/v37: README 제목·캐시 버전·v39 변경 요약 갱신')
 
 
 

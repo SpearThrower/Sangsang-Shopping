@@ -104,6 +104,8 @@ const NAV_ICONS = {
   orders: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5L12 4l8 4.5v8L12 21l-8-4.5v-8z"/><path d="M4 8.5L12 13l8-4.5"/><path d="M12 13v8"/></svg>`,
   cart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.1 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.5L21 8H6.3"/><circle cx="10" cy="19.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="17.5" cy="19.5" r="1.3" fill="currentColor" stroke="none"/></svg>`,
   dept: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5"/><path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8"/><path d="M3 20h18"/></svg>`,
+  /* v39: 마이쇼핑 — 사람(계정) 아이콘 */
+  my: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>`,
   /* v24: 설정 톱니바퀴 */
   settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>`
 };
@@ -240,15 +242,12 @@ function renderHeader() {
 }
 
 function renderNav() {
-  const onDept = state.tab === 'shop' && state.activePlatform === 'dept';
-  /* v26: 지갑 탭을 오른쪽에서 두 번째(설정 바로 왼쪽)로 이동 — 쇼핑·백화점·장바구니·주문내역·월급·지갑·설정 */
+  /* v39: 하단 내비게이션 3탭 — 쇼핑 · 장바구니 · 마이쇼핑
+     (메종 백화점은 메인 상단 바 버튼으로, 주문내역·월급·지갑·설정은 마이쇼핑 탭 안으로 통합) */
   const items = [
-    { tab: 'shop', label: t('nav.shop'), icon: NAV_ICONS.shop, active: state.tab === 'shop' && !onDept },
-    { tab: 'dept', label: t('nav.dept').replace(/^🏛️\s*/, ''), icon: NAV_ICONS.dept, navLabel: t('nav.dept'), active: onDept },
+    { tab: 'shop', label: t('nav.shop'), icon: NAV_ICONS.shop, active: state.tab === 'shop' },
     { tab: 'cart', label: t('nav.cart').replace(/^🛒\s*/, ''), icon: NAV_ICONS.cart, navLabel: t('nav.cart'), badge: cartCount(), active: state.tab === 'cart' },
-    { tab: 'orders', label: t('nav.orders'), icon: NAV_ICONS.orders, badge: state.orders.length, active: state.tab === 'orders' },
-    { tab: 'wallet', label: t('nav.wallet'), icon: NAV_ICONS.wallet, active: state.tab === 'wallet' },
-    { tab: 'settings', label: t('nav.settings'), icon: NAV_ICONS.settings, active: state.tab === 'settings' }
+    { tab: 'my', label: t('nav.my'), icon: NAV_ICONS.my, active: state.tab === 'my' }
   ];
   navEl.innerHTML = items.map((it) => `
       <button class="nav-item ${it.active ? 'active' : ''}" data-action="switch-tab" data-tab="${it.tab}" data-testid="nav-${it.tab}">
@@ -268,9 +267,16 @@ function renderMain() {
   if (app) app.setAttribute('data-lang', curLang());
   if (state.tab === 'shop') renderShop();
   else if (state.tab === 'cart') renderCart();
-  else if (state.tab === 'wallet') renderWallet();
-  else if (state.tab === 'settings') renderSettings();
-  else renderOrders();
+  else renderMy();
+}
+
+/* v39: 마이쇼핑 화면 — 계정정보(최상단) → 주문내역(중간) → 설정(아래 · 정보 및 약관은 설정 안) */
+function renderMy() {
+  mainEl.innerHTML = `<div class="my-screen" data-testid="my-screen">
+      ${typeof myAccountSectionHtml === 'function' ? myAccountSectionHtml() : ''}
+      ${typeof ordersSectionHtml === 'function' ? ordersSectionHtml() : ''}
+      ${typeof settingsSectionHtml === 'function' ? settingsSectionHtml() : ''}
+    </div>`;
 }
 
 function refreshMainKeepScroll() {
@@ -280,6 +286,7 @@ function refreshMainKeepScroll() {
 }
 
 function switchTab(tab) {
+  let focus = null;
   if (tab === 'dept') {
     state.tab = 'shop';
     state.activePlatform = 'dept';
@@ -294,11 +301,24 @@ function switchTab(tab) {
     state.luxuryHouse = null;
     state.category = '전체';
     state.search = null;
+  } else if (tab === 'wallet') {
+    /* v39: 월급·지갑은 마이쇼핑 계정정보로 통합 — 계정정보 상세(커리어·지갑)를 펼쳐서 보여 줍니다 */
+    state.tab = 'my';
+    state.myAccountOpen = true;
+    focus = 'account';
+  } else if (tab === 'orders') {
+    /* v39: 주문내역은 마이쇼핑 중간 섹션 — 해당 섹션으로 스크롤 */
+    state.tab = 'my';
+    focus = 'orders';
+  } else if (tab === 'settings') {
+    /* v39: 설정은 마이쇼핑 아래 섹션 — 해당 섹션으로 스크롤 */
+    state.tab = 'my';
+    focus = 'settings';
   } else {
-    state.tab = tab;
+    state.tab = tab === 'my' ? 'my' : tab;
   }
-  if (state.tab === 'wallet') {
-    /* v30: 지갑 진입 시 빠진 날만큼 결근 감점 적용(이미 적용한 날은 다시 차감하지 않음) */
+  if (state.tab === 'my') {
+    /* v30: 마이쇼핑(지갑) 진입 시 빠진 날만큼 결근 감점 적용(이미 적용한 날은 다시 차감하지 않음) */
     const notice = applyCareerAbsence();
     if (notice) toast(t('career.absenceToast', { days: notice.missedDays, deducted: notice.deducted }, `⚠️ 결근 ${notice.missedDays}일 · 출석 점수 ${notice.deducted}점 감점 (연속 출근 초기화)`), 'info');
   }
@@ -306,6 +326,13 @@ function switchTab(tab) {
   renderMain();
   renderNav();
   mainEl.scrollTop = 0;
+  if (focus && focus !== 'account') {
+    const el = mainEl.querySelector(`[data-my-section="${focus}"]`);
+    if (el) {
+      const delta = el.getBoundingClientRect().top - mainEl.getBoundingClientRect().top;
+      mainEl.scrollTop = Math.max(0, mainEl.scrollTop + delta - 6);
+    }
+  }
 }
 
 function renderApp() {
